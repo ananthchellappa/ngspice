@@ -103,6 +103,7 @@ static int numnodes(const char* line, struct subs* subs);
 static int  numdevs(char *s);
 static wordlist *modtranslate(struct card *deck, char *subname, wordlist *new_modnames);
 static void devmodtranslate(struct card *deck, char *subname, wordlist * const orig_modnames);
+static bool su_has_wnflag(struct card *deck);
 
 /* hash table to store the global nodes
  * For now its use is limited to avoid double entries in global_nodes[] */
@@ -576,6 +577,18 @@ keep_binners_card(struct card *deck)
 
 #define MAXNEST 21
 /*-------------------------------------------------------------------*/
+/* Is wnflag given on a MOS instance line of this subcircuit body? */
+static bool
+su_has_wnflag(struct card *deck)
+{
+    for (; deck; deck = deck->nextcard)
+        if (*deck->line == 'm' && strstr(deck->line, " wnflag="))
+            return TRUE;
+    return FALSE;
+}
+
+
+/*-------------------------------------------------------------------*/
 /*  doit does the actual substitution of .subckts.                   */
 /*  It takes two passes:  the first extracts .subckts                */
 /*  and sticks pointer to them into the linked list sss.  It does    */
@@ -719,6 +732,9 @@ doit(struct card *deck, wordlist *modnames, bool toplevel) {
     if (!cp_getvar("scale", CP_REAL, &scale, 0))
         scale = 1;
 
+    /* as in INPgetModBin(): bin on w/nf (1) or on the total w (0) */
+    int wnflag = INPgetWnflag();
+
     error = 0;
     /* Second pass: do the replacements. */
     do {                    /*  while (!error && numpasses-- && gotone)  */
@@ -793,11 +809,17 @@ doit(struct card *deck, wordlist *modnames, bool toplevel) {
                            included.  Keeping those cards for every size would
                            change which agauss calls a deck makes. */
                         bool max_included = FALSE;
+                        /* the same for the other width, see inst_wnflag */
+                        bool max_included2 = FALSE;
                     bin_pass: ;
                         /* extract wmin, wmax, lmin, lmax */
-                        bool have_bins = FALSE, bin_kept = FALSE;
+                        bool have_bins = FALSE, bin_kept = FALSE, bin_kept2 = FALSE;
                         struct card* new_deck = su_deck;
                         struct card* prev = NULL;
+                        /* wnflag on a MOS line of the subcircuit overrides the
+                           option, and may be an expression: then keep the cards
+                           for both w/nf and w, INPgetModBin() will choose */
+                        bool inst_wnflag = su_has_wnflag(su_deck);
                         while (su_deck) {
                             if (!ciprefix(".model", su_deck->line)) {
                                 prev = su_deck;
@@ -874,14 +896,19 @@ doit(struct card *deck, wordlist *modnames, bool toplevel) {
                             }
 
                             double csl = scale * c->l;
-                            /* scale by nf */
-                            double csw = scale * c->w / c->nf;
-                            /*fprintf(stdout, "Debug: nf = %f\n", c->nf);*/
+                            /* w per finger, or total w if wnflag is 0 */
+                            double csw = scale * c->w / (wnflag ? c->nf : 1.);
+                            /* the other width, if wnflag is given on the instance */
+                            double csw2 = scale * c->w / (wnflag ? 1. : c->nf);
                             /* The rule INPgetModBin() will apply to what stays. */
+                            bool fits = INPbinFits(csl, csw, flmin, flmax, fwmin, fwmax, max_included);
+                            bool fits2 = inst_wnflag &&
+                                INPbinFits(csl, csw2, flmin, flmax, fwmin, fwmax, max_included2);
                             have_bins = TRUE;
-                            if (INPbinFits(csl, csw, flmin, flmax, fwmin, fwmax, max_included)) {
+                            if (fits || fits2) {
                                 /* use the current .model card */
-                                bin_kept = TRUE;
+                                bin_kept = bin_kept || fits;
+                                bin_kept2 = bin_kept2 || fits2;
                                 prev = su_deck;
                                 su_deck = su_deck->nextcard;
                                 continue;
@@ -893,13 +920,20 @@ doit(struct card *deck, wordlist *modnames, bool toplevel) {
                             }
                         }
                         su_deck = new_deck;
-                        if (have_bins && !bin_kept && !max_included) {
+                        if (have_bins && ((!bin_kept && !max_included) ||
+                                          (inst_wnflag && !bin_kept2 && !max_included2))) {
                             line_free_x(su_deck, TRUE);
                             su_deck = inp_deckcopy(sss->su_def);
-                            max_included = TRUE;
+                            if (!bin_kept)
+                                max_included = TRUE;
+                            if (inst_wnflag && !bin_kept2)
+                                max_included2 = TRUE;
                             goto bin_pass;
                         }
-                        if (max_included)
+                        /* With wnflag on the instance the cards of two widths
+                           have stayed, and which one INPgetModBin() takes is
+                           not known here: leave them all. */
+                        if (max_included && !inst_wnflag)
                             su_deck = keep_binners_card(su_deck);
                     }
 
