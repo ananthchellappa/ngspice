@@ -166,6 +166,7 @@ char *INPgetMod(CKTcircuit *, char *, INPmodel **, INPtables *);
 char *INPgetModBin(CKTcircuit *, char *, INPmodel **, INPtables *, char *);
 bool INPbinFits(double l, double w, double lmin, double lmax, double wmin, double wmax, bool max_included);
 bool INPmodHasBins(INPmodel *mod);
+int INPgetWnflag(void);
 int INPgetTok(char **, char **, int);
 int INPgetNetTok(char **, char **, int);
 void INPgetTree(char **, INPparseTree **, CKTcircuit *, INPtables *);
