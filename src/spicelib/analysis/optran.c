@@ -310,6 +310,7 @@ OPtran(CKTcircuit *ckt, int oldconverged)
     int error;
 
     double maxstepsize = 0.0, prevmaxstepsize = 0.0, prevstepsize=0.;
+    double prevdelmin = ckt->CKTdelmin;
 
     int ltra_num;
 
@@ -364,6 +365,16 @@ OPtran(CKTcircuit *ckt, int oldconverged)
         prevstepsize = ckt->CKTstep;
         ckt->CKTmaxStep = ckt->CKTstep = opstepsize;
 #endif
+        /* The smallest time step.  A tran job has set it (TRANinit()); an op
+           job has not, and with 0 the test for "timestep too small" below
+           is never met, however small the step has become. */
+        if (!(ckt->CKTdelmin > 0)) {
+#ifdef XSPICE
+            ckt->CKTdelmin = 1e-9 * ckt->CKTmaxStep;
+#else
+            ckt->CKTdelmin = 1e-11 * ckt->CKTmaxStep;
+#endif
+        }
         delta=MIN(opfinaltime/100,ckt->CKTstep)/10;
 
         /* begin LTRA code addition */
@@ -481,6 +492,18 @@ OPtran(CKTcircuit *ckt, int oldconverged)
         tfree(opbreaks);
         return(error);
     }
+
+    /* The transient is given up on an interrupt, and at the first accepted
+       time point with a node beyond .option opvmax: from there it does not
+       come back to an operating point (CKTopInRange(), cktop.c). */
+    if (SPfrontEnd->IFpauseTest()) {
+        error = E_OPSTOPPED;
+        goto giveup;
+    }
+    if (optime > 0 && !CKTopInRange(ckt)) {
+        error = E_OPVMAX;
+        goto giveup;
+    }
 #ifdef XSPICE
 /* gtri - begin - wbk - Update event queues/data for accepted timepoint */
     /* Note: this must be done AFTER sending results to SI so it can't */
@@ -496,6 +519,7 @@ OPtran(CKTcircuit *ckt, int oldconverged)
         SPfrontEnd->IFerrorf(ERR_INFO, "Transient op finished successfully");
         ckt->CKTmaxStep = prevmaxstepsize;
         ckt->CKTstep = prevstepsize;
+        ckt->CKTdelmin = prevdelmin;
         ckt->CKTag[0] = ckt->CKTag[1] = 0.;
         return(OK);
     }
@@ -716,6 +740,12 @@ resume:
 
         converged = NIiter(ckt,ckt->CKTtranMaxIter);
 
+        /* an interrupt, also while time points are tried and not accepted */
+        if (SPfrontEnd->IFpauseTest()) {
+            error = E_OPSTOPPED;
+            goto giveup;
+        }
+
 #ifdef XSPICE
         if(ckt->evt->counts.num_insts > 0) {
             g_mif_info.circuit.evt_step = optime;
@@ -873,4 +903,13 @@ chkStep:
 
     }
     /* NOTREACHED */
+
+giveup:
+    /* an interrupt, or a node beyond opvmax */
+    tfree(opbreaks);
+    ckt->CKTmaxStep = prevmaxstepsize;
+    ckt->CKTstep = prevstepsize;
+    ckt->CKTdelmin = prevdelmin;
+    ckt->CKTag[0] = ckt->CKTag[1] = 0.;
+    return(error);
 }

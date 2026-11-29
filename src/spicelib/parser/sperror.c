@@ -92,6 +92,12 @@ const char *SPerror(int type)
     case E_NONOISE:
 	msg = "noise analysis not present";
 	break;
+    case E_OPSTOPPED:
+	msg = "operating point given up on an interrupt";
+	break;
+    case E_OPVMAX:
+	msg = "no operating point within opvmax";
+	break;
     case E_NOANAL:
 	msg = "no such analysis type";
 	break;

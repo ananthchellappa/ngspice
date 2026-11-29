@@ -8,3 +8,4 @@ opsrvchk server_version is 1
 opsrvchk safereset_version is 1
 opsrvchk savedeck_version is 1
 opsrvchk rebin_version is 1
+opsrvchk opvmax_version is 1

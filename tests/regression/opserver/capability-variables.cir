@@ -7,6 +7,7 @@
 *   safereset_version  a reset that fails leaves the circuit as it was
 *   savedeck_version   the commands savedeck and loaddeck
 *   rebin_version      alter of w or l finds the model bin or changes nothing
+*   opvmax_version     .option opvmax, and an interrupt ends a running op
 *
 * Each is 1. doc/claude/specs/pipe-server.md names when a number goes up.
 v1 a 0 1
@@ -31,6 +32,11 @@ if $?rebin_version
   echo opsrvchk rebin_version is $rebin_version
 else
   echo opsrvchk rebin_version is not set
+end
+if $?opvmax_version
+  echo opsrvchk opvmax_version is $opvmax_version
+else
+  echo opsrvchk opvmax_version is not set
 end
 .endc
 .end

@@ -30,6 +30,8 @@ Author: 1985 Thomas L. Quarles
 #define E_NOF2SRC (E_PRIVATE+15) /* no source at F2 for IM disto analysis */
 #define E_NODISTO (E_PRIVATE+16) /* no distortion analysis - NODISTO defined */
 #define E_NONOISE (E_PRIVATE+17) /* no noise analysis - NONOISE defined */
+#define E_OPSTOPPED (E_PRIVATE+18) /* operating point given up on an interrupt */
+#define E_OPVMAX (E_PRIVATE+19) /* operating point with a voltage beyond opvmax */
 
 const char *SPerror(int type);
 

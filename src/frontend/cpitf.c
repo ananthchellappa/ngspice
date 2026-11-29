@@ -214,6 +214,13 @@ ft_cpinit(void)
         cp_vset("savedeck_version", CP_NUM, &savev);
     }
 
+    /* .option opvmax exists, and an interrupt ends an operating point that
+       is being sought (doc/claude/specs/opvmax.md) */
+    {
+        int opvmaxv = 1;
+        cp_vset("opvmax_version", CP_NUM, &opvmaxv);
+    }
+
     /* alter of w or l of a MOS device looks for the model bin with both
        sizes in the unit of the deck, and leaves the device as it is when
        no bin covers the new size (doc/claude/specs/alter-rebin.md) */

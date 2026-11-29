@@ -336,6 +336,9 @@ struct CKTcircuit {
     unsigned int CKTkluMODE:1;
     double CKTkluMemGrowFactor ;
 #endif
+
+    double CKTopvmax;   /* .options OPVMAX: a solution with a node voltage
+                           beyond it is no operating point; 0 is no limit */
 };
 
 
@@ -404,6 +407,7 @@ extern IFuid CKTnodName(CKTcircuit *, int);
 extern void CKTnodOut(CKTcircuit *);
 extern CKTnode * CKTnum2nod(CKTcircuit *, int);
 extern int CKTop(CKTcircuit *, long, long, int);
+extern bool CKTopInRange(CKTcircuit *);
 extern int CKTpModName(char *, IFvalue *, CKTcircuit *, int , IFuid , GENmodel **);
 extern int CKTpName(char *, IFvalue *, CKTcircuit *, int , char *, GENinstance **);
 extern int CKTparam(CKTcircuit *, GENinstance *, int , IFvalue *, IFvalue *);

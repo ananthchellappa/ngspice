@@ -79,6 +79,8 @@ struct TSKtask {
     double TSKkluMemGrowFactor ;
 #endif
 
+    double TSKopvmax;   /* .options OPVMAX */
+
 };
 
 #endif

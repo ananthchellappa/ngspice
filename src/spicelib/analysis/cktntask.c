@@ -58,6 +58,7 @@ CKTnewTask(CKTcircuit *ckt, TSKtask **taskPtr, IFuid taskName, TSKtask **defPtr)
         tsk->TSKgmin            = def->TSKgmin;
         tsk->TSKgshunt          = def->TSKgshunt;
         tsk->TSKcshunt          = def->TSKcshunt;
+        tsk->TSKopvmax          = def->TSKopvmax;
 //        tsk->TSKdelmin          = def->TSKdelmin;
         tsk->TSKtrtol           = def->TSKtrtol;
         tsk->TSKdefaultMosM     = def->TSKdefaultMosM;
@@ -93,6 +94,7 @@ CKTnewTask(CKTcircuit *ckt, TSKtask **taskPtr, IFuid taskName, TSKtask **defPtr)
         tsk->TSKgmin            = 1e-12;
         tsk->TSKgshunt          = 0;
         tsk->TSKcshunt          = -1;
+        tsk->TSKopvmax          = 0;
         tsk->TSKabstol          = 1e-12;
         tsk->TSKreltol          = 1e-3;
         tsk->TSKchgtol          = 1e-14;

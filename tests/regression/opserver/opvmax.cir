@@ -1,0 +1,43 @@
+* opserver: .option opvmax, a solution with a node beyond it is no operating point
+*
+* A circuit that forces a current which nothing can carry may converge with
+* a node at a voltage of no circuit. Here 1 kA goes into 1 kohm, and the
+* iteration is satisfied with 1e6 V. With opvmax set, a solution with a node
+* voltage beyond it is not taken: op fails, sim_status is 1 and no plot is
+* made. opvmax = 0 is no limit, and that is the default.
+*
+* The option is given with the option command here. In a deck it is
+* ".option opvmax=1000", which a reset keeps.
+* doc/claude/specs/opvmax.md
+i1 0 d 1k
+r1 d 0 1k
+.control
+if $?opvmax_version
+  echo opsrvchk opvmax_version is $opvmax_version
+else
+  echo opsrvchk opvmax_version is not set
+end
+op
+echo opsrvchk 1 no limit
+print v(d)
+echo opsrvchk 1 sim_status $sim_status
+endreply NoLimit
+destroy all
+option opvmax = 1000
+op
+echo opsrvchk 2 a limit of 1000 V: sim_status $sim_status
+endreply Beyond
+option opvmax = 2e6
+op
+echo opsrvchk 3 a limit of 2e6 V
+print v(d)
+echo opsrvchk 3 sim_status $sim_status
+endreply Within
+destroy all
+option opvmax = 0
+op
+echo opsrvchk 4 the limit taken away
+print v(d)
+endreply NoLimitAgain
+.endc
+.end

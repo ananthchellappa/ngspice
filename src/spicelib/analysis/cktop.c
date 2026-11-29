@@ -23,11 +23,71 @@ static int gillespie_src(CKTcircuit *, long int, long int, int);
 static int spice3_src(CKTcircuit *, long int, long int, int);
 
 
+/* An interrupt while the operating point is sought.
+ *
+ * The search is a chain of methods, each a loop of Newton iterations, and
+ * the transient analyses ask the front end once per time point whether to
+ * stop; the operating point never asked.  Now every iteration that the
+ * methods below start goes through op_iter(), which asks first.  When the
+ * answer is yes the iteration is not made and counts as one that did not
+ * converge, so each method ends by its own path for a failure and leaves
+ * the circuit as it does after one (the gmin, the factor of the sources),
+ * and CKTop() returns E_OPSTOPPED. */
+static bool op_stopped = FALSE;
+
+static int
+op_iter(CKTcircuit *ckt, int maxiter)
+{
+    if (op_stopped || SPfrontEnd->IFpauseTest()) {
+        op_stopped = TRUE;
+        return E_ITERLIM;
+    }
+    return NIiter(ckt, maxiter);
+}
+
+
+/* .option opvmax: is every node voltage of the solution within it?
+ *
+ * A circuit that forces a current which nothing can carry may converge with
+ * a node at 1e9 V: the iteration is satisfied and the result is no
+ * operating point of any circuit.  With opvmax > 0 such a solution is not
+ * taken: the method that found it counts as failed, and when the last
+ * method has failed the analysis has.  The transient that is tried last is
+ * given up at the first time point that leaves the range (optran.c).
+ * Returns TRUE when the solution may be taken. */
+bool
+CKTopInRange(CKTcircuit *ckt)
+{
+    CKTnode *n;
+
+    if (!(ckt->CKTopvmax > 0))
+        return TRUE;
+
+    for (n = ckt->CKTnodes; n; n = n->next) {
+        double v;
+        if (n->number == 0 || n->type != SP_VOLTAGE)
+            continue;
+        v = ckt->CKTrhsOld[n->number];
+        /* written so that a value that is not a number is out of range */
+        if (!(fabs(v) <= ckt->CKTopvmax)) {
+            fprintf(cp_err,
+                    "Error: no operating point: node %s is at %g V, beyond opvmax = %g V.\n",
+                    n->name, v, ckt->CKTopvmax);
+            return FALSE;
+        }
+    }
+
+    return TRUE;
+}
+
+
 int
 CKTop (CKTcircuit *ckt, long int firstmode, long int continuemode,
        int iterlim)
 {
     int converged;
+
+    op_stopped = FALSE;
 
 #ifdef HAS_PROGREP
     /* If this is called from dc simulation, don't set "op" */
@@ -43,12 +103,17 @@ CKTop (CKTcircuit *ckt, long int firstmode, long int continuemode,
         ckt->enh->conv_debug.last_NIiter_call =
             (ckt->CKTnumGminSteps <= 0) && (ckt->CKTnumSrcSteps <= 0);
 #endif
-        converged = NIiter (ckt, iterlim);
-        if (converged == 0)
+        converged = op_iter (ckt, iterlim);
+        if (converged == 0 && CKTopInRange(ckt))
             return converged;   /* successfull */
+        if (converged == 0)
+            converged = E_OPVMAX;
     } else {
         converged = 1;          /* the 'go directly to gmin stepping' option */
     }
+
+    if (op_stopped)
+        goto stopped;
 
 
     /* no convergence on the first try, so we do something else */
@@ -72,8 +137,12 @@ CKTop (CKTcircuit *ckt, long int firstmode, long int continuemode,
         else {
             converged = spice3_gmin(ckt, firstmode, continuemode, iterlim);
         }
-        if (converged == 0) /* If gmin-stepping worked... move out */
+        if (converged == 0 && CKTopInRange(ckt)) /* If gmin-stepping worked... move out */
             return converged;
+        if (converged == 0)
+            converged = E_OPVMAX;
+        if (op_stopped)
+            goto stopped;
     }
 
     /* ... otherwise try stepping sources ...
@@ -87,16 +156,24 @@ CKTop (CKTcircuit *ckt, long int firstmode, long int continuemode,
             converged = gillespie_src(ckt, firstmode, continuemode, iterlim);
         else
             converged = spice3_src(ckt, firstmode, continuemode, iterlim);
-        if (converged == 0) /* If gmin-stepping worked... move out */
+        if (converged == 0 && CKTopInRange(ckt)) /* If gmin-stepping worked... move out */
             return converged;
+        if (converged == 0)
+            converged = E_OPVMAX;
+        if (op_stopped)
+            goto stopped;
     }
 
     /* If command 'optran' is not given, the function
        returns immediately with the previous 'converged' */
     int prevconverged = converged;
     converged = OPtran(ckt, converged);
+    if (converged == E_OPSTOPPED)
+        goto stopped;
     if (converged == 106)
         fprintf(cp_err, "Error: Transient op failed, timestep too small\n\n");
+    else if (converged == E_OPVMAX)
+        ;   /* said where it was found */
     else if (converged != 0 && converged != prevconverged)
         fprintf(cp_err, "Error: Transient op failed, cause unrecorded\n\n");
     else if (converged == 0)
@@ -113,6 +190,14 @@ CKTop (CKTcircuit *ckt, long int firstmode, long int continuemode,
     fprintf(cp_err, "    Any of the following steps may fail.!\n\n");
 
     return converged;
+
+stopped:
+    /* an interrupt: no method was left to try, and none has succeeded */
+    op_stopped = FALSE;
+#ifdef XSPICE
+    ckt->enh->conv_debug.last_NIiter_call = MIF_FALSE;
+#endif
+    return E_OPSTOPPED;
 }
 
 
@@ -196,7 +281,7 @@ dynamic_gmin (CKTcircuit *ckt, long int firstmode,
 
         ckt->CKTnoncon = 1;
         iters = ckt->CKTstat->STATnumIter;
-        converged = NIiter (ckt, ckt->CKTdcTrcvMaxIter);
+        converged = op_iter (ckt, ckt->CKTdcTrcvMaxIter);
         iters = ckt->CKTstat->STATnumIter - iters;
 
         if (converged == 0) {
@@ -258,7 +343,7 @@ dynamic_gmin (CKTcircuit *ckt, long int firstmode,
     ckt->enh->conv_debug.last_NIiter_call = (ckt->CKTnumSrcSteps <= 0);
 #endif
 
-    converged = NIiter (ckt, iterlim);
+    converged = op_iter (ckt, iterlim);
 
     if (converged != 0) {
         SPfrontEnd->IFerrorf (ERR_WARNING, "Dynamic gmin stepping failed");
@@ -306,7 +391,7 @@ spice3_gmin (CKTcircuit *ckt, long int firstmode,
             fprintf (stderr, "Trying gmin = %12.4E ", ckt->CKTdiagGmin);
 
         ckt->CKTnoncon = 1;
-        converged = NIiter (ckt, ckt->CKTdcTrcvMaxIter);
+        converged = op_iter (ckt, ckt->CKTdcTrcvMaxIter);
 
         if (converged != 0) {
             ckt->CKTdiagGmin = ckt->CKTgshunt;
@@ -328,7 +413,7 @@ spice3_gmin (CKTcircuit *ckt, long int firstmode,
     ckt->enh->conv_debug.last_NIiter_call = (ckt->CKTnumSrcSteps <= 0);
 #endif
 
-    converged = NIiter (ckt, iterlim);
+    converged = op_iter (ckt, iterlim);
 
     if (converged == 0) {
         SPfrontEnd->IFerrorf (ERR_INFO, "spice3 gmin stepping completed");
@@ -385,7 +470,7 @@ new_gmin(CKTcircuit* ckt, long int firstmode,
 
         ckt->CKTnoncon = 1;
         iters = ckt->CKTstat->STATnumIter;
-        converged = NIiter(ckt, ckt->CKTdcTrcvMaxIter);
+        converged = op_iter(ckt, ckt->CKTdcTrcvMaxIter);
         iters = ckt->CKTstat->STATnumIter - iters;
 
         if (converged == 0) {
@@ -449,7 +534,7 @@ new_gmin(CKTcircuit* ckt, long int firstmode,
     ckt->enh->conv_debug.last_NIiter_call = (ckt->CKTnumSrcSteps <= 0);
 #endif
 
-    converged = NIiter(ckt, iterlim);
+    converged = op_iter(ckt, iterlim);
 
     if (converged != 0) {
         SPfrontEnd->IFerrorf(ERR_WARNING, "True gmin stepping failed");
@@ -503,7 +588,7 @@ gillespie_src (CKTcircuit *ckt, long int firstmode,
     /*  First, try a straight solution with all sources at zero */
     if (ft_ngdebug)
         fprintf (stderr, "Supplies reduced to %8.4f%% ", ckt->CKTsrcFact * 100);
-    converged = NIiter (ckt, ckt->CKTdcTrcvMaxIter);
+    converged = op_iter (ckt, ckt->CKTdcTrcvMaxIter);
 
     /*  If this doesn't work, try gmin stepping as well for the first solution */
 
@@ -527,7 +612,7 @@ gillespie_src (CKTcircuit *ckt, long int firstmode,
 #endif
 
             ckt->CKTnoncon = 1;
-            converged = NIiter (ckt, ckt->CKTdcTrcvMaxIter);
+            converged = op_iter (ckt, ckt->CKTdcTrcvMaxIter);
 
             if (converged != 0) {
                 ckt->CKTdiagGmin = ckt->CKTgshunt;
@@ -582,7 +667,7 @@ gillespie_src (CKTcircuit *ckt, long int firstmode,
 #endif
 
             iters = ckt->CKTstat->STATnumIter;
-            converged = NIiter (ckt, ckt->CKTdcTrcvMaxIter);
+            converged = op_iter (ckt, ckt->CKTdcTrcvMaxIter);
             iters = ckt->CKTstat->STATnumIter - iters;
 
             ckt->CKTmode = continuemode;
@@ -686,7 +771,7 @@ spice3_src (CKTcircuit *ckt, long int firstmode,
         /* gtri - wbk - add convergence problem reporting flags */
         ckt->enh->conv_debug.last_NIiter_call = MIF_TRUE;
 #endif
-        converged = NIiter (ckt, ckt->CKTdcTrcvMaxIter);
+        converged = op_iter (ckt, ckt->CKTdcTrcvMaxIter);
         ckt->CKTmode = continuemode;
         if (converged != 0) {
             ckt->CKTsrcFact = 1;

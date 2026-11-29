@@ -47,6 +47,9 @@ CKTsetOpt(CKTcircuit *ckt, JOB *anal, int opt, IFvalue *val)
      case OPT_GSHUNT:
         task->TSKgshunt = val->rValue;
         break;
+    case OPT_OPVMAX:
+        task->TSKopvmax = val->rValue;
+        break;
     case OPT_RELTOL:
         task->TSKreltol = val->rValue;
         break;
@@ -275,6 +278,7 @@ static IFparm OPTtbl[] = {
  { "noopiter", OPT_NOOPITER,IF_SET|IF_FLAG,"Go directly to gmin stepping" },
  { "gmin", OPT_GMIN,IF_SET|IF_REAL,"Minimum conductance" },
  { "gshunt", OPT_GSHUNT,IF_SET|IF_REAL,"Shunt conductance" },
+ { "opvmax", OPT_OPVMAX,IF_SET|IF_REAL,"Voltage that no node of an operating point exceeds" },
  { "reltol", OPT_RELTOL,IF_SET|IF_REAL ,"Relative error tolerence"},
  { "abstol", OPT_ABSTOL,IF_SET|IF_REAL,"Absolute error tolerence" },
  { "vntol", OPT_VNTOL,IF_SET|IF_REAL,"Voltage error tolerence" },
