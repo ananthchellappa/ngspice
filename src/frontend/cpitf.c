@@ -199,6 +199,14 @@ ft_cpinit(void)
         cp_vset("server_version", CP_NUM, &serverv);
     }
 
+    /* alter of w or l of a MOS device looks for the model bin with both
+       sizes in the unit of the deck, and leaves the device as it is when
+       no bin covers the new size (doc/claude/specs/alter-rebin.md) */
+    {
+        int rebinv = 1;
+        cp_vset("rebin_version", CP_NUM, &rebinv);
+    }
+
     /* Make vectors from values in predefs[] for the current plot.
        Define functions from entries in udfs[] (like user defined functions).
     */

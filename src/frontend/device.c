@@ -29,7 +29,7 @@ static wordlist *devexpand(char *name);
 static void all_show(wordlist *wl, int mode);
 static void all_show_old(wordlist *wl, int mode);
 static void com_alter_mod(wordlist *wl);
-static void if_set_binned_model(CKTcircuit *, char *, char *, struct dvec *);
+static int if_set_binned_model(CKTcircuit *, char *, char *, struct dvec *);
 
 
 /*
@@ -1246,28 +1246,51 @@ com_altermod(wordlist *wl)
 }
 
 
-static void
+/* The model bin of a MOS device whose w or l is altered.
+ *
+ * The device holds its size in metres: it has multiplied what the deck
+ * wrote by the option scale.  The new size is as the user wrote it, in the
+ * unit of the deck, and INPgetModBin() multiplies both sizes by scale.  So
+ * the size that stays is taken back to the unit of the deck, and nf goes
+ * along, as it does when the instance line is parsed.
+ *
+ * Returns 0 when the device has the model that fits the new size, and 1
+ * when no model does: then the caller leaves the device as it is. */
+static int
 if_set_binned_model(CKTcircuit *ckt, char *devname, char *param, struct dvec *val)
 {
     char *width_length;
-    double w = 0.0, l = 0.0;
+    double w = 0.0, l = 0.0, nf = 0.0, scale;
     struct variable *v;
+    int rc;
+
+    if (!cp_getvar("scale", CP_REAL, &scale, 0) || scale <= 0.0)
+        scale = 1.0;
 
     v = if_getparam(ckt, &devname, "w", 0, 0);
     if (!v) {
         fprintf(cp_err, "Error: Can't access width instance parameter.\n");
-        return;
+        return 1;
     }
-    w = v->va_V.vV_real;
+    w = v->va_V.vV_real / scale;
     free_struct_variable(v);
 
     v = if_getparam(ckt, &devname, "l", 0, 0);
     if (!v) {
         fprintf(cp_err, "Error: Can't access length instance parameter.\n");
-        return;
+        return 1;
     }
-    l = v->va_V.vV_real;
+    l = v->va_V.vV_real / scale;
     free_struct_variable(v);
+
+    /* the number of fingers, of a device that has one */
+    if (if_hasparam(ckt, &devname, "nf")) {
+        v = if_getparam(ckt, &devname, "nf", 0, 0);
+        if (v) {
+            nf = v->va_V.vV_real;
+            free_struct_variable(v);
+        }
+    }
 
     /* the caller admitted this parameter name case insensitively, with
        eqc(param, "w") || eqc(param, "l"), so the letter is folded here too.
@@ -1279,10 +1302,15 @@ if_set_binned_model(CKTcircuit *ckt, char *devname, char *param, struct dvec *va
     else
         l = *val->v_realdata; /* overwrite the length with the alter param */
 
-    width_length = tprintf("w=%15.7e l=%15.7e", w, l);
+    if (nf > 0.0)
+        width_length = tprintf("w=%15.7e l=%15.7e nf=%15.7e", w, l, nf);
+    else
+        width_length = tprintf("w=%15.7e l=%15.7e", w, l);
 
-    if_setparam_model(ft_curckt->ci_ckt, &devname, width_length);
+    rc = if_setparam_model(ft_curckt->ci_ckt, &devname, width_length);
     FREE(width_length);
+
+    return rc;
 }
 
 
@@ -1497,9 +1525,28 @@ com_alter_common(wordlist *wl, int do_model)
     }
 
     /* If we want alter the geometry of a MOS device
-       we have to ensure that we are in the valid model bin. */
-    if ((tolower_c(dev[0]) == 'm') && (eqc(param, "w") || eqc(param, "l")))
-        if_set_binned_model(ft_curckt->ci_ckt, dev, param, dv);
+       we have to ensure that we are in the valid model bin.
+       When no bin covers the new size the device is left as it is: with
+       the new size and the old bin it would give numbers that belong to
+       no device. */
+    if ((tolower_c(dev[0]) == 'm') && (eqc(param, "w") || eqc(param, "l"))) {
+        if (if_set_binned_model(ft_curckt->ci_ckt, dev, param, dv) != 0) {
+            fprintf(cp_err,
+                    "Error: alter of %s refused, the device %s is unchanged.\n",
+                    param, dev);
+            cp_cmd_failed();
+            goto done;
+        }
+        /* a device that a subcircuit has made: the instance and model
+           parameters that the subcircuit computes from its own parameters
+           were evaluated when the deck was loaded */
+        if (strchr(dev, '.'))
+            fprintf(cp_err,
+                    "Warning: alter of %s on %s, a device inside a subcircuit: "
+                    "what the subcircuit computes from its parameters keeps "
+                    "its old value; alterparam and reset are exact.\n",
+                    param, dev);
+    }
 
     if_setparam(ft_curckt->ci_ckt, &dev, param, dv, do_model);
 

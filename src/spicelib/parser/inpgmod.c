@@ -270,6 +270,24 @@ INPbinFits(double l, double w, double lmin, double lmax, double wmin, double wma
 }
 
 
+/* Is this model one of a set of bins: does its card give lmin, lmax, wmin
+   and wmax?  INPgetModBin() selects among such cards only.  'alter' of w or
+   l asks before it looks for another bin (frontend/spiceif.c). */
+bool
+INPmodHasBins(INPmodel *mod)
+{
+    static char *model_tokens[] = { "lmin", "lmax", "wmin", "wmax" };
+    double parse_values[4];
+    bool parse_found[4];
+
+    if (!mod || !mod->INPmodLine || !mod->INPmodLine->line)
+        return FALSE;
+
+    return parse_line(mod->INPmodLine->line, model_tokens, 4,
+                      parse_values, parse_found);
+}
+
+
 char *
 INPgetModBin(CKTcircuit *ckt, char *name, INPmodel **model, INPtables *tab, char *line)
 {

@@ -318,12 +318,22 @@ if_errstring(int code)
 }
 
 /* -------------------------------------------------------------------------- */
-void
+int
 if_setparam_model(CKTcircuit *ckt, char **name, char *val)
 {
     NG_IGNORE(val);
     NG_IGNORE(name);
     NG_IGNORE(ckt);
+    return 0;
+}
+
+bool
+if_hasparam(CKTcircuit *ckt, char **name, char *param)
+{
+    NG_IGNORE(param);
+    NG_IGNORE(name);
+    NG_IGNORE(ckt);
+    return FALSE;
 }
 
 void

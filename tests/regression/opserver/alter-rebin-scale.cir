@@ -1,0 +1,63 @@
+* opserver: alter of w or l finds the model bin under .option scale, or changes nothing
+*
+* The instance holds its size in metres, the alter command takes it in the
+* unit of the deck. Both go to the bin search in the unit of the deck. When
+* no bin covers the new size the device is left as it was, and the alter
+* counts as a failed command.
+*
+*   m1, top level:      l 0.5 -> 5       card.1 -> card.3
+*   m1:                 w 1 -> 4         card.3 -> card.4
+*   m.x1.mn:            l 0.5 -> 5       card.1 -> card.3, with a warning
+*   m1:                 l -> 30          refused, l stays 5e-06
+*   m2, nf = 5:         w 15 -> 10       one finger 3 -> 2, card.2 -> card.1
+*
+* With wnflag = 1 the bin is that of one finger, w/nf, when the instance
+* line is parsed, so the alter has to take nf along as well.
+* doc/claude/specs/alter-rebin.md
+.option scale=1u wnflag=1
+.subckt dut d g s b
+.param l=1 w=1
+mn d g s b xcard l={l} w={w}
+.model xcard.4 nmos level=54 version=4.5 lmin=1e-6 lmax=2.02e-5 wmin=3e-6 wmax=1.01e-3
+.model xcard.3 nmos level=54 version=4.5 lmin=1e-6 lmax=2.02e-5 wmin=4.2e-7 wmax=3e-6
+.model xcard.2 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+.model xcard.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+.ends dut
+.model card.4 nmos level=54 version=4.5 lmin=1e-6 lmax=2.02e-5 wmin=3e-6 wmax=1.01e-3
+.model card.3 nmos level=54 version=4.5 lmin=1e-6 lmax=2.02e-5 wmin=4.2e-7 wmax=3e-6
+.model card.2 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+.model card.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+vd d 0 0.9
+vg g 0 0.9
+m1 d g 0 0 card l=0.5 w=1
+m2 d g 0 0 card l=0.5 w=15 nf=5
+x1 d g 0 0 dut l=0.5 w=1
+.control
+op
+echo opsrvchk 1 as loaded
+showmod m1 m2 m.x1.mn : model
+alter m1 l = 5
+echo opsrvchk 2 m1 l = 5
+showmod m1 : model
+show m1 : l w
+alter m1 w = 4
+echo opsrvchk 3 m1 w = 4
+showmod m1 : model
+show m1 : l w
+alter @m.x1.mn[l] = 5
+echo opsrvchk 4 m.x1.mn l = 5
+showmod m.x1.mn : model
+endreply GoodAlters
+alter m1 l = 30
+echo opsrvchk 5 m1 l = 30 refused
+showmod m1 : model
+show m1 : l w
+endreply RefusedAlter
+alter m2 w = 10
+echo opsrvchk 6 m2 w = 10
+showmod m2 : model
+show m2 : w
+endreply FingerAlter
+op
+.endc
+.end

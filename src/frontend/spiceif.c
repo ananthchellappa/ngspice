@@ -877,8 +877,28 @@ spif_getparam(CKTcircuit *ckt, char **name, char *param, int ind, int do_model)
 }
 
 
-/* 9/26/03 PJB : function to allow setting model of device */
-void
+/* Does the device have an instance parameter of this name that can be
+   read?  Unlike if_getparam() this says nothing when it has not. */
+bool
+if_hasparam(CKTcircuit *ckt, char **name, char *param)
+{
+    GENinstance *dev = NULL;
+    GENmodel *mod = NULL;
+    int typecode;
+
+    INPretrieve(name, ft_curckt->ci_symtab);
+    typecode = finddev(ckt, *name, &dev, &mod);
+    if (typecode == -1)
+        return FALSE;
+
+    return parmlookup(ft_sim->devices[typecode], &dev, param, 0, 0) != NULL;
+}
+
+
+/* 9/26/03 PJB : function to allow setting model of device.
+ * Returns 0 when the device has the model that fits val, "w=... l=...",
+ * and 1 when there is none: then nothing is changed. */
+int
 if_setparam_model(CKTcircuit *ckt, char **name, char *val)
 {
     GENinstance *dev     = NULL;
@@ -897,11 +917,26 @@ if_setparam_model(CKTcircuit *ckt, char **name, char *val)
     typecode = finddev(ckt, *name, &dev, &curMod);
     if (typecode == -1) {
         fprintf(cp_err, "Error: no such device name %s\n", *name);
-        return;
+        return 1;
     }
     curMod = dev->GENmodPtr;
+
+    /* A model that is not one of a set of bins: there is no other card to
+       select, whatever the new size. */
+    INPgetMod(ckt, dev->GENmodPtr->GENmodName, &inpmod, ft_curckt->ci_symtab);
+    if (inpmod && !INPmodHasBins(inpmod))
+        return 0;
+    inpmod = NULL;
+
+    /* want only have the parent model name: the name without the number of
+       the bin.  A model of a subcircuit carries the path of its instance,
+       which may hold dots of its own, so only the last part is cut off. */
     modname = copy(dev->GENmodPtr->GENmodName);
-    modname = strtok(modname, "."); /* want only have the parent model name */
+    {
+        char *dot = strrchr(modname, '.');
+        if (dot && dot[1] && strspn(dot + 1, "0123456789") == strlen(dot + 1))
+            *dot = '\0';
+    }
     /*
       retrieve the model from the global model table; also add the model to 'ckt'
       and indicate model is being used
@@ -913,7 +948,7 @@ if_setparam_model(CKTcircuit *ckt, char **name, char *val)
     tfree(modname);
     if (inpmod == NULL) {
         fprintf(cp_err, "Error: no model available for %s.\n", val);
-        return;
+        return 1;
     }
     newMod = inpmod->INPmodfast;
 
@@ -922,7 +957,7 @@ if_setparam_model(CKTcircuit *ckt, char **name, char *val)
         printf("Notice: model has changed from %s to %s.\n", curMod->GENmodName, newMod->GENmodName);
     if (newMod->GENmodType != curMod->GENmodType) {
         fprintf(cp_err, "Error: new model %s must be same type as current model.\n", val);
-        return;
+        return 1;
     }
 
     /* fix current model linked list */
@@ -967,6 +1002,8 @@ if_setparam_model(CKTcircuit *ckt, char **name, char *val)
             prevMod = mods;
         }
     }
+
+    return 0;
 }
 
 

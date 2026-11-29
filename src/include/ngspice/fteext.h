@@ -365,7 +365,8 @@ extern struct variable *nutif_getparam(CKTcircuit *ckt, char **name, char *param
 extern struct variable *spif_getparam(CKTcircuit *ckt, char **name, char *param, int ind, int do_model);
 extern struct variable *spif_getparam_special(CKTcircuit *ckt, char **name, char *param, int ind, int do_model);
 extern void if_setndnames(char *line);
-extern void if_setparam_model(CKTcircuit *ckt, char **name, char *val );
+extern int if_setparam_model(CKTcircuit *ckt, char **name, char *val );
+extern bool if_hasparam(CKTcircuit *ckt, char **name, char *param);
 extern void if_setparam(CKTcircuit *ckt, char **name, char *param, struct dvec *val, int do_model);
 extern struct variable *if_getstat(CKTcircuit *ckt, char *name);
 extern int ft_find_analysis(char *name);
