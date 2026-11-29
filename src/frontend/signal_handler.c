@@ -107,6 +107,13 @@ ft_sigintr(void)
     /* Reinstall ft_signintr as the signal handler. */
     (void) signal(SIGINT, (SIGNAL_FUNCTION) ft_sigintr);
 
+    /* The pipe server between two commands: there is nothing to stop, and
+       a jump out of the read of the next line could lose a part of it.  An
+       interrupt that arrives when the analysis it was meant for has just
+       ended is such a one. */
+    if (ft_pipeserver && cp_cwait)
+        return;
+
     if (ft_intrpt) {    /* check to see if we're being interrupted repeatedly */
         fprintf(cp_err, "\nInterrupted again (ouch)\n");
         interrupt_counter++;

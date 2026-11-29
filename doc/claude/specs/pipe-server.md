@@ -49,7 +49,9 @@ on the command line is loaded first, as with `-p`.
 - `SIGINT` stops an analysis that runs (an operating point as well, see
   `opvmax.md`) and returns to the command loop. The lines that are already
   in the pipe are read next. A command that an interrupt has ended counts
-  as failed.
+  as failed. An interrupt that arrives between two commands, while the
+  server waits for a line, does nothing: the analysis it was meant for has
+  ended.
 
 `-p` is not changed, but for one fault. Its contract is "treat the pipe as a
 terminal": front ends wait for its prompt. Without a controlling terminal it
@@ -72,8 +74,8 @@ ngspice that does not know it.
   process as before.
 - `source` of a file that is not there returns; outside the server it ends
   a batch run.
-- Three interrupts in a row without a command between them end the process,
-  as before.
+- Three interrupts during one command that does not react to them end the
+  process, as before.
 
 ### 1.2 The owner
 
