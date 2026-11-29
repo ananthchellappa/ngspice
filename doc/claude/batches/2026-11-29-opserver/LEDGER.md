@@ -32,6 +32,10 @@ The features as built are specified in `doc/claude/specs/pipe-server.md`,
 | 10 | 3 | `a1e976e60` | the build that `loaddeck` checks also holds the size and time of the program file; `ngSpice_Reset` clears the state of a load that was given up; the watch test holds its input for 8 s, not 20 | receipts/03-final.md |
 | 11 | - | this commit | this ledger, the receipts, the copy of the request and the response. Final check at row 10: **500 PASS, 1 FAIL** with `DISPLAY` unset (`resource-keyword-case.cmd`, as before), 17 of the PASS new; the shared library: 45 of 45 checks; the request's `repro.sh`: 13 FIXED | receipts/03-final.md |
 
+| 12 | - | this commit | the reply of the xschem session after its own run on a copy of the binary of row 10 (same md5): its `repro.sh` gives the verdicts of `expected_ver54.txt`, its suites pass on the old path and on the new one, nothing is asked. It uses the pipe server, `endreply`, `savedeck`/`loaddeck` and the safe `reset`; it does not use the interrupt or `opvmax` yet. The figures are that session's | `doc/claude/feedback/xschem_opserver/REPLY.md` |
+
+Row 11 names the commit it is part of, `dbe9f7f0f`.
+
 Item 8 of the request (a native goal seek) is not done: the request's
 README says it needs nothing.
 
