@@ -1,0 +1,10 @@
+v(2) = 7.500000e-01
+Saved status=ok errors=0
+Loaded status=ok errors=0
+v(2) = 7.500000e-01
+v(2) = 5.000000e-01
+Built status=ok errors=0
+Refused status=fail errors=1
+v(2) = 5.000000e-01
+StillThere status=ok errors=0
+ngspice done

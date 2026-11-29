@@ -1,0 +1,104 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * opserver: savedeck writes the stored deck, loaddeck makes it the circuit again
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+opsrvchk 1 the deck as read
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.1
+
+      model             ?????????
+
+ BSIM4v5: Berkeley Short Channel IGFET Model-4
+     device               m.x1.mn
+      model             x1:card.1
+          l                 5e-07
+
+Saved status=ok errors=0
+Loaded status=ok errors=0
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+opsrvchk 2 the deck as loaded
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.1
+
+      model             ?????????
+
+ BSIM4v5: Berkeley Short Channel IGFET Model-4
+     device               m.x1.mn
+      model             x1:card.1
+          l                 5e-07
+
+opsrvchk 2 the drain supply carries what it did in the deck as read
+Reset re-loads circuit * opserver: savedeck writes the stored deck, loaddeck makes it the circuit again
+
+Circuit: * opserver: savedeck writes the stored deck, loaddeck makes it the circuit again
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+opsrvchk 3 the loaded deck after alterparam and a reset
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.3
+
+      model             ?????????
+
+ BSIM4v5: Berkeley Short Channel IGFET Model-4
+     device               m.x1.mn
+      model             x1:card.3
+          l                 5e-06
+
+AlteredAndBuilt status=ok errors=0
+NotBuilt status=fail errors=1
+Reset re-loads circuit * opserver: savedeck writes the stored deck, loaddeck makes it the circuit again
+
+Circuit: * opserver: savedeck writes the stored deck, loaddeck makes it the circuit again
+
+Built status=ok errors=0
+ThreeRefused status=fail errors=3
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+opsrvchk 4 after three refusals
+ BSIM4v5: Berkeley Short Channel IGFET Model-4
+     device               m.x1.mn
+      model             x1:card.1
+          l                 5e-07
+
+
+Note: No compatibility mode selected!
+
+
+Circuit: * opserver a deck with a file that changes
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+opsrvchk 5 the file as it was
+i(v1) = -1.00000e-03
+Fresh status=ok errors=0
+Stale status=fail errors=1
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+opsrvchk 6 the same file written again
+i(v1) = -1.00000e-03
+WrittenAgain status=ok errors=0
+Note: Simulation executed from .control section 

@@ -1377,6 +1377,105 @@ static struct card *inp_readall_cards(FILE *fp, const char *dir_name,
         const char* file_name, bool comfile, bool intfile,
         bool *expr_w_temper_p);
 
+
+/* The files that the read of a deck opens (inpcom.h).  The list is begun
+   again by every read; inp_take_read_files() hands it to the caller. */
+static struct deck_file *read_files = NULL;
+static bool read_files_complete = TRUE;
+
+void inp_free_read_files(struct deck_file *list)
+{
+    while (list) {
+        struct deck_file *next = list->next;
+        tfree(list->path);
+        tfree(list);
+        list = next;
+    }
+}
+
+
+struct deck_file *inp_take_read_files(bool *complete)
+{
+    struct deck_file *list = read_files;
+
+    if (complete)
+        *complete = read_files_complete;
+    read_files = NULL;
+    read_files_complete = TRUE;
+
+    return list;
+}
+
+
+bool inp_stat_file(const char *path, struct deck_file *f)
+{
+    struct stat st;
+
+    if (!path || stat(path, &st) != 0)
+        return FALSE;
+
+    f->size = (long long) st.st_size;
+    f->mtime_s = (long long) st.st_mtime;
+#if defined(__linux__) || defined(__CYGWIN__)
+    f->mtime_ns = (long) st.st_mtim.tv_nsec;
+#elif defined(__APPLE__)
+    f->mtime_ns = (long) st.st_mtimespec.tv_nsec;
+#else
+    f->mtime_ns = 0;
+#endif
+    return TRUE;
+}
+
+
+/* inp_read() is about to read this file */
+static void note_read_file(const char *name)
+{
+    char *resolved, *full, *path;
+    struct deck_file f, *nf, **tail;
+
+    resolved = name ? inp_pathresolve(name) : NULL;
+#if defined(_WIN32)
+    full = resolved ? _fullpath(NULL, resolved, 0) : NULL;
+#else
+    full = resolved ? realpath(resolved, NULL) : NULL;
+#endif
+    tfree(resolved);
+
+    if (!full) {
+        read_files_complete = FALSE;
+        return;
+    }
+    path = copy(full);
+    free(full);     /* not from tmalloc() */
+
+    if (!inp_stat_file(path, &f)) {
+        read_files_complete = FALSE;
+        tfree(path);
+        return;
+    }
+
+    for (tail = &read_files; *tail; tail = &(*tail)->next)
+        /* case-lint: neither - two paths of the file system */
+        if (strcmp((*tail)->path, path) == 0) {
+            tfree(path);
+            return;
+        }
+
+    nf = TMALLOC(struct deck_file, 1);
+    *nf = f;
+    nf->path = path;
+    nf->next = NULL;
+    *tail = nf;
+}
+
+
+void inp_set_modes(void)
+{
+    set_compat_mode();
+    set_case_mode();
+}
+
+
 struct card *inp_readall(FILE *fp, const char *dir_name, const char* file_name,
         bool comfile, bool intfile, bool *expr_w_temper_p)
 {
@@ -1438,6 +1537,8 @@ static struct card *inp_readall_cards(FILE *fp, const char *dir_name,
     struct inp_read_t rv;
 
     num_libraries = 0;
+    /* the list of the files of this read begins */
+    inp_free_read_files(inp_take_read_files(NULL));
     /* set the members of the compatibility structure */
     set_compat_mode();
     /* set the identifier case policy for this deck */
@@ -1766,6 +1867,9 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
     else {
         sourcelineinfo = copy(file_name);
         add_to_sourcepath(sourcelineinfo, NULL);
+        /* a file of a deck; a command file is none (spinit, a script) */
+        if (!comfile)
+            note_read_file(file_name);
     }
 
     wl_append_word(&sourceinfo, &sourceinfo, sourcelineinfo);

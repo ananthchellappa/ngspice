@@ -273,6 +273,9 @@ com_remcirc(wordlist *wl)
 
     inp_stb_free(ft_curckt->ci_stbprobes);
 
+    inp_origin_free(ft_curckt->ci_mcorigin);
+    ft_curckt->ci_mcorigin = NULL;
+
     inp_mc_free();
 
     /* delete the actual circuit entry from ft_circuits */

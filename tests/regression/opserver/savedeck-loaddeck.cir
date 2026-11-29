@@ -1,0 +1,97 @@
+* opserver: savedeck writes the stored deck, loaddeck makes it the circuit again
+*
+* The stored deck is the text that reset builds the circuit from: the
+* .include merged, what nothing uses dropped, the parameters not yet
+* evaluated. savedeck writes it, loaddeck loads it by the path of reset, so
+* alterparam and reset work on the loaded circuit and every model bin is
+* still there. showmod names the bin: card.1 for l = 0.5, card.3 for l = 5.
+*
+* A saved deck names the files it was read from. loaddeck refuses it when
+* one of them has changed, and takes it when a file was only written again
+* with the same text. savedeck refuses a stored deck that alterparam has
+* changed and reset has not built.
+* doc/claude/specs/saved-deck.md
+.option scale=1u
+.param pl=0.5 pw=1
+.include opsrv-binned.inc
+vd d 0 0.9
+vg g 0 0.9
+rd d 0 1k
+x1 d g 0 0 dut l={pl} w={pw}
+.control
+set csnumprec = 17
+op
+echo opsrvchk 1 the deck as read
+showmod m.x1.mn : model
+show m.x1.mn : l
+let ivd = i(vd)
+set asread = $&ivd
+savedeck opsrv_saved.deck
+endreply Saved
+remcirc
+loaddeck opsrv_saved.deck
+endreply Loaded
+op
+echo opsrvchk 2 the deck as loaded
+showmod m.x1.mn : model
+show m.x1.mn : l
+* the same solution, to the last digit
+let ivd = i(vd)
+set asloaded = $&ivd
+if $asread = $asloaded
+  echo opsrvchk 2 the drain supply carries what it did in the deck as read
+else
+  echo opsrvchk 2 the drain supply carries $asloaded and in the deck as read $asread
+end
+* the bin of another length is still in the loaded deck
+alterparam pl=5
+reset
+op
+echo opsrvchk 3 the loaded deck after alterparam and a reset
+showmod m.x1.mn : model
+show m.x1.mn : l
+endreply AlteredAndBuilt
+* a stored deck that was changed and not built is not saved
+alterparam pl=0.5
+savedeck opsrv_saved2.deck
+endreply NotBuilt
+reset
+savedeck opsrv_saved2.deck
+endreply Built
+* not a saved deck, and a format this ngspice does not read
+echo not a deck > opsrv_other.txt
+loaddeck opsrv_other.txt
+loaddeck opsrv_no_such_file.deck
+echo "* ngspice saved deck 99" > opsrv_format.deck
+loaddeck opsrv_format.deck
+endreply ThreeRefused
+* the circuit that was loaded is still the current one
+op
+echo opsrvchk 4 after three refusals
+show m.x1.mn : l
+* a file of the deck that changes, and one that is only written again
+remcirc
+echo r9 1 0 1k > opsrv_part.inc
+circbyline * opserver a deck with a file that changes
+circbyline v1 1 0 1
+circbyline .include opsrv_part.inc
+circbyline .end
+savedeck opsrv_stale.deck
+remcirc
+loaddeck opsrv_stale.deck
+op
+echo opsrvchk 5 the file as it was
+print i(v1)
+endreply Fresh
+remcirc
+echo r9 1 0 500 > opsrv_part.inc
+loaddeck opsrv_stale.deck
+endreply Stale
+echo r9 1 0 1k > opsrv_part.inc
+loaddeck opsrv_stale.deck
+op
+echo opsrvchk 6 the same file written again
+print i(v1)
+endreply WrittenAgain
+.endc
+.end

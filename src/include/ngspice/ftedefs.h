@@ -40,6 +40,8 @@ struct circ {
     struct card *ci_deck;     /* The input deck. */
     struct card *ci_origdeck; /* The input deck, before subckt expansion. */
     struct card *ci_mcdeck;   /* The compacted input deck, used by mc_source */
+    struct deck_origin *ci_mcorigin; /* where ci_mcdeck came from, for
+                                        savedeck (frontend/inp.c) */
     struct card *ci_options;  /* The .option cards from the deck... */
     struct card *ci_meas;     /* .measure commands to run after simulation */
     struct card *ci_auto ;    /* Statements added automatically after parse */

@@ -1,0 +1,28 @@
+* savedeck and loaddeck print nothing when they do their work
+circbyline * srv a deck to save
+circbyline .param pr=3k
+circbyline v1 1 0 1
+circbyline r1 1 2 1k
+circbyline r2 2 0 {pr}
+circbyline .end
+op
+print v(2)
+savedeck srv_saved.deck
+endreply Saved
+remcirc
+loaddeck srv_saved.deck
+endreply Loaded
+op
+print v(2)
+alterparam pr=1k
+reset
+op
+print v(2)
+endreply Built
+loaddeck srv_no_such_file.deck
+endreply Refused
+destroy all
+op
+print v(2)
+endreply StillThere
+quit

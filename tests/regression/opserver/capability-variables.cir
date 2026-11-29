@@ -1,0 +1,36 @@
+* opserver: the variables that say which of the features this ngspice has
+*
+* A program that drives ngspice asks for a variable before it uses a
+* feature, as it does with stb_version and probe_version:
+*
+*   server_version     ngspice --pipe-server and the command endreply
+*   safereset_version  a reset that fails leaves the circuit as it was
+*   savedeck_version   the commands savedeck and loaddeck
+*   rebin_version      alter of w or l finds the model bin or changes nothing
+*
+* Each is 1. doc/claude/specs/pipe-server.md names when a number goes up.
+v1 a 0 1
+r1 a 0 1k
+.control
+if $?server_version
+  echo opsrvchk server_version is $server_version
+else
+  echo opsrvchk server_version is not set
+end
+if $?safereset_version
+  echo opsrvchk safereset_version is $safereset_version
+else
+  echo opsrvchk safereset_version is not set
+end
+if $?savedeck_version
+  echo opsrvchk savedeck_version is $savedeck_version
+else
+  echo opsrvchk savedeck_version is not set
+end
+if $?rebin_version
+  echo opsrvchk rebin_version is $rebin_version
+else
+  echo opsrvchk rebin_version is not set
+end
+.endc
+.end

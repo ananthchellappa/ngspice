@@ -10,6 +10,8 @@ Author: 1985 Wayne A. Christopher
 
 #include "ngspice/ngspice.h"
 
+#include <errno.h>
+
 #include "ngspice/cktdefs.h"
 #include "ngspice/cpdefs.h"
 #include "ngspice/inpdefs.h"
@@ -105,6 +107,30 @@ static struct load_guard_t {
 
 /* the next deck is loaded under the guard, whatever the mode */
 static bool load_guard_wanted = FALSE;
+
+/* Where a stored deck came from: what savedeck writes beside the cards, and
+ * what loaddeck checks before it takes a saved deck.  It belongs to the
+ * circuit that owns the stored deck (ci_mcorigin) and goes with the deck
+ * from circuit to circuit at a reset.  doc/claude/specs/saved-deck.md */
+struct deck_origin {
+    struct deck_file *files;    /* the files that were read */
+    bool complete;              /* each of them is in the list */
+    bool changed;               /* alterparam has changed the stored deck
+                                   since it was last built into a circuit */
+    char *behavior;             /* the variable ngbehavior at the read */
+    char *casemode;             /* the case mode at the read */
+    bool probe;                 /* probe_is_given after the read */
+    bool probe_alli;            /* probe_alli_given after the read */
+    char *inputdir;             /* the directory of the deck, absolute */
+};
+
+/* the origin of mc_deck, until inp_dodeck() has given it to the circuit */
+static struct deck_origin *mc_origin = NULL;
+
+/* loaddeck: the lines that a reset prints about the circuit are left out */
+static bool load_quiet = FALSE;
+
+static struct deck_origin *origin_of_read(const char *dir_name, bool from_file);
 
 /* the deck that circbyline collects: the number of its lines, the size of
    circarray, and whether the deck is being made into a circuit */
@@ -461,6 +487,7 @@ inp_mc_free(void)
 static int
 inp_source_recent(void) {
     mc_deck = recent_deck;
+    mc_origin = NULL;   /* it went with the circuit that was removed */
     mc_reload = TRUE;
     return inp_spsource(NULL, FALSE, NULL, FALSE);
 }
@@ -526,15 +553,18 @@ inp_reset(void)
 
     load_guard_wanted = TRUE;
     mc_deck = old->ci_mcdeck;
+    mc_origin = old->ci_mcorigin;
     mc_reload = TRUE;
     if (inp_spsource(NULL, FALSE, NULL, FALSE) != 0 || ft_curckt == old) {
         mc_reload = FALSE;
+        mc_origin = NULL;
         load_guard_wanted = FALSE;
         return 1;
     }
 
-    /* the stored deck is the new circuit's now */
+    /* the stored deck is the new circuit's now, with its origin */
     old->ci_mcdeck = NULL;
+    old->ci_mcorigin = NULL;
     inp_remove_circ(old);
 
     return 0;
@@ -685,6 +715,9 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
         if (deck && !comfile) {
         /* stored to new circuit ci_mcdeck in fcn */
             mc_deck = inp_deckcopy_oc(deck);
+            /* and the files it was read from, for savedeck */
+            inp_origin_free(mc_origin);
+            mc_origin = origin_of_read(dir_name, fp != NULL);
         }
     }
     /* called with *fp == NULL and not intfile: we want to reload circuit from mc_deck */
@@ -694,7 +727,8 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
             deck = inp_deckcopy(mc_deck);
             expr_w_temper = TRUE;
             mc_reload = FALSE;
-            fprintf(stdout, "Reset re-loads circuit %s\n", mc_deck->line);
+            if (!load_quiet)
+                fprintf(stdout, "Reset re-loads circuit %s\n", mc_deck->line);
             dynmaxline = 0;
             /* recover the number of lines in deck */
             for (dd = deck; dd; dd = dd->nextcard)
@@ -1028,7 +1062,8 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
         /* We are done handling the control stuff.  Now process remainder of deck.
            Go on if there is something left after the controls.*/
         if (deck->nextcard) {
-            fprintf(cp_out, "\nCircuit: %s\n\n", tt);
+            if (!load_quiet)
+                fprintf(cp_out, "\nCircuit: %s\n\n", tt);
 #ifdef HAS_PROGREP
             SetAnalyse("Prepare Deck", 0);
 #endif
@@ -1128,6 +1163,11 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
                             line_free(mc_deck, TRUE);
                         load_guard_restore(load_guard.prev);
                     }
+                    /* the origin of a deck that was read goes with it; that
+                       of a deck that is built again is the circuit's */
+                    if (fp || intfile)
+                        inp_origin_free(mc_origin);
+                    mc_origin = NULL;
                     load_guard = outer_guard;
                     cp_popcontrol();
                     cp_curin = lastin;
@@ -1312,6 +1352,9 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
                     if (fp || intfile)
                         line_free(mc_deck, TRUE);
                 }
+                if (fp || intfile)
+                    inp_origin_free(mc_origin);
+                mc_origin = NULL;
                 load_guard = outer_guard;
                 cp_popcontrol();
                 cp_curin = lastin;
@@ -1652,6 +1695,13 @@ inp_load_recover(void)
         cbl_alloc = 0;
     }
 
+    /* of a reset or a loaddeck: the circuit, or the command, still owns
+       the stored deck and its origin */
+    mc_reload = FALSE;
+    mc_origin = NULL;
+    load_quiet = FALSE;
+    load_guard_wanted = FALSE;
+
     if (!load_guard.active)
         return;
 
@@ -1927,6 +1977,11 @@ inp_dodeck(
     ct->ci_name = tt;
     ct->ci_deck = deck;
     ct->ci_mcdeck = mc_deck;
+    /* the stored deck is the text of this circuit now */
+    ct->ci_mcorigin = mc_origin;
+    if (mc_origin)
+        mc_origin->changed = FALSE;
+    mc_origin = NULL;
     ct->ci_options = options;
     if (deck && deck->actualLine)
         ct->ci_origdeck = deck->actualLine;
@@ -2244,9 +2299,576 @@ com_alterparam(wordlist *wl)
         fprintf(cp_err, "\nError: parameter '%s' not found,\n   command 'alterparam' skipped\n", pname);
         cp_cmd_failed();
     }
+    else if (ft_curckt->ci_mcorigin) {
+        /* the stored deck is no longer the text of the circuit (savedeck) */
+        ft_curckt->ci_mcorigin->changed = TRUE;
+    }
     tfree(pval);
     tfree(pname);
     tfree(subcktname);
+}
+
+
+/* ------------------------------------------------------------------------
+ * savedeck and loaddeck: the stored deck of a circuit on disk.
+ *
+ * The stored deck is the text that 'reset' builds a circuit from: every
+ * .include and .lib merged, the subcircuits and models that nothing uses
+ * dropped, parameters and brace expressions not yet evaluated.  Reading a
+ * PDK to get there takes seconds; building a circuit from the stored deck
+ * takes milliseconds.  savedeck writes it to a file, loaddeck makes such a
+ * file the current circuit by the path that reset takes.
+ *
+ * A saved deck names every file it was read from, with size, time and a
+ * sum of the contents, and the build and the modes of the ngspice that
+ * wrote it.  loaddeck refuses a saved deck when any of these is not what it
+ * was: it never gives the model values of a file that has changed.
+ * The format is described in doc/claude/specs/saved-deck.md.
+ * ---------------------------------------------------------------------- */
+
+#define SAVED_DECK_MAGIC "* ngspice saved deck "
+#define SAVED_DECK_FORMAT 1
+
+
+void
+inp_origin_free(struct deck_origin *origin)
+{
+    if (!origin)
+        return;
+    inp_free_read_files(origin->files);
+    tfree(origin->behavior);
+    tfree(origin->casemode);
+    tfree(origin->inputdir);
+    tfree(origin);
+}
+
+
+/* the variable ngbehavior, or "-" */
+static char *
+behavior_now(void)
+{
+    char buf[BSIZE_SP];
+
+    if (cp_getvar("ngbehavior", CP_STRING, buf, sizeof(buf)) && *buf)
+        return copy(buf);
+    return copy("-");
+}
+
+
+/* the case mode that the last read of a deck has set */
+static char *
+casemode_now(void)
+{
+    if (inp_case_folding())
+        return copy("fold");
+    if (inp_case_exact_ids())
+        return copy("distinguish");
+    return copy("preserve");
+}
+
+
+/* A deck has been read by inp_readall(): where it came from. */
+static struct deck_origin *
+origin_of_read(const char *dir_name, bool from_file)
+{
+    struct deck_origin *o = TMALLOC(struct deck_origin, 1);
+
+    o->files = inp_take_read_files(&o->complete);
+    o->changed = FALSE;
+    o->behavior = behavior_now();
+    o->casemode = casemode_now();
+    o->probe = cp_getvar("probe_is_given", CP_BOOL, NULL, 0);
+    o->probe_alli = cp_getvar("probe_alli_given", CP_BOOL, NULL, 0);
+    o->inputdir = NULL;
+
+    if (from_file && dir_name) {
+#if defined(_WIN32)
+        char *full = _fullpath(NULL, dir_name, 0);
+#else
+        char *full = realpath(dir_name, NULL);
+#endif
+        if (full) {
+            o->inputdir = copy(full);
+            free(full);     /* not from tmalloc() */
+        }
+    }
+
+    return o;
+}
+
+
+/* A sum of the contents of a file: FNV-1a, 64 bit.  It tells a file that
+   was written again with the same text from one whose text has changed. */
+static bool
+file_sum(const char *path, unsigned long long *sum)
+{
+    FILE *fp = fopen(path, "rb");
+    unsigned char buf[65536];
+    unsigned long long h = 14695981039346656037ULL;
+    size_t n, i;
+
+    if (!fp)
+        return FALSE;
+
+    while ((n = fread(buf, 1, sizeof(buf), fp)) > 0)
+        for (i = 0; i < n; i++) {
+            h ^= buf[i];
+            h *= 1099511628211ULL;
+        }
+
+    if (ferror(fp)) {
+        fclose(fp);
+        return FALSE;
+    }
+    fclose(fp);
+    *sum = h;
+    return TRUE;
+}
+
+
+/* One line of a file, of any length, without its end of line.  NULL at the
+   end of the file. */
+static char *
+read_whole_line(FILE *fp)
+{
+    size_t size = 256, n = 0;
+    char *line;
+    int c;
+
+    c = getc(fp);
+    if (c == EOF)
+        return NULL;
+
+    line = TMALLOC(char, size);
+    while (c != EOF && c != '\n') {
+        if (n + 2 > size) {
+            size *= 2;
+            line = TREALLOC(char, line, size);
+        }
+        line[n++] = (char) c;
+        c = getc(fp);
+    }
+    if (n > 0 && line[n - 1] == '\r')
+        n--;
+    line[n] = '\0';
+
+    return line;
+}
+
+
+/* savedeck file: write the stored deck of the current circuit. */
+void
+com_savedeck(wordlist *wl)
+{
+    const char *filename = wl->wl_word;
+    struct circ *ct = ft_curckt;
+    struct deck_origin *o;
+    struct deck_file *f;
+    struct card *c;
+    char **sources = NULL;
+    int nsources = 0, ncards = 0, i;
+    char *tmpname;
+    FILE *fp;
+
+    if (!ct || !ct->ci_ckt) {
+        fprintf(cp_err, "Error: savedeck: no circuit is loaded that was parsed.\n");
+        cp_cmd_failed();
+        return;
+    }
+    o = ct->ci_mcorigin;
+    if (!ct->ci_mcdeck || !o) {
+        fprintf(cp_err, "Error: savedeck: this circuit has no stored deck that was read from files.\n");
+        cp_cmd_failed();
+        return;
+    }
+    if (o->changed) {
+        fprintf(cp_err, "Error: savedeck: alterparam has changed the stored deck and it was not built since; reset first.\n");
+        cp_cmd_failed();
+        return;
+    }
+    if (!o->complete) {
+        fprintf(cp_err, "Error: savedeck: a file that this deck was read from cannot be named, so a saved deck could not be checked.\n");
+        cp_cmd_failed();
+        return;
+    }
+
+    /* each file is still what was read */
+    for (f = o->files; f; f = f->next) {
+        struct deck_file now;
+        if (!inp_stat_file(f->path, &now) || now.size != f->size ||
+                now.mtime_s != f->mtime_s || now.mtime_ns != f->mtime_ns) {
+            fprintf(cp_err, "Error: savedeck: %s has changed since the deck was read; source the deck again.\n", f->path);
+            cp_cmd_failed();
+            return;
+        }
+    }
+
+    for (c = ct->ci_mcdeck; c; c = c->nextcard) {
+        ncards++;
+        if (strchr(c->line, '\n')) {
+            fprintf(cp_err, "Error: savedeck: a card of the stored deck holds a line break.\n");
+            cp_cmd_failed();
+            tfree(sources);
+            return;
+        }
+        if (!c->linesource || inp_stb_is_marker(c))
+            continue;
+        for (i = 0; i < nsources; i++)
+            /* case-lint: neither - two names of files, for a message */
+            if (sources[i] == c->linesource || strcmp(sources[i], c->linesource) == 0)
+                break;
+        if (i == nsources) {
+            sources = TREALLOC(char *, sources, nsources + 1);
+            sources[nsources++] = c->linesource;
+        }
+    }
+
+    /* written beside the file and moved over it, so that a reader never
+       sees half a deck */
+    tmpname = tprintf("%s.tmp%d", filename, (int) getpid());
+    fp = fopen(tmpname, "w");
+    if (!fp) {
+        fprintf(cp_err, "Error: savedeck: cannot write %s: %s\n", tmpname, strerror(errno));
+        cp_cmd_failed();
+        tfree(tmpname);
+        tfree(sources);
+        return;
+    }
+
+    fprintf(fp, SAVED_DECK_MAGIC "%d\n", SAVED_DECK_FORMAT);
+    fprintf(fp, "* written by the command savedeck and read by the command loaddeck; it is not a netlist\n");
+    fprintf(fp, "*@ build %s %s\n", Spice_Version, Spice_Build_Date);
+    fprintf(fp, "*@ behavior %s\n", o->behavior);
+    fprintf(fp, "*@ casemode %s\n", o->casemode);
+    fprintf(fp, "*@ probe %d %d\n", o->probe ? 1 : 0, o->probe_alli ? 1 : 0);
+    if (o->inputdir)
+        fprintf(fp, "*@ inputdir %s\n", o->inputdir);
+    for (f = o->files; f; f = f->next) {
+        unsigned long long sum;
+        if (!file_sum(f->path, &sum)) {
+            fprintf(cp_err, "Error: savedeck: cannot read %s: %s\n", f->path, strerror(errno));
+            cp_cmd_failed();
+            fclose(fp);
+            unlink(tmpname);
+            tfree(tmpname);
+            tfree(sources);
+            return;
+        }
+        fprintf(fp, "*@ file %lld %lld %ld %016llx %s\n",
+                f->size, f->mtime_s, f->mtime_ns, sum, f->path);
+    }
+    for (i = 0; i < nsources; i++)
+        fprintf(fp, "*@ source %d %s\n", i, sources[i]);
+    fprintf(fp, "*@ cards %d\n", ncards);
+
+    /* a card: source, line of the source, compatibility mode, the w, l and
+       nf of a subcircuit instance, and the text */
+    for (c = ct->ci_mcdeck; c; c = c->nextcard) {
+        int src = -1;
+        if (inp_stb_is_marker(c))
+            src = -2;
+        else if (c->linesource)
+            for (i = 0; i < nsources; i++)
+                /* case-lint: neither - two names of files, for a message */
+                if (sources[i] == c->linesource || strcmp(sources[i], c->linesource) == 0) {
+                    src = i;
+                    break;
+                }
+        fprintf(fp, "%d %d %d %.17g %.17g %.17g %s\n",
+                src, c->linenum_orig, c->compmod, c->w, c->l, c->nf, c->line);
+    }
+    fprintf(fp, "*@ end\n");
+    tfree(sources);
+
+    if (ferror(fp) || fclose(fp) != 0) {
+        fprintf(cp_err, "Error: savedeck: cannot write %s: %s\n", tmpname, strerror(errno));
+        cp_cmd_failed();
+        unlink(tmpname);
+        tfree(tmpname);
+        return;
+    }
+#if defined(_WIN32)
+    (void) remove(filename);    /* rename() does not write over a file there */
+#endif
+    if (rename(tmpname, filename) != 0) {
+        fprintf(cp_err, "Error: savedeck: cannot write %s: %s\n", filename, strerror(errno));
+        cp_cmd_failed();
+        unlink(tmpname);
+    }
+    tfree(tmpname);
+}
+
+
+/* loaddeck: a refusal.  One line, and the command has failed. */
+static void
+loaddeck_refuse(const char *filename, const char *why, const char *what)
+{
+    if (what)
+        fprintf(cp_err, "Error: loaddeck: %s is not loaded: %s %s\n", filename, why, what);
+    else
+        fprintf(cp_err, "Error: loaddeck: %s is not loaded: %s\n", filename, why);
+    cp_cmd_failed();
+}
+
+
+/* loaddeck file: make a saved deck the current circuit. */
+void
+com_loaddeck(wordlist *wl)
+{
+    const char *filename = wl->wl_word;
+    struct deck_origin *o = NULL;
+    struct deck_file **ftail;
+    struct card *cards = NULL, *last = NULL;
+    char **sources = NULL;
+    int nsources = 0, ncards = -1, nread = 0, i;
+    char *line = NULL, *now, *build;
+    bool ended = FALSE, owned = FALSE;
+    struct circ *prev = ft_curckt;
+    FILE *fp;
+
+    fp = fopen(filename, "r");
+    if (!fp) {
+        loaddeck_refuse(filename, strerror(errno), NULL);
+        return;
+    }
+
+    line = read_whole_line(fp);
+    if (!line || !prefix(SAVED_DECK_MAGIC, line)) {
+        loaddeck_refuse(filename, "it is not a deck that savedeck has written", NULL);
+        goto fail;
+    }
+    if (atoi(line + strlen(SAVED_DECK_MAGIC)) != SAVED_DECK_FORMAT) {
+        loaddeck_refuse(filename, "this ngspice does not read the format", line + strlen(SAVED_DECK_MAGIC));
+        goto fail;
+    }
+    tfree(line);
+
+    o = TMALLOC(struct deck_origin, 1);
+    o->complete = TRUE;
+    ftail = &o->files;
+
+    /* the head: lines "*@ word ..." up to the count of the cards */
+    while (ncards < 0 && (line = read_whole_line(fp)) != NULL) {
+        char *s = line;
+
+        if (!prefix("*@ ", s)) {
+            /* a comment */
+        }
+        else if (prefix("*@ build ", s)) {
+            build = tprintf("%s %s", Spice_Version, Spice_Build_Date);
+            /* case-lint: neither - two texts that name a build */
+            if (strcmp(s + 9, build) != 0) {
+                loaddeck_refuse(filename, "it was written by another build of ngspice:", s + 9);
+                tfree(build);
+                goto fail;
+            }
+            tfree(build);
+        }
+        else if (prefix("*@ behavior ", s)) {
+            o->behavior = copy(s + 12);
+        }
+        else if (prefix("*@ casemode ", s)) {
+            o->casemode = copy(s + 12);
+        }
+        else if (prefix("*@ probe ", s)) {
+            int a = 0, b = 0;
+            if (sscanf(s + 9, "%d %d", &a, &b) != 2) {
+                loaddeck_refuse(filename, "a line of its head is damaged:", s);
+                goto fail;
+            }
+            o->probe = (a != 0);
+            o->probe_alli = (b != 0);
+        }
+        else if (prefix("*@ inputdir ", s)) {
+            o->inputdir = copy(s + 12);
+        }
+        else if (prefix("*@ file ", s)) {
+            struct deck_file *f = TMALLOC(struct deck_file, 1), fnow;
+            unsigned long long sum = 0, sumnow = 0;
+            int used = 0;
+
+            *ftail = f;
+            ftail = &f->next;
+            if (sscanf(s + 8, "%lld %lld %ld %llx %n",
+                       &f->size, &f->mtime_s, &f->mtime_ns, &sum, &used) < 4 ||
+                    used == 0) {
+                loaddeck_refuse(filename, "a line of its head is damaged:", s);
+                goto fail;
+            }
+            f->path = copy(s + 8 + used);
+
+            /* the file must be what the deck was read from */
+            if (!inp_stat_file(f->path, &fnow)) {
+                loaddeck_refuse(filename, "a file it was read from is not there:", f->path);
+                goto fail;
+            }
+            if (fnow.size != f->size) {
+                loaddeck_refuse(filename, "a file it was read from has changed:", f->path);
+                goto fail;
+            }
+            /* written again since: the same text is the same file */
+            if (fnow.mtime_s != f->mtime_s || fnow.mtime_ns != f->mtime_ns) {
+                if (!file_sum(f->path, &sumnow) || sumnow != sum) {
+                    loaddeck_refuse(filename, "a file it was read from has changed:", f->path);
+                    goto fail;
+                }
+                /* the origin of the circuit holds the file as it is now, so
+                   that a savedeck after this load finds it unchanged */
+                f->mtime_s = fnow.mtime_s;
+                f->mtime_ns = fnow.mtime_ns;
+            }
+        }
+        else if (prefix("*@ source ", s)) {
+            int n = -1, used = 0;
+            if (sscanf(s + 10, "%d %n", &n, &used) < 1 || n != nsources || used == 0) {
+                loaddeck_refuse(filename, "a line of its head is damaged:", s);
+                goto fail;
+            }
+            sources = TREALLOC(char *, sources, nsources + 1);
+            /* the cards point at this name for as long as they live */
+            sources[nsources++] = copy(s + 10 + used);
+        }
+        else if (prefix("*@ cards ", s)) {
+            ncards = atoi(s + 9);
+            if (ncards < 1) {
+                loaddeck_refuse(filename, "a line of its head is damaged:", s);
+                goto fail;
+            }
+        }
+        tfree(line);
+    }
+
+    if (ncards < 0 || !o->behavior || !o->casemode) {
+        loaddeck_refuse(filename, "its head is incomplete", NULL);
+        goto fail;
+    }
+
+    /* the modes of this session, as a read of the deck would find them */
+    inp_set_modes();
+    now = behavior_now();
+    /* case-lint: keyword - two values of the variable ngbehavior */
+    if (strcmp(now, o->behavior) != 0) {
+        loaddeck_refuse(filename, "it was read with another ngbehavior:", o->behavior);
+        tfree(now);
+        goto fail;
+    }
+    tfree(now);
+    now = casemode_now();
+    /* case-lint: keyword - two names of a case mode */
+    if (strcmp(now, o->casemode) != 0) {
+        loaddeck_refuse(filename, "it was read with another casemode:", o->casemode);
+        tfree(now);
+        goto fail;
+    }
+    tfree(now);
+
+    /* the cards */
+    while (nread < ncards && (line = read_whole_line(fp)) != NULL) {
+        struct card *c;
+        int src, lno, comp, used = 0;
+        double w, l, nf;
+
+        if (sscanf(line, "%d %d %d %lg %lg %lg %n",
+                   &src, &lno, &comp, &w, &l, &nf, &used) < 6 || used == 0 ||
+                src < -2 || src >= nsources) {
+            loaddeck_refuse(filename, "a card is damaged:", line);
+            goto fail;
+        }
+        /* exactly one blank separates the numbers from the text */
+        {
+            char *t = line;
+            int k;
+            for (k = 0; k < 6; k++) {
+                t = skip_non_ws(t);
+                if (k < 5)
+                    t = skip_ws(t);
+            }
+            if (*t == ' ')
+                t++;
+            c = TMALLOC(struct card, 1);
+            c->line = copy(t);
+        }
+        c->linenum = nread;
+        c->linenum_orig = lno;
+        c->compmod = comp;
+        c->w = w;
+        c->l = l;
+        c->nf = nf;
+        if (src == -2)
+            inp_stb_set_marker(c);
+        else if (src >= 0)
+            c->linesource = sources[src];
+        if (last)
+            last->nextcard = c;
+        else
+            cards = c;
+        last = c;
+        nread++;
+        tfree(line);
+    }
+
+    line = read_whole_line(fp);
+    /* case-lint: keyword - the last line of the format */
+    if (nread == ncards && line && strcmp(line, "*@ end") == 0)
+        ended = TRUE;
+    tfree(line);
+    if (!ended) {
+        loaddeck_refuse(filename, "it is not complete", NULL);
+        goto fail;
+    }
+    fclose(fp);
+    fp = NULL;
+
+    /* what the read of the deck had left for the build */
+    if (o->probe) {
+        bool t = TRUE;
+        cp_vset("probe_is_given", CP_BOOL, &t);
+    }
+    if (o->probe_alli) {
+        bool t = TRUE;
+        cp_vset("probe_alli_given", CP_BOOL, &t);
+    }
+    else {
+        cp_remvar("probe_alli_given");
+    }
+    if (o->inputdir) {
+        cp_vset("inputdir", CP_STRING, o->inputdir);
+        tfree(Infile_Path);
+        Infile_Path = copy(o->inputdir);
+    }
+
+    /* the build: the path that reset takes, under the guard */
+    load_guard_wanted = TRUE;
+    load_quiet = TRUE;
+    mc_deck = cards;
+    mc_origin = o;
+    mc_reload = TRUE;
+    i = inp_spsource(NULL, FALSE, NULL, FALSE);
+    load_quiet = FALSE;
+    mc_reload = FALSE;
+    load_guard_wanted = FALSE;
+
+    owned = (i == 0 && ft_curckt && ft_curckt != prev &&
+             ft_curckt->ci_mcdeck == cards);
+    if (!owned) {
+        mc_origin = NULL;
+        mc_deck = NULL;
+        loaddeck_refuse(filename, "no circuit could be built from it", NULL);
+        goto fail;
+    }
+
+    tfree(sources);     /* the names stay: the cards point at them */
+    return;
+
+fail:
+    if (fp)
+        fclose(fp);
+    tfree(line);
+    line_free(cards, TRUE);
+    inp_origin_free(o);
+    for (i = 0; i < nsources; i++)
+        tfree(sources[i]);
+    tfree(sources);
 }
 
 

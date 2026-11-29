@@ -493,6 +493,24 @@ inp_stb_pending(void)
 }
 
 
+/* The marker cards of a stored deck are known by their source, which is
+ * no file name but an address in this file.  savedeck writes a stored deck
+ * to a file and loaddeck reads it back (inp.c): they ask which cards are
+ * markers, and make a card that was read back a marker again. */
+bool
+inp_stb_is_marker(const struct card *c)
+{
+    return c && c->linesource == inp_stb_marker;
+}
+
+
+void
+inp_stb_set_marker(struct card *c)
+{
+    c->linesource = inp_stb_marker;
+}
+
+
 /* A deck is read again from its stored copy ('reset', 'mc_source'): take
  * the marker cards out of it and keep their probes for inp_stb_collect(). */
 void

@@ -10,6 +10,30 @@ struct card *insert_new_line(struct card *card, char *line,
                              int linenum, int linenum_orig, char *linesource);
 char *inp_pathresolve(const char *name);
 
+/* A file that the read of a deck has opened: the deck itself, a .include
+   file, a .lib file.  savedeck writes the list into the saved deck, and
+   loaddeck refuses a saved deck when one of the files is not what it was
+   (inp.c).  doc/claude/specs/saved-deck.md */
+struct deck_file {
+    char *path;             /* absolute, links resolved */
+    long long size;         /* in bytes */
+    long long mtime_s;      /* time of the last change: seconds, */
+    long mtime_ns;          /* and nanoseconds where the host has them */
+    struct deck_file *next;
+};
+
+/* The list of the read that inp_readall() has made last, handed over to the
+   caller.  *complete is FALSE when a file that was read could not be
+   named. */
+extern struct deck_file *inp_take_read_files(bool *complete);
+extern void inp_free_read_files(struct deck_file *list);
+/* path, size and time of a file as it is now; FALSE when there is none */
+extern bool inp_stat_file(const char *path, struct deck_file *f);
+
+/* The compatibility mode and the case mode, from the variables of this
+   moment, as the read of a deck sets them. */
+extern void inp_set_modes(void);
+
 extern char* inp_remove_ws(char* s);
 extern char* search_plain_identifier(char* str, const char* identifier);
 

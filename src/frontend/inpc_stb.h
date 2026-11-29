@@ -15,6 +15,8 @@ struct card;
 struct stb_probe;
 
 void inp_stb_restore(struct card *deck);
+bool inp_stb_is_marker(const struct card *c);
+void inp_stb_set_marker(struct card *c);
 void inp_stb_collect(struct card *deck, wordlist *controls, struct card *mcdeck);
 void inp_stb_expanding(bool on);
 bool inp_stb_pending(void);

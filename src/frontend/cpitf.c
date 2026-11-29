@@ -199,6 +199,21 @@ ft_cpinit(void)
         cp_vset("server_version", CP_NUM, &serverv);
     }
 
+    /* a reset that fails leaves the circuit as it was (inp_reset(), inp.c;
+       doc/claude/specs/pipe-server.md) */
+    {
+        int safev = 1;
+        cp_vset("safereset_version", CP_NUM, &safev);
+    }
+
+    /* savedeck and loaddeck exist; the number goes up when a saved deck of
+       an older ngspice is no longer read, or when what loaddeck checks
+       changes (doc/claude/specs/saved-deck.md) */
+    {
+        int savev = 1;
+        cp_vset("savedeck_version", CP_NUM, &savev);
+    }
+
     /* alter of w or l of a MOS device looks for the model bin with both
        sizes in the unit of the deck, and leaves the device as it is when
        no bin covers the new size (doc/claude/specs/alter-rebin.md) */

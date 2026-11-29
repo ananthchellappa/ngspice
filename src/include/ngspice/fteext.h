@@ -242,6 +242,8 @@ extern struct card *line_reverse(struct card *head);
 extern void inp_mc_free(void);
 extern int inp_reset(void);
 extern void inp_load_recover(void);
+struct deck_origin;
+extern void inp_origin_free(struct deck_origin *origin);
 extern void inp_remove_recent(void);
 
 extern char **circarray;
