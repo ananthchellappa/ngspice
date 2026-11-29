@@ -1,0 +1,82 @@
+* opserver: every value of one device in one command, with all its digits
+*
+* A program that shows the operating point of one device reads it with
+*
+*     set numdgt=16
+*     print @device[all]
+*
+* which prints one line per value, and puts a vector into a command line
+* with $&vector, which carries 6 digits unless csnumprec says more. Both
+* are in ngspice for a long time; this deck keeps them there, for a
+* transistor inside a subcircuit.
+*
+* The values of the solution differ in their last digits from one machine
+* to another, so the deck does not print them. It reads the printed lines
+* back: the line of l must carry the 17 digits of 1.5e-07, and the list
+* must name id, gm, gds and vth beside it. A line is compared in parts,
+* since the reader takes the blanks around "=" out of the text written here.
+* doc/claude/specs/pipe-server.md
+.subckt dut d g s b
+m1 d g s b nch l=0.15u w=1u
+.model nch nmos level=54 version=4.5
+.ends dut
+vd d 0 0.9
+vg g 0 0.9
+x1 d g 0 0 dut
+.control
+op
+set numdgt=16
+print @m.x1.m1[all] > opsrv_all.txt
+let nlines = 0
+let nl = 0
+let nid = 0
+let ngm = 0
+let ngds = 0
+let nvth = 0
+set n1 = 1
+fopen f1 opsrv_all.txt r
+while $n1 >= 0
+  set ln = "none"
+  fread ln $f1 n1
+  if $n1 >= 0
+    let nlines = nlines + 1
+    strstr pos "_$ln" "_@m.x1.m1[l] "
+    if $pos eq 0
+      strstr pos "$ln" " 1.4999999999999999e-07"
+      if $pos > 0
+        let nl = nl + 1
+      end
+    end
+    strstr pos "_$ln" "_@m.x1.m1[id] "
+    if $pos eq 0
+      let nid = nid + 1
+    end
+    strstr pos "_$ln" "_@m.x1.m1[gm] "
+    if $pos eq 0
+      let ngm = ngm + 1
+    end
+    strstr pos "_$ln" "_@m.x1.m1[gds] "
+    if $pos eq 0
+      let ngds = ngds + 1
+    end
+    strstr pos "_$ln" "_@m.x1.m1[vth] "
+    if $pos eq 0
+      let nvth = nvth + 1
+    end
+  end
+end
+fclose $f1
+if nlines > 40
+  echo opsrvchk print-all more than 40 values
+else
+  echo opsrvchk print-all only $&nlines values
+end
+echo opsrvchk print-all lines of l with 17 digits: $&nl
+echo opsrvchk print-all lines of id gm gds vth: $&nid $&ngm $&ngds $&nvth
+* a vector in a command line: 6 digits, and 17 with csnumprec
+let lnew = 0.123456789012345678
+echo opsrvchk csnumprec unset $&lnew
+set csnumprec=17
+echo opsrvchk csnumprec 17 $&lnew
+.endc
+.end
