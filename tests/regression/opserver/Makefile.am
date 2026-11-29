@@ -5,7 +5,8 @@
 ## taking the circuit away, the stored deck on disk (savedeck, loaddeck),
 ## an alter of w or l that finds the model bin or changes nothing, a
 ## circbyline that keeps the case of a file name, an op that does not take
-## a solution with a node at a voltage of no circuit (opvmax).
+## a solution with a node at a voltage of no circuit (opvmax), an option
+## line of a sourced file that acts on the loaded circuit.
 ## These decks run the commands in batch mode; the process itself,
 ## ngspice --pipe-server, is tested in tests/regression/pipeserver.
 ## doc/claude/specs/pipe-server.md, doc/claude/specs/saved-deck.md,
@@ -13,7 +14,7 @@
 
 TESTS = endreply-count.cir reset-keeps-circuit.cir alter-rebin-scale.cir \
 	circbyline-include-case.cir savedeck-loaddeck.cir \
-	capability-variables.cir opvmax.cir
+	capability-variables.cir opvmax.cir option-in-script.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check.sh $(top_builddir)/src/ngspice
 
@@ -21,6 +22,7 @@ EXTRA_DIST = \
 	$(TESTS) \
 	$(TESTS:.cir=.out) \
 	endreply-inner.ngs \
+	option-in-script.ngs \
 	opsrv-binned.inc \
 	MixedCase/opsrv-divider.inc \
 	MixedCase/opsrv-Divider.lib

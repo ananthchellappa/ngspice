@@ -1,0 +1,6 @@
+*ng_script
+* sourced by option-in-script.cir: an option for the circuit that is loaded
+option temp = 127
+op
+echo opsrvchk 2 in the sourced file after option temp = 127
+print i(v1)

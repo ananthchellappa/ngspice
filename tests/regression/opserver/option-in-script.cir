@@ -1,0 +1,26 @@
+* opserver: an option command in a sourced file acts on the loaded circuit
+*
+* The option lines of a command file are kept for the circuits that are
+* loaded later; that is how spinit and .spiceinit give their options to the
+* deck. A file that is sourced when a circuit is loaded kept them the same
+* way and did nothing more, so "option temp = 127" in it changed nothing
+* while the same line in a .control section does. Now the line is also a
+* command for the circuit that is loaded.
+*
+* r1 is 1k at 27 C and 2k at 127 C: 1 mA, then 0.5 mA. The deck says
+* .temp 27, so a reset brings 27 C back.
+* doc/claude/specs/pipe-server.md
+v1 1 0 1
+r1 1 0 1k tc1=0.01
+.temp 27
+.control
+op
+echo opsrvchk 1 the deck at 27 C
+print i(v1)
+source option-in-script.ngs
+reset
+op
+echo opsrvchk 3 after a reset at 27 C again
+print i(v1)
+.endc
+.end

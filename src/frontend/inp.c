@@ -908,9 +908,16 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
             if (!ciprefix(".control", dd->line) && !ciprefix(".endc", dd->line)) {
                 if (dd->line[0] == '*')
                     cp_evloop(dd->line + 2);
-                /* option line stored but not processed */
-                else if (ciprefix("option", dd->line))
+                /* option line stored, for the circuits that are loaded
+                   later (spinit and .spiceinit are read before any).  When
+                   a circuit is loaded the line is a command for it as
+                   well, as it is in a .control section: stored alone, an
+                   'option temp = 85' in a sourced file changed nothing. */
+                else if (ciprefix("option", dd->line)) {
                     com_options = inp_getoptsc(dd->line, com_options);
+                    if (ft_curckt && ft_curckt->ci_ckt)
+                        cp_evloop(dd->line);
+                }
                 else
                     cp_evloop(dd->line);
             }
