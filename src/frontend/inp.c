@@ -1683,6 +1683,21 @@ inp_dodeck_failed(struct circ *ct, CKTcircuit *ckt, INPtables *tab,
 }
 
 
+/* ngSpice_Reset: every circuit is gone, and with it what a load that was
+ * given up may have left of the state above. */
+void
+inp_load_reset(void)
+{
+    load_guard.active = FALSE;
+    load_guard.prev = NULL;
+    load_guard_wanted = FALSE;
+    load_quiet = FALSE;
+    mc_reload = FALSE;
+    mc_origin = NULL;
+    cbl_loading = FALSE;
+}
+
+
 /* Where a jump out of a load lands (ft_sigintr_cleanup()): an interrupt,
  * or a fatal error of a command of the pipe server.  When the load was a
  * guarded one, the circuit that was the current one before it is that
@@ -2350,6 +2365,27 @@ inp_origin_free(struct deck_origin *origin)
 }
 
 
+/* The ngspice that writes a saved deck, and the one that loads it: the
+   version, the date of the build, and, where the host can tell (Linux), the
+   size and the time of the file of the program itself.  The date is set
+   when a build is configured, so a build that was only made again keeps
+   it; the file of the program is another one after every link, and after
+   every copy. */
+static char *
+build_now(void)
+{
+    char exe[80] = "";
+#if defined(__linux__)
+    struct deck_file f;
+
+    if (inp_stat_file("/proc/self/exe", &f))
+        snprintf(exe, sizeof(exe), " %lld %lld.%09ld",
+                 f.size, f.mtime_s, f.mtime_ns);
+#endif
+    return tprintf("%s %s%s", Spice_Version, Spice_Build_Date, exe);
+}
+
+
 /* the variable ngbehavior, or "-" */
 static char *
 behavior_now(void)
@@ -2544,7 +2580,11 @@ com_savedeck(wordlist *wl)
 
     fprintf(fp, SAVED_DECK_MAGIC "%d\n", SAVED_DECK_FORMAT);
     fprintf(fp, "* written by the command savedeck and read by the command loaddeck; it is not a netlist\n");
-    fprintf(fp, "*@ build %s %s\n", Spice_Version, Spice_Build_Date);
+    {
+        char *build = build_now();
+        fprintf(fp, "*@ build %s\n", build);
+        tfree(build);
+    }
     fprintf(fp, "*@ behavior %s\n", o->behavior);
     fprintf(fp, "*@ casemode %s\n", o->casemode);
     fprintf(fp, "*@ probe %d %d\n", o->probe ? 1 : 0, o->probe_alli ? 1 : 0);
@@ -2662,7 +2702,7 @@ com_loaddeck(wordlist *wl)
             /* a comment */
         }
         else if (prefix("*@ build ", s)) {
-            build = tprintf("%s %s", Spice_Version, Spice_Build_Date);
+            build = build_now();
             /* case-lint: neither - two texts that name a build */
             if (strcmp(s + 9, build) != 0) {
                 loaddeck_refuse(filename, "it was written by another build of ngspice:", s + 9);

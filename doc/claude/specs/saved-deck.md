@@ -79,7 +79,11 @@ with the stored deck from circuit to circuit (`ci_mcorigin`).
 
 `savedeck` writes into the file
 
-- the build of the ngspice: version and date of the build;
+- the build of the ngspice: the version, the date of the build, and on
+  Linux the size and the time of the file of the program itself. The date
+  is set when a build is configured, so a build that was only made again
+  keeps it; the file of the program is another one after every link and
+  after every copy;
 - the variable `ngbehavior` and the case mode at the read;
 - each file of the list, with a sum of its contents (FNV-1a, 64 bit).
 
@@ -92,8 +96,8 @@ with the stored deck from circuit to circuit (`ci_mcorigin`).
   written again with the same text is accepted.
 
 So a model file that was edited, a PDK that was updated, an ngspice that
-was built again: each makes the saved deck one that is not loaded, and the
-caller reads the deck again and saves it again.
+was built again or copied to another place: each makes the saved deck one
+that is not loaded, and the caller reads the deck again and saves it again.
 
 Not checked: `spinit` and `.spiceinit`, and the variables they set other
 than `ngbehavior` and `casemode`. A program that changes them between the
@@ -110,7 +114,7 @@ Text, one line per card. Format 1:
 ```
 * ngspice saved deck 1
 * written by the command savedeck and read by the command loaddeck; it is not a netlist
-*@ build <version> <date of the build>
+*@ build <version> <date of the build> [<size> <time> of the program]
 *@ behavior <ngbehavior, or ->
 *@ casemode <fold|preserve|distinguish>
 *@ probe <probe_is_given> <probe_alli_given>

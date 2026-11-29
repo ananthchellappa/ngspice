@@ -2634,6 +2634,9 @@ static int totalreset(void)
        needed it and doc/codex/issues/0066 is why; this call covers the rest
        and is what doc/codex/issues/0061 originally added it for */
     inp_netlist_read_reset();
+    /* and the guard of a circuit load, with the stored deck that a reset
+       or a loaddeck was building from when it was given up (inp.c) */
+    inp_load_reset();
     /* and what a read that was abandoned has collected for the terminal
        probes of the stb analysis (src/frontend/inpc_stb.c): the probes of
        a deck that never became a circuit, the texts of its marker cards,
