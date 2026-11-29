@@ -1,0 +1,21 @@
+* a library whose sections include files
+*
+* "used" and "outer" are taken by secinc-1.cir, "unused" is not: its file
+* does not exist, and that is no error as long as nobody asks for the
+* section.
+
+.lib used
+.include secinc/used.inc
+.param rval=1k
+.endl
+
+.lib unused
+.include secinc/no-such-file.inc
+.param rval=7k
+.endl
+
+.lib outer
+* a section that takes another section of the same file
+.lib 'secinc.lib' used
+.include "secinc/outer.inc"
+.endl

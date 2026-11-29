@@ -1,0 +1,14 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: secinc-1, a library section's .include files are read for the sections that are used
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+Note: v(2) = 0.833333, v(3) = 0.5
+INFO: ok
+ngspice-46+ done
