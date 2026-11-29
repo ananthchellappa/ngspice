@@ -879,6 +879,7 @@
     <ClInclude Include="..\src\frontend\com_dl.h" />
     <ClInclude Include="..\src\frontend\com_dump.h" />
     <ClInclude Include="..\src\frontend\com_echo.h" />
+    <ClInclude Include="..\src\frontend\com_endreply.h" />
     <ClInclude Include="..\src\frontend\com_fft.h" />
     <ClInclude Include="..\src\frontend\com_fileio.h" />
     <ClInclude Include="..\src\frontend\com_ghelp.h" />

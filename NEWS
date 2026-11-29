@@ -7,6 +7,27 @@ Ngspice-47, June ??, 2026
       inserts the source itself. Results are the loop gain over
       frequency, the phase margin and the gain margin.
       See README.stb and examples/stb.
+    + ngspice --pipe-server: commands on the standard input, answers on
+      the standard output, for a program that keeps one ngspice running.
+      No prompt, no echo, no history file, no terminal and no display
+      needed; a command that fails never ends the process. The command
+      "endreply <token>" ends an answer with "<token> status=ok
+      errors=0" or "<token> status=fail errors=<n>", in every mode.
+      ngspice -p no longer ends in a segmentation fault without a
+      terminal and a display.
+    + Commands savedeck and loaddeck: the pruned deck that reset builds
+      a circuit from, written to a file and loaded again without reading
+      the libraries (one sky130 transistor: 0.01 s instead of 2.5 s).
+      A saved deck is refused when a file it was read from has changed.
+    + A reset that fails (a size that no model bin covers after
+      alterparam) leaves the circuit as it was.
+    + alter of w or l of a MOS device finds the model bin also under
+      .option scale, and leaves the device unchanged when no bin fits.
+    + .option opvmax=<volts>: a solution with a node voltage beyond it is
+      no operating point. An interrupt now ends an operating point that
+      is being sought.
+    + Variables server_version, safereset_version, savedeck_version,
+      rebin_version and opvmax_version announce these features.
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models
