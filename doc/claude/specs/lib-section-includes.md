@@ -108,9 +108,10 @@ does not exist. The three resistor values come from the three files. On
 `ver_53` the deck ends with `Could not find include file`.
 
 With the sky130 library (`/home/analog/ngreq_opserver/repro`, not in the
-tree): `f10_lib_reads_every_section.sh` gives 0.19 s and 28 MB for the
-library as shipped, where it gave 2.5 s and 331 MB, with the 132 values of
-the deck that names a one-section copy.
+tree): `f10_lib_reads_every_section.sh` gives 0.13 s and 28 MB for the
+library as shipped (0.19 s while the test suite ran beside it), where it
+gave 2.5 s and 331 MB, with the 132 values of the deck that names a
+one-section copy, which takes 0.12 s.
 
 With two other PDKs of this machine, one transistor each, the `ver_53`
 binary against this one: gf180mcuD (`sm141064.ngspice typical`, whose

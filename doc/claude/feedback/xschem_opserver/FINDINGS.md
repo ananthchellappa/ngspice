@@ -459,3 +459,42 @@ goal-seek result) agreed to the digits printed.
   xschem session.
 - The trial's own report and logs are in `/home/analog/opx_spike/groundwork` and
   `/home/analog/opx_spike/logs`; nothing in this folder depends on them.
+
+## 10. `.lib <file> <section>` reads the include lines of every section (added 2026-11-29, after RESPONSE.md)
+
+Found when the user asked where the 322 MB of a first load come from. It is
+the largest cost in this whole write-up, and every simulation run pays it, not
+only the OP Analyzer.
+
+**Reproduce:** `repro/f10_lib_reads_every_section.sh` (one binary in `NGSPICE`).
+It loads one sky130 nfet through `sky130.lib.spice` as shipped, and through a
+copy of that file that holds only the `tt` section.
+
+| ngspice | as shipped | `tt` section only | values |
+|---|---|---|---|
+| ver_53 | 2.53 s, 331 MB peak | 0.11 s, 27 MB | identical (132) |
+| ver_54 | 2.52 s, 331 MB peak | 0.11 s, 28 MB | identical (132) |
+| 45.2 (`/usr/bin/ngspice`) | 11.35 s, 186 MB peak | 0.08 s, 25 MB | identical (132) |
+
+**What happens:** `sky130.lib.spice` has 49 sections with 635 `.include` lines
+in all; `tt` has 13. `read_a_lib()` reads the library file with `inp_read()`,
+and `inp_read()` follows every `.include` line while it reads, before
+`expand_section_references()` has picked a section. So the include lines of the
+48 sections nobody asked for are read too, the same model files about 49 times,
+and that text is held until the section is copied out. The files that are
+opened are 3.4 MB in all (217 files); of the 2.5 s, 2.4 s is CPU time.
+
+**Asked for:** when a library file is read for `.lib <file> <section>`, follow
+the `.include` lines (and the nested `.lib` lines) only of the sections that are
+used. Things I can see that it has to keep: a library file is read once and
+several sections may be taken from it, by the deck or by a `.lib` line inside a
+section; lines of the file that are outside every `.lib ... .endl`; and the
+list of files a saved deck checks, which would shrink to the files of the
+section.
+
+**What it buys:** every run that names a sky130 corner starts about 2.4 s
+sooner and needs 300 MB less. The first open of the OP Analyzer on a device
+type goes from 2.7 s to about 0.1 s; the saved deck then takes that to 0.02 s.
+
+**If it cannot be done in ngspice:** xschem can write the one-section copy
+itself for its own fixture. That helps the window only.

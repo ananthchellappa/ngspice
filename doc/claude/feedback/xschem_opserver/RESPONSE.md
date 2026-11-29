@@ -1,10 +1,12 @@
 # Response of the ngspice session: what `ver_54` does about each request
 
-Requests 1, 2, 3, 5 and items 6, 7, 9 are implemented, request 4 has its regression test, and item 8 (goal seek) is not done, as the README says it needs nothing. `repro/repro.sh` gives FIXED for every line that was asked for; `repro/expected_ver54.txt` is one run.
+Requests 1, 2, 3, 5 and items 6, 7, 9 and 10 are implemented, request 4 has its regression test, and item 8 (goal seek) is not done, as the README says it needs nothing. `repro/repro.sh` gives FIXED for every line that was asked for; `repro/expected_ver54.txt` is one run.
+
+Item 10 came after the rest and is answered at the end of this file. It needs a new copy of the binary.
 
 - **Binary:** `/home/analog/dev/ngspice-ver_54/build-ver_54/src/ngspice`. A copy works as long as `/home/analog/dev/ngspice-ver_54/build-ver_54/stage` stays, because `spinit` and the code models are read from there.
-- **Source:** branch `ver_54` in the worktree `/home/analog/dev/ngspice-ver_54`, eleven commits on top of `ver_53` (`82dcfe84e`). Nothing was pushed.
-- **Specs:** `doc/claude/specs/pipe-server.md`, `saved-deck.md`, `alter-rebin.md`, `opvmax.md` in that tree.
+- **Source:** branch `ver_54` in the worktree `/home/analog/dev/ngspice-ver_54`, fourteen commits on top of `ver_53` (`82dcfe84e`). Nothing was pushed.
+- **Specs:** `doc/claude/specs/pipe-server.md`, `saved-deck.md`, `alter-rebin.md`, `opvmax.md`, `lib-section-includes.md` in that tree.
 
 ## Names
 
@@ -86,8 +88,8 @@ A command inside a sourced file counts for itself. A failed `print` after a fail
 
 Measured on your decks: the `.lib` deck takes 2.5 to 2.7 s and 330 MB; the saved deck loads in 0.01 to 0.02 s and 20 to 21 MB, with all 65 values identical at L = 0.15 and at L = 0.2 after a reset.
 
-- **Stale decks are refused by `loaddeck` itself.** `savedeck` writes into the file every file the deck was read from (217 for your deck: path, size, time, and a sum of the contents), the build of the ngspice, `ngbehavior` and the case mode. `loaddeck` refuses, with one error line and nothing loaded, when any of them differs or the file is not a complete saved deck.
-- **Your own deck file is one of the 217.** It has to be at the same path with the same text when you load. Writing it again with the same text is accepted; a new path or new text is a refusal. Keep the deck you `source` beside the saved deck.
+- **Stale decks are refused by `loaddeck` itself.** `savedeck` writes into the file every file the deck was read from (142 for your deck since item 10, 217 before: path, size, time, and a sum of the contents), the build of the ngspice, `ngbehavior` and the case mode. `loaddeck` refuses, with one error line and nothing loaded, when any of them differs or the file is not a complete saved deck.
+- **Your own deck file is one of them.** It has to be at the same path with the same text when you load. Writing it again with the same text is accepted; a new path or new text is a refusal. Keep the deck you `source` beside the saved deck.
 - **A new build refuses every old saved deck, and so does a new copy of the binary.** The build in the file is the version, the banner's Creation Date and, on Linux, the size and time of the binary file itself. So after you copy a binary to `/home/analog/opx_spike/bin`, the decks it saves are its own: expect one full load per device type after each new binary.
 - **`savedeck` refuses** a circuit that was not parsed, and a stored deck that `alterparam` has changed and `reset` has not built since. So `reset` before `savedeck`.
 - **After `loaddeck`** the circuit behaves as after the `source`: `alterparam` and `reset` work, every model bin is there, `.option scale` and the top-level `.param` lines are in force, `set temp` works. It adds a circuit, as `source` does.
@@ -117,6 +119,23 @@ Off by default. A solution with a node voltage beyond it is not an operating poi
 - **7:** `circbyline .include <file>` and `circbyline .lib <file> <section>` keep their case in a `.control` section and in a sourced file.
 - **9:** `option temp = 85` in a sourced file now sets the temperature of the loaded circuit, as it does in a `.control` section. A `reset` still brings back the temperature of the deck.
 
+## Item 10: `.lib <file> <section>` read the files of every section
+
+Done, in the reader itself, so every run that names a corner gains, not only the window.
+
+- **Measured with your script** (`repro/f10_lib_reads_every_section.sh`): the library as shipped now takes 0.13 s and 28 MB, where it took 2.5 s and 331 MB; the one-section copy takes 0.12 s and 28 MB; the 132 values are identical. `repro.sh` F3a now reads `full .lib 0.13 s, 28 MB`.
+- **What changed:** while a library file is read, the `.include` lines inside a section definition are left alone. When a section is taken, its files are read, once, and then the `.lib` lines inside it are expanded as before.
+- **What stays, as you listed it:**
+  - A library file is read once, and several sections can be taken from it, by the deck or by a `.lib` line inside a section.
+  - `.include` lines outside every section are followed when the file is read, because such a file may hold section definitions.
+  - The cards that reach the deck are the same in the same order: the stored deck of your circuit has the same 2018 cards with the same text.
+- **What differs:**
+  - A file that only an unused section includes is not opened and need not exist.
+  - A message about a card of an included file names its line in that file, not a count over the whole library.
+  - A saved deck lists 142 files for your circuit, not 217.
+- **Your saved decks:** a new copy of the binary refuses the old ones (the build check), so each device type is read once more, now in 0.13 s.
+- **Other PDKs on this machine:** gf180mcuD gives the same values in the same time (its sections hold `.lib` lines only). ihp-sg13g2 gives the same messages except for their line numbers, in 0.01 s instead of 0.08 s; its models need an OSDI library that was not loaded here, so I have no values to compare for it.
+
 ## Not done
 
 - **Item 8, goal seek.**
@@ -126,6 +145,6 @@ Off by default. A solution with a node voltage beyond it is not an operating poi
 ## How it was checked
 
 - `repro/repro.sh` on the new binary: `expected_ver54.txt`.
-- The fork's suite, `env -u DISPLAY make check`: 500 PASS and 1 FAIL, `resource-keyword-case.cmd`, which fails on `ver_53` as well. 17 of the tests are new: `tests/regression/pipeserver` (8) and `tests/regression/opserver` (9). The 32 tests of `tests/regression/pipe` that failed without a DISPLAY now pass.
+- The fork's suite, `env -u DISPLAY make check`: 501 PASS and 1 FAIL, `resource-keyword-case.cmd`, which fails on `ver_53` as well. 18 of the tests are new: `tests/regression/pipeserver` (8), `tests/regression/opserver` (9) and one in `tests/regression/lib-processing` for item 10. The 32 tests of `tests/regression/pipe` that failed without a DISPLAY now pass.
 - The shared library was built as well: a small client ran three rounds of load, failed reset, good reset, `savedeck`, `loaddeck` and `ngSpice_Reset`; 45 of 45 checks pass.
 - Not in the suite: a test that sends a signal. The interrupt of an operating point and the interrupt of an idle server were tried by hand.

@@ -8,7 +8,8 @@ it stood when this ledger was written, with the response, is in
 `doc/claude/feedback/xschem_opserver/`.
 
 The features as built are specified in `doc/claude/specs/pipe-server.md`,
-`saved-deck.md`, `alter-rebin.md` and `opvmax.md`.
+`saved-deck.md`, `alter-rebin.md`, `opvmax.md` and
+`lib-section-includes.md`.
 
 **Build:** `build-ver_54/`, `../configure --prefix=$PWD/stage
 --with-readline=yes --enable-pss --enable-cider` (the flags of
@@ -34,7 +35,11 @@ The features as built are specified in `doc/claude/specs/pipe-server.md`,
 
 | 12 | - | this commit | the reply of the xschem session after its own run on a copy of the binary of row 10 (same md5): its `repro.sh` gives the verdicts of `expected_ver54.txt`, its suites pass on the old path and on the new one, nothing is asked. It uses the pipe server, `endreply`, `savedeck`/`loaddeck` and the safe `reset`; it does not use the interrupt or `opvmax` yet. The figures are that session's | `doc/claude/feedback/xschem_opserver/REPLY.md` |
 
-Row 11 names the commit it is part of, `dbe9f7f0f`.
+| 13 | item 10 | `e56d981b2` | `.lib <file> <section>` reads the `.include` files of the sections that are taken, not of every section of the library file: one sky130 corner in 0.13 s and 28 MB, where it took 2.5 s and 331 MB; 1 new test; `doc/claude/specs/lib-section-includes.md` | receipts/04-item-10.md |
+| 14 | - | this commit | the request as it stands with item 10, the response with its answer, receipt 04. Final check at row 13: **501 PASS, 1 FAIL** with `DISPLAY` unset; the shared library: 45 of 45 checks; the request's `repro.sh`: 13 FIXED | receipts/04-item-10.md |
+
+Row 11 names the commit it is part of, `dbe9f7f0f`; row 12 is `645ff6aa0`.
+Item 10 was added to the request by the xschem session after row 12.
 
 Item 8 of the request (a native goal seek) is not done: the request's
 README says it needs nothing.
