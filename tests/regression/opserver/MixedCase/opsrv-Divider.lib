@@ -1,0 +1,5 @@
+* opserver: a library read by circbyline-include-case.cir
+.lib Divide
+r1 1 2 1k
+r2 2 0 1k
+.endl

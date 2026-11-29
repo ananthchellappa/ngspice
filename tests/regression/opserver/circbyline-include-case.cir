@@ -1,0 +1,25 @@
+* opserver: circbyline keeps the case of the file of a .include or .lib card
+*
+* A card that names a file keeps its case when a deck is read. Sent with
+* circbyline from a .control section the same card was lower cased with the
+* rest of the command, and the file in a folder with capital letters was not
+* found. doc/claude/specs/pipe-server.md
+v0 9 0 1
+r0 9 0 1
+.control
+circbyline * opserver include
+circbyline v1 1 0 1
+circbyline .include MixedCase/opsrv-divider.inc
+circbyline .end
+op
+echo opsrvchk 1 include
+print v(2)
+circbyline * opserver lib
+circbyline v1 1 0 1
+circbyline .lib MixedCase/opsrv-Divider.lib Divide
+circbyline .end
+op
+echo opsrvchk 2 lib
+print v(2)
+.endc
+.end

@@ -1709,6 +1709,18 @@ static struct card *inp_readall_cards(FILE *fp, const char *dir_name,
     return cc;
 }
 
+/* 'circbyline .include file' and 'circbyline .lib file section', in a
+   .control section or in a command file: the card that the command sends
+   names a file, and a .include or .lib card of a deck keeps its case. */
+static bool circbyline_names_file(const char *s)
+{
+    if (!ciprefix("circbyline", s))
+        return FALSE;
+    s = skip_ws(s + strlen("circbyline"));
+    return ciprefix(".inc", s) || ciprefix(".lib", s);
+}
+
+
 static char *skip_token(char *s)
 {
     s = skip_ws(s);      /* Advance past space chars. */
@@ -2251,7 +2263,8 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
                         ciprefix("source", cbuf) || ciprefix("cd", cbuf) ||
                         ciprefix("load", cbuf) || ciprefix("setcs", cbuf) ||
                         ciprefix("strcmp", cbuf) ||
-                        ciprefix("strstr", cbuf))))) {
+                        ciprefix("strstr", cbuf) ||
+                        circbyline_names_file(cbuf))))) {
                     /* lower case for all other lines */
                     for (s = buffer; *s && (*s != '\n'); s++)
                         *s = tolower_c(*s);
