@@ -1,0 +1,6 @@
+*ng_script
+option temp = 85
+op
+echo F9-SCRIPT-OPTION-BEGIN
+print @m.xm1.msky130_fd_pr__nfet_01v8[id]
+echo F9-SCRIPT-OPTION-END

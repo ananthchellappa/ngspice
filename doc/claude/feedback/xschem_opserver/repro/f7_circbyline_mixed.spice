@@ -1,0 +1,15 @@
+* F7 mixed case: a circuit sent line by line whose include path has capital letters
+R0 9 0 1
+V0 9 0 1
+.control
+circbyline * F7 circuit sent with circbyline
+circbyline V1 1 0 1
+circbyline .include MixedCase/f7_divider.inc
+circbyline .end
+op
+echo F7-BEGIN
+print v(2)
+echo F7-END
+quit
+.endc
+.end

@@ -1,0 +1,18 @@
+* F3 listing: write out the pruned deck that ngspice keeps in memory for reset
+.lib /home/analog/dev/xschem-claude/sky130A/models/libs.tech/combined/sky130.lib.spice tt
+.param pl=0.15 pw=1 pnf=1 pmult=1
+XM1 d g 0 b sky130_fd_pr__nfet_01v8 L={pl} W={pw} nf={pnf}
++ ad={int((pnf+1)/2)*pw/pnf*0.29} as={int((pnf+2)/2)*pw/pnf*0.29}
++ pd={2*int((pnf+1)/2)*(pw/pnf+0.29)} ps={2*int((pnf+2)/2)*(pw/pnf+0.29)}
++ nrd={0.29/pw} nrs={0.29/pw} sa=0 sb=0 sd=0
++ mult={pmult} m={pmult}
+VGS g 0 0.9
+VDS d 0 0.9
+VBS b 0 0
+.temp 27
+.control
+* `listing logical` is the closest thing today to a dump of that stored deck
+listing logical > f3_listing_logical.txt
+quit
+.endc
+.end

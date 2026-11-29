@@ -1,0 +1,44 @@
+* capability probe: which of the requested features does this ngspice have
+* run:  ngspice -b capabilities.spice   and read the lines that start with CAP
+R1 1 0 1
+V1 1 0 1
+.control
+* probe_version exists in the fork since ver_53; it is here to show that the probe works
+if $?probe_version
+  echo CAP probe_version=$probe_version
+else
+  echo CAP probe_version=absent
+end
+* request 1: a server mode on plain pipes with an end-of-reply marker that carries a status
+if $?server_version
+  echo CAP server_version=$server_version
+else
+  echo CAP server_version=absent
+end
+* request 2: a reset that fails leaves the loaded circuit usable
+if $?safereset_version
+  echo CAP safereset_version=$safereset_version
+else
+  echo CAP safereset_version=absent
+end
+* request 3: savedeck and loaddeck
+if $?savedeck_version
+  echo CAP savedeck_version=$savedeck_version
+else
+  echo CAP savedeck_version=absent
+end
+* request 5: alter of W or L picks the right model bin or refuses
+if $?rebin_version
+  echo CAP rebin_version=$rebin_version
+else
+  echo CAP rebin_version=absent
+end
+* item 6: .option opvmax, and an interrupt ends an operating point that is being sought
+if $?opvmax_version
+  echo CAP opvmax_version=$opvmax_version
+else
+  echo CAP opvmax_version=absent
+end
+quit
+.endc
+.end

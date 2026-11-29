@@ -1,0 +1,15 @@
+* F7 lower case: the same circuit with an all-lower-case include path (the control)
+R0 9 0 1
+V0 9 0 1
+.control
+circbyline * F7 circuit sent with circbyline
+circbyline V1 1 0 1
+circbyline .include lowercase/f7_divider.inc
+circbyline .end
+op
+echo F7-BEGIN
+print v(2)
+echo F7-END
+quit
+.endc
+.end

@@ -1,0 +1,6 @@
+* F1 divider: a deck for the -s flag which reads one deck from its input and runs it once
+V1 1 0 1
+R1 1 2 1k
+R2 2 0 1k
+.op
+.end

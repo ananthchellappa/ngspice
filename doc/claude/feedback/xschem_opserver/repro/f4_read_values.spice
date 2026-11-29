@@ -1,0 +1,34 @@
+* F4: reading every operating-point value of one device (one sky130 nfet_01v8 - tt corner)
+.lib /home/analog/dev/xschem-claude/sky130A/models/libs.tech/combined/sky130.lib.spice tt
+XM1 d g 0 b sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+VGS g 0 0.9
+VDS d 0 0.9
+VBS b 0 0
+.temp 27
+.control
+op
+* 1. the table command rounds to 6 digits and cuts the device name
+echo F4-SHOW-BEGIN
+show m.xm1.msky130_fd_pr__nfet_01v8 : id gm gds vth vdsat
+echo F4-SHOW-END
+* 2. print gives 7 digits by default
+echo F4-DEFAULT-BEGIN
+print @m.xm1.msky130_fd_pr__nfet_01v8[id]
+echo F4-DEFAULT-END
+* 3. with numdgt=16 print gives 17 digits; first the 64 values asked for by name
+set numdgt=16
+echo F4-NAMED-BEGIN
+print @m.xm1.msky130_fd_pr__nfet_01v8[gmbs] @m.xm1.msky130_fd_pr__nfet_01v8[gm] @m.xm1.msky130_fd_pr__nfet_01v8[gds] @m.xm1.msky130_fd_pr__nfet_01v8[vdsat] @m.xm1.msky130_fd_pr__nfet_01v8[vth] @m.xm1.msky130_fd_pr__nfet_01v8[id] @m.xm1.msky130_fd_pr__nfet_01v8[ibd] @m.xm1.msky130_fd_pr__nfet_01v8[ibs] @m.xm1.msky130_fd_pr__nfet_01v8[gbd] @m.xm1.msky130_fd_pr__nfet_01v8[gbs] @m.xm1.msky130_fd_pr__nfet_01v8[isub] @m.xm1.msky130_fd_pr__nfet_01v8[igidl] @m.xm1.msky130_fd_pr__nfet_01v8[igisl] @m.xm1.msky130_fd_pr__nfet_01v8[igs] @m.xm1.msky130_fd_pr__nfet_01v8[igd] @m.xm1.msky130_fd_pr__nfet_01v8[igb] @m.xm1.msky130_fd_pr__nfet_01v8[igcs] @m.xm1.msky130_fd_pr__nfet_01v8[igcd] @m.xm1.msky130_fd_pr__nfet_01v8[vbs] @m.xm1.msky130_fd_pr__nfet_01v8[vgs] @m.xm1.msky130_fd_pr__nfet_01v8[vds] @m.xm1.msky130_fd_pr__nfet_01v8[cgg] @m.xm1.msky130_fd_pr__nfet_01v8[cgs] @m.xm1.msky130_fd_pr__nfet_01v8[cgd] @m.xm1.msky130_fd_pr__nfet_01v8[cbg] @m.xm1.msky130_fd_pr__nfet_01v8[cbd] @m.xm1.msky130_fd_pr__nfet_01v8[cbs] @m.xm1.msky130_fd_pr__nfet_01v8[cdg] @m.xm1.msky130_fd_pr__nfet_01v8[cdd] @m.xm1.msky130_fd_pr__nfet_01v8[cds] @m.xm1.msky130_fd_pr__nfet_01v8[csg] @m.xm1.msky130_fd_pr__nfet_01v8[csd] @m.xm1.msky130_fd_pr__nfet_01v8[css] @m.xm1.msky130_fd_pr__nfet_01v8[cgb] @m.xm1.msky130_fd_pr__nfet_01v8[cdb] @m.xm1.msky130_fd_pr__nfet_01v8[csb] @m.xm1.msky130_fd_pr__nfet_01v8[cbb] @m.xm1.msky130_fd_pr__nfet_01v8[capbd] @m.xm1.msky130_fd_pr__nfet_01v8[capbs] @m.xm1.msky130_fd_pr__nfet_01v8[qg] @m.xm1.msky130_fd_pr__nfet_01v8[qb] @m.xm1.msky130_fd_pr__nfet_01v8[qd] @m.xm1.msky130_fd_pr__nfet_01v8[qs] @m.xm1.msky130_fd_pr__nfet_01v8[qinv] @m.xm1.msky130_fd_pr__nfet_01v8[qdef] @m.xm1.msky130_fd_pr__nfet_01v8[gcrg] @m.xm1.msky130_fd_pr__nfet_01v8[gtau] @m.xm1.msky130_fd_pr__nfet_01v8[vgsteff] @m.xm1.msky130_fd_pr__nfet_01v8[vdseff] @m.xm1.msky130_fd_pr__nfet_01v8[cgso] @m.xm1.msky130_fd_pr__nfet_01v8[cgdo] @m.xm1.msky130_fd_pr__nfet_01v8[cgbo] @m.xm1.msky130_fd_pr__nfet_01v8[weff] @m.xm1.msky130_fd_pr__nfet_01v8[leff] @m.xm1.msky130_fd_pr__nfet_01v8[l] @m.xm1.msky130_fd_pr__nfet_01v8[w] @m.xm1.msky130_fd_pr__nfet_01v8[nf] @m.xm1.msky130_fd_pr__nfet_01v8[m] @m.xm1.msky130_fd_pr__nfet_01v8[ad] @m.xm1.msky130_fd_pr__nfet_01v8[as] @m.xm1.msky130_fd_pr__nfet_01v8[pd] @m.xm1.msky130_fd_pr__nfet_01v8[ps] @m.xm1.msky130_fd_pr__nfet_01v8[nrd] @m.xm1.msky130_fd_pr__nfet_01v8[nrs] @m.xm1.msky130_fd_pr__nfet_01v8[delvto]
+echo F4-NAMED-END
+* 4. the same in one short command
+echo F4-ALL-BEGIN
+print @m.xm1.msky130_fd_pr__nfet_01v8[all]
+echo F4-ALL-END
+* 5. a vector substituted into a command line: 6 digits by default
+let lnew = 0.123456789012345678
+echo F4-SUBST-DEFAULT $&lnew
+set csnumprec=17
+echo F4-SUBST-CSNUMPREC $&lnew
+quit
+.endc
+.end

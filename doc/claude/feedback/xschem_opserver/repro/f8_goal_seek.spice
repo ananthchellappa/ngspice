@@ -1,0 +1,76 @@
+* F8: goal seek by a control-language loop: the L at which vdsat = 0.15 V at 10 uA (one sky130 nfet_01v8, tt corner)
+.lib /home/analog/dev/xschem-claude/sky130A/models/libs.tech/combined/sky130.lib.spice tt
+.param pl=0.15 pw=1 pnf=1 pmult=1
+XM1 d g 0 b sky130_fd_pr__nfet_01v8 L={pl} W={pw} nf={pnf}
++ ad={int((pnf+1)/2)*pw/pnf*0.29} as={int((pnf+2)/2)*pw/pnf*0.29}
++ pd={2*int((pnf+1)/2)*(pw/pnf+0.29)} ps={2*int((pnf+2)/2)*(pw/pnf+0.29)}
++ nrd={0.29/pw} nrs={0.29/pw} sa=0 sb=0 sd=0
++ mult={pmult} m={pmult}
+.param pid=1e-5 pvds=0.9
+VBS b 0 0
+VREF dref 0 {pvds}
+* the drain current is forced; an ideal amplifier drives the gate until the drain sits at VREF
+ID 0 d {pid}
+EG g 0 d dref 1e6
+.temp 27
+.control
+* secant iteration on the deck parameter pl; every step is alterparam + reset + op
+* the first rusage starts the clock - the second prints the time since the first
+rusage cputime
+set curplot = new
+set gsp = $curplot
+let target = 0.15
+let la = 0.3
+let lb = 0.6
+let tol = 1e-6
+let iter = 0
+let nop = 0
+let fa = 0
+let fb = 0
+let lc = 0
+alterparam pl = $&la
+reset
+op
+set gop = $curplot
+setplot $gsp
+let fa = @m.xm1.msky130_fd_pr__nfet_01v8[vdsat] - target
+destroy $gop
+let nop = nop + 1
+alterparam pl = $&lb
+reset
+op
+set gop = $curplot
+setplot $gsp
+let fb = @m.xm1.msky130_fd_pr__nfet_01v8[vdsat] - target
+destroy $gop
+let nop = nop + 1
+while iter < 40
+  if abs(fb) < tol
+    break
+  end
+  let lc = lb - fb*(lb - la)/(fb - fa)
+  if lc < 0.15
+    let lc = 0.15
+  end
+  if lc > 20
+    let lc = 20
+  end
+  let la = lb
+  let fa = fb
+  let lb = lc
+  alterparam pl = $&lb
+  reset
+  op
+  set gop = $curplot
+  setplot $gsp
+  let fb = @m.xm1.msky130_fd_pr__nfet_01v8[vdsat] - target
+  destroy $gop
+  let nop = nop + 1
+  let iter = iter + 1
+end
+let vdsat_now = @m.xm1.msky130_fd_pr__nfet_01v8[vdsat]
+echo F8-GOAL l=$&lb vdsat=$&vdsat_now err=$&fb iterations=$&iter solves=$&nop
+rusage cputime
+quit
+.endc
+.end

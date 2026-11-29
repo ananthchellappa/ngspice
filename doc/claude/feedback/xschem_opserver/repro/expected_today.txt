@@ -1,0 +1,23 @@
+repro.sh: ngspice /home/analog/opx_spike/bin/ngspice_v53
+repro.sh: ngspice-46+ : Circuit level simulation program Creation Date: Thu Nov 19 07:29:19 UTC 2026 
+CAPS: probe_version=1 server_version=absent safereset_version=absent savedeck_version=absent rebin_version=absent
+F1a pipe-mode-without-terminal: REPRODUCED (segmentation fault at start, rc 139, 0 bytes on stdout; stderr: ERROR: (external)  no graphics interface;)
+F1b pipe-mode-with-pseudo-terminal: REPRODUCED (it answers, echoes the command behind a prompt and writes a history file in HOME; answers=1 echo=1 history=1 exits_at_end_of_input=1)
+F1c batch-mode-output-held-back: REPRODUCED (0 bytes on the pipe 2 s after the request had run; all 166 bytes arrived when the process quit)
+F1d work-around-stdbuf-and-named-pipe: REPRODUCED (the reply is on the pipe while the process runs: 149 bytes; stdbuf left 1 empty folder(s) in TMPDIR)
+F1e no-status-in-the-reply: REPRODUCED (after a failed alter stdout carries only the marker the host sent; stderr: Error: no such device or model name vnothere)
+F1f server-flag-is-one-shot: REPRODUCED (-s ran the deck once, wrote 619 bytes of raw data to stdout and exited, rc 0)
+F2 reset-after-bad-bin: REPRODUCED (No internal deck available; back at L=0.15 no id is printed; only a fresh source brings back id 3.200417e-05)
+F3a library-load-cost: REPRODUCED (whole run with the .lib line 2.47 s, 331 MB; with six pruned includes 0.05 s, 22 MB; all 65 values identical at L=0.15 and at L=0.2 after a reset)
+F3b listing-not-reloadable: REPRODUCED (the listing, 2022 lines with 1 subcircuit and 48 model cards, does not load, rc 1: Error: unknown subckt: xm1 d g 0 b sky130_fd_pr__nfet_01v8...)
+F4a show-is-rounded: REPRODUCED (show prints id 3.20042e-05, 6 digits, device name cut to m.xm1.msky130_fd_pr__; print gives 3.200417e-05 by default)
+F4b one-command-full-precision: NOT REPRODUCED (already there: after set numdgt=16, print @dev[all] gives 89 values with 17 digits, id 3.2004169236760802e-05; the 65 values printed by name are identical)
+F4c vector-substitution-digits: NOT REPRODUCED as an obstacle (0.123456789012345678 is substituted as 0.123457 by default, but as 0.12345678901234571 after set csnumprec=17)
+F5a alter-L-across-bins: REPRODUCED (alter L 0.15 to 1.0: id -25.47 %, gds -41.89 % against a device parsed at that size; old bin 32 kept, parsed device uses bin 28; stderr: Error: no model available for w= 1.0000000e-06 l= 1.0000000e+00.)
+F5b alter-W-inside-a-bin: REPRODUCED (alter W 1 to 2 and ad as pd ps nrd nrs: id -0.49 %, gds -0.27 % against a device parsed at that size; same model bin 32; stderr: Error: no model available for w= 2.0000000e+00 l= 1.5000000e-07.)
+F5c alter-L-in-the-slow-corner: REPRODUCED (ss corner, alter L 0.15 to 0.17: id -2.20 %, gds -1.43 % against a device parsed at that size; same model bin 32; stderr: Error: no model available for w= 1.0000000e-06 l= 1.7000000e-01.)
+F6 forced-current-not-carried: REPRODUCED (1 mA at VDS 0.1 V: op succeeds, sim_status 0, v(d) = 9.999838e+08 V; stderr ends: Note: Source stepping completed)
+F6b forced-current-op-never-ends: REPRODUCED (20 mA at VDS 0.9 V: op had not ended after 20 s; stderr ends: Note: Transient op started)
+F7 circbyline-lower-cases-paths: REPRODUCED (rc 1: Error: Could not find include file mixedcase/f7_divider.inc; the lower-case control gives v(2) = 5.000000e-01; with -D casemode=preserve the same deck loads, v(2) = 5.000000e-01)
+F8 goal-seek-by-control-loop: REPRODUCED (it works today: l=0.373728 vdsat=0.15 err=-4.73715E-08 iterations=4 solves=6 in 0.045 s; there is no native command)
+F9 option-temp-in-sourced-script: REPRODUCED (at 27 C id = 3.200417e-05; after 'option temp = 85' in a sourced script id = 3.200417e-05, unchanged; after 'set temp = 85' in a sourced script id = 3.549326e-05)

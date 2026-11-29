@@ -1,0 +1,12 @@
+* F1 server: a batch-mode ngspice that serves command scripts from a named pipe
+* start it in a folder that holds a named pipe called cmd.fifo:
+*    stdbuf -oL ngspice -b f1_server_boot.spice
+* each request is a text that starts with the line *ng_script and is written to cmd.fifo
+R1 1 0 1
+V1 1 0 1
+.control
+while 1
+  source cmd.fifo
+end
+.endc
+.end

@@ -1,0 +1,3 @@
+Ready for the ngspice session: 2026-11-29.
+Start with README.md, then FINDINGS.md. repro/repro.sh reproduces every point (repro/expected_today.txt is one run on ngspice_v53).
+Answer in RESPONSE.md in this folder.

@@ -1,0 +1,29 @@
+* F2: a reset that fails destroys the loaded circuit
+* run it in the folder that holds f2_device.spice:   ngspice -b f2_reset_bad_bin.spice
+R0 9 0 1
+V0 9 0 1
+.control
+* step 1: the device as loaded with L = 0.15
+source f2_device.spice
+op
+echo F2-STEP1
+print @m.xm1.msky130_fd_pr__nfet_01v8[id]
+* step 2: one step too far - no model bin of this device covers L = 0.1
+alterparam pl=0.1
+reset
+echo F2-STEP2
+* step 3: the user goes back to a valid length
+alterparam pl=0.15
+reset
+op
+echo F2-STEP3
+print @m.xm1.msky130_fd_pr__nfet_01v8[id]
+* step 4: the only way back today is to read the whole library again
+source f2_device.spice
+op
+echo F2-STEP4
+print @m.xm1.msky130_fd_pr__nfet_01v8[id]
+echo F2-END
+quit
+.endc
+.end

@@ -1,0 +1,17 @@
+* F9: the temperature changed from a sourced command script, batch mode (one sky130 nfet_01v8, tt corner)
+.lib /home/analog/dev/xschem-claude/sky130A/models/libs.tech/combined/sky130.lib.spice tt
+XM1 d g 0 b sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1 m=1
+VGS g 0 0.9
+VDS d 0 0.9
+VBS b 0 0
+.temp 27
+.control
+op
+echo F9-BASE-BEGIN
+print @m.xm1.msky130_fd_pr__nfet_01v8[id]
+echo F9-BASE-END
+source f9_option.ngs
+source f9_set.ngs
+quit
+.endc
+.end
