@@ -180,10 +180,20 @@ com_rset(wordlist *wl)
     if (ft_curckt == NULL) {
         fprintf(cp_err, "Warning: there is no circuit loaded.\n");
         fprintf(cp_err, "    Command 'reset' is ignored.\n");
+        cp_cmd_failed();
         return;
     }
-    com_remcirc(NULL);
-    inp_source_recent();
+
+    /* The new circuit is built before the old one is removed (inp.c), so a
+       reset that fails does not take the circuit away. */
+    if (inp_reset() != 0) {
+        if (ft_curckt && ft_curckt->ci_ckt)
+            fprintf(cp_err,
+                    "Error: reset failed, the circuit is as it was before the reset.\n");
+        else
+            fprintf(cp_err, "Error: reset failed, no circuit is loaded.\n");
+        cp_cmd_failed();
+    }
 }
 
 

@@ -2247,6 +2247,7 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
                         ciprefix("osdi", cbuf) ||
                         ciprefix("pre_osdi", cbuf) ||
                         ciprefix("echo", cbuf) || ciprefix("shell", cbuf) ||
+                        ciprefix("endreply", cbuf) ||
                         ciprefix("source", cbuf) || ciprefix("cd", cbuf) ||
                         ciprefix("load", cbuf) || ciprefix("setcs", cbuf) ||
                         ciprefix("strcmp", cbuf) ||

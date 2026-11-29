@@ -772,6 +772,30 @@ nupa_signal(int sig)
 }
 
 
+/* A deck has been given up while numparam worked on it, or after it had
+   done so (a guarded load that failed, inp.c).  Its symbol table is no
+   circuit's: free it, unless it is one that a circuit has stored, and be
+   ready for the first signal of the next deck.  The caller then selects
+   the table of the circuit that stays. */
+void
+nupa_abort(void)
+{
+    int i;
+
+    for (i = 0; i < 100; i++)
+        if (dicoS && dicos_list[i] == dicoS)
+            break;
+
+    if (i == 100)
+        nupa_del_dicoS();
+
+    dicoS = NULL;
+    firstsignalS = 1;
+    inexpansionS = 0;
+    incontrolS = 0;
+}
+
+
 /* Store dicoS for each circuit loaded.
    The return value will be stored in ft_curckt->ci_dicos.
    We need to keep dicoS because it may be used by measure. */

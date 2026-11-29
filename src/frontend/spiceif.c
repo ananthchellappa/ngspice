@@ -984,6 +984,7 @@ if_setparam(CKTcircuit *ckt, char **name, char *param, struct dvec *val, int do_
     typecode = finddev(ckt, *name, &dev, &mod);
     if (typecode == -1) {
         fprintf(cp_err, "Error: no such device or model name %s\n", *name);
+        cp_cmd_failed();
         return;
     }
     device = ft_sim->devices[typecode];
@@ -993,6 +994,7 @@ if_setparam(CKTcircuit *ckt, char **name, char *param, struct dvec *val, int do_
             fprintf(cp_err, "Error: no such parameter %s.\n", param);
         else
             fprintf(cp_err, "Error: no default parameter.\n");
+        cp_cmd_failed();
         return;
     }
     if (do_model && !mod) {

@@ -20,6 +20,7 @@ Author: 1985 Wayne A. Christopher
 
 #include "ngspice/osdiitf.h"
 #include "runcoms.h"
+#include "runcoms2.h"
 #include "inpcom.h"
 #include "circuits.h"
 #include "completion.h"
@@ -46,6 +47,11 @@ Author: 1985 Wayne A. Christopher
 #include "ngspice/randnumb.h"
 #include "ngspice/drawlog.h"
 #include "ngspice/compatmode.h"
+#include "ngspice/hash.h"
+
+#if defined(XSPICE) && (defined(SIMULATOR) || defined(SHARED_MODULE))
+#include "ngspice/evtproto.h"
+#endif
 
 static struct card *com_options = NULL;
 static struct card *mc_deck = NULL;
@@ -67,15 +73,55 @@ extern void com_optran(wordlist * wl);
 extern void tprint(struct card *deck);
 
 
-//void inp_source_recent(void);
+static int inp_source_recent(void);
 //void inp_mc_free(void);
 //void inp_remove_recent(void);
 static bool mc_reload = FALSE;
 void eval_opt(struct card *deck);
 
+/* The guard of a circuit load.
+ *
+ * A deck that is made into a circuit under the guard either becomes the
+ * current circuit or changes nothing: when the deck has an error, what was
+ * built of it is taken apart, and the circuit that was the current one is
+ * that again, with its models, its saves and its parameters.  Without the
+ * guard a deck with an error on a card leaves a circuit with no ckt as the
+ * current one ('run' then says "circuit not parsed"); that is how 'source'
+ * has always behaved outside the pipe server, and it stays.
+ *
+ * The guard is on for 'reset' and 'loaddeck' in every mode, and for every
+ * deck that the pipe server (ngspice --pipe-server) loads.  It covers the
+ * time from the read of the deck to the return of inp_dodeck(), so the
+ * commands of a .control section run outside it.
+ *
+ * A jump out of a guarded load (an interrupt, or a fatal error that the pipe
+ * server turns into a failed command) lands in ft_sigintr_cleanup(), which
+ * calls inp_load_recover().
+ * doc/claude/specs/pipe-server.md */
+static struct load_guard_t {
+    bool active;            /* a guarded load is going on */
+    struct circ *prev;      /* the current circuit when it began */
+} load_guard = { FALSE, NULL };
+
+/* the next deck is loaded under the guard, whatever the mode */
+static bool load_guard_wanted = FALSE;
+
+/* the deck that circbyline collects: the number of its lines, the size of
+   circarray, and whether the deck is being made into a circuit */
+static unsigned int cbl_linec = 0;
+static unsigned int cbl_alloc = 0;
+static bool cbl_loading = FALSE;
+
+static int inp_dodeck_failed(struct circ *ct, CKTcircuit *ckt, INPtables *tab,
+        struct card *deck, struct card *options, char *tt, wordlist *end);
+static void load_guard_restore(struct circ *prev);
+
 extern bool ft_batchmode;
 extern int dynmaxline;
 extern wordlist* sourceinfo;
+extern INPmodel *modtab;
+extern NGHASHPTR modtabhash;
+extern char **circarray;
 
 /* from inpcom.c */
 extern struct nscope* inp_add_levels(struct card *deck);
@@ -411,12 +457,87 @@ inp_mc_free(void)
     }
 }
 
-/* called by com_rset: reload most recent circuit */
-void
+/* called by inp_reset: reload most recent circuit */
+static int
 inp_source_recent(void) {
     mc_deck = recent_deck;
     mc_reload = TRUE;
-    inp_spsource(NULL, FALSE, NULL, FALSE);
+    return inp_spsource(NULL, FALSE, NULL, FALSE);
+}
+
+
+/* Remove a circuit that is not the current one; the current circuit stays
+ * the current one.  It is 'setcirc' to the victim, 'remcirc', and 'setcirc'
+ * back, without their output. */
+static void
+inp_remove_circ(struct circ *victim)
+{
+    struct circ *keep = ft_curckt;
+
+    if (!victim || victim == keep)
+        return;
+
+    keep->ci_devices = cp_kwswitch(CT_DEVNAMES, victim->ci_devices);
+    keep->ci_nodes = cp_kwswitch(CT_NODENAMES, victim->ci_nodes);
+    ft_curckt = victim;
+    modtab = victim->ci_modtab;
+    modtabhash = victim->ci_modtabhash;
+    dbs = victim->ci_dbs;
+    nupa_set_dicoslist(victim->ci_dicos);
+
+    com_remcirc(NULL);
+
+    /* com_remcirc() has left the names of the victim in place */
+    cp_kwfree(cp_kwswitch(CT_DEVNAMES, keep->ci_devices));
+    cp_kwfree(cp_kwswitch(CT_NODENAMES, keep->ci_nodes));
+    ft_curckt = keep;
+    modtab = keep->ci_modtab;
+    modtabhash = keep->ci_modtabhash;
+    dbs = keep->ci_dbs;
+    nupa_set_dicoslist(keep->ci_dicos);
+}
+
+
+/* 'reset': build the current circuit again from its stored deck, the text
+ * that 'alterparam' changes.
+ *
+ * The new circuit is built beside the old one, under the guard.  When it is
+ * complete the old one is removed.  When the stored deck has an error (a
+ * size that no model bin covers, an expression that does not evaluate) the
+ * old circuit is still loaded and can be solved, and the stored deck keeps
+ * what 'alterparam' wrote, so a further 'alterparam' and 'reset' work.
+ *
+ * Returns 0 when the new circuit is the current one. */
+int
+inp_reset(void)
+{
+    struct circ *old = ft_curckt;
+
+    if (!old)
+        return 1;
+
+    if (!old->ci_ckt || !old->ci_mcdeck) {
+        /* A circuit that was never parsed, or one whose stored deck another
+           circuit has taken: there is nothing to keep, so do as reset
+           always did, from the deck of the circuit removed last. */
+        com_remcirc(NULL);
+        return inp_source_recent();
+    }
+
+    load_guard_wanted = TRUE;
+    mc_deck = old->ci_mcdeck;
+    mc_reload = TRUE;
+    if (inp_spsource(NULL, FALSE, NULL, FALSE) != 0 || ft_curckt == old) {
+        mc_reload = FALSE;
+        load_guard_wanted = FALSE;
+        return 1;
+    }
+
+    /* the stored deck is the new circuit's now */
+    old->ci_mcdeck = NULL;
+    inp_remove_circ(old);
+
+    return 0;
 }
 
 /* remove the 'recent' deck */
@@ -531,8 +652,15 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
     FILE *lastin, *lastout, *lasterr;
     double temperature_value;
     bool expr_w_temper = FALSE;
+    /* the guard of a load that this one is nested in, and whether this
+       deck is loaded under the guard */
+    struct load_guard_t outer_guard = load_guard;
+    bool guarded = load_guard_wanted || ft_pipeserver;
 
     double startTime, loadTime = 0., endTime;
+
+    load_guard_wanted = FALSE;
+    load_guard.active = FALSE;
 
 #ifdef HAS_PROGREP
     if (!comfile)
@@ -614,12 +742,23 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
     if (!deck) {
         if (!intfile && fp)
             fclose(fp);
+        load_guard = outer_guard;
+        tfree(dir_name);
         return 0;
     }
 
     /* files starting with *ng_script are user supplied command files */
     if (ciprefix("*ng_script", deck->line))
         comfile = TRUE;
+
+    /* A circuit is going to be built: from here to the return of
+       inp_dodeck() a failure puts the current circuit back. */
+    if (comfile)
+        guarded = FALSE;
+    if (guarded) {
+        load_guard.active = TRUE;
+        load_guard.prev = ft_curckt;
+    }
 
     /* a deck that is read again: the terminal probes of the stb analysis
        that were collected from its .control section are stored with it */
@@ -977,6 +1116,24 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
                     line_free(deck->actualLine, TRUE);
                     tfree(tt);
                     ng_drawlog_end();
+                    if (guarded) {
+                        /* nothing of a circuit exists yet: the parameters
+                           of this deck go, those of the current circuit
+                           are the current ones again */
+                        line_free(deck, TRUE);
+                        line_free(options, TRUE);
+                        wl_free(wl_first);
+                        wl_free(controls);
+                        if (fp || intfile)
+                            line_free(mc_deck, TRUE);
+                        load_guard_restore(load_guard.prev);
+                    }
+                    load_guard = outer_guard;
+                    cp_popcontrol();
+                    cp_curin = lastin;
+                    cp_curout = lastout;
+                    cp_curerr = lasterr;
+                    tfree(dir_name);
                     return 1;
                 }
             inp_stb_expanding(FALSE);
@@ -1146,8 +1303,26 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
             if(inp_dodeck(deck, tt, wl_first, FALSE, options, filename) != 0) {
                 inp_stb_discard();
                 ng_drawlog_end();
+                if (guarded) {
+                    /* inp_dodeck_failed() has taken the circuit apart and
+                       freed the deck, the title and the options */
+                    rem_tlist(devtlist);
+                    rem_tlist(modtlist);
+                    wl_free(controls);
+                    if (fp || intfile)
+                        line_free(mc_deck, TRUE);
+                }
+                load_guard = outer_guard;
+                cp_popcontrol();
+                cp_curin = lastin;
+                cp_curout = lastout;
+                cp_curerr = lasterr;
+                tfree(dir_name);
                 return 1;
             }
+
+            /* the circuit is built: what follows runs outside the guard */
+            load_guard = outer_guard;
 
             if (ft_curckt) {
                 ft_curckt->devtlist = devtlist;
@@ -1365,9 +1540,140 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
     tfree(tt);
     tfree(dir_name);
 
-
+    /* a command file, or a deck with nothing but a title */
+    load_guard = outer_guard;
 
     return 0;
+}
+
+
+/* The global tables that belong to the current circuit, after a guarded
+ * load has failed: the parameters of numparam, the models, the saves.
+ * prev is the circuit that was the current one when the load began; it may
+ * be NULL. */
+static void
+load_guard_restore(struct circ *prev)
+{
+    /* the parameters of the deck that failed are not those of any circuit */
+    nupa_abort();
+
+    if (prev) {
+        modtab = prev->ci_modtab;
+        modtabhash = prev->ci_modtabhash;
+        dbs = prev->ci_dbs;
+        nupa_set_dicoslist(prev->ci_dicos);
+    }
+    else {
+        modtab = NULL;
+        modtabhash = NULL;
+    }
+}
+
+
+/* inp_dodeck() has found an error on a card of the deck.
+ *
+ * Without the guard nothing is done here, and the caller sees what it
+ * always saw: ft_curckt is the new circuit structure with no ckt.
+ *
+ * Under the guard the new circuit is taken apart, with everything
+ * inp_dodeck() was given, and the circuit that was the current one before
+ * is that again.  Returns 1, the value inp_dodeck() returns. */
+static int
+inp_dodeck_failed(struct circ *ct, CKTcircuit *ckt, INPtables *tab,
+        struct card *deck, struct card *options, char *tt, wordlist *end)
+{
+    struct circ *prev = load_guard.prev;
+    struct variable *v, *next;
+
+    if (!load_guard.active || ct != ft_curckt || ct == prev)
+        return 1;
+
+    /* the models of this deck: INPkillMods() works on the current circuit,
+       which is still the new one */
+    INPkillMods();
+
+#if defined(XSPICE) && (defined(SIMULATOR) || defined(SHARED_MODULE))
+    if (ckt)
+        EVTunsetup(ckt);
+#endif
+
+    if_cktfree(ckt, tab);
+
+    for (v = ct->ci_vars; v; v = next) {
+        next = v->va_next;
+        tfree(v->va_name);
+        if (v->va_type == CP_STRING)
+            tfree(v->va_string);
+        tfree(v);
+    }
+
+    tfree(ct->FTEstats);
+
+    if (ct->ci_defTask)
+        ft_sim->deleteTask (ckt, ct->ci_defTask);
+
+    line_free(deck, TRUE);
+    line_free(options, TRUE);
+    tfree(tt);
+    wl_free(end);
+
+    /* the names of the devices and nodes: inp_dodeck() has put those of
+       the previous circuit aside and has begun new lists */
+    if (prev) {
+        cp_kwfree(cp_kwswitch(CT_DEVNAMES, prev->ci_devices));
+        cp_kwfree(cp_kwswitch(CT_NODENAMES, prev->ci_nodes));
+    }
+
+    tfree(ct);
+    ft_curckt = prev;
+
+    load_guard_restore(prev);
+
+    return 1;
+}
+
+
+/* Where a jump out of a load lands (ft_sigintr_cleanup()): an interrupt,
+ * or a fatal error of a command of the pipe server.  When the load was a
+ * guarded one, the circuit that was the current one before it is that
+ * again.  What the load had built by then is not known here and is not
+ * freed. */
+void
+inp_load_recover(void)
+{
+    struct circ *prev;
+
+    if (cbl_loading) {
+        /* the deck of circbyline was being read: its lines are lost, and
+           the next circbyline begins a new deck */
+        cbl_loading = FALSE;
+        circarray = NULL;
+        cbl_linec = 0;
+        cbl_alloc = 0;
+    }
+
+    if (!load_guard.active)
+        return;
+
+    load_guard.active = FALSE;
+    prev = load_guard.prev;
+
+    inp_stb_expanding(FALSE);
+    inp_stb_discard();
+    ng_drawlog_end();
+
+    if (ft_curckt != prev) {
+        /* inp_dodeck() had begun a new circuit structure */
+        if (ft_circuits == ft_curckt)
+            ft_circuits = ft_curckt->ci_next;
+        if (prev) {
+            (void) cp_kwswitch(CT_DEVNAMES, prev->ci_devices);
+            (void) cp_kwswitch(CT_NODENAMES, prev->ci_nodes);
+        }
+        ft_curckt = prev;
+    }
+
+    load_guard_restore(prev);
 }
 
 
@@ -1558,7 +1864,8 @@ inp_dodeck(
                         if (ft_stricterror)
                             controlled_exit(EXIT_BAD);
                         have_err = TRUE;
-                        return 1;
+                        return reuse ? 1 :
+                            inp_dodeck_failed(ct, ckt, tab, deck, options, tt, end);
                     }
                     else {
                         fprintf(stderr, "Error on line %d or its substitute:\n  %s\n%s\n",
@@ -1566,7 +1873,8 @@ inp_dodeck(
                         if (ft_stricterror)
                             controlled_exit(EXIT_BAD);
                         have_err = TRUE;
-                        return 1;
+                        return reuse ? 1 :
+                            inp_dodeck_failed(ct, ckt, tab, deck, options, tt, end);
                     }
 
                 } else {
@@ -1811,11 +2119,13 @@ com_alterparam(wordlist *wl)
     if (!ft_curckt) {
         fprintf(stderr, "Warning: No circuit loaded!\n");
         fprintf(stderr, "    Command 'alterparam' ignored\n");
+        cp_cmd_failed();
         return;
     }
     if (!ft_curckt->ci_mcdeck) {
         fprintf(cp_err, "Error: No internal deck available\n");
         fprintf(stderr, "    Command 'alterparam' ignored\n");
+        cp_cmd_failed();
         return;
     }
 
@@ -1825,6 +2135,7 @@ com_alterparam(wordlist *wl)
     if (!s) {
         fprintf(cp_err, "\nError: Wrong format in line 'alterparam %s'\n   command 'alterparam' skipped\n", linefree);
         tfree(linefree);
+        cp_cmd_failed();
         return;
     }
     linein++; /* skip the '=' */
@@ -1835,6 +2146,7 @@ com_alterparam(wordlist *wl)
         tfree(pval);
         tfree(subcktname);
         tfree(linefree);
+        cp_cmd_failed();
         return;
     }
     pname = gettok(&tmp);
@@ -1928,8 +2240,10 @@ com_alterparam(wordlist *wl)
             }
         }
     }
-    if (!found)
+    if (!found) {
         fprintf(cp_err, "\nError: parameter '%s' not found,\n   command 'alterparam' skipped\n", pname);
+        cp_cmd_failed();
+    }
     tfree(pval);
     tfree(pname);
     tfree(subcktname);
@@ -2026,6 +2340,12 @@ com_source(wordlist *wl)
         fprintf(cp_err, "Command 'source' failed:\n");
         perror(wl->wl_word);
         fprintf(cp_err, "    Simulation interrupted due to error!\n\n");
+        cp_cmd_failed();
+        if (ft_pipeserver) {
+            /* the pipe server goes on with its next command */
+            cp_interactive = inter;
+            return;
+        }
         cp_interactive = TRUE;
         /* If we cannot source the file, stop all further command execution */
 #ifdef SHARED_MODULE
@@ -2053,6 +2373,7 @@ com_source(wordlist *wl)
         Infile_Path = ngdirname(firstfile);
         if (inp_spsource(fp, FALSE, tempfile ? NULL : wl->wl_word, FALSE) != 0) {
             fprintf(stderr, "    Simulation interrupted due to error!\n\n");
+            cp_cmd_failed();
             if (ft_stricterror)
                 controlled_exit(EXIT_FAILURE);
         }
@@ -2120,8 +2441,8 @@ char **circarray;
 
 void create_circbyline(char *line, bool reset, bool lastline)
 {
-    static unsigned int linec = 0;
-    static unsigned int n_elem_alloc = 0;
+#define linec cbl_linec
+#define n_elem_alloc cbl_alloc
 
     if (reset) {
         linec = 0;
@@ -2161,7 +2482,10 @@ void create_circbyline(char *line, bool reset, bool lastline)
      * elsewhere */
     if (ciprefix(".end", line) && (line[4] == '\0' || isspace_c(line[4]))) {
         circarray[linec] = NULL; /* terminate the deck */
-        inp_spsource((FILE *) NULL, FALSE, NULL, TRUE); /* process */
+        cbl_loading = TRUE;
+        if (inp_spsource((FILE *) NULL, FALSE, NULL, TRUE) != 0) /* process */
+            cp_cmd_failed();
+        cbl_loading = FALSE;
         tfree(circarray); /* set to empty */
         linec = 0;
         n_elem_alloc = 0;
@@ -2170,6 +2494,8 @@ void create_circbyline(char *line, bool reset, bool lastline)
     else if (lastline) {
         fprintf(stderr, "Error: .end statement is missing in netlist!\n");
     }
+#undef linec
+#undef n_elem_alloc
 } /* end of function create_circbyline */
 
 

@@ -1,0 +1,5 @@
+echo srvchk hello
+endreply T1
+echo srvchk a second answer
+endreply T2
+quit

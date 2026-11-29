@@ -53,9 +53,11 @@ com_quit(wordlist *wl)
 {
     int exitcode = EXIT_NORMAL;
 
+    /* the pipe server never asks: an answer would be the next command */
     bool noask =
         (wl  &&  wl->wl_word  &&  1 == sscanf(wl->wl_word, "%d", &exitcode)) ||
         (wl  &&  wl->wl_word  &&  cieq(wl->wl_word, "noask"))  ||
+        ft_pipeserver ||
         !cp_getvar("askquit", CP_BOOL, NULL, 0);
 
     /* Update screen. */
@@ -309,7 +311,9 @@ byemesg(void)
 #ifndef SHARED_MODULE
 #if defined(HAVE_GNUREADLINE) || defined(HAVE_BSDEDITLINE)
     /*  write out command history only when saying goodbye.  */
-    if (cp_interactive && (cp_maxhistlength > 0)) {
+    /*  history_file is empty when readline was never set up: the pipe
+        server reads plain lines and keeps no history.  */
+    if (cp_interactive && (cp_maxhistlength > 0) && *history_file) {
         stifle_history(cp_maxhistlength);
         write_history(history_file);
     }

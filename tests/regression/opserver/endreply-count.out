@@ -1,0 +1,31 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * opserver: endreply says whether the commands since the last endreply did their work
+
+Begin status=ok errors=0
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+v(2) = 7.500000e-01
+AfterGoodCommands status=ok errors=0
+UnknownCommand status=fail errors=1
+TwoAlters status=fail errors=2
+ThreeValues status=fail errors=3
+OneAlterparam status=fail errors=1
+TooFewArgs status=fail errors=1
+TooManyArgs status=fail errors=1
+OneAnalysis status=fail errors=1
+opsrvchk inside the sourced file
+SourcedFile status=fail errors=2
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+opsrvchk the run goes on
+End status=ok errors=0
+Note: Simulation executed from .control section 

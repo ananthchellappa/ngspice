@@ -170,8 +170,12 @@ com_print(wordlist *wl)
         ngood += 1;
     }
 
-    if (!ngood)
+    if (!ngood) {
+        /* nothing to print: an expression that does not parse or names a
+           vector that is not there ('endreply') */
+        cp_cmd_failed();
         goto done;
+    }
 
     /* See whether we really have to print plot names. */
     for (v = vecs; v; v = v->v_link2)

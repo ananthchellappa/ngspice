@@ -1,0 +1,5 @@
+srvchk hello
+T1 status=ok errors=0
+srvchk a second answer
+T2 status=ok errors=0
+ngspice done

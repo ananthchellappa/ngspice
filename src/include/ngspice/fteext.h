@@ -165,6 +165,8 @@ extern char ErrorMessage[];
 extern void internalerror(char *);
 extern void externalerror(char *);
 extern bool ft_pipemode;
+extern bool ft_pipeserver;   /* --pipe-server, main.c */
+extern bool ft_trap_fatal;   /* a fatal error abandons the command, error.c */
 
 
 
@@ -238,7 +240,8 @@ extern void inp_case_announce_reset(void);
 extern struct card *line_nconc(struct card *head, struct card *rest);
 extern struct card *line_reverse(struct card *head);
 extern void inp_mc_free(void);
-extern void inp_source_recent(void);
+extern int inp_reset(void);
+extern void inp_load_recover(void);
 extern void inp_remove_recent(void);
 
 extern char **circarray;

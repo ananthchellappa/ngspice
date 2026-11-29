@@ -449,6 +449,15 @@ cp_kwswitch(int kw_class, struct ccom *tree)
     return (old);
 }
 
+/* Free a keyword tree that is not in use: one that cp_kwswitch() has
+   returned, the names of a circuit that is gone. */
+void
+cp_kwfree(struct ccom *tree)
+{
+    throwaway(tree);
+}
+
+
 /* Throw away all the stuff and prepare to rebuild it from scratch... */
 
 

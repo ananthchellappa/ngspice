@@ -10,7 +10,9 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #include "ngspice/ngspice.h"
 #include "ngspice/cpdefs.h"
 #include "ngspice/ftedefs.h"
+#include <setjmp.h>
 #include <signal.h>
+#include "signal_handler.h"
 
 
 #ifdef HAS_WINGUI
@@ -22,6 +24,13 @@ extern ATTRIBUTE_NORETURN void shared_exit(int status);
 
 /* global error message buffer */
 char ErrorMessage[1024];
+
+/* The pipe server (ngspice --pipe-server) sets this when it starts: a
+   command that ends in a fatal error is given up, and the process goes on
+   with the next command.  Not while an analysis runs (ft_setflag): the
+   circuit would be left in the middle of a solution.
+   doc/claude/specs/pipe-server.md */
+bool ft_trap_fatal = FALSE;
 
 
 ATTRIBUTE_NORETURN void
@@ -37,6 +46,12 @@ controlled_exit(int status)
     /* do not exit, if shared ngspice, but call back */
     shared_exit(status);
 #else
+    if (status && ft_trap_fatal && !ft_setflag) {
+        fprintf(stderr, "\nERROR: fatal error in ngspice, the command is given up\n");
+        /* where an interrupt lands: the command loop, by way of
+           ft_sigintr_cleanup() */
+        LONGJMP(jbuf, 1);
+    }
     if (status)
         fprintf(stderr, "\nERROR: fatal error in ngspice, exit(%d)\n", status);
     exit(status);

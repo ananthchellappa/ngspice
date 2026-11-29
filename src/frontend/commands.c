@@ -52,6 +52,7 @@
 #include "com_state.h"
 #include "com_chdir.h"
 #include "com_echo.h"
+#include "com_endreply.h"
 #include "com_rehash.h"
 #include "com_shell.h"
 #include "com_shift.h"
@@ -541,6 +542,10 @@ struct comm spcp_coms[] = {
       { 1, 1, 1, 1 }, E_DEFHMASK, 0, NLOTS,
       NULL,
       "[stuff ...] : Print stuff." } ,
+    { "endreply", com_endreply, FALSE, FALSE,
+      { 0, 0, 0, 0 }, E_DEFHMASK, 1, 1,
+      NULL,
+      "token : Print token, and whether the commands since the last endreply did their work." } ,
     { "shell", com_shell, FALSE, TRUE,
       { 1, 1, 1, 1 }, E_DEFHMASK, 0, LOTS,
       NULL,
@@ -1007,6 +1012,10 @@ struct comm nutcp_coms[] = {
       { 1, 1, 1, 1 }, E_DEFHMASK, 0, LOTS,
       NULL,
       "[stuff ...] : Print stuff." } ,
+    { "endreply", com_endreply, FALSE, FALSE,
+      { 0, 0, 0, 0 }, E_DEFHMASK, 1, 1,
+      NULL,
+      "token : Print token, and whether the commands since the last endreply did their work." } ,
     { "shell", com_shell, FALSE, TRUE,
       { 1, 1, 1, 1 }, E_DEFHMASK, 0, LOTS,
       NULL,

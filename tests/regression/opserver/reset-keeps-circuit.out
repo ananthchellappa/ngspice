@@ -1,0 +1,75 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * opserver: a reset that fails leaves the circuit that was loaded
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+opsrvchk 1 as loaded
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.1
+
+      model             ?????????
+
+ BSIM4v5: Berkeley Short Channel IGFET Model-4
+     device               m.x1.mn
+      model             x1:card.1
+          l                 5e-07
+
+Loaded status=ok errors=0
+Reset re-loads circuit * opserver: a reset that fails leaves the circuit that was loaded
+
+Circuit: * opserver: a reset that fails leaves the circuit that was loaded
+
+BadLength status=fail errors=1
+opsrvchk 2 the circuit is still there
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.1
+
+      model             ?????????
+
+ BSIM4v5: Berkeley Short Channel IGFET Model-4
+     device               m.x1.mn
+      model             x1:card.1
+          l                 5e-07
+
+StillSolves status=ok errors=0
+Reset re-loads circuit * opserver: a reset that fails leaves the circuit that was loaded
+
+Circuit: * opserver: a reset that fails leaves the circuit that was loaded
+
+BadLengthAgain status=fail errors=1
+Reset re-loads circuit * opserver: a reset that fails leaves the circuit that was loaded
+
+Circuit: * opserver: a reset that fails leaves the circuit that was loaded
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+opsrvchk 3 after a good reset
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.3
+
+      model             ?????????
+
+ BSIM4v5: Berkeley Short Channel IGFET Model-4
+     device               m.x1.mn
+      model             x1:card.3
+          l                 5e-06
+
+GoodLength status=ok errors=0
+List of circuits loaded:
+
+Current	1	* opserver: a reset that fails leaves the circuit that was loaded
+Note: Simulation executed from .control section 

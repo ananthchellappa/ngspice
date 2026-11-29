@@ -1,0 +1,46 @@
+* opserver: endreply says whether the commands since the last endreply did their work
+*
+* endreply <token> prints one line, "<token> status=ok errors=0" or
+* "<token> status=fail errors=<n>", and starts the count again. It counts
+* commands, not messages: a command that is not known, one with the wrong
+* number of arguments, an alter, altermod or alterparam that changed
+* nothing, a print or let whose expression has no value, and an analysis
+* that did not complete. A command inside a sourced file counts for itself.
+* (A source of a file that is not there ends a batch run; the pipe server
+* counts it, tests/regression/pipeserver/serve-errors.srv.)
+*
+* The token keeps its case. doc/claude/specs/pipe-server.md
+v1 1 0 1
+r1 1 2 1k
+r2 2 0 3k
+.control
+endreply Begin
+op
+print v(2)
+alter r2 = 1k
+endreply AfterGoodCommands
+nosuchcommand
+endreply UnknownCommand
+alter vnothere = 1
+alter r2 nosuchparam = 3
+endreply TwoAlters
+print nosuchvector
+let a =
+let b = nosuchvector + 1
+endreply ThreeValues
+alterparam nosuchparam = 3
+endreply OneAlterparam
+endreply
+endreply TooFewArgs
+endreply a b
+endreply TooManyArgs
+dc v1 0 1
+endreply OneAnalysis
+source endreply-inner.ngs
+endreply SourcedFile
+* the last analysis of the run is one that completes
+op
+echo opsrvchk the run goes on
+endreply End
+.endc
+.end

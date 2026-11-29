@@ -231,6 +231,7 @@ struct comm* cp_coms = spcp_coms;
 
 bool ft_batchmode = FALSE;
 bool ft_pipemode = FALSE;
+bool ft_pipeserver = FALSE; /* never: the pipe server is the executable */
 bool rflag = FALSE; /* has rawfile */
 
 /* Frontend options */

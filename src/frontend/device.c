@@ -1299,6 +1299,7 @@ com_alter_common(wordlist *wl, int do_model)
 
     if (!ft_curckt) {
         fprintf(cp_err, "Error: no circuit loaded\n");
+        cp_cmd_failed();
         return;
     }
 
@@ -1351,6 +1352,7 @@ com_alter_common(wordlist *wl, int do_model)
                 if (wlin->wl_prev == NULL) {
                     fprintf(cp_err, "Error: '[' is missing.\n");
                     fprintf(cp_err, "Cannot alter parameters.\n");
+                    cp_cmd_failed();
                     return;
                 }
             }
@@ -1358,6 +1360,7 @@ com_alter_common(wordlist *wl, int do_model)
         if (wlen > maxelem) {
             fprintf(cp_err, "Error: Only a single param - value pair supported.\n");
             fprintf(cp_err, "Cannot alter parameters.\n");
+            cp_cmd_failed();
             return;
         }
         /* add the '=' */
@@ -1372,6 +1375,7 @@ com_alter_common(wordlist *wl, int do_model)
     if (!eqword || !eqword->wl_next) {
         fprintf(cp_err, "Error: no assignment found.\n");
         fprintf(cp_err, "Cannot alter parameters.\n");
+        cp_cmd_failed();
         return;
     }
 
@@ -1414,6 +1418,7 @@ com_alter_common(wordlist *wl, int do_model)
     if (!dev) {
         fprintf(cp_err, "Error: no model or device name provided.\n");
         fprintf(cp_err, "Cannot alter parameters.\n");
+        cp_cmd_failed();
         return;
     }
 
@@ -1460,6 +1465,7 @@ com_alter_common(wordlist *wl, int do_model)
 
         if (i < 1) {
             fprintf(cp_err, "Error: cannot evaluate new parameter value.\n");
+            cp_cmd_failed();
             return;
         }
 
@@ -1486,6 +1492,7 @@ com_alter_common(wordlist *wl, int do_model)
 
     if (dv->v_length < 1) {
         fprintf(cp_err, "Error: cannot evaluate new parameter value.\n");
+        cp_cmd_failed();
         goto done;
     }
 

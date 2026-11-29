@@ -1,0 +1,13 @@
+circbyline * srv divider
+circbyline v1 1 0 1
+circbyline r1 1 2 1k
+circbyline r2 2 0 3k
+circbyline .end
+op
+print v(2)
+endreply A
+alter r2 = 1k
+op
+print v(2)
+endreply B
+quit

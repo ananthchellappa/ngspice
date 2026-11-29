@@ -261,10 +261,12 @@ static int dosim(
 
     if (!ft_curckt) {
         fprintf(cp_err, "Error: there aren't any circuits loaded.\n");
+        cp_cmd_failed();
         return 1;
     }
     else if (ft_curckt->ci_ckt == NULL) { /* Set noparse? */
         fprintf(cp_err, "Error: circuit not parsed.\n");
+        cp_cmd_failed();
         return 1;
     }
     for (ct = ft_circuits; ct; ct = ct->ci_next) {
@@ -304,6 +306,7 @@ static int dosim(
             if ((rawfileFp = fopen(wl->wl_word, "w")) == NULL) {
                 perror(wl->wl_word);
                 ft_setflag = FALSE;
+                cp_cmd_failed();
                 return 1;
             }
             fprintf(cp_out, "ASCII raw file \"%s\"\n", wl->wl_word);
@@ -312,6 +315,7 @@ static int dosim(
             if ((rawfileFp = fopen(wl->wl_word, "wb")) == NULL) {
                 perror(wl->wl_word);
                 ft_setflag = FALSE;
+                cp_cmd_failed();
                 return 1;
             }
             fprintf(cp_out, "binary raw file \"%s\"\n", wl->wl_word);
@@ -348,22 +352,27 @@ static int dosim(
     }
     else {
         err = if_run(ft_curckt->ci_ckt, what, ww, ft_curckt->ci_symtab);
+        /* an analysis that did not complete is a command that failed
+           ('endreply'); sim_status is left as it always was */
         if (err == 1) {
             /* The circuit was interrupted somewhere. */
             fprintf(cp_err, "%s simulation interrupted\n", what);
             err = 0;
+            cp_cmd_failed();
         }
         else if (err == 2) {
             fprintf(cp_err, "%s simulation(s) aborted\n", what);
             ft_curckt->ci_inprogress = FALSE;
             err = 1;
             cp_vset("sim_status", CP_NUM, &err);
+            cp_cmd_failed();
         }
         else if (err == 3) {
             fprintf(cp_err, "%s simulation not started\n", what);
             ft_curckt->ci_inprogress = FALSE;
             err = 1;
             cp_vset("sim_status", CP_NUM, &err);
+            cp_cmd_failed();
         }
         else {
             ft_curckt->ci_inprogress = FALSE;

@@ -28,6 +28,7 @@ extern const char *nupa_get_constructed_string_param(const char *param_name);
 extern void   nupa_add_param(char *param_name, double value);
 extern void   nupa_copy_inst_dico(void);
 extern void   nupa_del_dicoS(void);
+extern void   nupa_abort(void);
 extern int    nupa_add_dicoslist(void);
 extern void   nupa_rem_dicoslist(int);
 extern void   nupa_set_dicoslist(int);

@@ -914,6 +914,11 @@ AC_CHECK_FUNCS([endpwent gethostbyname memset select socket strdup strerror strn
 AC_CHECK_HEADERS([termios.h termio.h sgtty.h], [break])
 AC_CHECK_FUNCS([isatty tcgetattr tcsetattr])
 
+# The pipe server (ngspice --pipe-server) watches the reader of its standard
+# output with a one second timer: src/frontend/signal_handler.c
+AC_CHECK_HEADERS([poll.h])
+AC_CHECK_FUNCS([poll setitimer sigaction])
+
 # Check for a few functions:
 AC_FUNC_FORK([])
 AC_CHECK_FUNCS([access qsort dup2 popen tsearch tdestroy])
@@ -1476,6 +1481,8 @@ AC_CONFIG_FILES([Makefile
                  tests/regression/rng/Makefile
                  tests/regression/stb/Makefile
                  tests/regression/probe/Makefile
+                 tests/regression/opserver/Makefile
+                 tests/regression/pipeserver/Makefile
                  tests/sensitivity/Makefile
                  tests/transient/Makefile
                  tests/transmission/Makefile

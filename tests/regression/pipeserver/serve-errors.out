@@ -1,0 +1,10 @@
+srvchk one
+A status=ok errors=0
+B status=fail errors=1
+C status=fail errors=3
+too few arguments follow
+D status=fail errors=2
+E status=fail errors=1
+srvchk still serving
+F status=ok errors=0
+ngspice done

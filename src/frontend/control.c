@@ -10,6 +10,7 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 
 #include "control.h"
 #include "com_cdump.h"
+#include "com_endreply.h"
 #include "variable.h"
 #include "ngspice/fteext.h"
 
@@ -131,6 +132,56 @@ ctl_free(struct control *ctrl)
 }
 
 
+/* The commands that did not do their work, for 'endreply'.
+ *
+ * A command that fails says so with cp_cmd_failed(), any number of times;
+ * docommand() counts it once when it returns.  A command that is never
+ * found, or has the wrong number of arguments, is counted where it is
+ * refused.  A command that an interrupt or a fatal error has jumped out of
+ * is counted where the jump lands, cp_cmd_abandoned().
+ *
+ * A command can run commands: 'source', the .control section of a deck.
+ * Each of those is counted for itself, so the flag of the outer command is
+ * put aside while an inner one runs.
+ * doc/claude/specs/pipe-server.md */
+static int cmd_errors = 0;      /* failed commands since the last endreply */
+static bool cmd_failed = FALSE; /* the running command has failed */
+static int cmd_depth = 0;       /* commands that are running */
+
+void
+cp_cmd_failed(void)
+{
+    cmd_failed = TRUE;
+}
+
+
+void
+cp_cmd_abandoned(void)
+{
+    if (cmd_depth > 0)
+        cmd_errors++;
+    cmd_depth = 0;
+    cmd_failed = FALSE;
+}
+
+
+/* endreply token: the end of an answer and whether the commands since the
+ * last endreply did their work.  One line on the standard output:
+ *     token status=ok errors=0
+ *     token status=fail errors=2
+ */
+void
+com_endreply(wordlist *wl)
+{
+    int n = cmd_errors;
+
+    cmd_errors = 0;
+    fprintf(cp_out, "%s status=%s errors=%d\n",
+            wl->wl_word, n ? "fail" : "ok", n);
+    fflush(cp_out);
+}
+
+
 /* Note that we only do io redirection when we get to here - we also
  * postpone some other things until now.  */
 static void
@@ -195,6 +246,7 @@ docommand(wordlist *wlist)
         if (!noredirect[i])
             if ((wlist = cp_redirect(wlist)) == NULL) {
                 cp_ioreset();
+                cmd_errors++;
                 return;
             }
 
@@ -217,15 +269,18 @@ docommand(wordlist *wlist)
                 goto out;
             fprintf(cp_err, "%s: no such command available in %s\n",
                     s, cp_program);
+            cmd_errors++;
             goto out;
 
             /* If it hasn't been implemented */
         } else if (!command->co_func) {
             fprintf(cp_err, "%s: command is not implemented\n", s);
+            cmd_errors++;
             goto out;
             /* If it's there but spiceonly, and this is nutmeg, error. */
         } else if (ft_nutmeg && command->co_spiceonly) {
             fprintf(cp_err, "%s: command available only in spice\n", s);
+            cmd_errors++;
             goto out;
         }
 
@@ -238,11 +293,22 @@ docommand(wordlist *wlist)
                     command->co_argfn (wlist->wl_next, command);
                 } else {
                     fprintf(cp_err, "%s: too few args.\n", s);
+                    cmd_errors++;
                 }
             } else if (nargs > command->co_maxargs) {
                 fprintf(cp_err, "%s: too many args.\n", s);
+                cmd_errors++;
             } else {
+                /* the flag of a command that runs this one is put aside */
+                bool outer_failed = cmd_failed;
+                cmd_failed = FALSE;
+                cmd_depth++;
                 command->co_func (wlist->wl_next);
+                if (cmd_depth > 0)
+                    cmd_depth--;
+                if (cmd_failed)
+                    cmd_errors++;
+                cmd_failed = outer_failed;
             }
         }
 

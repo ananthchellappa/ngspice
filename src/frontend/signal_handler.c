@@ -21,6 +21,13 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #include <unistd.h>
 #endif
 
+#if defined(HAVE_POLL_H) && defined(HAVE_SETITIMER) && defined(HAVE_SIGACTION) && defined(SIGALRM)
+#include <poll.h>
+#include <errno.h>
+#include <sys/time.h>
+#define SERVER_WATCH
+#endif
+
 #ifdef HAS_WINGUI
 void winmessage(char* new_msg);
 #endif
@@ -61,9 +68,13 @@ ft_sigintr_cleanup(void)
 #if defined(HAVE_GNUREADLINE)
     /*  Clean up readline after catching signals  */
     /*  One or all of these might be superfluous  */
-    (void) rl_free_line_state();
-    (void) rl_cleanup_after_signal();
-    (void) rl_reset_after_signal();
+    /*  The pipe server does not use readline and has no terminal to put
+        back in order.  */
+    if (!ft_pipeserver) {
+        (void) rl_free_line_state();
+        (void) rl_cleanup_after_signal();
+        (void) rl_reset_after_signal();
+    }
 #endif /* defined(HAVE_GNUREADLINE) || defined(HAVE_BSDEDITLINE) */
 
     /* An interrupt during a 'source' longjmps out of inp_readall(), which
@@ -71,8 +82,16 @@ ft_sigintr_cleanup(void)
        doc/codex/issues/0061 */
     inp_netlist_read_reset();
 
+    /* A circuit that was being built when the jump was made is given up,
+       and the circuit that was loaded before it is the current one again
+       (inp.c).  */
+    inp_load_recover();
+
+    /* The command that was running did not do its work ('endreply').  */
+    cp_cmd_abandoned();
+
     /* To restore screen after an interrupt to a plot for instance */
-    cp_interactive = TRUE;
+    cp_interactive = !ft_pipeserver;
     cp_resetcontrol(TRUE);
 }
 
@@ -99,6 +118,7 @@ ft_sigintr(void)
 
     if (interrupt_counter >= 3) {
         fprintf(cp_err, "\nKilling, since %d interrupts have been requested\n\n", interrupt_counter);
+        ft_trap_fatal = FALSE;  /* this one is meant to end the process */
         controlled_exit(1);
     }
 
@@ -164,6 +184,69 @@ void test_background(void)
     cp_background = (terminal_group != getpgrp());
 }
 #endif
+
+/* The pipe server and its owner.  The server ends when its input ends, but
+ * it does not read its input while an analysis runs, and an analysis may
+ * run for very long.  So once a second it looks at the other end of its
+ * standard output: when that is a pipe (or a socket, or a terminal) and
+ * the reader is gone, nobody can read an answer any more and the process
+ * ends at once, whatever it is doing.  A standard output that is a file
+ * never reports this, and a writer that has closed the standard input is no
+ * sign either: 'printf ... | ngspice --pipe-server' has commands still to
+ * run.  doc/claude/specs/pipe-server.md
+ */
+
+#ifdef SERVER_WATCH
+static void
+server_watch_tick(int sig)
+{
+    static const char msg[] =
+        "\nngspice: the reader of the standard output is gone, the pipe server ends\n";
+    struct pollfd p;
+    int saved_errno = errno;
+
+    NG_IGNORE(sig);
+
+    p.fd = STDOUT_FILENO;
+    p.events = 0;
+    p.revents = 0;
+    if (poll(&p, 1, 0) > 0 && (p.revents & (POLLERR | POLLHUP))) {
+        /* only functions that are safe in a signal handler */
+        if (write(STDERR_FILENO, msg, sizeof(msg) - 1) < 0) {
+            ;
+        }
+        _exit(EXIT_BAD);
+    }
+    errno = saved_errno;
+}
+#endif
+
+void
+ft_server_watch(void)
+{
+#ifdef SERVER_WATCH
+    static bool started = FALSE;
+    struct sigaction sa;
+    struct itimerval tv;
+
+    if (started)
+        return;
+    started = TRUE;
+
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = server_watch_tick;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_RESTART;   /* a read that the tick interrupts goes on */
+    if (sigaction(SIGALRM, &sa, NULL) != 0)
+        return;
+
+    tv.it_interval.tv_sec = 1;
+    tv.it_interval.tv_usec = 0;
+    tv.it_value = tv.it_interval;
+    (void) setitimer(ITIMER_REAL, &tv, NULL);
+#endif
+}
+
 
 /* This should give a new prompt if cshpar is waiting for input.  */
 

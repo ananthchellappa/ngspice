@@ -35,6 +35,7 @@ libfte_la_SOURCES = \
     com_dump.h  \
     com_echo.c  \
     com_echo.h  \
+    com_endreply.h  \
     com_fileio.c \
     com_fileio.h \
     com_ghelp.c \

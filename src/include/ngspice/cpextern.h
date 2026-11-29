@@ -37,6 +37,7 @@ extern wordlist *cp_bquote(wordlist *wlist);
 extern bool cp_nocc;
 extern bool cp_comlook(char *word);
 extern struct ccom *cp_kwswitch(int kw_class, struct ccom *tree);
+extern void cp_kwfree(struct ccom *tree);
 extern void cp_addcomm(char *word, long int bits0, long int bits1, long int bits2, long int bits3);
 extern void cp_addkword(int kw_class, char *word);
 extern void cp_ccom(wordlist *wlist, char *buf, bool esc);
@@ -72,6 +73,8 @@ extern bool cp_dounixcom;
 extern char *cp_csep;
 extern char * get_alt_prompt(void);
 extern int cp_evloop(char *string);
+extern void cp_cmd_failed(void);     /* the running command did not do its work */
+extern void cp_cmd_abandoned(void);  /* a jump has left the running command */
 extern void cp_resetcontrol(bool warn);
 extern void cp_toplevel(void);
 extern void cp_popcontrol(void);

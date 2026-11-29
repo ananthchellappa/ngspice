@@ -1,0 +1,9 @@
+v(2) = 7.500000e-01
+A status=ok errors=0
+B status=fail errors=1
+v(2) = 7.500000e-01
+C status=ok errors=0
+D status=fail errors=1
+v(2) = 7.500000e-01
+E status=ok errors=0
+ngspice done

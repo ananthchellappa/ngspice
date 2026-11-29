@@ -74,6 +74,9 @@ ft_evaluate(struct pnode *node)
         if (node && node->pn_name) {
             fprintf(stderr, "  in term: %s\n\n", node->pn_name);
         }
+        /* the command that wanted this value did not do its work
+           ('endreply') */
+        cp_cmd_failed();
         return NULL;
     }
 

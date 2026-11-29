@@ -17,6 +17,7 @@ void sigsegv(void);
 void sigsegvsh(void);
 void sig_sys(void);
 void test_background(void);
+void ft_server_watch(void);
 
 extern JMP_BUF jbuf;
 

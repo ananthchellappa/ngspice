@@ -191,6 +191,14 @@ ft_cpinit(void)
         cp_vset("probe_version", CP_NUM, &probev);
     }
 
+    /* ngspice --pipe-server exists, and the command endreply with it; the
+       number goes up when the line of endreply or what it counts changes
+       (doc/claude/specs/pipe-server.md) */
+    {
+        int serverv = 1;
+        cp_vset("server_version", CP_NUM, &serverv);
+    }
+
     /* Make vectors from values in predefs[] for the current plot.
        Define functions from entries in udfs[] (like user defined functions).
     */

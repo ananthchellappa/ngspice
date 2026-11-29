@@ -1,0 +1,5 @@
+v(2) = 7.500000e-01
+A status=ok errors=0
+v(2) = 5.000000e-01
+B status=ok errors=0
+ngspice done

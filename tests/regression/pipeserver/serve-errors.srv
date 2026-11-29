@@ -1,0 +1,18 @@
+* every command that does not do its work is counted once
+echo srvchk one
+endreply A
+nosuchcommand
+endreply B
+alter vnothere = 1
+print nosuchvector
+let a =
+endreply C
+source srv_no_such_file.cir
+echo too few arguments follow
+endreply
+endreply D
+op
+endreply E
+echo srvchk still serving
+endreply F
+quit

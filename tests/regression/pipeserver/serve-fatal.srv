@@ -1,0 +1,30 @@
+* a deck that ends ngspice in batch mode does not end the server,
+* and the circuit that was loaded before it is still the current one
+circbyline * srv divider
+circbyline v1 1 0 1
+circbyline r1 1 2 1k
+circbyline r2 2 0 3k
+circbyline .end
+op
+print v(2)
+endreply A
+circbyline * srv a deck with a file that is not there
+circbyline v1 1 0 2
+circbyline .include srv_no_such_file.inc
+circbyline r1 1 0 1k
+circbyline .end
+endreply B
+destroy all
+op
+print v(2)
+endreply C
+circbyline * srv a deck with an instance of a subcircuit that is not there
+circbyline v1 1 0 2
+circbyline x1 1 0 nosuchsubckt
+circbyline .end
+endreply D
+destroy all
+op
+print v(2)
+endreply E
+quit

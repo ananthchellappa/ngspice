@@ -1,0 +1,55 @@
+* opserver: a reset that fails leaves the circuit that was loaded
+*
+* alterparam changes the stored deck, reset builds the circuit again from it.
+* A length that no model bin covers stops that build. The circuit that was
+* loaded before the reset is then still the current one: op solves it, and
+* a further alterparam and reset work on the stored deck.
+*
+* The cards sit inside the subcircuit, as a PDK's do, and the size is an
+* expression of deck parameters, so every bin is still there at each reset.
+* showmod names the bin: card.1 for l = 0.5, card.3 for l = 5.
+* doc/claude/specs/pipe-server.md
+.option scale=1u
+.param pl=0.5 pw=1
+.subckt dut d g s b
+.param l=1 w=1
+mn d g s b card l={l} w={w}
+.model card.4 nmos level=54 version=4.5 lmin=1e-6 lmax=2.02e-5 wmin=3e-6 wmax=1.01e-3
+.model card.3 nmos level=54 version=4.5 lmin=1e-6 lmax=2.02e-5 wmin=4.2e-7 wmax=3e-6
+.model card.2 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+.model card.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+.ends dut
+vd d 0 0.9
+vg g 0 0.9
+x1 d g 0 0 dut l={pl} w={pw}
+.control
+op
+echo opsrvchk 1 as loaded
+showmod m.x1.mn : model
+show m.x1.mn : l
+endreply Loaded
+* no bin covers l = 30
+alterparam pl=30
+reset
+endreply BadLength
+echo opsrvchk 2 the circuit is still there
+destroy all
+op
+showmod m.x1.mn : model
+show m.x1.mn : l
+endreply StillSolves
+* a second reset on the same stored deck fails the same way
+reset
+endreply BadLengthAgain
+* back to a length that has a bin, another one
+alterparam pl=5
+reset
+op
+echo opsrvchk 3 after a good reset
+showmod m.x1.mn : model
+show m.x1.mn : l
+endreply GoodLength
+* one circuit is loaded, not two
+setcirc
+.endc
+.end

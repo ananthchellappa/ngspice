@@ -63,6 +63,7 @@ void com_let(wordlist *wl)
     if ((rhs = strchr(line, '=')) == (char *) NULL) {
         fprintf(cp_err, "Error: bad let syntax\n");
         txfree(line);
+        cp_cmd_failed();
         return;
     }
     *rhs++ = '\0';
@@ -211,6 +212,7 @@ void com_let(wordlist *wl)
         if ((names = ft_getpnames_from_string(
             rhs, TRUE)) == (struct pnode*)NULL) {
             fprintf(cp_err, "Error: RHS \"%s\" invalid\n", rhs);
+            cp_cmd_failed();
             goto quit;
         }
         if ((vec_src = ft_evaluate(names)) == (struct dvec*)NULL) {

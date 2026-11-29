@@ -11,6 +11,7 @@
 #include "ngspice/const.h"
 #include "ngspice/dstring.h"
 
+#include <errno.h>
 #include <setjmp.h>
 #include <signal.h>
 
@@ -88,6 +89,12 @@ static char *application_name;
 static bool ft_servermode = FALSE;
 bool ft_batchmode = FALSE;
 bool ft_pipemode = FALSE;
+/* --pipe-server: commands are read from the standard input as plain lines.
+   There is no prompt, no line editing, no history file, no graphics and no
+   question on the standard input; a command that fails is counted for
+   'endreply' and never ends the process.
+   doc/claude/specs/pipe-server.md */
+bool ft_pipeserver = FALSE;
 bool rflag = FALSE; /* has rawfile */
 
 /* Frontend options */
@@ -174,6 +181,7 @@ int SIMinit(IFfrontEnd *frontEnd, IFsimulator **simulator);
 
 static ATTRIBUTE_NORETURN void sp_shutdown(int exitval);
 static void app_rl_readlines(void);
+static void app_serve_lines(void);
 
 #if defined(HAVE_GNUREADLINE) || defined(HAVE_BSDEDITLINE)
 static char *prompt(void);
@@ -680,7 +688,7 @@ app_rl_readlines(void)
         }
 
 #if defined(SIGTTIN) && !defined(X_DISPLAY_MISSING)
-        if (cp_background) {
+        if (cp_background && dispdev->Input == X11_Input) {
             /* This process is running in the background, so reading from
              * the terminal will fail.  Instead, call the X11 input loop
              * directly.  It will process X11 events until terminal input
@@ -691,6 +699,11 @@ app_rl_readlines(void)
              *
              * Global cp_cwait is set early so that SIGTTOU from output
              * caused by clicking in a plot window will not stop the program.
+             *
+             * Only when X11 is the input device: a process without a
+             * controlling terminal is "in the background" as well, and
+             * without a display X11 was never set up (ngspice -p from a
+             * program that has neither).
              */
 
             cp_cwait = TRUE;
@@ -735,6 +748,60 @@ app_rl_readlines(void)
 
 
 /* -------------------------------------------------------------------------- */
+/* The command loop of --pipe-server: one command line per line of the
+   standard input, taken as it is. Nothing is written but what the commands
+   write. The end of the input ends ngspice with status 0, as 'quit' does. */
+static void
+app_serve_lines(void)
+{
+    /* static: an interrupt, or a fatal error of a command, jumps out of
+       here and the loop is entered again */
+    static char *line = NULL;
+    static size_t size = 0;
+
+    if (!line) {
+        size = 256;
+        line = TMALLOC(char, size);
+    }
+
+    for (;;) {
+        int c;
+        size_t n = 0;
+
+        /* an interrupt, and a command that has sourced a file, leave it set */
+        cp_interactive = FALSE;
+
+        cp_cwait = TRUE;
+        while ((c = getc(cp_in)) != EOF && c != '\n') {
+            if (n + 2 > size) {
+                size *= 2;
+                line = TREALLOC(char, line, size);
+            }
+            line[n++] = (char) c;
+        }
+        cp_cwait = FALSE;
+
+        if (c == EOF && n == 0) {
+            if (ferror(cp_in) && errno == EINTR) {
+                clearerr(cp_in);
+                continue;
+            }
+            cp_evloop("quit");
+            /* 'quit' does not come back */
+            exit(EXIT_NORMAL);
+        }
+
+        if (n > 0 && line[n - 1] == '\r')  /* a line that ends in CR LF */
+            n--;
+        line[n] = '\0';
+
+        if (n > 0)
+            cp_evloop(line);
+    }
+}
+
+
+/* -------------------------------------------------------------------------- */
 static void
 show_help(void)
 {
@@ -749,6 +816,8 @@ show_help(void)
            "  -n, --no-spiceinit        don't load the local or user's config file\n"
            "  -o, --output=FILE         set the outputfile\n"
            "  -p, --pipe                run in I/O pipe mode\n"
+           "      --pipe-server         serve commands read from the standard input:\n"
+           "                            plain lines, no prompt, no terminal\n"
            "  -r, --rawfile=FILE        set the rawfile output\n"
            "      --soa-log=FILE        set the outputfile for SOA warnings\n"
            "  -s, --server              run spice as a server process\n"
@@ -948,7 +1017,7 @@ int main(int argc, char **argv)
 
     /* --- Process command line options --- */
     for (;;) {
-        enum { soa_log = 1001, };
+        enum { soa_log = 1001, pipe_server = 1002, };
 
         static struct option long_options[] = {
             {"define",       required_argument, NULL, 'D'},
@@ -963,6 +1032,7 @@ int main(int argc, char **argv)
             {"no-spiceinit", no_argument,       NULL, 'n'},
             {"output",       required_argument, NULL, 'o'},
             {"pipe",         no_argument,       NULL, 'p'},
+            {"pipe-server",  no_argument,       NULL, pipe_server},
             {"completion",   no_argument,       NULL, 'q'},
             {"rawfile",      required_argument, NULL, 'r'},
             {"server",       no_argument,       NULL, 's'},
@@ -1076,6 +1146,15 @@ int main(int argc, char **argv)
             setvbuf(stdout, NULL, _IOLBF, BUFSIZ);
             break;
 
+        case pipe_server:   /* Serve commands from the standard input */
+            /* the standard input carries commands, not a deck */
+            istty = TRUE;
+            ft_pipemode = TRUE;
+            ft_pipeserver = TRUE;
+            /* every line of an answer is on the pipe when it is printed */
+            setvbuf(stdout, NULL, _IOLBF, BUFSIZ);
+            break;
+
         case 'q':       /* Command completion */
             qflag = FALSE;
             fprintf(stderr, "Warning: Command completion is not supported, 'q' is ignored\n");
@@ -1185,11 +1264,13 @@ int main(int argc, char **argv)
         cp_nocc = FALSE;
     }
 
+    /* The pipe server never asks: 'interactive' stays unset, as it is for
+       the commands of a batch run. */
 #ifndef HAS_WINGUI
-    if ((iflag || istty) && !ft_batchmode) {
+    if ((iflag || istty) && !ft_batchmode && !ft_pipeserver) {
         /* Enable interactive prompting. */
 #else
-    if (iflag && !ft_batchmode) {
+    if (iflag && !ft_batchmode && !ft_pipeserver) {
 #endif
         bool x_true = TRUE;
         cp_vset("interactive", CP_BOOL, &x_true);
@@ -1200,7 +1281,8 @@ int main(int argc, char **argv)
         readinit = FALSE;
     }
 
-    if (!istty || ft_batchmode) {    /* file or batch - no more output */
+    if (!istty || ft_batchmode || ft_pipeserver) {
+        /* file, batch or pipe server - no more output */
         out_moremode = FALSE;
     }
 
@@ -1255,7 +1337,13 @@ int main(int argc, char **argv)
      * so that it is safe to call ft_sigintr_cleanup();
      */
 
-    app_rl_init();
+    /* From here on a jump lands in a command loop, so a command of the
+       pipe server that ends in a fatal error is given up, not the process
+       (error.c). */
+    ft_trap_fatal = ft_pipeserver;
+
+    if (!ft_pipeserver)
+        app_rl_init();
     if (SETJMP(jbuf, 1)) {
         ft_sigintr_cleanup();
         fprintf(cp_err, "Warning: error executing .spiceinit.\n");
@@ -1332,7 +1420,9 @@ int main(int argc, char **argv)
             } while (0);
         } /* end of case that init file is read */
 
-        if (!ft_batchmode) {
+        /* The pipe server has no banner, no news and no graphics: X11 is
+           never set up, so it runs the same with and without a DISPLAY. */
+        if (!ft_batchmode && !ft_pipeserver) {
             com_version(NULL);
             DevInit();
             print_news();
@@ -1631,7 +1721,13 @@ int main(int argc, char **argv)
                 tfree(argv);
             }
 #endif
-            app_rl_readlines();
+            if (ft_pipeserver) {
+                ft_server_watch();
+                app_serve_lines();
+            }
+            else {
+                app_rl_readlines();
+            }
         }
         else {
             ft_sigintr_cleanup();
