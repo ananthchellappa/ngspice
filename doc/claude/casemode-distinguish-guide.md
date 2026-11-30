@@ -197,7 +197,14 @@ holding, which is how you find a stray net like `X3.VDD`.
   or alias one: `define VmAg(X) MaG(v(X))` works, because a `define` you write
   is yours to case.
 - **Type option variable names in lower case** (`set numdgt=6`), for the same
-  reason.
+  reason. The same goes for the `option` command: `option method=gear`.
+- **An option card of the deck may be in any case.** `.OPTION SCALE=1u` and
+  `.Options Method=Gear` are read as under fold: ngspice lower cases an
+  option card and its continuation lines in every mode, so the variables
+  they leave are `scale` and `method`, and `listing` shows the card in
+  lower case. What stands between quotes or braces keeps its spelling. On
+  a card of the short form (`.opt`, not `.option`) a value is an
+  expression and keeps its spelling too: `.OPT TEMP=Tval` asks for `Tval`.
 
 ## 8. XSPICE footnote
 

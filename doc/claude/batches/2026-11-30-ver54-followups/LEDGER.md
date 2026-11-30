@@ -35,6 +35,24 @@ option. This batch does what the answers ask.
 | 07 | review, and the second pair of fixes | - | an independent reviewer read the first pair of fixes and the documents: three blocking findings, five minor, all taken. Both fixes were made again | `receipts/01-fixes.md` section 3 |
 | 08 | close | this commit | gates at `5bcdd9027`, the last commit that touches `src/` or `tests/`: 512 PASS, 1 FAIL (the known one); `measure/` 0 values changed; shared library 45 of 45; `repro.sh` as expected | `receipts/03-close.md` |
 
+## The second round of answers
+
+The close of the first round raised four more questions; the owner
+answered them on the page the same day.
+
+| # | question | answer | done as |
+|---|---|---|---|
+| 12 | a third upstream report, the crash on a valid deck | yes, with a patch | item 09 |
+| 13 | push the four commits of the first round | push now | pushed 2026-11-30: `origin/ver_54` `dc39ce693` to `8c8b56284`. What came after is **not** pushed |
+| 14 | upper-case option cards under preserve and distinguish | fix it, fold the whole option card | item 10 |
+| 15 | the text behind a `$` in a file included from a command file | leave it recorded | no change |
+
+| # | item | commits | outcome | receipt |
+|---|---|---|---|---|
+| 09 | the third upstream report | - | text, deck and a patch against `8077acf20` with a test of three valid decks; built and run on plain upstream, alone through `make check` (80 PASS, 1 FAIL, 79 before). A second review found two false statements in the first text; both corrected | `upstream/SUBMIT.md`, report 3 |
+| 10 | an option card is lower cased in every case mode | `ec05742ed` | done, with thirteen tests. **It took four forms.** The reviewer found two regressions under distinguish in the first, one in the third; I found one in the second. The fourth passed a last narrow review with nothing blocking | `receipts/04-option-fold.md` |
+| 11 | close of the second round | this commit | gates at `ec05742ed`: 525 PASS, 1 FAIL (the known one); `measure/` 0 values changed; shared library 45 of 45; `repro.sh` as expected | `receipts/03-close.md`, second part |
+
 ## Driver's calls
 
 - **Item 01 has two tests.** The decks that load are a `check.sh` test
@@ -50,10 +68,20 @@ option. This batch does what the answers ask.
   the two. The first pair of commits (`f51b1f720`, `d7dbd02a3`) was taken
   back with `git reset` before anything was pushed, and both fixes were
   made again.
-- **The crash on upstream is recorded and not written up.** The owner
-  chose two reports when the crash looked like an old fault of decks in
-  error. It is now known to hit a valid deck on upstream's tip. That is
-  a new question for the owner, not a third report made unasked.
+- **The crash on upstream was put to the owner as a question** and not
+  written up unasked: the owner had chosen two reports when the crash
+  looked like an old fault of decks in error. The answer was yes (item
+  09).
+- **Item 10 folds the short form `.opt` apart from `.option`.** The
+  owner's answer was "fold the whole option card". On `.opt` a value is a
+  parameter expression, and lower casing it gives a wrong temperature
+  with no message under distinguish; so there only the names are lower
+  cased. On `.option` and `.options`, which is what the answer was about,
+  the whole card is.
+- **Each form of item 10 went through the full gates before it went to
+  review**, and each passed them. The gates are kept as the rule; what
+  they did not have was a deck of the shapes that broke, and the
+  reviewer's decks of those shapes are tests now.
 - **The upstream patches were made in the scratch worktree** on two
   commits that are on no branch; the worktree is back at upstream's tip.
   The patch files are the record.
@@ -62,17 +90,14 @@ option. This batch does what the answers ask.
 
 ## Waiting on the owner
 
-1. **Push.** The commits of this batch are local.
-2. **A third upstream report: the crash on a valid deck** under hs, since
-   upstream's `caa0bd377`. Receipt 01, "On upstream it is a valid deck".
-   The fork's fix applies to upstream's file; writing it up needs one
-   build there to test it.
-3. **Item 03: whether to write the proposal**, and its two open points
-   (a value with no quotes; `listing` under `preserve`). Receipt 02.
-4. **Item 05: posting.** `upstream/SUBMIT.md`, "Before posting".
-5. A file included from a command file loses the text behind a `$` on
-   every line but its first (receipt 01, "Found, not fixed"). Older than
-   this batch.
+1. **Push.** `ec05742ed` and the documents of the second round are
+   local.
+2. **Posting the three reports.** `upstream/SUBMIT.md`, "Before posting".
+   Report 3 first.
+3. Recorded and left, on the owner's answers: `alter` and `wnflag` on the
+   device line; the `$` in a file that a command file includes; the
+   optional upstream pulls; the `option` command of the control language
+   in upper case under preserve (receipt 04).
 
 ## Scratch
 

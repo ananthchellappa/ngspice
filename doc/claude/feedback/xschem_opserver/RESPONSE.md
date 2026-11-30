@@ -160,9 +160,17 @@ Also new in this binary, from upstream (15 fixes; `doc/claude/batches/2026-11-29
 - The shared library was built as well: a small client ran three rounds of load, failed reset, good reset, `savedeck`, `loaddeck` and `ngSpice_Reset`; 45 of 45 checks pass.
 - Not in the suite: a test that sends a signal. The interrupt of an operating point and the interrupt of an idle server were tried by hand.
 
-## Build of 2026-11-30
+## Build of 2026-11-30, the second of that day
 
-`/home/analog/dev/ngspice-ver_54/build-ver_54/src/ngspice`, md5 `eae9fcead86bef84b7cfc6504dd5880e`, from `5bcdd9027`. On GitHub `ver_54` is at `dc39ce693`, the build of 2026-11-29 23:47; the commits behind it are local.
+`/home/analog/dev/ngspice-ver_54/build-ver_54/src/ngspice`, md5 `2db9865d83429f45c729372fc82f0250`, from `ec05742ed`. On GitHub `ver_54` is at `8c8b56284`, which is the first build of that day (below); `ec05742ed` is local.
+
+One change, and it matters only if you run with `casemode=preserve` or `distinguish`: **an option card of a deck may now be in any case.** Before, `.OPTION SCALE=1u` in upper case stopped a deck with a binned device, `.OPTION METHOD=GEAR` was refused, and `.OPTION INTERP` and `.OPTION WNFLAG=0` were silently ignored; only lower case worked. Now the card is read as under the default mode, also when it comes by `circbyline`. What stands between quotes or braces keeps its spelling. Under the default mode, `fold`, nothing is different. The `option` command typed in the control language is unchanged: write it in lower case.
+
+Checked as before: `repro/repro.sh` gives `expected_ver54.txt`; `env -u DISPLAY make check` 525 PASS and 1 FAIL (`resource-keyword-case.cmd`), thirteen tests more; the shared-library client 45 of 45; the 13 sky130 measure decks unchanged in every value. A saved deck of an earlier build is refused, as after every build.
+
+## Build of 2026-11-30, the first of that day
+
+md5 `eae9fcead86bef84b7cfc6504dd5880e`, from `5bcdd9027`; on GitHub as `8c8b56284`. The file at the path above has since been replaced by the second build.
 
 Two fixes, neither of them something your decks do today:
 

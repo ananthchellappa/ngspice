@@ -50,9 +50,10 @@ is one of them. The fork did not take that commit (triage section 4, "by
 need"; the owner's answer 6 is "none for now"), so the fork never had
 this. If `caa0bd377` is ever pulled, this fix has to be there first, and
 it is. The hunk of this fix applies to upstream's `subckt.c` (`git apply
---check`); it was not built there. Not reported upstream: the owner chose
-two other reports before this was known. `../upstream/SUBMIT.md` says so
-at its top.
+--check`). When this receipt was written it was not reported upstream:
+the owner had chosen two other reports before this was known. *Later the
+same day* the owner asked for it: report 3 of `../upstream/SUBMIT.md`,
+with the hunk built and run on upstream.
 
 ### RED and GREEN
 

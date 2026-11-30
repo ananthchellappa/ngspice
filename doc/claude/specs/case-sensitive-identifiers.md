@@ -214,6 +214,13 @@ the one place where "the default is provably byte-identical" does not hold.
    function names. Many already are (`ciprefix` for card dispatch,
    `strcasecmp` at `src/spicelib/parser/inptyplk.c:37` and
    `src/frontend/inpcom.c:542`); the rest is the Phase 1 sweep.
+   An option card is the one card the reader lower cases in every mode
+   (`opt_card_line()`, `fold_option_line()` in `inpcom.c`): its names and
+   keyword values are read by code all over the tree that was written for
+   lower case. Quoted text, text in braces and the values of the short form
+   `.opt` keep their spelling. The `option` command of the control language
+   is not lower cased.
+   `doc/claude/batches/2026-11-30-ver54-followups/receipts/04-option-fold.md`.
 3. The frontend vector table must not silently alias. **Done**, Phase 3 gate 3.
    `src/frontend/vectors.c:60` sets `nghash_unique(..., FALSE)` and `:71`/`:184`
    fold key and query, so under `distinguish` two case-variant nets would

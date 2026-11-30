@@ -1,0 +1,218 @@
+From 25f77e88a5b0e95a178abc0c51e6e106f9fb05c8 Mon Sep 17 00:00:00 2001
+From: Ananth <ananth.chellappa@outlook.com>
+Date: Mon, 30 Nov 2026 11:30:52 -0700
+Subject: [PATCH] subckt.c: a binned .model card that is dropped may be the
+ first card
+
+Under hs and spe doit() drops the .model cards of the bins that the size
+on an instance line does not fit.  It unlinks a card through the card
+before it, and the first card of a subcircuit has none:
+line_free_x(prev->nextcard, FALSE) with prev NULL, a segmentation fault.
+
+Since caa0bd377, which takes the comment cards out of the deck before
+the subcircuits are expanded, a valid deck gets there: a subcircuit with
+its parameters on the .subckt line and the models in front of the
+device,
+
+    .subckt dut d g s b l=1 w=1 nf=1
+    .model card.2 nmos ... wmin=3e-6 wmax=1.01e-3
+    .model card.1 nmos ... wmin=4.2e-7 wmax=3e-6
+    mn d g s b card l={l} w={w} nf={nf}
+    .ends dut
+    x1 d g 0 0 dut l=0.5 w=15 nf=15
+
+ends ngspice under ngbehavior=hsa.  ngspice-45.2 loads it on card.1,
+and so does this tree with `set noremcomments': with the comment cards
+left in, a card stands in front of the models.
+
+The fault itself is older.  Without caa0bd377 it takes an instance line
+with l and w for a subcircuit that has no parameter at all, which is a
+deck in error; ngspice-45.2 ends on that one too, where it should say
+"Mismatch: 0 formal but 3 actual params", as it does with this change.
+
+Free the card by itself and let the deck begin behind it.
+
+Test: model/binning-model-first.cir, three decks of the valid kind.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/frontend/subckt.c                         | 11 +++-
+ tests/regression/model/Makefile.am            |  3 +-
+ .../regression/model/binning-model-first.cir  | 59 ++++++++++++++++++
+ .../regression/model/binning-model-first.out  | 61 +++++++++++++++++++
+ 4 files changed, 131 insertions(+), 3 deletions(-)
+ create mode 100644 tests/regression/model/binning-model-first.cir
+ create mode 100644 tests/regression/model/binning-model-first.out
+
+diff --git a/src/frontend/subckt.c b/src/frontend/subckt.c
+index c70c23e53..424647a6a 100644
+--- a/src/frontend/subckt.c
++++ b/src/frontend/subckt.c
+@@ -735,9 +735,16 @@ doit(struct card *deck, wordlist *modnames) {
+                                 continue;
+                             }
+                             else {
++                                /* drop the card.  It may be the first of
++                                   the subcircuit, with no card before it:
++                                   then the deck begins behind it. */
+                                 struct card* tmpcard = su_deck->nextcard;
+-                                line_free_x(prev->nextcard, FALSE);
+-                                su_deck = prev->nextcard = tmpcard;
++                                line_free_x(su_deck, FALSE);
++                                if (prev)
++                                    prev->nextcard = tmpcard;
++                                else
++                                    new_deck = tmpcard;
++                                su_deck = tmpcard;
+                             }
+                         }
+                         su_deck = new_deck;
+diff --git a/tests/regression/model/Makefile.am b/tests/regression/model/Makefile.am
+index ed62f02c8..9844503f4 100644
+--- a/tests/regression/model/Makefile.am
++++ b/tests/regression/model/Makefile.am
+@@ -1,7 +1,8 @@
+ ## Process this file with automake to produce Makefile.in
+ 
+ 
+-TESTS = binning-1.cir binning-hsa.cir special-names-1.cir instance-defaults.cir bjt-qco-1.cir version-string-1.cir
++TESTS = binning-1.cir binning-hsa.cir special-names-1.cir instance-defaults.cir bjt-qco-1.cir version-string-1.cir \
++	binning-model-first.cir
+ 
+ TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check.sh $(top_builddir)/src/ngspice
+ 
+diff --git a/tests/regression/model/binning-model-first.cir b/tests/regression/model/binning-model-first.cir
+new file mode 100644
+index 000000000..ca6bd0cbc
+--- /dev/null
++++ b/tests/regression/model/binning-model-first.cir
+@@ -0,0 +1,59 @@
++binning-model-first: a binned .model card that is the first card of a subcircuit
++
++* Under hs and spe subckt.c drops the .model cards of the bins that the
++* size on an instance line does not fit, before the binning. The card to
++* drop may be the first card of the subcircuit: then no card stands before
++* it, and the subcircuit begins with the card behind it.
++*
++* Three bins by width, l from 0.15 um to 1 um in each:
++*   card.1   0.42 um to    3 um
++*   card.2      3 um to  100 um
++*   card.3    100 um to 1010 um
++*
++* case  order of the cards     size, w per finger   card
++*  1    card.2 card.1          w=15 nf=15, 1 um     card.1
++*  2    card.3 card.2 card.1   w=15 nf=15, 1 um     card.1
++*  3    card.3 card.2 card.1   w=50 nf=1, 50 um     card.2
++*
++* Case 1 drops the first card. Case 2 drops the first card and then the
++* card that has become the first. Case 3 drops the first card, keeps the
++* second and drops the third.
++
++.control
++set m1 = ".model card.1 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6"
++set m2 = ".model card.2 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1e-4"
++set m3 = ".model card.3 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=1e-4 wmax=1.01e-3"
++set wlist = ( 1 1 2 )
++set ngbehavior=hsa
++let ix = 0
++while ix < 3
++  let ix = ix + 1
++  set c = "$&ix"
++  set want = $wlist[$c]
++  set size = "l=0.5 w=15 nf=15"
++  if $c = 3
++    set size = "l=0.5 w=50 nf=1"
++  end
++  circbyline * model first, case $c
++  circbyline .option scale=1u
++  circbyline .subckt dut d g s b l=1 w=1 nf=1
++  if $c > 1
++    circbyline $m3
++  end
++  circbyline $m2
++  circbyline $m1
++  circbyline mn d g s b card l=\{l\} w=\{w\} nf=\{nf\}
++  circbyline .ends dut
++  circbyline vd d 0 0.9
++  circbyline vg g 0 0.9
++  circbyline x1 d g 0 0 dut $size
++  circbyline .end
++  op
++  echo case $c wanted card.$want
++  showmod m.x1.mn : model
++  destroy all
++  remcirc
++end
++.endc
++
++.end
+diff --git a/tests/regression/model/binning-model-first.out b/tests/regression/model/binning-model-first.out
+new file mode 100644
+index 000000000..b8e620812
+--- /dev/null
++++ b/tests/regression/model/binning-model-first.out
+@@ -0,0 +1,61 @@
++
++Note: No compatibility mode selected!
++
++
++Circuit: binning-model-first: a binned .model card that is the first card of a subcircuit
++
++
++Note: Compatibility modes selected: hs a
++
++
++Circuit: * model first case 1
++
++option SCALE: Scale is set to 1e-06 for instance and model parameters
++Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
++
++Using SPARSE 1.3 as Direct Linear Solver
++
++No. of Data Rows : 1
++case 1 wanted card.1
++ BSIM4 models (Berkeley Short Channel IGFET Model-4)
++      model             x1:card.1
++
++      model             ?????????
++
++
++Note: Compatibility modes selected: hs a
++
++
++Circuit: * model first case 2
++
++option SCALE: Scale is set to 1e-06 for instance and model parameters
++Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
++
++Using SPARSE 1.3 as Direct Linear Solver
++
++No. of Data Rows : 1
++case 2 wanted card.1
++ BSIM4 models (Berkeley Short Channel IGFET Model-4)
++      model             x1:card.1
++
++      model             ?????????
++
++
++Note: Compatibility modes selected: hs a
++
++
++Circuit: * model first case 3
++
++option SCALE: Scale is set to 1e-06 for instance and model parameters
++Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
++
++Using SPARSE 1.3 as Direct Linear Solver
++
++No. of Data Rows : 1
++case 3 wanted card.2
++ BSIM4 models (Berkeley Short Channel IGFET Model-4)
++      model             x1:card.2
++
++      model             ?????????
++
++Note: Simulation executed from .control section 
+-- 
+2.53.0
+

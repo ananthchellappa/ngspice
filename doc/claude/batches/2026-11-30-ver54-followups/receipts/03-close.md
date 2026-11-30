@@ -85,3 +85,51 @@ and tested.
 - Nothing was posted upstream.
 - The proposal of receipt 02 is not written as code.
 - The second pair of fixes was not reviewed by a second reader.
+
+# The second round: gates at `ec05742ed`
+
+Everything above is the state that was pushed as `8c8b56284`. The owner's
+second round of answers added one commit to `src/` and `tests/`,
+`ec05742ed`, the option card (receipt 04). The gates again, on the build
+of that commit (md5 `2db9865d83429f45c729372fc82f0250`). The build was
+made from the working tree before the commit; comments in three test
+decks were reworded after it and no source file was.
+
+| gate | result |
+|---|---|
+| `env -u DISPLAY make -k check` | **525 PASS, 1 FAIL** (`resource-keyword-case.cmd`), 0 SKIP. 512 before; the thirteen new option-card tests are the difference. `identity.lint` PASS, the baseline is not touched. No existing `.out` was changed |
+| measure, 13 sky130 decks, against the run at `87bbc6d92` | two runs, 0 values changed in both; `mc_r` and `mc_sky130` identical to 45.2 |
+| the shared library, the client of opserver receipt 03 | 45 of 45 checks pass |
+| `repro.sh` of the xschem request | the 21 verdicts of `expected_ver54.txt` |
+
+The same four gates were also run on the first, the second and the third
+form of the change (518, 522 and 522 PASS, 1 FAIL each, the others as
+here), each of which the review or my own reading then found wanting. A
+green suite did not show any of the four defects: the suite had no deck
+of those shapes. It has now.
+
+## Upstream, the third report
+
+Plain upstream `8077acf20`, `env -u DISPLAY make -k check`: 79 PASS, 1
+FAIL (`alter-1.cmd`). With patch 3 alone: **80 PASS, 1 FAIL**, the one
+more being `binning-model-first.cir`. That run was made twice, with the
+first form of the patch's test (four cases) and with the final one
+(three cases), the same counts both times. On the patched build: the
+deck of the report loads on `x1:card.1`; the deck of the older form says
+`Mismatch: 0 formal but 3 actual params`, status 1; the same with `m=`
+loads. On plain upstream the test deck and the deck of the report end
+with status 139.
+
+Patch 3 after patch 2 does not apply as it is (`tests/regression/model/
+Makefile.am`, one line); tried in a scratch worktree, which is removed.
+The worktree `upstream-pm48` is at `8077acf20` and its build is plain
+upstream again (the deck of report 3 ends it with status 139).
+
+## Not done, second round
+
+- `ec05742ed` and the documents of the second round are not pushed.
+  `origin/ver_54` is at `8c8b56284`.
+- Nothing was posted upstream.
+- The text behind a `$` in a file that a command file includes: left
+  recorded, on the owner's answer.
+

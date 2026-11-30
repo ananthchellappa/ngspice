@@ -116,3 +116,25 @@ Two things to decide before it is written:
   `cshunt_value` are read the same way as `interp` and were not run.
 - `casemode=preserve` and `distinguish` under `hs`, `ps` and `lt` modes
   were not run, except `A-upper.cir` under hsa.
+
+## Corrections, 2026-11-30, after the proposal was written as code
+
+The receipt above stays as written. The owner chose to fold the whole
+card; receipt 04 has what was built. Three things above are wrong or
+were decided otherwise:
+
+- "Quotes hold file names" and "the quotes are there for a name that
+  must keep its case" describe the change, not fold. Under fold the
+  reader lower cases the whole option card, quoted text included
+  (`rawfile="Out_Q.raw"` gives `out_q.raw`). So after the change a
+  consumer does not see exactly what it sees under fold: it sees the
+  quoted text as written.
+- The proposal folds "a card that starts with `.opt`" as a whole. On
+  the short form `.opt` a value is a parameter expression
+  (`inp_fix_param_values()`), so only the names are lower cased there.
+  Three forms of the change got this or a neighbour of it wrong before
+  the fourth; receipt 04.
+- "An option card with an expression in braces ... Not run here": it was
+  run for receipt 04. `.OPTIONS TEMP={Tval}` works, and what is between
+  the braces keeps its spelling.
+
