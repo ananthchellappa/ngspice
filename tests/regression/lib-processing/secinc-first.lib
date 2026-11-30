@@ -1,0 +1,10 @@
+.lib first $ the line that opens this section is the first line of the file
+.include secinc/c1.inc
+.endl first
+
+* The section "first" above opens on the first line of this library, with
+* a comment behind its name. secinc-3.cir takes it and "second".
+
+.lib second
+.param rc2=2k
+.endl second

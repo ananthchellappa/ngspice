@@ -572,6 +572,20 @@ static struct card *find_section_definition(struct card *c, char *name)
     return NULL;
 }
 
+/* inp_read() takes the end-of-line comments off what it has read from the
+   second card on: the first card is the title in the file ngspice was
+   given.  The first line of a library is a line like any other, and the
+   library is searched for its sections before the strip of the file that
+   refers to it gets to its cards.  So take the comment off here, or
+   `.lib <name> $ comment' on the first line of a library opens no
+   section. */
+static void strip_first_card_of_lib(struct card *deck)
+{
+    if (deck)
+        inp_stripcomments_line(deck->line, FALSE, FALSE);
+}
+
+
 static struct library *read_a_lib(const char *y, const char *section, const char *dir_name)
 {
     char *yy, *y_resolved;
@@ -618,6 +632,7 @@ static struct library *read_a_lib(const char *y, const char *section, const char
 
         lib->deck =
             inp_read(newfp, 1 /*dummy*/, lib->habitat, lib->realpath, lib->section, FALSE, FALSE, ENCODING_UNKNOWN).cc;
+        strip_first_card_of_lib(lib->deck);
 
         /* the section may be defined in a file that the library includes */
         if (!find_section_definition(lib->deck, lib->section)) {
@@ -625,6 +640,7 @@ static struct library *read_a_lib(const char *y, const char *section, const char
             rewind(newfp);
             lib->deck =
                 inp_read(newfp, 1 /*dummy*/, lib->habitat, lib->realpath, NULL, FALSE, FALSE, ENCODING_UNKNOWN).cc;
+            strip_first_card_of_lib(lib->deck);
             if (find_section_definition(lib->deck, lib->section))
                 fprintf(cp_err,
                         "Warning: section %s is defined in a file that library %s includes;\n"

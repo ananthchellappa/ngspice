@@ -1,0 +1,33 @@
+secinc-3, a section that opens on the first line of a library, with a comment behind its name
+
+* The first line of secinc-first.lib is ".lib first $ ...". The first line
+* of a library file is a line like any other, not a title: the comment
+* behind the name is taken off, the section is found, and its .include
+* line is read.
+*
+* 1 V over 1k + 2k: 1k from the file that the section "first" includes,
+* 2k from the section "second".
+
+V1  1 0  1
+R1  1 2  {rc1}
+R2  2 0  {rc2}
+
+.lib 'secinc-first.lib' first
+.lib 'secinc-first.lib' second
+
+.control
+op
+
+echo "Note: v(2) = $&v(2)"
+
+if abs(v(2) - 2/3) <= 1e-9
+    echo "INFO: ok"
+    quit 0
+end
+
+echo ERROR: Test failure
+quit 1
+
+.endc
+
+.end
