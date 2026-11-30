@@ -1,0 +1,9 @@
+* D savecurrents
+v1 a 0 1
+r1 a 0 1k
+.OPTION SAVECURRENTS
+.control
+op
+print @r1[i]
+.endc
+.end

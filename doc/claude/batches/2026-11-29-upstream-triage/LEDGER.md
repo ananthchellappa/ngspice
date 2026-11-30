@@ -34,8 +34,8 @@ Trigger: the owner asked which upstream updates to consider for `ver_54`.
    `../2026-11-29-ver54-upstream-pull/`, receipt 01.
 2. ~~Whether to pull the 15 fixes of section 3.~~ **Decided 2026-11-29:
    pull.** Done in the same batch, receipt 02; all fifteen landed.
-3. Whether any of section 4 is wanted: the XSPICE event fixes, `osdi_bind`,
-   JUNCAP2, the KLU update.
-4. The fork accepts a size on the outermost bin max always; upstream only
+3. ~~Whether any of section 4 is wanted: the XSPICE event fixes, `osdi_bind`,
+   JUNCAP2, the KLU update.~~ **Decided 2026-11-30: none for now.**
+4. ~~The fork accepts a size on the outermost bin max always; upstream only
    with `binoutermax`. Left as it is unless the owner wants upstream's
-   default.
+   default.~~ **Decided 2026-11-30: the fork's rule stays.**

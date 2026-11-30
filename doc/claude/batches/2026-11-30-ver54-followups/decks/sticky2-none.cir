@@ -1,0 +1,16 @@
+what a deck leaves set (none)
+.control
+
+circbyline * first deck: .option scale=1u wnflag=0
+circbyline .option scale=1u wnflag=0
+circbyline v1 1 0 1
+circbyline r1 1 0 1k
+circbyline .end
+op
+echo loaded: scale=$?scale wnflag=$?wnflag
+remcirc
+echo after remcirc: scale=$?scale wnflag=$?wnflag
+unset scale wnflag
+echo after unset: scale=$?scale wnflag=$?wnflag
+.endc
+.end

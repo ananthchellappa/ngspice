@@ -1,0 +1,10 @@
+a library section with a comment behind its name
+v1 1 0 1
+r1 1 2 1k
+r2 2 0 {rval}
+.lib '1-lib.lib' tt
+.control
+op
+print v(2)
+.endc
+.end

@@ -1,0 +1,210 @@
+From 64df87e9da195843f4f8d833c2e08f36b6507c0e Mon Sep 17 00:00:00 2001
+From: Ananth <ananth.chellappa@outlook.com>
+Date: Mon, 30 Nov 2026 11:10:05 -0700
+Subject: [PATCH] inpcom.c: a .lib section line with a comment keeps its
+ .include lines
+
+Since 3d4bf79ab inp_read() follows an .include line of a library only
+inside the section that was asked for.  It decides that with
+is_section_definition() on the line as it was read, and that function
+takes `.lib <name>' with nothing behind the name.  With an end-of-line
+comment behind the name,
+
+    .lib tt $ typical
+    .include tt.inc
+    .endl tt
+
+the line opens no section at that point and the .include line is
+skipped.  The section is still found afterwards, when the comments have
+been stripped, but without the content of the file: the deck stops with
+"Undefined parameter", or loads without what the file defines.
+ngspice-45.2 loads such a library.
+
+Test the line without its end-of-line comment, as
+find_section_definition() sees it after the strip at the end of
+inp_read().
+
+That strip leaves the first card alone, so a section that opens on the
+very first line of a library, with a comment behind its name, is still
+not found ("section definition ... not found").  That is older
+(ngspice-45.2 does the same) and is not changed here.
+
+Test: lib-processing/ex5a.cir, with a comment behind `$', `;' and `//'.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/frontend/inpcom.c                         | 13 +++++--
+ tests/regression/lib-processing/Makefile.am   |  3 +-
+ .../regression/lib-processing/ex5-dollar.inc  |  2 ++
+ tests/regression/lib-processing/ex5-semi.inc  |  2 ++
+ .../regression/lib-processing/ex5-slashes.inc |  2 ++
+ tests/regression/lib-processing/ex5.lib       | 20 +++++++++++
+ tests/regression/lib-processing/ex5a.cir      | 36 +++++++++++++++++++
+ tests/regression/lib-processing/ex5a.out      | 14 ++++++++
+ 8 files changed, 89 insertions(+), 3 deletions(-)
+ create mode 100644 tests/regression/lib-processing/ex5-dollar.inc
+ create mode 100644 tests/regression/lib-processing/ex5-semi.inc
+ create mode 100644 tests/regression/lib-processing/ex5-slashes.inc
+ create mode 100644 tests/regression/lib-processing/ex5.lib
+ create mode 100644 tests/regression/lib-processing/ex5a.cir
+ create mode 100644 tests/regression/lib-processing/ex5a.out
+
+diff --git a/src/frontend/inpcom.c b/src/frontend/inpcom.c
+index 24ea45e87..72171f754 100644
+--- a/src/frontend/inpcom.c
++++ b/src/frontend/inpcom.c
+@@ -1490,8 +1490,17 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
+             }
+ 
+         if (lib_section) {
+-            if (is_section_definition(buffer, NULL))
+-                in_lib_section = is_section_definition(buffer, lib_section);
++            if (ciprefix(".lib", buffer)) {
++                /* The line still has its end-of-line comment here, and
++                   find_section_definition() will see it without: test
++                   what it will see, or a section `.lib <name> $ comment'
++                   is found later and has lost its .include lines. */
++                char *bare = copy(buffer);
++                inp_stripcomments_line(bare, is_control > 0, FALSE);
++                if (is_section_definition(bare, NULL))
++                    in_lib_section = is_section_definition(bare, lib_section);
++                tfree(bare);
++            }
+             else if (ciprefix(".endl", buffer))
+                 in_lib_section = FALSE;
+         }
+diff --git a/tests/regression/lib-processing/Makefile.am b/tests/regression/lib-processing/Makefile.am
+index 035990d69..fae2095d4 100644
+--- a/tests/regression/lib-processing/Makefile.am
++++ b/tests/regression/lib-processing/Makefile.am
+@@ -1,13 +1,14 @@
+ ## Process this file with automake to produce Makefile.in
+ 
+ 
+-TESTS = ex1a.cir ex1b.cir ex2a.cir ex3a.cir ex4a.cir scope-1.cir scope-2.cir scope-3.cir
++TESTS = ex1a.cir ex1b.cir ex2a.cir ex3a.cir ex4a.cir ex5a.cir scope-1.cir scope-2.cir scope-3.cir
+ 
+ TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check.sh $(top_builddir)/src/ngspice
+ 
+ EXTRA_DIST = \
+ 	ex1.lib ex2.lib ex3.lib extra3.lib \
+ 	ex4.lib ex4-typical.inc ex4-shared.inc ex4-outer.lib ex4-inner.lib \
++	ex5.lib ex5-dollar.inc ex5-semi.inc ex5-slashes.inc \
+ 	$(TESTS) \
+ 	$(TESTS:.cir=.out)
+ 
+diff --git a/tests/regression/lib-processing/ex5-dollar.inc b/tests/regression/lib-processing/ex5-dollar.inc
+new file mode 100644
+index 000000000..7d378b3e3
+--- /dev/null
++++ b/tests/regression/lib-processing/ex5-dollar.inc
+@@ -0,0 +1,2 @@
++* included by the section "dollar" of ex5.lib
++.param rc1=1k
+diff --git a/tests/regression/lib-processing/ex5-semi.inc b/tests/regression/lib-processing/ex5-semi.inc
+new file mode 100644
+index 000000000..625c23748
+--- /dev/null
++++ b/tests/regression/lib-processing/ex5-semi.inc
+@@ -0,0 +1,2 @@
++* included by the section "semi" of ex5.lib
++.param rc2=2k
+diff --git a/tests/regression/lib-processing/ex5-slashes.inc b/tests/regression/lib-processing/ex5-slashes.inc
+new file mode 100644
+index 000000000..4abfc94bc
+--- /dev/null
++++ b/tests/regression/lib-processing/ex5-slashes.inc
+@@ -0,0 +1,2 @@
++* included by the section "slashes" of ex5.lib
++.param rc3=3k
+diff --git a/tests/regression/lib-processing/ex5.lib b/tests/regression/lib-processing/ex5.lib
+new file mode 100644
+index 000000000..fb83475b8
+--- /dev/null
++++ b/tests/regression/lib-processing/ex5.lib
+@@ -0,0 +1,20 @@
++* a library whose section lines carry a comment behind the name
++*
++* Each of the three sections that ex5a.cir takes sets one value, in a
++* file that it includes. Nobody takes "unused", whose file does not exist.
++
++.lib dollar $ a comment behind a dollar sign
++.include ex5-dollar.inc
++.endl dollar
++
++.lib unused $ the file of this section does not exist
++.include ex5-no-such-file.inc
++.endl unused
++
++.lib semi ; a comment behind a semicolon
++.include ex5-semi.inc
++.endl semi
++
++.lib slashes // a comment behind two slashes
++.include ex5-slashes.inc
++.endl slashes
+diff --git a/tests/regression/lib-processing/ex5a.cir b/tests/regression/lib-processing/ex5a.cir
+new file mode 100644
+index 000000000..9fb57a386
+--- /dev/null
++++ b/tests/regression/lib-processing/ex5a.cir
+@@ -0,0 +1,36 @@
++ex5a, a library section with a comment behind its name reads its .include files
++
++* The line that opens a section of ex5.lib has an end-of-line comment
++* behind the name: ".lib dollar $ ...", ".lib semi ; ...",
++* ".lib slashes // ...". Such a line opens a section all the same, and the
++* .include line of the section is read when the section is taken. The
++* section "unused" has a comment too; nobody takes it and its file does
++* not exist.
++*
++* 1 V over 1k + 2k + 3k, the three values from the three files.
++
++V1  1 0  1
++R1  1 2  {rc1}
++R2  2 3  {rc2}
++R3  3 0  {rc3}
++
++.lib 'ex5.lib' dollar
++.lib 'ex5.lib' semi
++.lib 'ex5.lib' slashes
++
++.control
++op
++
++echo "Note: v(2) = $&v(2), v(3) = $&v(3)"
++
++if abs(v(3) - 0.5) <= 1e-9 & abs(v(2) - 5/6) <= 1e-9
++    echo "INFO: ok"
++    quit 0
++end
++
++echo ERROR: Test failure
++quit 1
++
++.endc
++
++.end
+diff --git a/tests/regression/lib-processing/ex5a.out b/tests/regression/lib-processing/ex5a.out
+new file mode 100644
+index 000000000..91f9fb15f
+--- /dev/null
++++ b/tests/regression/lib-processing/ex5a.out
+@@ -0,0 +1,14 @@
++
++Note: No compatibility mode selected!
++
++
++Circuit: ex5a, a library section with a comment behind its name reads its .include files
++
++Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
++
++Using SPARSE 1.3 as Direct Linear Solver
++
++No. of Data Rows : 1
++Note: v(2) = 0.833333, v(3) = 0.5
++INFO: ok
++ngspice-47+ done
+-- 
+2.53.0
+

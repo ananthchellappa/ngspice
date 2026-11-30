@@ -78,3 +78,6 @@ The final binary: `build-ver_54/src/ngspice`, md5 `01af0f8e5b98fb704af83268dbf70
 - The 15 commits of section 4 of the triage (XSPICE event fixes,
   `osdi_bind`, JUNCAP2, the KLU update, `itl4`, comment cards) and the
   `binoutermax` default are not touched.
+
+*2026-11-30:* pushed on the owner's word, `origin/ver_54` at `dc39ce693`.
+The receipt above stays as written.

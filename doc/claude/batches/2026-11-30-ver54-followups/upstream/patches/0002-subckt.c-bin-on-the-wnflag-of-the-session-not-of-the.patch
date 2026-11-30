@@ -1,0 +1,240 @@
+From 6e6f249735ae6756c60f02d611a2ee765dc0a24e Mon Sep 17 00:00:00 2001
+From: Ananth <ananth.chellappa@outlook.com>
+Date: Mon, 30 Nov 2026 10:40:45 -0700
+Subject: [PATCH] subckt.c: bin on the wnflag of the session, not of the
+ previous circuit
+
+Under hs and spe doit() drops the .model cards of the other bins, and
+since faf926c6f it asks INPgetWnflag() for the width to bin on.  That
+goes through cp_getvar(), which, when there is no variable wnflag, goes
+on to the options of the current circuit.  While a deck is expanded its
+own circuit does not exist yet: the current circuit is the one that was
+loaded before.  INPgetModBin() runs later, when the new circuit is the
+current one, and does not see those options.
+
+So after a circuit with .option wnflag=0, a deck with no wnflag keeps
+the card for the whole w, INPgetModBin() asks for the card of one
+finger, and the load stops with "could not find a valid modelname".  It
+needs the variable wnflag to be absent: after `unset wnflag', or when
+the first circuit was loaded with no compatibility mode and hs is set
+afterwards.  ngspice-45.2 loads both sequences.
+
+doit() now reads the variables of the session only.  Under hs and spe
+an .option wnflag of the deck itself is such a variable by then
+(inp_set_wnflag()).
+
+Test: model/binning-wnflag-session.cir, the two sequences.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ src/frontend/subckt.c                         | 30 ++++++++-
+ tests/regression/model/Makefile.am            |  3 +-
+ .../model/binning-wnflag-session.cir          | 61 +++++++++++++++++
+ .../model/binning-wnflag-session.out          | 65 +++++++++++++++++++
+ 4 files changed, 157 insertions(+), 2 deletions(-)
+ create mode 100644 tests/regression/model/binning-wnflag-session.cir
+ create mode 100644 tests/regression/model/binning-wnflag-session.out
+
+diff --git a/src/frontend/subckt.c b/src/frontend/subckt.c
+index c70c23e53..5e160c5ce 100644
+--- a/src/frontend/subckt.c
++++ b/src/frontend/subckt.c
+@@ -433,6 +433,34 @@ su_has_wnflag(struct card *deck)
+ }
+ 
+ 
++/*-------------------------------------------------------------------*/
++/* wnflag for the cards of a deck whose circuit does not exist yet: as
++   INPgetWnflag(), but from the variables of the session only.
++   cp_getvar() goes on to the options of the current circuit, and that is
++   the circuit that was loaded before this deck; INPgetModBin() will run
++   when the new circuit is the current one and will not see them.  Under
++   hs and spe an .option wnflag of the deck itself is a variable by now
++   (inp_set_wnflag()). */
++static int
++su_deck_wnflag(void)
++{
++    struct variable *v;
++
++    for (v = variables; v; v = v->va_next)
++        if (eq(v->va_name, "wnflag")) {
++            if (v->va_type == CP_NUM)
++                return v->va_num ? 1 : 0;
++            if (v->va_type == CP_REAL)
++                return (int) v->va_real ? 1 : 0;
++            if (v->va_type == CP_BOOL)
++                return 1;
++            break;
++        }
++
++    return (newcompat.spe || newcompat.hs) ? 1 : 0;
++}
++
++
+ /*-------------------------------------------------------------------*/
+ /*  doit does the actual substitution of .subckts.                   */
+ /*  It takes two passes:  the first extracts .subckts                */
+@@ -579,7 +607,7 @@ doit(struct card *deck, wordlist *modnames) {
+     bool outermax = INPbinOuterMax();
+ 
+     /* as in INPgetModBin(): bin on w/nf (1) or on the total w (0) */
+-    int wnflag = INPgetWnflag();
++    int wnflag = su_deck_wnflag();
+ 
+     error = 0;
+     /* Second pass: do the replacements. */
+diff --git a/tests/regression/model/Makefile.am b/tests/regression/model/Makefile.am
+index ed62f02c8..2e85b8831 100644
+--- a/tests/regression/model/Makefile.am
++++ b/tests/regression/model/Makefile.am
+@@ -1,7 +1,8 @@
+ ## Process this file with automake to produce Makefile.in
+ 
+ 
+-TESTS = binning-1.cir binning-hsa.cir special-names-1.cir instance-defaults.cir bjt-qco-1.cir version-string-1.cir
++TESTS = binning-1.cir binning-hsa.cir special-names-1.cir instance-defaults.cir bjt-qco-1.cir version-string-1.cir \
++	binning-wnflag-session.cir
+ 
+ TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check.sh $(top_builddir)/src/ngspice
+ 
+diff --git a/tests/regression/model/binning-wnflag-session.cir b/tests/regression/model/binning-wnflag-session.cir
+new file mode 100644
+index 000000000..756b85d6f
+--- /dev/null
++++ b/tests/regression/model/binning-wnflag-session.cir
+@@ -0,0 +1,61 @@
++wnflag: the deck that is loaded and the circuit that was loaded before it
++
++* Under hsa subckt.c drops the cards of the other bins while the
++* subcircuits of a deck are expanded. The circuit of that deck does not
++* exist yet then: the current circuit is the one that was loaded before.
++* An .option wnflag of that circuit is not an option of the new deck, and
++* INPgetModBin(), which runs when the new circuit is the current one, does
++* not see it. So subckt.c must not see it either, or it keeps the card of
++* one width and INPgetModBin() asks for the card of the other.
++*
++* The second deck has no wnflag. Its size is l=0.5 w=15 nf=15: under hsa a
++* finger of 1 um selects card.1.
++*
++* case 1  the first deck has .option wnflag=0 and stays loaded; the
++*         variable wnflag, which that option left set under hsa, is unset
++* case 2  the first deck has .option wnflag=0, is loaded under no
++*         compatibility mode (no variable is set then) and stays loaded;
++*         then hsa is set
++
++.control
++let ix = 0
++while ix < 2
++  let ix = ix + 1
++  set c = "$&ix"
++  if $c = 1
++    set ngbehavior=hsa
++  else
++    unset ngbehavior
++  end
++  circbyline * first deck of case $c
++  circbyline .option wnflag=0
++  circbyline v1 1 0 1
++  circbyline r1 1 0 1k
++  circbyline .end
++  op
++  if $c = 1
++    unset wnflag
++  end
++  set ngbehavior=hsa
++  circbyline * second deck of case $c
++  circbyline .option scale=1u
++  circbyline .subckt dut d g s b
++  circbyline .param l=1 w=1 nf=1
++  circbyline mn d g s b card l=\{l\} w=\{w\} nf=\{nf\}
++  circbyline .model card.2 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
++  circbyline .model card.1 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
++  circbyline .ends dut
++  circbyline vd d 0 0.9
++  circbyline vg g 0 0.9
++  circbyline x1 d g 0 0 dut l=0.5 w=15 nf=15
++  circbyline .end
++  op
++  echo case $c wanted card.1
++  showmod m.x1.mn : model
++  destroy all
++  remcirc
++  remcirc
++end
++.endc
++
++.end
+diff --git a/tests/regression/model/binning-wnflag-session.out b/tests/regression/model/binning-wnflag-session.out
+new file mode 100644
+index 000000000..49816dc28
+--- /dev/null
++++ b/tests/regression/model/binning-wnflag-session.out
+@@ -0,0 +1,65 @@
++
++Note: No compatibility mode selected!
++
++
++Circuit: wnflag: the deck that is loaded and the circuit that was loaded before it
++
++
++Note: Compatibility modes selected: hs a
++
++
++Circuit: * first deck of case 1
++
++Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
++
++Using SPARSE 1.3 as Direct Linear Solver
++
++No. of Data Rows : 1
++
++Note: Compatibility modes selected: hs a
++
++
++Circuit: * second deck of case 1
++
++option SCALE: Scale is set to 1e-06 for instance and model parameters
++Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
++
++Using SPARSE 1.3 as Direct Linear Solver
++
++No. of Data Rows : 1
++case 1 wanted card.1
++ BSIM4 models (Berkeley Short Channel IGFET Model-4)
++      model             x1:card.1
++
++      model             ?????????
++
++
++Note: No compatibility mode selected!
++
++
++Circuit: * first deck of case 2
++
++Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
++
++Using SPARSE 1.3 as Direct Linear Solver
++
++No. of Data Rows : 1
++
++Note: Compatibility modes selected: hs a
++
++
++Circuit: * second deck of case 2
++
++option SCALE: Scale is set to 1e-06 for instance and model parameters
++Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
++
++Using SPARSE 1.3 as Direct Linear Solver
++
++No. of Data Rows : 1
++case 2 wanted card.1
++ BSIM4 models (Berkeley Short Channel IGFET Model-4)
++      model             x1:card.1
++
++      model             ?????????
++
++Note: Simulation executed from .control section 
+-- 
+2.53.0
+

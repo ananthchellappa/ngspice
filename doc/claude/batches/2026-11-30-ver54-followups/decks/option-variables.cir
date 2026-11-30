@@ -1,0 +1,11 @@
+option name case
+v1 a 0 1
+r1 a 0 1k
+.OPTION TEMP=50 NUMDGT=3 NoAcct
+.control
+op
+echo lower: temp=$?temp numdgt=$?numdgt noacct=$?noacct
+echo upper: TEMP=$?TEMP NUMDGT=$?NUMDGT NoAcct=$?NoAcct
+print v(a)
+.endc
+.end

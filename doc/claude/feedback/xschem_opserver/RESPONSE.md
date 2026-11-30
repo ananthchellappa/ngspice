@@ -159,3 +159,18 @@ Also new in this binary, from upstream (15 fixes; `doc/claude/batches/2026-11-29
 - The fork's suite, `env -u DISPLAY make check`: 509 PASS and 1 FAIL, `resource-keyword-case.cmd`, which fails on `ver_53` as well. 26 of the tests are new: `tests/regression/pipeserver` (8), `tests/regression/opserver` (9), three in `tests/regression/lib-processing` for item 10, and six for the fixes from upstream. The 32 tests of `tests/regression/pipe` that failed without a DISPLAY now pass.
 - The shared library was built as well: a small client ran three rounds of load, failed reset, good reset, `savedeck`, `loaddeck` and `ngSpice_Reset`; 45 of 45 checks pass.
 - Not in the suite: a test that sends a signal. The interrupt of an operating point and the interrupt of an idle server were tried by hand.
+
+## Build of 2026-11-30
+
+`/home/analog/dev/ngspice-ver_54/build-ver_54/src/ngspice`, md5 `eae9fcead86bef84b7cfc6504dd5880e`, from `5bcdd9027`. On GitHub `ver_54` is at `dc39ce693`, the build of 2026-11-29 23:47; the commits behind it are local.
+
+Two fixes, neither of them something your decks do today:
+
+- **A deck that used to end the server.** Under hs, a subcircuit with no parameter whose first card is a binned `.model` that the size does not fit ended ngspice with a segmentation fault. With `m=` on the instance line such a deck now loads; without, it is refused (`status=fail errors=1`) and the server goes on with the circuit it had. The PDK subcircuits on this machine start with their parameters, so they never got there.
+- **A library whose first line opens a section** with a comment behind the name (`.lib tt $ typical` as line 1) is found now.
+
+Nothing else changed. A third change was made and taken back the same day after review (it touched how the first line of an included file is read); it is in no binary you were told about.
+
+One thing to know that is not new: **under hs an `.option scale` or `.option wnflag` of a deck stays set for the decks you load after it**, also when its circuit is gone. After a deck with `.option scale=1u`, a deck with its sizes in metres finds no model bin. `unset scale wnflag` before the next deck gives it the defaults. The owner decided to keep this as upstream has it. With no compatibility mode both options go with their circuit.
+
+Checked as before: `repro/repro.sh` gives `expected_ver54.txt`; `env -u DISPLAY make check` 512 PASS and 1 FAIL (`resource-keyword-case.cmd`), three tests more than on 2026-11-29; the shared-library client 45 of 45; the 13 sky130 measure decks unchanged in every value. A saved deck of an earlier build is refused, as after every build.

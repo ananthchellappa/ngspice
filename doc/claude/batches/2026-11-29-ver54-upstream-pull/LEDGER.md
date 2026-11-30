@@ -71,8 +71,25 @@ two of documents.
    `binoutermax` default.
 6. Nothing is pushed.
 
+### Answered 2026-11-30
+
+The owner answered all six; `../2026-11-30-ver54-followups/LEDGER.md` has
+the answers and what was done.
+
+1. Accepted as upstream has it. No change.
+2. Report it: a text with a patch is written, not posted
+   (`../2026-11-30-ver54-followups/upstream/SUBMIT.md`).
+3. Left recorded. No change.
+4. Fixed, `351c6cd49`. On the fork the fault needs a subcircuit with no
+   parameter; on upstream's tip a valid deck reaches it. Receipt 01 of
+   that batch.
+5. Section 4: none for now. `binoutermax`: the fork's rule stays.
+6. Pushed 2026-11-30, `origin/ver_54` at `dc39ce693`.
+
 ## Scratch
 
 `/home/analog/dev/scratch/upstream-pm48` (plain upstream, built) and
 `/home/analog/dev/scratch/ver54-pulltest` are still there; the first was
 used here to compare, the second is no longer needed.
+
+*2026-11-30:* `ver54-pulltest` is removed, on the owner's answer.

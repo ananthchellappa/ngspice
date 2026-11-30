@@ -1,0 +1,22 @@
+what a deck leaves set: scale (keep)
+.control
+set ngbehavior=hsa
+circbyline * first deck: .option scale=1u
+circbyline .option scale=1u
+circbyline v1 1 0 1
+circbyline r1 1 0 1k
+circbyline .end
+op
+remcirc
+
+circbyline * second deck: no option, sizes in metres
+circbyline .model card.2 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+circbyline .model card.1 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+circbyline m1 d g 0 0 card l=0.5u w=15u
+circbyline vd d 0 0.9
+circbyline vg g 0 0.9
+circbyline .end
+op
+showmod m1 : model
+.endc
+.end

@@ -1,0 +1,12 @@
+* C interp and method
+v1 a 0 pulse(0 1 0 1n 1n 5n 20n)
+r1 a b 1k
+c1 b 0 1p
+* no option
+.tran 1n 40n
+.control
+run
+let n = length(v(b))
+print n
+.endc
+.end

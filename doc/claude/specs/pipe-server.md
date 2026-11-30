@@ -211,6 +211,15 @@ feature:
 - `tests/regression/pipeserver` has no test that sends a signal. The
   interrupt of an operating point was tried by hand (the ledger of the
   batch).
+- Under hs and spe an `.option scale` or `.option wnflag` of a deck stays
+  set as a variable of the session when its circuit is gone, and the next
+  deck is read with it: after a deck with `.option scale=1u`, a deck with
+  its sizes in metres finds no model bin. This is upstream's design (the
+  options are read before the subcircuits are expanded); the owner
+  accepted it on 2026-11-30. `unset scale wnflag` before the next deck
+  gives it the defaults. With no compatibility mode both options go with
+  their circuit. Decks:
+  `doc/claude/batches/2026-11-30-ver54-followups/decks/sticky*.cir`.
 
 ## 7. Tests
 
@@ -225,6 +234,7 @@ compared line for line):
 | `serve-errors.srv` | each kind of failed command is counted, a missing file of `source` does not end the server |
 | `serve-circuit.srv` | a circuit by `circbyline`, `op`, `alter` |
 | `serve-fatal.srv` | a missing `.include` and an unknown subcircuit: counted, and the circuit before is still solved |
+| `serve-fatal-binmodel.srv` | under hsa, a subcircuit without parameters whose first card is a binned `.model` that is dropped: counted, and the circuit before is still solved; it used to end the server |
 | `serve-watch.srv` | the reader gone, the input still open: ends within 5 s |
 | `serve-savedeck.srv` | `savedeck` and `loaddeck` print nothing |
 | `pipe-noterm.srv` | `ngspice -p` in the same surroundings |

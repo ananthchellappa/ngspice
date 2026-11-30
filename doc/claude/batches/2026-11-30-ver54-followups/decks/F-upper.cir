@@ -1,0 +1,10 @@
+* F seed
+.OPTION SEED=3
+.param x=agauss(0,1,1)
+v1 a 0 {x}
+r1 a 0 1k
+.control
+op
+print v(a)
+.endc
+.end

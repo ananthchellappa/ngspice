@@ -7,7 +7,7 @@ It is written from the code; where it and the code could disagree the code
 decides and the difference is a defect of this file.
 
 The reader is upstream's commit `3d4bf79ab` (on `ver_54`: `c88a3e391`), with
-one fix of the fork on top (`a72e47bc2`, section 4). It replaces the reader
+two fixes of the fork on top (`a72e47bc2` and `5bcdd9027`, section 4). It replaces the reader
 that `ver_54` had for a few hours as `e56d981b2`, which did the same thing
 another way and is reverted (`519bc0e85`); section 6 says what differs.
 
@@ -20,7 +20,7 @@ Files:
 | --- | --- |
 | `src/frontend/inpcom.c` | `struct library` with its `section`, `find_lib()`, `is_section_definition()`, `read_a_lib()`, the parameter `lib_section` of `inp_read()` and its test of each line |
 | `tests/regression/lib-processing/ex4a.cir`, `ex4*.lib`, `ex4*.inc` | upstream's test |
-| `tests/regression/lib-processing/secinc-1.cir`, `secinc-2.cir`, `secinc.lib`, `secinc-cmt.lib`, `secinc/` | the fork's tests |
+| `tests/regression/lib-processing/secinc-1.cir`, `secinc-2.cir`, `secinc-3.cir`, `secinc.lib`, `secinc-cmt.lib`, `secinc-first.lib`, `secinc/` | the fork's tests |
 
 ## 1. Before
 
@@ -120,7 +120,28 @@ library loads on ngspice 45.2 and on `ver_53`.
 read is inside one, as `inp_stripcomments_deck()` does).
 
 This is a defect of upstream's commit and is at upstream's tip `8077acf20`.
-It was not reported upstream.
+A report with a patch is written and not posted:
+`doc/claude/batches/2026-11-30-ver54-followups/upstream/SUBMIT.md`.
+
+### The first line of a library
+
+`inp_stripcomments_deck()` starts at the second card of what `inp_read()`
+has read, because the first card is the title in the file ngspice was
+given. A library is searched for its sections right after it is read,
+before the strip of the file that refers to it gets to its cards, so
+`.lib <name> $ comment` on the first line of a library was never a
+section: `section definition <name> not found`, on ngspice 45.2, `ver_53`
+and upstream's tip alike. `5bcdd9027` takes the comment off the first card
+of a library in `read_a_lib()` (`strip_first_card_of_lib()`), after each
+of its two reads.
+
+The first line of an included file is left as it was: it is stripped
+later, by the file that includes it, under that file's rule. A draft that
+started the strip at the first card of every file read at depth above 0
+changed what a command file reads from the first line of a file it
+includes, and was dropped
+(`doc/claude/batches/2026-11-30-ver54-followups/receipts/01-fixes.md`,
+section 3).
 
 ## 5. Cost
 
@@ -177,3 +198,7 @@ comment behind the name, one for each of `$`, `;` and `//`, and a fourth
 that nobody takes and whose file does not exist. On upstream's reader as
 picked it ends with `Undefined parameter [rc1]`; on `ver_53` and on
 `e56d981b2` it ends with `Could not find include file`.
+
+`secinc-3.cir` (the fork's): a library whose first line opens a section
+and has a comment behind the name. Before `5bcdd9027` it ends with
+`section definition first not found`.

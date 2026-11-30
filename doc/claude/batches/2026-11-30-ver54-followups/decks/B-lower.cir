@@ -1,0 +1,13 @@
+* B scale, no mode, MOS at the top level
+.option scale=1u
+.model card.2 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+.model card.1 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+m1 d g 0 0 card l=0.5 w=15 nf=1
+vd d 0 0.9
+vg g 0 0.9
+.control
+op
+showmod m1 : model
+print i(vd)
+.endc
+.end

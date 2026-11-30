@@ -1,0 +1,4 @@
+* a library whose section line has a comment behind the name
+.lib tt $ typical
+.include 1-part.inc
+.endl tt

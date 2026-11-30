@@ -106,5 +106,6 @@ are new, each marked on the line above it:
 - `spinit` and `.spiceinit` are not among the files a saved deck checks.
 - `CLAUDE.md` and `AGENTS.md` do not mention `tests/regression/opserver`,
   `tests/regression/pipeserver` or `tests/bin/check_server.sh`; left to the
-  owner, as the stb batch left its directories.
+  owner, as the stb batch left its directories. *2026-11-30:* the owner
+  asked for it; done in `9d1e57ef1`.
 - Nothing was pushed.
