@@ -520,6 +520,7 @@ static struct library *find_lib(char *name, const char *section)
 
     for (i = 0; i < num_libraries; i++)
         if (cieq(libraries[i].realpath, name) &&
+                /* case-lint: neither - a section name folds in every case mode, see is_section_definition() */
                 cieq(libraries[i].section, section))
             return &libraries[i];
 
