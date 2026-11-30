@@ -1,0 +1,14 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: diode with an unlabeled area: the nodes, the model and the area
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+Note: v(b) = 0.63719, v(h) = 0.637073, v(tj8) = 0.0637073
+INFO: ok
+ngspice-46+ done

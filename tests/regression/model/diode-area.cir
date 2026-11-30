@@ -1,0 +1,83 @@
+diode with an unlabeled area: the nodes, the model and the area
+
+* D<name> <node> <node> [<thermal node>] <model> [<area>] ...
+* The area may follow the model as a bare value. It ended up as the model
+* and the model as a thermal node: "could not find a valid modelname", or,
+* inside a subcircuit, the model was translated as a node.
+*
+* Each diode carries 1 mA. One of area 2 has the voltage of the same diode
+* with area=2 and of two diodes of area 1 in parallel.
+
+I1 0 a 1m
+D1 a 0 dmod 2
+
+I2 0 b 1m
+D2 b 0 dref area=2
+
+I3 0 c 1m
+D3 c 0 dref
+D4 c 0 dref
+
+* the area as an expression, in a subcircuit that has its own model
+.subckt dsub p n ar=1
+.model dloc d is=1e-14 n=1
+D1 p n dloc {ar}
+.ends
+I5 0 e 1m
+X5 e 0 dsub ar=2
+
+* a model whose name starts with a digit is no value
+I6 0 f 1m
+D6 f 0 1n4148x 2
+
+* with a thermal node, the bare area and the labeled one
+I7 0 g 1m
+D7 g 0 tj7 dth 2 thermal
+I8 0 h 1m
+D8 h 0 tj8 dth area=2 thermal
+
+.model dmod d is=1e-14 n=1
+.model dref d is=1e-14 n=1
+.model 1n4148x d is=1e-14 n=1
+.model dth d is=1e-14 n=1 rth0=100
+
+.control
+op
+
+let n_bad = 0
+if abs(v(a) - v(b)) > 1e-6
+    let n_bad = n_bad + 1
+    echo "ERROR: D1 a 0 dmod 2 differs from area=2"
+end
+if abs(v(c) - v(b)) > 1e-6
+    let n_bad = n_bad + 1
+    echo "ERROR: two diodes in parallel differ from area=2"
+end
+if abs(v(e) - v(b)) > 1e-6
+    let n_bad = n_bad + 1
+    echo "ERROR: the diode of the subcircuit differs from area=2"
+end
+if abs(v(f) - v(b)) > 1e-6
+    let n_bad = n_bad + 1
+    echo "ERROR: the model 1n4148x differs from area=2"
+end
+if abs(v(g) - v(h)) > 1e-6 | abs(v(tj7) - v(tj8)) > 1e-6
+    let n_bad = n_bad + 1
+    echo "ERROR: the diode with a thermal node differs from area=2"
+end
+if v(tj7) < 1m
+    let n_bad = n_bad + 1
+    echo "ERROR: the thermal node shows no heating"
+end
+
+echo "Note: v(b) = $&v(b), v(h) = $&v(h), v(tj8) = $&v(tj8)"
+if n_bad = 0
+    echo "INFO: ok"
+    quit 0
+end
+echo ERROR: $&n_bad checks failed
+quit 1
+
+.endc
+
+.end
