@@ -1,0 +1,36 @@
+secinc-2, a library section with a comment behind its name reads its .include files
+
+* The line that opens a section of secinc-cmt.lib has an end-of-line
+* comment behind the name: ".lib dollar $ ...", ".lib semi ; ...",
+* ".lib slashes // ...". Such a line opens a section all the same, and the
+* .include line of the section is read when the section is taken. The
+* section "unused" has a comment too; nobody takes it and its file does
+* not exist.
+*
+* 1 V over 1k + 2k + 3k, the three values from the three files.
+
+V1  1 0  1
+R1  1 2  {rc1}
+R2  2 3  {rc2}
+R3  3 0  {rc3}
+
+.lib 'secinc-cmt.lib' dollar
+.lib 'secinc-cmt.lib' semi
+.lib 'secinc-cmt.lib' slashes
+
+.control
+op
+
+echo "Note: v(2) = $&v(2), v(3) = $&v(3)"
+
+if abs(v(3) - 0.5) <= 1e-9 & abs(v(2) - 5/6) <= 1e-9
+    echo "INFO: ok"
+    quit 0
+end
+
+echo ERROR: Test failure
+quit 1
+
+.endc
+
+.end

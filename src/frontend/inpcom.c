@@ -2012,8 +2012,17 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
             }
 
         if (lib_section) {
-            if (is_section_definition(buffer, NULL))
-                in_lib_section = is_section_definition(buffer, lib_section);
+            if (ciprefix(".lib", buffer)) {
+                /* The line still has its end-of-line comment here, and
+                   find_section_definition() will see it without: test
+                   what it will see, or a section `.lib <name> $ comment'
+                   is found later and has lost its .include lines. */
+                char *bare = copy(buffer);
+                inp_stripcomments_line(bare, is_control > 0, FALSE);
+                if (is_section_definition(bare, NULL))
+                    in_lib_section = is_section_definition(bare, lib_section);
+                tfree(bare);
+            }
             else if (ciprefix(".endl", buffer))
                 in_lib_section = FALSE;
         }

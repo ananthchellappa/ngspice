@@ -1,0 +1,20 @@
+* a library whose section lines carry a comment behind the name
+*
+* Each of the three sections that secinc-2.cir takes sets one value, in a
+* file that it includes. Nobody takes "unused", whose file does not exist.
+
+.lib dollar $ a comment behind a dollar sign
+.include secinc/c1.inc
+.endl dollar
+
+.lib unused $ the file of this section does not exist
+.include secinc/no-such-file.inc
+.endl unused
+
+.lib semi ; a comment behind a semicolon
+.include secinc/c2.inc
+.endl semi
+
+.lib slashes // a comment behind two slashes
+.include secinc/c3.inc
+.endl slashes
