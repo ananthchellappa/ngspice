@@ -1,0 +1,13 @@
+* leading blanks and other comment forms
+  .lib tt
+  .include 'cmt.inc'
+  .endl tt
+.lib ss ; slow
+.include 'cmt.inc'
+.endl ss
+.lib sf // mixed
+.include 'cmt.inc'
+.endl sf
+.lib ff
+	.include 'cmt.inc'
+.endl

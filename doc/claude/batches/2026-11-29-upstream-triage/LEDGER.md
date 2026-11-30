@@ -29,10 +29,11 @@ Trigger: the owner asked which upstream updates to consider for `ver_54`.
 
 ## Waiting on the owner
 
-1. Whether to replace `e56d981b2` with upstream's `3d4bf79ab`, or to keep
-   it and repair it. One of the two is needed: `e56d981b2` stops on a
-   section that is defined in a file another section includes.
-2. Whether to pull the 15 fixes of section 3.
+1. ~~Whether to replace `e56d981b2` with upstream's `3d4bf79ab`, or to keep
+   it and repair it.~~ **Decided 2026-11-29: replace.** Done in
+   `../2026-11-29-ver54-upstream-pull/`, receipt 01.
+2. ~~Whether to pull the 15 fixes of section 3.~~ **Decided 2026-11-29:
+   pull.** Done in the same batch, receipt 02; all fifteen landed.
 3. Whether any of section 4 is wanted: the XSPICE event fixes, `osdi_bind`,
    JUNCAP2, the KLU update.
 4. The fork accepts a size on the outermost bin max always; upstream only

@@ -1,0 +1,10 @@
+comment behind the section name
+I3    inner 0  -1mA
+R3    inner 0  {inner_resistance}
+.lib 'cmt.lib' tt
+.control
+op
+print v(inner)
+quit 0
+.endc
+.end

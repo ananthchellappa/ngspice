@@ -1,0 +1,10 @@
+forms ss
+I3    inner 0  -1mA
+R3    inner 0  {inner_resistance}
+.lib 'forms.lib' ss
+.control
+op
+print v(inner)
+quit 0
+.endc
+.end

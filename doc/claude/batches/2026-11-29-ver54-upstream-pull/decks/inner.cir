@@ -1,0 +1,10 @@
+inner only: a section defined in a file that another section includes
+I3    inner 0  -1mA
+R3    inner 0  {inner_resistance}
+.lib 'ex4-outer.lib' INNER
+.control
+op
+print v(inner)
+quit 0
+.endc
+.end

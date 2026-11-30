@@ -41,6 +41,15 @@ The features as built are specified in `doc/claude/specs/pipe-server.md`,
 Row 11 names the commit it is part of, `dbe9f7f0f`; row 12 is `645ff6aa0`.
 Item 10 was added to the request by the xschem session after row 12.
 
+**Row 13 was replaced on the same day.** Upstream has its own commit for
+item 10 (`3d4bf79ab`), and `e56d981b2` stopped on a library shape that
+upstream's reads. `e56d981b2` is reverted (`519bc0e85`) and upstream's is
+picked (`c88a3e391`), with one fix of the fork on top (`a72e47bc2`):
+`../2026-11-29-ver54-upstream-pull/`, receipt 01. The figures of row 13
+for sky130 hold; `doc/claude/specs/lib-section-includes.md` is written
+again for the reader that is in the tree, and receipt 04 here describes
+the reader that is gone.
+
 Item 8 of the request (a native goal seek) is not done: the request's
 README says it needs nothing.
 

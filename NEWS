@@ -19,6 +19,13 @@ Ngspice-47, June ??, 2026
       a circuit from, written to a file and loaded again without reading
       the libraries (one sky130 transistor: 0.01 s instead of 2.5 s).
       A saved deck is refused when a file it was read from has changed.
+    + .lib <file> <section> reads the .include files of that section
+      only, and no longer those of every section of the library file:
+      one sky130 corner loads in 0.13 s and 28 MB instead of 2.5 s and
+      331 MB. A file that only an unused section includes need not exist.
+    + wnflag given without a value (set wnflag, .option wnflag) is
+      wnflag=1. Under hs with wnflag=0 a MOS bin of a subcircuit is
+      selected by the whole width, as outside a subcircuit.
     + A reset that fails (a size that no model bin covers after
       alterparam) leaves the circuit as it was.
     + alter of w or l of a MOS device finds the model bin also under

@@ -1,0 +1,22 @@
+* one IHP sg13_lv_nmos: noise, and two modules of one name
+.lib /home/analog/dev/xschem-claude/ihp-sg13g2/models/cornerMOSlv.lib mos_tt
+XM1 d g 0 0 sg13_lv_nmos w=1.0u l=0.13u ng=1 m=1
+VG g 0 0.8 ac 1
+VDD dd 0 1.2
+RL dd d 10k
+.temp 27
+.control
+pre_osdi /home/analog/dev/xschem-claude/ihp-sg13g2/osdi/psp103.osdi
+set numdgt=12
+osdi <a copy of psp103.osdi under another path>
+op
+devhelp psp103va
+print v(d)
+noise v(d) VG dec 2 1k 1meg
+setplot noise1
+print onoise_spectrum inoise_spectrum
+setplot noise2
+print onoise_total inoise_total
+quit
+.endc
+.end

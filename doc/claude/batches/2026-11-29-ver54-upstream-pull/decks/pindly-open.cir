@@ -1,0 +1,25 @@
+a pindly whose delay expression has no closing brace
+.SUBCKT 74HCT125 1A 1Y 1OEBAR
++ OPTIONAL: DPWR=$G_DPWR DGND=$G_DGND
++ PARAMS: MNTYMXDLY=0 IO_LEVEL=0
+U1 PINDLY(1,1,0) DPWR DGND
++ 1A
++ 1OEBAR
++ 1Y
++ IO_HCT MNTYMXDLY={MNTYMXDLY} IO_LEVEL={IO_LEVEL}
++ TRISTATE:
++ ENABLE LO = 1OEBAR
++  1Y = {
++    CASE(
++    TRN_Z$,DELAY(-1,15NS,28NS),
++    DELAY(-1,16NS,29NS))
+.ENDS 74HCT125
+x1 1a 1y oebar 74hct125
+v1 1a 0 1
+v2 oebar 0 0
+.control
+op
+echo "INFO: the deck was read to its end"
+quit 0
+.endc
+.end

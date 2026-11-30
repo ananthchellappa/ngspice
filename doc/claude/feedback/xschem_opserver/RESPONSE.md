@@ -2,10 +2,10 @@
 
 Requests 1, 2, 3, 5 and items 6, 7, 9 and 10 are implemented, request 4 has its regression test, and item 8 (goal seek) is not done, as the README says it needs nothing. `repro/repro.sh` gives FIXED for every line that was asked for; `repro/expected_ver54.txt` is one run.
 
-Item 10 came after the rest and is answered at the end of this file. It needs a new copy of the binary.
+Item 10 came after the rest and is answered at the end of this file. Its answer was changed on the evening of 2026-11-29 (upstream's reader instead of mine, and 15 fixes from upstream): it needs a new copy of the binary once more.
 
 - **Binary:** `/home/analog/dev/ngspice-ver_54/build-ver_54/src/ngspice`. A copy works as long as `/home/analog/dev/ngspice-ver_54/build-ver_54/stage` stays, because `spinit` and the code models are read from there.
-- **Source:** branch `ver_54` in the worktree `/home/analog/dev/ngspice-ver_54`, fourteen commits on top of `ver_53` (`82dcfe84e`). Nothing was pushed.
+- **Source:** branch `ver_54` in the worktree `/home/analog/dev/ngspice-ver_54`, on top of `ver_53` (`82dcfe84e`). GitHub has it up to `e91ed4fe8`; the commits of the evening of 2026-11-29 are local.
 - **Specs:** `doc/claude/specs/pipe-server.md`, `saved-deck.md`, `alter-rebin.md`, `opvmax.md`, `lib-section-includes.md` in that tree.
 
 ## Names
@@ -123,18 +123,29 @@ Off by default. A solution with a node voltage beyond it is not an operating poi
 
 Done, in the reader itself, so every run that names a corner gains, not only the window.
 
-- **Measured with your script** (`repro/f10_lib_reads_every_section.sh`): the library as shipped now takes 0.13 s and 28 MB, where it took 2.5 s and 331 MB; the one-section copy takes 0.12 s and 28 MB; the 132 values are identical. `repro.sh` F3a now reads `full .lib 0.13 s, 28 MB`.
-- **What changed:** while a library file is read, the `.include` lines inside a section definition are left alone. When a section is taken, its files are read, once, and then the `.lib` lines inside it are expanded as before.
-- **What stays, as you listed it:**
-  - A library file is read once, and several sections can be taken from it, by the deck or by a `.lib` line inside a section.
-  - `.include` lines outside every section are followed when the file is read, because such a file may hold section definitions.
+**Changed on 2026-11-29, after your run on the 14:32 binary.** Upstream ngspice has its own commit for this (`3d4bf79ab`), and my reader stopped on a library shape that upstream's reads (a section defined in a file that another section includes). The fork now has upstream's reader, with one fix of mine on top. Your figures hold; what differs from my first answer is marked **new** below. It needs a new copy of the binary once more.
+
+- **Measured with your script** (`repro/f10_lib_reads_every_section.sh`): the library as shipped takes 0.11 to 0.17 s and 28 MB, where it took 2.5 s and 331 MB; the one-section copy takes 0.12 s and 28 MB; the 132 values are identical. `repro.sh` F3a reads `full .lib 0.11 s, 28 MB`.
+- **What changed:** a library file is read for the section that is asked for, and only the `.include` lines of that section are followed. The `.lib` lines inside the section are expanded as before.
+- **What stays:**
+  - Several sections can be taken from one file, by the deck or by a `.lib` line inside a section.
   - The cards that reach the deck are the same in the same order: the stored deck of your circuit has the same 2018 cards with the same text.
-- **What differs:**
-  - A file that only an unused section includes is not opened and need not exist.
-  - A message about a card of an included file names its line in that file, not a count over the whole library.
   - A saved deck lists 142 files for your circuit, not 217.
-- **Your saved decks:** a new copy of the binary refuses the old ones (the build check), so each device type is read once more, now in 0.13 s.
-- **Other PDKs on this machine:** gf180mcuD gives the same values in the same time (its sections hold `.lib` lines only). ihp-sg13g2 gives the same messages except for their line numbers, in 0.01 s instead of 0.08 s; its models need an OSDI library that was not loaded here, so I have no values to compare for it.
+- **What differs from `ver_53`:**
+  - A file that only an unused section includes is not opened and need not exist.
+  - **New:** a file that an `.include` line outside every section names is not opened either, and need not exist. If the section that is asked for is not in the library file itself, the file is read again with every `.include` followed, and a warning says that the section is defined in an included file.
+  - **New:** a library file is read once for each section that is taken from it, not once. For sky130 and IHP that costs nothing. gf180mcuD takes some 30 sections of one large file and loads in 0.12 s and 36 MB, where it took 0.02 s and 24 MB.
+  - **New:** the line number in a message about a card of an included file is a count over the library again, as on `ver_53`, and no longer the line in the file that holds the card.
+- **Your saved decks:** a new copy of the binary refuses the old ones (the build check), so each device type is read once more.
+- **Other PDKs on this machine:** gf180mcuD gives the same output as `ver_53`, slower as said above. ihp-sg13g2: your deck `/home/analog/opx_spike/run/ihp/ihp1.spice` with `psp103.osdi` gives, on the new binary, the output of your `v54.out` to the last digit, in 0.01 to 0.02 s.
+
+Also new in this binary, from upstream (15 fixes; `doc/claude/batches/2026-11-29-ver54-upstream-pull/` in the fork):
+
+- `osdi <file>` or `codemodel <file>` after a circuit is loaded, then an analysis, no longer ends in a segmentation fault. In the pipe server that was reachable by any client.
+- `wnflag` without a value means `wnflag=1`; under hsa with `wnflag=0` the bin of a device in a subcircuit is selected by the whole width.
+- **One thing to know for a server that loads several decks:** under hsa an `.option wnflag` of a deck now stays set, as the variable `wnflag`, for the decks loaded after it, exactly as `.option scale` always has. Neither is in the sky130, gf180 or IHP libraries of this machine.
+- A diode with a bare area (`D1 a k dmod 2`) finds its model.
+- Messages of a Verilog-A model (`$warning`, `$error`) now carry their own label and go to the standard error; they were all printed as `OSDI(debug)` on the standard output. This is from the code: no model here prints one.
 
 ## Not done
 
@@ -145,6 +156,6 @@ Done, in the reader itself, so every run that names a corner gains, not only the
 ## How it was checked
 
 - `repro/repro.sh` on the new binary: `expected_ver54.txt`.
-- The fork's suite, `env -u DISPLAY make check`: 501 PASS and 1 FAIL, `resource-keyword-case.cmd`, which fails on `ver_53` as well. 18 of the tests are new: `tests/regression/pipeserver` (8), `tests/regression/opserver` (9) and one in `tests/regression/lib-processing` for item 10. The 32 tests of `tests/regression/pipe` that failed without a DISPLAY now pass.
+- The fork's suite, `env -u DISPLAY make check`: 507 PASS and 1 FAIL, `resource-keyword-case.cmd`, which fails on `ver_53` as well. 24 of the tests are new: `tests/regression/pipeserver` (8), `tests/regression/opserver` (9), three in `tests/regression/lib-processing` for item 10, and four for the fixes from upstream. The 32 tests of `tests/regression/pipe` that failed without a DISPLAY now pass.
 - The shared library was built as well: a small client ran three rounds of load, failed reset, good reset, `savedeck`, `loaddeck` and `ngSpice_Reset`; 45 of 45 checks pass.
 - Not in the suite: a test that sends a signal. The interrupt of an operating point and the interrupt of an idle server were tried by hand.

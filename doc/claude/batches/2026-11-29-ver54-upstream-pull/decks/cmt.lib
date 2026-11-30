@@ -1,0 +1,7 @@
+* a comment behind the name of a section
+.lib tt $ typical
+.include 'cmt.inc'
+.endl tt
+.lib ff ; fast
+.include 'nofile.inc'
+.endl ff
