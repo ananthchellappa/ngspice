@@ -58,6 +58,7 @@ TESTS = harness-alive.cir name-roundtrip.cir alter-case.cir \
 	save-name-case.cir save-name-case-lower.cir \
 	plot-scale-name-twin.cir \
 	alter-rebin-case.cir alter-rebin-case-lower.cir \
+	binning-wnflag-case.cir \
 	alter-rebin-param-case.cir alter-rebin-param-case-lower.cir \
 	bsource-forward-ref-case.cir bsource-forward-ref-case-lower.cir \
 	subckt-formal-pin-case.cir subckt-formal-pin-case-lower.cir \

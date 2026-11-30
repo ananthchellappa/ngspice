@@ -1,0 +1,65 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: wnflag: the deck that is loaded and the circuit that was loaded before it
+
+
+Note: Compatibility modes selected: hs a
+
+
+Circuit: * first deck of case 1
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+
+Note: Compatibility modes selected: hs a
+
+
+Circuit: * second deck of case 1
+
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+case 1 wanted card.1
+ BSIM4 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.1
+
+      model             ?????????
+
+
+Note: No compatibility mode selected!
+
+
+Circuit: * first deck of case 2
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+
+Note: Compatibility modes selected: hs a
+
+
+Circuit: * second deck of case 2
+
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+case 2 wanted card.1
+ BSIM4 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.1
+
+      model             ?????????
+
+Note: Simulation executed from .control section 

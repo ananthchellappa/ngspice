@@ -577,14 +577,44 @@ keep_binners_card(struct card *deck)
 
 #define MAXNEST 21
 /*-------------------------------------------------------------------*/
-/* Is wnflag given on a MOS instance line of this subcircuit body? */
+/* Is wnflag given on a MOS instance line of this subcircuit body?
+   A card keeps the spelling of the deck under casemode=preserve and
+   distinguish, and INPgetModBin() reads the token in any case: fold. */
 static bool
 su_has_wnflag(struct card *deck)
 {
     for (; deck; deck = deck->nextcard)
-        if (*deck->line == 'm' && strstr(deck->line, " wnflag="))
+        if (elem_letter(deck->line) == 'm' && cistrstr(deck->line, " wnflag="))
             return TRUE;
     return FALSE;
+}
+
+
+/*-------------------------------------------------------------------*/
+/* wnflag for the cards of a deck whose circuit does not exist yet: as
+   INPgetWnflag(), but from the variables of the session only.
+   cp_getvar() goes on to the options of the current circuit, and that is
+   the circuit that was loaded before this deck; INPgetModBin() will run
+   when the new circuit is the current one and will not see them.  Under
+   hs and spe an .option wnflag of the deck itself is a variable by now
+   (inp_set_wnflag()). */
+static int
+su_deck_wnflag(void)
+{
+    struct variable *v;
+
+    for (v = variables; v; v = v->va_next)
+        if (eq(v->va_name, "wnflag")) {
+            if (v->va_type == CP_NUM)
+                return v->va_num ? 1 : 0;
+            if (v->va_type == CP_REAL)
+                return (int) v->va_real ? 1 : 0;
+            if (v->va_type == CP_BOOL)
+                return 1;
+            break;
+        }
+
+    return (newcompat.spe || newcompat.hs) ? 1 : 0;
 }
 
 
@@ -733,7 +763,7 @@ doit(struct card *deck, wordlist *modnames, bool toplevel) {
         scale = 1;
 
     /* as in INPgetModBin(): bin on w/nf (1) or on the total w (0) */
-    int wnflag = INPgetWnflag();
+    int wnflag = su_deck_wnflag();
 
     error = 0;
     /* Second pass: do the replacements. */

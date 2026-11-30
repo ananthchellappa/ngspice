@@ -1,0 +1,60 @@
+wnflag on a MOS line of a subcircuit, in upper case, under casemode=preserve
+
+* Under hsa subckt.c drops the cards of the other bins before the binning.
+* With wnflag on a MOS line of the subcircuit it keeps the cards of both
+* widths, because INPgetModBin() follows the line. Under casemode=preserve
+* a card keeps the spelling of the deck, so the search for that MOS line
+* has to fold: "Mn ... wnflag=0", "mn ... WNFLAG=0", "MN ... wnflag=1".
+*
+* The size is l=0.5 w=15 nf=15: a finger of 1 um is in card.1, the whole
+* width of 15 um is in card.2.
+*
+* case 1  Mn ... wnflag=0                          whole w   card.2
+* case 2  mn ... WNFLAG=0                          whole w   card.2
+* case 3  .option wnflag=0 and MN ... wnflag=1     w/nf      card.1
+* case 4  mn ... wnflag=0, all in lower case       whole w   card.2
+
+.control
+set ngbehavior=hsa
+set wlist = ( 2 2 1 2 )
+let ix = 0
+while ix < 4
+  let ix = ix + 1
+  set c = "$&ix"
+  set want = $wlist[$c]
+  unset wnflag
+  circbyline * wnflag case $c
+  circbyline .option scale=1u
+  if $c = 3
+    circbyline .option wnflag=0
+  end
+  circbyline .subckt dut d g s b
+  circbyline .param l=1 w=1 nf=1
+  if $c = 1
+    circbyline Mn d g s b card l=\{l\} w=\{w\} nf=\{nf\} wnflag=0
+  end
+  if $c = 2
+    circbyline mn d g s b card l=\{l\} w=\{w\} nf=\{nf\} WNFLAG=0
+  end
+  if $c = 3
+    circbyline MN d g s b card l=\{l\} w=\{w\} nf=\{nf\} wnflag=1
+  end
+  if $c = 4
+    circbyline mn d g s b card l=\{l\} w=\{w\} nf=\{nf\} wnflag=0
+  end
+  circbyline .model card.2 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+  circbyline .model card.1 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+  circbyline .ends dut
+  circbyline vd d 0 0.9
+  circbyline vg g 0 0.9
+  circbyline x1 d g 0 0 dut l=0.5 w=15 nf=15
+  circbyline .end
+  op
+  echo case $c wanted card.$want
+  showmod : model
+  destroy all
+  remcirc
+end
+.endc
+
+.end

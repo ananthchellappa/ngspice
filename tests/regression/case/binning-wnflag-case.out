@@ -1,0 +1,79 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: wnflag on a MOS line of a subcircuit, in upper case, under casemode=preserve
+
+
+Note: Compatibility modes selected: hs a
+
+
+Circuit: * wnflag case 1
+
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+case 1 wanted card.2
+ BSIM4 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.2
+
+      model             ?????????
+
+
+Note: Compatibility modes selected: hs a
+
+
+Circuit: * wnflag case 2
+
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+case 2 wanted card.2
+ BSIM4 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.2
+
+      model             ?????????
+
+
+Note: Compatibility modes selected: hs a
+
+
+Circuit: * wnflag case 3
+
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+case 3 wanted card.1
+ BSIM4 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.1
+
+      model             ?????????
+
+
+Note: Compatibility modes selected: hs a
+
+
+Circuit: * wnflag case 4
+
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+case 4 wanted card.2
+ BSIM4 models (Berkeley Short Channel IGFET Model-4)
+      model             x1:card.2
+
+      model             ?????????
+
+Note: Simulation executed from .control section 

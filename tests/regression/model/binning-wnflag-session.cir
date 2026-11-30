@@ -1,0 +1,64 @@
+wnflag: the deck that is loaded and the circuit that was loaded before it
+
+* Under hsa subckt.c drops the cards of the other bins while the
+* subcircuits of a deck are expanded. The circuit of that deck does not
+* exist yet then: the current circuit is the one that was loaded before.
+* An .option wnflag of that circuit is not an option of the new deck, and
+* INPgetModBin(), which runs when the new circuit is the current one, does
+* not see it. So subckt.c must not see it either, or it keeps the card of
+* one width and INPgetModBin() asks for the card of the other.
+*
+* The second deck has no wnflag. Its size is l=0.5 w=15 nf=15: under hsa a
+* finger of 1 um selects card.1.
+*
+* case 1  the first deck has .option wnflag=0 and stays loaded; the
+*         variable wnflag, which that option left set under hsa, is unset
+* case 2  the first deck has .option wnflag=0, is loaded under no
+*         compatibility mode (no variable is set then) and stays loaded;
+*         then hsa is set
+*
+* An "unset wnflag" with no variable of that name would take the option
+* out of the current circuit, so case 2 has none.
+
+.control
+let ix = 0
+while ix < 2
+  let ix = ix + 1
+  set c = "$&ix"
+  if $c = 1
+    set ngbehavior=hsa
+  else
+    unset ngbehavior
+  end
+  circbyline * first deck of case $c
+  circbyline .option wnflag=0
+  circbyline v1 1 0 1
+  circbyline r1 1 0 1k
+  circbyline .end
+  op
+  if $c = 1
+    unset wnflag
+  end
+  set ngbehavior=hsa
+  circbyline * second deck of case $c
+  circbyline .option scale=1u
+  circbyline .subckt dut d g s b
+  circbyline .param l=1 w=1 nf=1
+  circbyline mn d g s b card l=\{l\} w=\{w\} nf=\{nf\}
+  circbyline .model card.2 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+  circbyline .model card.1 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+  circbyline .ends dut
+  circbyline vd d 0 0.9
+  circbyline vg g 0 0.9
+  circbyline x1 d g 0 0 dut l=0.5 w=15 nf=15
+  circbyline .end
+  op
+  echo case $c wanted card.1
+  showmod m.x1.mn : model
+  destroy all
+  remcirc
+  remcirc
+end
+.endc
+
+.end
