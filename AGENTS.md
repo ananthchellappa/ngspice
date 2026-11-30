@@ -11,6 +11,7 @@ Ngspice is an Autotools-based C project. Core code lives in `src/`: commands in 
 - `make -j8` builds ngspice from the configured directory.
 - `make check` runs regression, XSPICE, and enabled model QA suites.
 - `../configure --enable-shortcheck && make check` runs a reduced regression set.
+- `tests/regression/pipeserver/` tests `ngspice --pipe-server` itself: `tests/bin/check_server.sh` feeds a `.srv` file to its standard input and compares the exit status and the standard output line for line. `tests/regression/opserver/` tests the commands that server relies on (`endreply`, `reset`, `savedeck`, `loaddeck`, `alter`, `opvmax`) as ordinary batch decks through `tests/bin/check.sh`.
 - `./compile_linux.sh d` performs a full Linux debug build and installs to `/usr/local`; prefer the out-of-tree workflow for normal development.
 
 ## Coding Style & Naming Conventions
