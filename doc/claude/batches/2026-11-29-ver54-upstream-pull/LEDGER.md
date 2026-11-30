@@ -19,10 +19,12 @@ no trailer; a pick resolved by hand says what was resolved and has it.
 | 00 | baseline | - | the binary of `e56d981b2`; `measure/` equals the close of `ver_52` in every value | 501 PASS, 1 FAIL | `receipts/03-close.md` |
 | 01 | the reader of library sections | `519bc0e85` revert of `e56d981b2`; `c88a3e391` upstream's `3d4bf79ab`; `6903f529a` the fork's test back; `a72e47bc2` fix of a defect of upstream's reader; `9a06e9712` lint | landed. The case `e56d981b2` broke loads again. One defect of upstream's commit found and fixed: a section line with a comment behind the name | 502, 2 (lint, then marked) | `receipts/01-lib-section.md` |
 | 02 | fifteen fixes | 15 picks, 10 clean and 5 by hand; `4b2be9655`, `8f7f94605` two tests of the fork; `291b72566` lint | landed, none dropped | 506, 2 (lint, then marked) | `receipts/02-fixes.md` |
-| 03 | close | this commit: spec, NEWS, ledgers, receipts, the decks | **507 PASS, 1 FAIL** (the known one); `measure/` 0 values changed; shared library 45 of 45; the xschem request's `repro.sh` as expected | 507, 1 | `receipts/03-close.md` |
+| 03 | close | `f40712dee`: spec, NEWS, ledgers, receipts, the decks | 507 PASS, 1 FAIL (the known one); `measure/` 0 values changed; shared library 45 of 45; the xschem request's `repro.sh` as expected | 507, 1 | `receipts/03-close.md` |
+| 04 | review of the fork-written code, and its fix round | `87bbc6d92` | an independent reviewer found two defects in the hand resolution of `faf926c6f`, none in the other four commits it read. Both fixed, with two tests. One of them was a regression against `ver_53` that the pick had brought, upstream's own | **509 PASS, 1 FAIL** | `receipts/02-fixes.md`, "Review, and the fix round" |
+| 05 | final close | this commit | the gates again at `87bbc6d92`: `measure/` 0 values changed; shared library 45 of 45; `repro.sh` as expected | 509, 1 | `receipts/03-close.md` |
 
-24 commits on `3f829fdee`: 16 picks, 7 of the fork with code or tests, and
-this one.
+26 commits on `3f829fdee`: 16 picks, 8 of the fork with code or tests, and
+two of documents.
 
 ## Driver's calls
 
@@ -42,6 +44,11 @@ this one.
   not end is worse in `make check` than no test.
 - **The two lint reports are marked on the line**, in commits of their
   own; the baseline is not touched.
+- **The review's first finding is fixed without leaving upstream's design**
+  (an `.option wnflag` becomes a variable of the session): the pruner
+  reads that variable and no longer the options of the circuit loaded
+  before. Whether the option should stay a variable at all is question 1
+  below.
 
 ## Waiting on the owner
 
@@ -55,9 +62,14 @@ this one.
 3. **`alter` of w or l does not see `wnflag` on the device's own line**
    (receipt 02, "Found, not fixed" 1). In `ver_54`'s `alter` since
    `5d02ce9ee`, not from this batch.
-4. Still open from the triage: its section 4 (by need), and the
+4. **A subcircuit whose first card is a binned `.model` that is dropped
+   ends ngspice with a segmentation fault** under hs and spe (receipt 02,
+   "Found, not fixed" 4). On `ver_53` and on upstream as well; found by the
+   reviewer; a few lines to fix, with a test. In the pipe server it ends
+   the server.
+5. Still open from the triage: its section 4 (by need), and the
    `binoutermax` default.
-5. Nothing is pushed.
+6. Nothing is pushed.
 
 ## Scratch
 

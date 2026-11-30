@@ -129,6 +129,73 @@ cannot see it.
 - A model that asks was **not run**: none is on this machine. For such a
   model the noise results change, which is the purpose of the commit.
 
+## Review, and the fix round
+
+An independent reviewer read the five commits with fork-written code in
+them (`a72e47bc2` and the hand resolutions `4edff4935`, `f8ee90611`,
+`f88b9d283`, `dc91d26d8`), with the code and not the conclusions of this
+receipt. It found two defects, both in `f8ee90611`, and nothing in the
+other four. Both were reproduced here before they were fixed.
+
+**1. The pruner took `wnflag` from the circuit loaded before the deck.**
+`doit()` asked `INPgetWnflag()`, which asks `cp_getvar()`, which goes on to
+the options of the current circuit; while a deck is expanded that is the
+circuit of the deck before it. `INPgetModBin()` runs when the new circuit
+is the current one. `decks/seq.cir` (hsa: a deck with `.option wnflag=0`,
+`unset wnflag`, a deck with binned cards in a subcircuit and no `wnflag`):
+
+| binary | the second deck |
+|---|---|
+| `ver_53` | `card.1` |
+| plain upstream `8077acf20` (the reviewer's run) | `could not find a valid modelname` |
+| `ver_54` at `291b72566` | `could not find a valid modelname` |
+| `ver_54` at `87bbc6d92` | `card.1` |
+
+So the pick had brought a regression against `ver_53`, upstream's own.
+The same when the first deck is loaded under no compatibility mode and
+hsa is set after it.
+
+**2. `su_has_wnflag()` was byte exact.** Under `casemode=preserve` and
+`distinguish` a card keeps its spelling; `Mn ... wnflag=0`, `mn ...
+WNFLAG=0` and `.option wnflag=0` with `MN ... wnflag=1` stopped with
+`could not find a valid modelname`. No regression (they stop on `ver_53`
+in every case mode), but the fix of the pick did not reach the fork's two
+other case modes.
+
+**Fix, `87bbc6d92`, fork-written.** `doit()` reads the variables of the
+session only (`su_deck_wnflag()`; under hs and spe an `.option wnflag` of
+the deck is such a variable by then). `su_has_wnflag()` folds
+(`elem_letter()`, `cistrstr()`).
+
+**RED:** `tests/regression/model/binning-wnflag-session.cir` on
+`291b72566`: both of its sequences stop; on `ver_53` both give `card.1`.
+`tests/regression/case/binning-wnflag-case.cir` (`-D casemode=preserve`)
+on `291b72566`: three of four cases stop, the all-lower-case one gives
+`card.2`. **GREEN** on `87bbc6d92`: 2 of 2 and 4 of 4 as wanted (also 4 of
+4 under `casemode=distinguish`, by hand), `binning-wnflag.cir` still 11 of
+11, `tests/regression/model` 13 of 13, `tests/regression/case` 125 of 125,
+the lint unchanged.
+
+The first draft of the second sequence passed on the unfixed binary: it
+had an `unset wnflag` where no variable of that name was set, and
+`cp_remvar()` then takes the option out of the current circuit. The test
+says so and has none there.
+
+What the reviewer reports of its own runs, not repeated here:
+
+- the card picked with the models inside the subcircuit (pruned) against
+  the same cards at the top level (not pruned), over 6,100 random decks
+  under hsa (shuffled tables, gaps, sizes on inner and top edges, nf 1 to
+  20, every combination of the option and of `wnflag` on the MOS lines):
+  no mismatch. The two-pass logic ends in at most two passes;
+- `f88b9d283`: two circuits, three `codemodel` loads, `reset`, `ac`,
+  `noise`, `tran`, `remcirc` under valgrind: clean. The four arrays are
+  all that a circuit owns by device type on this fork;
+- `a72e47bc2`: `.lib 'file.lib' section`, `.lib "a b.lib" tt` and a
+  reference with a comment behind it are still judged as references;
+- `dc91d26d8`: `logicexp.c` differs from upstream's only by the fork's
+  `eqc()` and `cistrstr()`.
+
 ## Not verified
 
 - `62f1fcebf`: an OSDI diode with four nodes and numeric node names.
@@ -174,6 +241,23 @@ cannot see it.
    `binning-wnflag.cir` unsets the variable for each case. Left as
    upstream has it, for the owner to decide: scoping the option to its
    deck would be a change of the fork to upstream's commit, and `scale`
-   would want the same.
+   would want the same. Since `87bbc6d92` the unset is enough: before it
+   the deck after an unset could fail to load (the review, above).
 3. **Upstream's reader of library sections reads a large library file once
    for each section**: receipt 01, and `lib-section-includes.md` section 5.
+4. **A subcircuit whose first card is a binned `.model` that is dropped
+   ends ngspice with a segmentation fault** (hs, spe). `subckt.c`,
+   `line_free_x(prev->nextcard, FALSE)` with `prev` NULL.
+   `decks/model-first-in-subckt.cir`: status 139 on `ver_53`, on plain
+   upstream and on `ver_54` alike. Found by the reviewer; not from this
+   batch and not fixed in it. The PDKs here start their subcircuits with
+   `.param` lines.
+5. **A section line with a comment on the first line of a library file is
+   not found** (`section definition ... not found`), on `ver_53`, upstream
+   and `ver_54`: the strip of comments at the end of a read leaves the
+   first card alone. The reviewer's observation; `a72e47bc2` does not
+   cover it and does not change it.
+6. **Under `casemode=preserve` an `.OPTION WNFLAG=0` in upper case is not
+   an option `wnflag`** for the pruner or for `INPgetModBin()`, on `ver_53`
+   too (the reviewer's run): the two agree, so the deck loads, with the
+   default.

@@ -156,6 +156,6 @@ Also new in this binary, from upstream (15 fixes; `doc/claude/batches/2026-11-29
 ## How it was checked
 
 - `repro/repro.sh` on the new binary: `expected_ver54.txt`.
-- The fork's suite, `env -u DISPLAY make check`: 507 PASS and 1 FAIL, `resource-keyword-case.cmd`, which fails on `ver_53` as well. 24 of the tests are new: `tests/regression/pipeserver` (8), `tests/regression/opserver` (9), three in `tests/regression/lib-processing` for item 10, and four for the fixes from upstream. The 32 tests of `tests/regression/pipe` that failed without a DISPLAY now pass.
+- The fork's suite, `env -u DISPLAY make check`: 509 PASS and 1 FAIL, `resource-keyword-case.cmd`, which fails on `ver_53` as well. 26 of the tests are new: `tests/regression/pipeserver` (8), `tests/regression/opserver` (9), three in `tests/regression/lib-processing` for item 10, and six for the fixes from upstream. The 32 tests of `tests/regression/pipe` that failed without a DISPLAY now pass.
 - The shared library was built as well: a small client ran three rounds of load, failed reset, good reset, `savedeck`, `loaddeck` and `ngSpice_Reset`; 45 of 45 checks pass.
 - Not in the suite: a test that sends a signal. The interrupt of an operating point and the interrupt of an idle server were tried by hand.

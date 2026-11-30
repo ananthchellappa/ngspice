@@ -1,0 +1,10 @@
+* driver
+.control
+source seq-A.cir
+op
+unset wnflag
+source seq-B.cir
+op
+showmod : model
+.endc
+.end

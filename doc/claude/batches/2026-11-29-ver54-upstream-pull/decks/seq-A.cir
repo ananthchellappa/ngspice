@@ -1,0 +1,5 @@
+* deck A, with .option wnflag=0
+.option wnflag=0
+v1 1 0 1
+r1 1 0 1k
+.end
