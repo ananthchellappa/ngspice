@@ -1,0 +1,47 @@
+* A subcircuit that has no parameters and whose first card is a binned
+* .model that the size on the instance line does not fit: under hs and
+* spe the card is dropped before the binning, and no card stands before
+* it.  The deck is in error, because the instance line gives parameters
+* to a subcircuit that has none.  The server says so and goes on with
+* the circuit it had; it used to end in a segmentation fault.
+set ngbehavior=hsa
+circbyline * srv divider
+circbyline v1 1 0 1
+circbyline r1 1 2 1k
+circbyline r2 2 0 3k
+circbyline .end
+op
+print v(2)
+endreply A
+circbyline * srv a binned model first in a subcircuit without parameters
+circbyline .option scale=1u
+circbyline .subckt dut d g s b
+circbyline .model card.2 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+circbyline .model card.1 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+circbyline mn d g s b card l=0.5 w=15 nf=15
+circbyline .ends dut
+circbyline vd d 0 0.9
+circbyline vg g 0 0.9
+circbyline x1 d g 0 0 dut l=0.5 w=15 nf=15
+circbyline .end
+endreply B
+destroy all
+op
+print v(2)
+endreply C
+circbyline * srv the same with one model card: none is left for the device
+circbyline .option scale=1u
+circbyline .subckt dut d g s b
+circbyline .model card.2 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+circbyline mn d g s b card l=0.5 w=15 nf=15
+circbyline .ends dut
+circbyline vd d 0 0.9
+circbyline vg g 0 0.9
+circbyline x1 d g 0 0 dut l=0.5 w=15 nf=15
+circbyline .end
+endreply D
+destroy all
+op
+print v(2)
+endreply E
+quit

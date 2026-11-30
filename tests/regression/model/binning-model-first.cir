@@ -1,0 +1,87 @@
+binning-model-first: a binned .model card that is the first card of a subcircuit
+
+* Under hs and spe subckt.c drops the .model cards of the bins that the
+* size on an instance line does not fit, before the binning. The card to
+* drop may be the first card of the subcircuit: then no card stands before
+* it, and the subcircuit begins with the card behind it.
+*
+* A .model card is the first card only in a subcircuit that has no
+* parameter: a .param card, or a parameter on the .subckt line, is put in
+* front of it. The instance line here has m=, which a subcircuit takes
+* without having it, and l, w and nf beside it, which make subckt.c look
+* at the bins. The device in the subcircuit has the same size.
+*
+* Three bins by width, l from 0.15 um to 1 um in each:
+*   card.1   0.42 um to    3 um
+*   card.2      3 um to  100 um
+*   card.3    100 um to 1010 um
+*
+* case  order of the cards     size, w per finger       card
+*  1    card.2 card.1          w=15 nf=15, 1 um         card.1
+*  2    card.3 card.2 card.1   w=15 nf=15, 1 um         card.1
+*  3    card.1 card.2 card.3   w=1010 nf=1, 1010 um     card.3
+*  4    card.3 card.2 card.1   w=50 nf=1, 50 um         card.2
+*
+* Case 1 drops the first card. Case 2 drops the first card and then the
+* card that has become the first. Case 3 is on the top edge of the table,
+* which is legal: no card fits under the half open rule, every card goes,
+* the first one first, and the cards are read again with the max included.
+* Case 4 drops the first card, keeps the second and drops the third.
+
+.control
+set m1 = ".model card.1 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6"
+set m2 = ".model card.2 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1e-4"
+set m3 = ".model card.3 nmos level=54 version=4.8 lmin=1.5e-7 lmax=1e-6 wmin=1e-4 wmax=1.01e-3"
+set wlist = ( 1 1 3 2 )
+set ngbehavior=hsa
+let ix = 0
+while ix < 4
+  let ix = ix + 1
+  set c = "$&ix"
+  set want = $wlist[$c]
+  unset wnflag
+  set size = "l=0.5 w=15 nf=15"
+  if $c = 3
+    set size = "l=0.5 w=1010 nf=1"
+  end
+  if $c = 4
+    set size = "l=0.5 w=50 nf=1"
+  end
+  circbyline * model first, case $c
+  circbyline .option scale=1u
+  circbyline .subckt dut d g s b
+  if $c = 1
+    circbyline $m2
+    circbyline $m1
+  end
+  if $c = 2
+    circbyline $m3
+    circbyline $m2
+    circbyline $m1
+  end
+  if $c = 3
+    circbyline $m1
+    circbyline $m2
+    circbyline $m3
+  end
+  if $c = 4
+    circbyline $m3
+    circbyline $m2
+    circbyline $m1
+  end
+  circbyline mn d g s b card $size
+  circbyline .ends dut
+  circbyline vd d 0 0.9
+  circbyline vg g 0 0.9
+  circbyline x1 d g 0 0 dut $size m=2
+  circbyline .end
+  op
+  echo case $c wanted card.$want
+  showmod m.x1.mn : model
+  print @m.x1.mn[m]
+  destroy all
+  remcirc
+end
+.endc
+
+.end

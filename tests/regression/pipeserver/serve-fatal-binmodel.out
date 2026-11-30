@@ -1,0 +1,11 @@
+v(2) = 7.500000e-01
+A status=ok errors=0
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+B status=fail errors=1
+v(2) = 7.500000e-01
+C status=ok errors=0
+option SCALE: Scale is set to 1e-06 for instance and model parameters
+D status=fail errors=1
+v(2) = 7.500000e-01
+E status=ok errors=0
+ngspice done
