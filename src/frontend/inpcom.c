@@ -562,107 +562,6 @@ static struct card *find_section_definition(struct card *c, char *name)
     return NULL;
 }
 
-/* A library file is read for the sections that are taken from it.
- *
- * `.lib <file> <section>' reads the whole file once (read_a_lib()) and then
- * copies the section out (expand_section_ref()).  inp_read() follows every
- * .include line while it reads, so the files of every section were read:
- * a PDK's library file has one section per corner, each with the same
- * dozen files, and one sky130 corner read 635 include lines to use 13 of
- * them (2.5 s and 330 MB where the section itself takes 0.1 s and 27 MB).
- *
- * While a library file is read (lib_reading), the .include lines inside a
- * section definition, `.lib <name>' to `.endl', are left as they are.  When
- * a section is taken, expand_section_includes() reads the files of that
- * section, once.  The .include lines outside every section are followed
- * as before: they may hold section definitions.
- * doc/claude/specs/lib-section-includes.md */
-static int lib_reading = 0;
-
-/* `.lib <name>', a section definition: one word after .lib.  The line is
-   as it was read, with its end of line.  A line with a comment behind the
-   name is not taken for one, and then the .include lines of that section
-   are followed as before. */
-static bool is_section_definition(const char *line)
-{
-    const char *s = skip_non_ws(line), *t;
-
-    while (isspace_c(*s) || isquote(*s))
-        s++;
-    if (!*s)
-        return FALSE;
-    for (t = s; *t && !isspace_c(*t) && !isquote(*t); t++)
-        ;
-    while (isspace_c(*t) || isquote(*t))
-        t++;
-
-    return *t == '\0';
-}
-
-
-/* An .include card of a section that inp_read() has left alone: read its
-   file now.  The card goes through inp_read() as a file of one line, so
-   the file is found, read and marked exactly as an .include line of a deck
-   is.  The cards are put in behind the card, which becomes the comment
-   that inp_read() makes of an .include line.  Returns the last card that
-   was put in. */
-static struct card *read_section_include(struct card *t)
-{
-    struct card *cards, *first, *last;
-    char *dir;
-    FILE *tmp = tmpfile();
-
-    if (!tmp) {
-        fprintf(cp_err, "Error: cannot make a temporary file to read\n    %s\n", t->line);
-        perror("    Cause: ");
-        controlled_exit(EXIT_FAILURE);
-    }
-    fprintf(tmp, "%s\n", t->line);
-    rewind(tmp);
-
-    /* the folder of the file that holds the card, as for a card of a deck */
-    dir = ngdirname(t->linesource ? t->linesource : ".");
-    cards = inp_read(tmp, 1, dir, t->linesource, FALSE, FALSE,
-                     ENCODING_UNKNOWN).cc;
-    fclose(tmp);
-    tfree(dir);
-
-    t->line[0] = '*';
-
-    /* the first card is the .include line as a comment: t is that already */
-    first = cards;
-    if (first) {
-        cards = first->nextcard;
-        first->nextcard = NULL;
-        line_free_x(first, FALSE);
-    }
-    if (!cards)
-        return t;
-
-    for (last = cards; last->nextcard; last = last->nextcard)
-        ;
-    last->nextcard = t->nextcard;
-    t->nextcard = cards;
-
-    return last;
-}
-
-
-/* The .include cards of a section that is taken, from its `.lib <name>'
-   card to its `.endl'.  A section that is taken again has none left. */
-static void expand_section_includes(struct card *section_def)
-{
-    struct card *t;
-
-    for (t = section_def->nextcard; t; t = t->nextcard) {
-        if (ciprefix(".endl", t->line))
-            break;
-        if (ciprefix(".inc", t->line))
-            t = read_section_include(t);
-    }
-}
-
-
 static struct library *read_a_lib(const char *y, const char *dir_name)
 {
     char *yy, *y_resolved;
@@ -706,11 +605,8 @@ static struct library *read_a_lib(const char *y, const char *dir_name)
         lib->realpath = copy(yy);
         lib->habitat = ngdirname(yy);
 
-        /* the .include lines of its sections are not followed here */
-        lib_reading++;
         lib->deck =
             inp_read(newfp, 1 /*dummy*/, lib->habitat, lib->realpath, FALSE, FALSE, ENCODING_UNKNOWN).cc;
-        lib_reading--;
 
         struct card* tmpdeck;
         int cnumber = 1;
@@ -1959,8 +1855,6 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
     static int is_control = 0; /* We are reading from a .control section */
 
     bool found_end = FALSE, shell_eol_continuation = FALSE;
-    /* inside a section definition of a library file (lib_reading) */
-    bool lib_section = FALSE;
     static bool biaswarn = FALSE;
     static bool hdlwarn = FALSE;
     bool first = TRUE;
@@ -2111,19 +2005,8 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
             tfree(buffer);
             continue;
         }
-        /* A library file: is this line inside a section definition?  The
-           .include lines there wait until the section is taken
-           (expand_section_includes()). */
-        if (lib_reading > 0) {
-            if (ciprefix(".endl", buffer))
-                lib_section = FALSE;
-            else if (ciprefix(".lib", buffer) && is_section_definition(buffer))
-                lib_section = TRUE;
-        }
-
         /* now handle .include statements */
-        if ((ciprefix(".include", buffer) || ciprefix(".inc", buffer)) &&
-                !(lib_reading > 0 && lib_section)) {
+        if (ciprefix(".include", buffer) || ciprefix(".inc", buffer)) {
 
             char* y = NULL;
             char* s;
@@ -4745,10 +4628,6 @@ static struct card *expand_section_ref(struct card *c, const char *dir_name)
                     s, y);
             controlled_exit(EXIT_FAILURE);
         }
-
-        /* the files that the section includes, which the read of the
-           library file has left alone */
-        expand_section_includes(section_def);
 
         /* recursively expand the refered section itself */
         {
