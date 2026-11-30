@@ -594,6 +594,7 @@ static void osdi_warn_same_name(const SPICEdev *dev, const char *path) {
   int j;
   for (j = 0; j < DEVNUM; j++)
     if (DEVices[j] && DEVices[j]->DEVpublic.registry_entry &&
+        /* case-lint: keyword - two names of device types, which INPtypelook() finds with strcasecmp() in every case mode */
         strcasecmp(DEVices[j]->DEVpublic.name, dev->DEVpublic.name) == 0) {
       fprintf(stderr,
               "Warning: OSDI module %s in %s has the name of a module loaded\n"
