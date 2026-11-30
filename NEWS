@@ -67,7 +67,10 @@ Ngspice-47, June ??, 2026
       event-driven nodes. It prints a warning naming what it does not yet
       distinguish, and a deck using it must be case consistent with
       everything it includes.
-      Language keywords are case insensitive in every mode.
+      Language keywords are case insensitive in every mode. An option
+      card (.option, .options, .opt) may be written in any case: it is
+      lower cased in every mode, except what stands between quotes or
+      braces.
 
 
 Ngspice-46, March 29th, 2026

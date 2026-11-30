@@ -1,0 +1,17 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: an .OPTION SCALE card in upper case under casemode=preserve
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+ BSIM4 models (Berkeley Short Channel IGFET Model-4)
+      model                card.2
+
+      model             ?????????
+
+Note: Simulation executed from .control section 

@@ -1,0 +1,32 @@
+option cards in upper and mixed case under casemode=preserve
+
+* The name of an option is a word of the language, and so is a keyword
+* that an option takes as its value: on an option card of the deck both
+* are read without regard to case in every case mode. Under preserve a
+* card keeps the spelling of the deck, and what reads an option was
+* written for lower case, so the reader lower cases an option card all
+* the same.
+*
+* .Option Interp       the transient has the 41 points of its print step,
+*                      not the 85 that the simulator took
+* .OPTIONS TEMP=50     the variable is temp, as in lower case
+* .OPTION NUMDGT=3     the variable is numdgt
+* .OPTION MyTag="MixedCase"   the variable is mytag, and what stands
+*                      between the quotes keeps its spelling
+
+.Option Interp
+.OPTIONS TEMP=50
+.OPTION NUMDGT=3
+.OPTION MyTag="MixedCase"
+v1 a 0 pulse(0 1 0 1n 1n 5n 20n)
+r1 a b 1k
+c1 b 0 1p
+.tran 1n 40n
+.control
+run
+let n = length(v(b))
+print n
+echo temp is $temp and numdgt is $numdgt
+echo mytag is $mytag
+.endc
+.end

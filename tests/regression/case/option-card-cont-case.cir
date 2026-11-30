@@ -1,0 +1,22 @@
+an option on a continuation line of an option card, in upper case, under casemode=preserve
+
+* METHOD=GEAR stands on a continuation line of an .OPTIONS card. The
+* reader lower cases an option card in every case mode, and its
+* continuation lines with it: the value of method is compared with "gear"
+* as written. With gear this transient has 92 points; with the default
+* method, which is what a refused METHOD=GEAR leaves, it has 85.
+
+v1 a 0 pulse(0 1 0 1n 1n 5n 20n)
+r1 a b 1k
+c1 b 0 1p
+.OPTIONS RELTOL=1e-3 $ the simulator's tolerance; a quote in a comment opens nothing
+* a comment between the card and its continuation line
+# and a comment of the other kind
++ METHOD=GEAR
+.tran 1n 40n
+.control
+run
+let n = length(v(b))
+print n
+.endc
+.end

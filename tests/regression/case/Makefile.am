@@ -7,6 +7,9 @@
 
 TESTS = harness-alive.cir name-roundtrip.cir alter-case.cir \
 	gnd-alias-case.cir option-card-case.cir node-case-alias.cir \
+	option-card-fold-case.cir option-card-cont-case.cir \
+	option-card-wnflag-case.cir option-card-scale-case.cir \
+	option-card-backslash-case.cir \
 	write-roundtrip.cir case-flag-noop.cir \
 	device-letter-model-case.cir device-letter-model-case-lower.cir \
 	device-letter-case.cir device-letter-case-lower.cir \

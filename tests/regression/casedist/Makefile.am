@@ -24,7 +24,10 @@ TESTS = harness-alive.cir node-case-split.cir \
 	rawfile-casemode-header.cir node-case-collision-report.cir \
 	stb-vprobe-case.cir stb-term-case.cir probe-term-case.cir \
 	stb-term-hier-case.cir stb-localgnd-case.cir \
-	stb-near-miss-case.cir
+	stb-near-miss-case.cir \
+	option-card-fold.cir option-card-cont.cir option-card-brace.cir \
+	option-card-short.cir option-card-cont-brace.cir \
+	option-card-include.cir option-card-wnflag.cir option-card-scale.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check.sh "$(top_builddir)/src/ngspice -D casemode=distinguish"
 
@@ -95,6 +98,7 @@ CLEANFILES = vuc_*.txt vsc_*.txt vsr_*.txt vsr_*.raw bnr_*.txt bnr_*.cir \
 
 EXTRA_DIST = \
 	$(TESTS) \
-	$(TESTS:.cir=.out)
+	$(TESTS:.cir=.out) \
+	option-card-include-opt.inc option-card-include-res.inc
 
 MAINTAINERCLEANFILES = Makefile.in

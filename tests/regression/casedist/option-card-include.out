@@ -1,0 +1,14 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: an option card and the end of an included file, under casemode=distinguish
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 97
+n = 9.700000e+01
+INFO: v(Mid) reaches 2/3 V, R2 goes to Nout
+Note: Simulation executed from .control section 

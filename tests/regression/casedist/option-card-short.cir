@@ -1,0 +1,32 @@
+the short form of the option card, .OPT, under casemode=distinguish
+
+* ngspice puts braces around a value on an option card of the short form,
+* .opt, which makes it an expression with the deck's own names; it leaves
+* the values of .option and .options alone. So on a card of the short form
+* the reader lower cases the names of the options and not the values.
+*
+* TEMP=max(Tval, Tb)   the name is read as temp. The value stays as it is,
+*              up to the parenthesis that closes it, blank and all: the
+*              larger of Tval, 40, and Tb, 50, and not of tval, 90, or tb,
+*              7. R1 has tc1, so v(mid) is 1.5*1000/2230
+* .Opt Interp  on a card of its own, is read as interp: the transient has
+*              the 41 points of its print step
+
+.param Tval=40
+.param tval=90
+.param Tb=50
+.param tb=7
+.OPT TEMP=max(Tval, Tb)
+.Opt Interp
+v1 in 0 dc 1.5
+r1 in mid 1k tc1=0.01
+r2 mid 0 1k
+c1 mid 0 1p
+.tran 1n 40n
+.control
+run
+let n = length(v(mid))
+print n
+print v(mid)[0]
+.endc
+.end

@@ -1,0 +1,13 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: an option card in upper case with a parameter in braces, under casemode=distinguish
+
+Doing analysis at TEMP = 40.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+v(mid) = 7.042254e-01
+Note: Simulation executed from .control section 

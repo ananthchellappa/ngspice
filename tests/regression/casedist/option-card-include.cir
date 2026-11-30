@@ -1,0 +1,37 @@
+an option card and the end of an included file, under casemode=distinguish
+
+* A deck is one stream of lines, also where a file includes another one.
+*
+* option-card-include-opt.inc ends in an .OPTIONS card, and the line
+* behind the .include line continues that card: METHOD=GEAR is read as
+* method=gear, and the transient has 97 points, not the 90 of the default
+* method.
+*
+* option-card-include-res.inc ends in "R2 Mid", and the line behind that
+* .include line continues R2. An option card stands in front of the
+* .include line, but the line is no part of it: Nout keeps its spelling
+* and is the node of R3. 1 V over three times 1k: v(Mid) is 2/3 V while
+* the pulse is high. With R2 on a node of its own it would be 1 V.
+
+V1 In 0 pulse(0 1 0 1n 1n 5n 20n)
+R1 In Mid 1k
+C1 Mid 0 1p
+.include option-card-include-opt.inc
++ METHOD=GEAR
+.OPTIONS NOACCT
+.include option-card-include-res.inc
++ Nout 1k
+R3 Nout 0 1k
+.tran 1n 40n
+.control
+run
+let n = length(v(Mid))
+print n
+let vm = vecmax(v(Mid))
+if vm > 0.6 & vm < 0.7
+  echo "INFO: v(Mid) reaches 2/3 V, R2 goes to Nout"
+else
+  echo "ERROR: v(Mid) reaches $&vm"
+end
+.endc
+.end

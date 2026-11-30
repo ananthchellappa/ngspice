@@ -1,0 +1,19 @@
+an option card in upper case with a parameter in braces, under casemode=distinguish
+
+* The reader lower cases an option card in every case mode, but not what
+* stands between braces: that is an expression with the deck's own names,
+* and under distinguish Tval and tval are two parameters. The option takes
+* Tval, 40 degrees: R1 has tc1, so v(mid) is 1.5*1000/2130. With tval, 90
+* degrees, it would be 1.5*1000/2630.
+
+.param Tval=40
+.param tval=90
+.OPTIONS TEMP={Tval}
+V1 in 0 dc 1.5
+R1 in mid 1k tc1=0.01
+R2 mid 0 1k
+.control
+op
+print v(mid)
+.endc
+.end

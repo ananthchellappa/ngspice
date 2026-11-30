@@ -572,6 +572,150 @@ static struct card *find_section_definition(struct card *c, char *name)
     return NULL;
 }
 
+/* The option card that is being read, for a deck that is not lower cased
+   (casemode preserve and distinguish).  One deck is one stream of lines,
+   also where a file includes another one, so the nested reads share it. */
+enum { OPT_CARD_NONE, OPT_CARD_FULL, OPT_CARD_SHORT };
+
+static struct {
+    int kind;       /* FULL: .option, .options; SHORT: .opt, .opti, .optio */
+    int depth;      /* braces that are open */
+    char quote;     /* the quote that is open, or '\0' */
+    bool value;     /* SHORT: behind a `=', in or in front of the value */
+    bool started;   /* SHORT: the value has begun */
+    char close;     /* SHORT: the value began with [ or <, and ends at this */
+    int parens;     /* SHORT: parentheses that are open in the value */
+} opt_card;
+
+
+/* Is this line part of an option card?  A line that starts with `.opt'
+   opens an option card.  A `+' line, or a line behind a line that ended
+   in `\\', continues the card that is open.  A comment line or an empty
+   line leaves it open, any other line ends it.  *text is where the text
+   of the card begins on the line. */
+static bool opt_card_line(char *line, bool continued, char **text)
+{
+    char *s = skip_ws(line);
+
+    *text = s;
+
+    if (continued)
+        return opt_card.kind != OPT_CARD_NONE;
+
+    if (ciprefix(".opt", s)) {
+        /* inp_fix_param_values() leaves the values of `.option' alone
+           and puts braces around those of a shorter form, which makes
+           them expressions */
+        opt_card.kind = ciprefix(".option", s) ? OPT_CARD_FULL : OPT_CARD_SHORT;
+        opt_card.depth = 0;
+        opt_card.quote = '\0';
+        opt_card.value = opt_card.started = FALSE;
+        opt_card.close = '\0';
+        opt_card.parens = 0;
+        return TRUE;
+    }
+
+    if (*s == '+') {
+        *text = s + 1;
+        return opt_card.kind != OPT_CARD_NONE;
+    }
+
+    if (*s == '*' || *s == '#' || *s == '$' || *s == ';' || *s == '\0' ||
+            (s[0] == '/' && s[1] == '/'))
+        return FALSE;
+
+    opt_card.kind = OPT_CARD_NONE;
+    return FALSE;
+}
+
+
+/* Lower case a line of the option card that is open, except what stands
+   between quotes and between braces: a file name, and an expression with
+   the deck's own names.  An expression, in braces or in single quotes,
+   may go on over the end of a line.  On a card of the short form a value
+   is an expression as well, with or without braces, and only the names of
+   the options are lower cased; a value ends where inp_fix_param_values()
+   will end it: at the bracket that closes one that began with [ or <,
+   else at a blank outside parentheses.  An end-of-line comment is no part
+   of the card: the test is that of inp_stripcomments_line(), which takes
+   it off later. */
+static void fold_option_line(char *s)
+{
+    char *start = s;
+
+    /* a value that nothing holds open does not go on behind the end of a
+       line, nor does a string */
+    if (opt_card.value && opt_card.started && !opt_card.close &&
+            opt_card.parens <= 0)
+        opt_card.value = FALSE;
+    if (opt_card.quote == '"')
+        opt_card.quote = '\0';
+
+    for (; *s && *s != '\n'; s++) {
+        if (opt_card.quote) {
+            if (*s == opt_card.quote)
+                opt_card.quote = '\0';
+            continue;
+        }
+        if (*s == '"' || *s == '\'') {
+            opt_card.quote = *s;
+            opt_card.started = TRUE;
+            continue;
+        }
+        if (*s == ';' || (s[0] == '/' && s[1] == '/') ||
+                (*s == '$' && !newcompat.ps && s > start &&
+                 (s[-1] == ' ' || s[-1] == ',' || s[-1] == '\t')))
+            break;
+        if (*s == '{') {
+            opt_card.depth++;
+            opt_card.started = TRUE;
+            continue;
+        }
+        if (*s == '}') {
+            if (opt_card.depth > 0)
+                opt_card.depth--;
+            continue;
+        }
+        if (opt_card.depth > 0)
+            continue;
+        if (opt_card.kind == OPT_CARD_SHORT) {
+            if (!opt_card.value) {
+                if (*s == '=') {
+                    opt_card.value = TRUE;
+                    opt_card.started = FALSE;
+                    opt_card.close = '\0';
+                    opt_card.parens = 0;
+                    continue;
+                }
+            }
+            else {
+                if (!opt_card.started) {
+                    if (isspace_c(*s))
+                        continue;
+                    opt_card.started = TRUE;
+                    if (*s == '[')
+                        opt_card.close = ']';
+                    else if (*s == '<')
+                        opt_card.close = '>';
+                }
+                if (opt_card.close) {
+                    if (*s == opt_card.close)
+                        opt_card.value = FALSE;
+                }
+                else if (*s == '(')
+                    opt_card.parens++;
+                else if (*s == ')')
+                    opt_card.parens--;
+                else if (isspace_c(*s) && opt_card.parens <= 0)
+                    opt_card.value = FALSE;
+                continue;
+            }
+        }
+        *s = tolower_c(*s);
+    }
+}
+
+
 /* inp_read() takes the end-of-line comments off what it has read from the
    second card on: the first card is the title in the file ngspice was
    given.  The first line of a library is a line like any other, and the
@@ -630,6 +774,7 @@ static struct library *read_a_lib(const char *y, const char *section, const char
         lib->habitat = ngdirname(yy);
         lib->section = copy(section);
 
+        opt_card.kind = OPT_CARD_NONE;
         lib->deck =
             inp_read(newfp, 1 /*dummy*/, lib->habitat, lib->realpath, lib->section, FALSE, FALSE, ENCODING_UNKNOWN).cc;
         strip_first_card_of_lib(lib->deck);
@@ -638,6 +783,7 @@ static struct library *read_a_lib(const char *y, const char *section, const char
         if (!find_section_definition(lib->deck, lib->section)) {
             line_free_x(lib->deck, TRUE);
             rewind(newfp);
+            opt_card.kind = OPT_CARD_NONE;
             lib->deck =
                 inp_read(newfp, 1 /*dummy*/, lib->habitat, lib->realpath, NULL, FALSE, FALSE, ENCODING_UNKNOWN).cc;
             strip_first_card_of_lib(lib->deck);
@@ -1899,6 +2045,9 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
     static int in_cider_model = 0;
 #endif
 
+    if (call_depth == 0)
+        opt_card.kind = OPT_CARD_NONE;
+
     if (intfile)
         sourcelineinfo = copy("circbyline");
     else {
@@ -2435,7 +2584,25 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
                 }
             }
             else {
-                /* Not folding. s must still point to the end of the
+                /* Not folding.  An option card is lower cased all the
+                   same, with its continuation lines.  The name of an
+                   option and a keyword that an option takes as its value
+                   are words of the language, read without regard to case
+                   in every case mode, and what reads them was written for
+                   the text that fold hands it: the pre-reads of inp.c,
+                   inp_getopts() and the variables it makes,
+                   cp_getvar("scale"), the strcmp() on the value of
+                   method.  Without this `.OPTION SCALE=1u' is no scale
+                   for the binning and `.OPTION METHOD=GEAR' is refused. */
+                if (comfile || is_control)
+                    opt_card.kind = OPT_CARD_NONE;
+                else if (call_depth != 0 || cc != NULL) {
+                    /* not the title */
+                    char *text;
+                    if (opt_card_line(buffer, shell_eol_continuation, &text))
+                        fold_option_line(text);
+                }
+                /* s must still point to the end of the
                    buffer, exactly as the terminal else of the chain
                    above leaves it, so that the newline zapping and the
                    continuation logic below still work. */

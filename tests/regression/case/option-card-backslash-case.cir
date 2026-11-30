@@ -1,0 +1,19 @@
+an option card continued with two backslashes, in upper case, under casemode=preserve
+
+* A line that ends in two backslashes is continued by the line behind it,
+* which has no + in front. The reader lower cases an option card and what
+* continues it: METHOD=GEAR is read as method=gear. With gear this
+* transient has 92 points, with the default method 85.
+
+v1 a 0 pulse(0 1 0 1n 1n 5n 20n)
+r1 a b 1k
+c1 b 0 1p
+.OPTIONS RELTOL=1e-3 \\
+METHOD=GEAR
+.tran 1n 40n
+.control
+run
+let n = length(v(b))
+print n
+.endc
+.end

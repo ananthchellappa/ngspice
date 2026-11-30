@@ -1,0 +1,25 @@
+an expression that goes on over a continuation line of an option card, under casemode=distinguish
+
+* The reader lower cases an option card and its continuation lines, but
+* not what stands between braces, and a brace that is open at the end of a
+* line is still open on the next one. TEMP is 10+Tval, 50 degrees, and not
+* 10+tval, 100 degrees. The same holds for an expression in single quotes:
+* TNOM is 20+Tfive, 25 degrees, and not 20+tfive, 37 degrees. R1 has tc1
+* and is 1250 ohm at 25 degrees above tnom: v(mid) is 1.5*1000/2250.
+
+.param Tval=40
+.param tval=90
+.param Tfive=5
+.param tfive=17
+.OPTIONS TEMP={10+
++ Tval}
+.OPTIONS TNOM='20+
++ Tfive'
+V1 in 0 dc 1.5
+R1 in mid 1k tc1=0.01
+R2 mid 0 1k
+.control
+op
+print v(mid)
+.endc
+.end
