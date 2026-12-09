@@ -16,7 +16,7 @@
 #define PACKAGE "ngspice"
 
 /* Version number of package */
-#define VERSION "46+"
+#define VERSION "54"
 
 /* Define the directory for executables */
 #define NGSPICEBINDIR "../bin"

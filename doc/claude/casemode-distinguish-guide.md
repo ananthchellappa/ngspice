@@ -229,10 +229,11 @@ overridden by a `spinit`, a `.spiceinit`, or a missing flag — and only the
 second question has an actionable answer. One probe answers it correctly
 whatever the cause.
 
-**The version string is not the signal.** This build reports `ngspice-46+`
-and the featureless one `ngspice-46`, but `+` only means "a development
-build"; it is not a capability claim, and no other build advertises the
-feature in its banner.
+**The version string is not the signal.** This build reports `ngspice-54`
+(`ngspice-46+` on every branch before `ver_54`, and on `ver_54` builds made
+before 2026-12-05) and the featureless one `ngspice-46`, but the number only
+names a branch of this fork; it is not a capability claim, and no other build
+advertises the feature in its banner.
 
 ### The probe: one spawn, no temp file, ~10 ms
 
