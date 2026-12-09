@@ -50,6 +50,41 @@ static int handle_init_info(OsdiInitInfo info, const OsdiDescriptor *descr) {
   return (E_PRIVATE);
 }
 
+/* The seed an instance hands to $random and its relatives when the model
+ * names none. It is a hash of the instance name (FNV-1a), so two instances
+ * draw different numbers and a run draws the same ones as the run before. */
+static uint32_t entity_seed(const char *name) {
+  uint32_t hash = 2166136261u;
+  if (name) {
+    for (const unsigned char *c = (const unsigned char *)name; *c; c++) {
+      hash ^= *c;
+      hash *= 16777619u;
+    }
+  }
+  return hash;
+}
+
+/* What setup_model and setup_instance are handed. They read it before they
+ * write it: `flags` says whether the hidden state of the instance is to be
+ * initialized, which is for a setup and not for a temperature update, since
+ * that may come between two timepoints of one run. */
+static OsdiInitInfo new_init_info(uint32_t flags, uint32_t seed) {
+  return (OsdiInitInfo){
+      .flags = flags, .num_errors = 0, .errors = NULL, .entity_seed = seed};
+}
+
+/* Release the transition() waveforms of one instance. Like the absdelay
+ * buffers below they live from OSDIsetup to OSDIunsetup; tfree clears the
+ * pointer, so a second call is a no-op. */
+static void free_transition_data(OsdiExtraInstData *extra, uint32_t n) {
+  if (extra->trans) {
+    for (uint32_t k = 0; k < n; k++) {
+      osdi_trans_free(&extra->trans[k]);
+    }
+    tfree(extra->trans);
+  }
+}
+
 /*
  * The OSDI instance data contains the `node_mapping` array.
  * Here an index is stored for each node. This function initializes this array
@@ -235,6 +270,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
 
     /* setup model parameter (setup_model)*/
     handle = (OsdiNgspiceHandle){.kind = 1, .name = gen_model->GENmodName};
+    init_info = new_init_info(0, 0);
     descr->setup_model((void *)&handle, model, sim_params, &init_info);
     res = handle_init_info(init_info, descr);
     if (res) {
@@ -273,6 +309,9 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       /* calculate op independent data, init instance parameters and determine
        which collapsing occurs*/
       handle = (OsdiNgspiceHandle){.kind = 2, .name = gen_inst->GENname};
+      /* a setup starts an analysis: the hidden state starts over with it */
+      init_info =
+          new_init_info(INIT_HIDDEN_STATE, entity_seed(gen_inst->GENname));
       descr->setup_instance((void *)&handle, inst, model, temp,
                             connected_terminals, sim_params, &init_info);
       res = handle_init_info(init_info, descr);
@@ -351,6 +390,18 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
         }
       }
 
+      /* The waveform of every transition() call site. It rests at 0 until
+       * the operating point is accepted, which is before the first
+       * evaluation that reads it. */
+      uint32_t num_trans = osdi_num_transitions(entry);
+      if (num_trans > 0) {
+        free_transition_data(extra_inst_data, num_trans);
+        extra_inst_data->trans = TMALLOC(OsdiTransState, num_trans);
+        for (uint32_t k = 0; k < num_trans; k++) {
+          osdi_trans_reset(&extra_inst_data->trans[k], 0.0, 0.0);
+        }
+      }
+
       /* reserve space in the state vector*/
       gen_inst->GENstate = *states;
       write_state_ids(descr, inst, (uint32_t)*states);
@@ -386,6 +437,7 @@ extern int OSDItemp(GENmodel *inModel, CKTcircuit *ckt) {
     void *model = osdi_model_data(gen_model);
 
     handle = (OsdiNgspiceHandle){.kind = 4, .name = gen_model->GENmodName};
+    init_info = new_init_info(0, 0);
     descr->setup_model((void *)&handle, model, sim_params, &init_info);
     res = handle_init_info(init_info, descr);
     if (res) {
@@ -421,6 +473,8 @@ extern int OSDItemp(GENmodel *inModel, CKTcircuit *ckt) {
         }
       }
 
+      /* not a setup: the hidden state is kept */
+      init_info = new_init_info(0, entity_seed(gen_inst->GENname));
       descr->setup_instance((void *)&handle, inst, model, temp,
                             connected_terminals, sim_params, &init_info);
       res = handle_init_info(init_info, descr);
@@ -476,6 +530,8 @@ extern int OSDIunsetup(GENmodel *inModel, CKTcircuit *ckt) {
         free_absdelay_data(osdi_extra_instance_data(entry, gen_inst),
                            descr->absdelay_count);
       }
+      free_transition_data(osdi_extra_instance_data(entry, gen_inst),
+                           osdi_num_transitions(entry));
 
       // reset is collapsible
       bool *collapsed = (bool *)(((char *)inst) + descr->collapsed_offset);

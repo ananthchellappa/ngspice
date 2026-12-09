@@ -1,0 +1,57 @@
+tests/osdi -- the OSDI loader against precompiled Verilog-A models
+==================================================================
+
+Every test here is a command file for 'ngspice -p' that loads a .osdi file,
+sources a netlist, runs a transient and asserts on the result with 'quit 1'.
+The driver is tests/bin/check_osdi.sh.
+
+The .osdi files are committed
+-----------------------------
+
+'make check' has no Verilog-A compiler, so the compiled models are committed
+beside their sources. They are shared objects for Linux on x86-64; on any
+other platform the driver skips the directory. objdump finds no VEX- or
+EVEX-encoded instruction in them, so they need neither AVX nor AVX-512.
+
+They were built with OpenVAF-Reloaded, OSDI 0.5, descriptor size 400, at
+commit ca812a7d of the fork that has the hidden-state operators, with LLVM 21:
+
+    openvaf-r --target_cpu generic -s -o quant_hs.osdi quant.va
+    openvaf-r --target_cpu generic -A hidden_state_operator -o quant_compact.osdi quant.va
+    openvaf-r --target_cpu generic -s -o slewlc_hs.osdi slewlc.va
+    openvaf-r --target_cpu generic -s -o peak_hs.osdi peak.va
+    openvaf-r --target_cpu generic -o absdelay_compact.osdi absdelay.va
+
+'--target_cpu generic' matters: the compiler's default is the CPU it runs
+on, and a model built that way stops with "illegal instruction" on a CPU
+that lacks one of the instructions it picked.
+
+'-s' compiles with hidden state: the operators transition(), slew() and
+last_crossing(), variables that keep their value between timepoints, and
+@(initial_step) that runs only when the simulator says so. Without '-s' a
+model is a compact model, in which transition() and slew() return their
+input.
+
+A .va that changes has to be compiled again, with the commands above, and
+the .osdi committed with it. absdelay.va is a copy of
+examples/osdi/absdelay/absdelay.va.
+
+quant_short.osdi is not compiler output. It is a copy of quant_hs.osdi in
+which the 32-bit constant OSDI_DESCRIPTOR_SIZE (in .rodata; 'nm -D' gives
+its address, 'readelf -S' the file offset of the section) was overwritten
+from 400 to 360, the descriptor size of the OSDI 0.5 compilers that had no
+accept() yet. It has to be made again whenever quant_hs.osdi is.
+
+What the tests hold
+-------------------
+
+    transition-ramp.cmd       a rise of tr, a fall of tf, corners on timepoints
+    transition-delay.cmd      the same, td later
+    transition-queue.cmd      six changes posted inside one td all come out
+    transition-interrupt.cmd  the slopes of an interrupted transition, LRM 4.5.8
+    slew-crossing.cmd         slew(), last_crossing(); a second run starts fresh
+    peak-hold.cmd             a kept variable, @(initial_step)
+    compact-passthrough.cmd   a model without hidden state is passed through
+    absdelay-tran.cmd         absdelay() still delays
+    short-descriptor.cmd      hidden state in a descriptor without accept()
+                              is refused, with a message

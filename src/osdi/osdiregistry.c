@@ -510,7 +510,36 @@ extern OsdiObjectFile load_object_file(const char *input) {
 #endif
 
         .experimental = experimental, 
+        .descriptor_size = (uint32_t)descriptor_size,
     };
+
+    /* A model that asks for something it will not get. A hidden-state
+     * model that is run as if it had none gives wrong waveforms and no
+     * message, so it is not loaded; @(final_step) alone is said once. */
+    if (experimental) {
+      if ((descr->module_flags & MODULEFLAG_HIDDEN_STATE) &&
+          !osdi_has_hidden_state(&dst[i])) {
+        fprintf(stderr,
+                "Error: OSDI module \"%s\" in \"%s\" keeps hidden state, "
+                "but its descriptor has no accept().\n"
+                "    transition(), slew(), last_crossing() and variables that "
+                "keep their value could not work;\n"
+                "    compile it again with a current OpenVAF-reloaded.\n",
+                descr->name, path);
+        txfree(dst);
+        txfree(path);
+        return INVALID_OBJECT;
+      }
+      if (osdi_has_hidden_state(&dst[i]) &&
+          (descr->module_flags & MODULEFLAG_FINAL_STEP)) {
+        fprintf(stderr,
+                "Warning: OSDI module \"%s\" in \"%s\" uses @(final_step), "
+                "which never runs here:\n"
+                "    ngspice does not tell a device that an analysis has "
+                "reached its last point.\n",
+                descr->name, path);
+      }
+    }
   }
 
   txfree(path);

@@ -1,0 +1,7 @@
+* tests/osdi: one transition() call site, a step up and a step down
+* The input crosses 0.5 V at 2.0005 ns and again at 8.0005 ns.
+.model q quant td=0 tr=1n tf=2n
+vin in 0 pwl(0 0 2n 0 2.001n 1 8n 1 8.001n 0)
+n1 in out q
+rl out 0 1k
+.end

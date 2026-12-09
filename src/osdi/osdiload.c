@@ -280,10 +280,22 @@ OsdiSimParas get_simparams(const CKTcircuit *ckt) {
 
 static void eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
                  void *inst, OsdiExtraInstData *extra_inst_data,
-                 void *model, OsdiSimInfo *sim_info) {
+                 void *model, OsdiSimInfo *sim_info, uint32_t num_trans) {
 
   OsdiNgspiceHandle handle =
       (OsdiNgspiceHandle){.kind = 3, .name = gen_inst->GENname};
+
+  /* The output of a transition() call site comes from the simulator: what
+   * the waveform is at the time being solved. The model reads it only in a
+   * step with a length; at an operating point it returns its input. */
+  if (num_trans > 0 && sim_info->dt > 0.0 && extra_inst_data->trans) {
+    for (uint32_t k = 0; k < num_trans; k++) {
+      double *output =
+          (double *)(((char *)inst) + descr->transitions[k].output_offset);
+      *output =
+          osdi_trans_value(&extra_inst_data->trans[k], sim_info->abstime);
+    }
+  }
   /* TODO initial conditions? */
   extra_inst_data->eval_flags = descr->eval(&handle, inst, model, sim_info);
 }
@@ -367,6 +379,10 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
       .prev_state = ckt->CKTstates[0],
       .next_state = ckt->CKTstates[0],
       .flags = CALC_RESIST_JACOBIAN,
+      /* The step from the last accepted timepoint to the one being solved.
+       * Zero says "no time passes here": an operating point, a DC sweep,
+       * the linearization for a small-signal analysis. */
+      .dt = is_tran ? ckt->CKTdelta : 0.0,
   };
 
   sim_info.flags |= CALC_OP;
@@ -408,6 +424,18 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
   uint32_t eval_flags = 0;
+  uint32_t num_trans = osdi_num_transitions(entry);
+
+  /* @(initial_step) of a module with hidden state runs only when it is told
+   * to, which is while the first point of an analysis is solved. Here that
+   * is every solve that is not a transient step: the operating point of a
+   * transient, of an AC or a noise analysis, and each point of a DC sweep,
+   * which this simulator solves as an operating point of its own and never
+   * accepts (CKTaccept is called from the transient loops only). */
+  if (!is_tran && osdi_has_hidden_state(entry) &&
+      (descr->module_flags & MODULEFLAG_INITIAL_STEP)) {
+    sim_info.flags |= INITIAL_STEP;
+  }
 
 #ifdef USE_OMP
   int ret = OK;
@@ -428,7 +456,8 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
             osdi_extra_instance_data(entry, gen_inst);
 
 #pragma omp task firstprivate(gen_inst, inst, extra_inst_data, model)
-        eval(descr, gen_inst, inst, extra_inst_data, model, &sim_info);
+        eval(descr, gen_inst, inst, extra_inst_data, model, &sim_info,
+             num_trans);
       }
     }
   }
@@ -473,7 +502,8 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
 
       OsdiExtraInstData *extra_inst_data =
           osdi_extra_instance_data(entry, gen_inst);
-      eval(descr, gen_inst, inst, extra_inst_data, model, &sim_info);
+      eval(descr, gen_inst, inst, extra_inst_data, model, &sim_info,
+           num_trans);
 
       /* init small signal analysis does not require loading values into
        * matrix/rhs*/

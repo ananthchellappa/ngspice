@@ -1,0 +1,19 @@
+* tests/osdi: transitions that are interrupted before they end
+* Every edge of the staircase is 1 ps wide and centred on the time named in
+* transition-interrupt.cmd, so a threshold is crossed at that time.
+.model q quant td=0 tr=1n tf=2n
+vin in 0 pwl(0 0
++ 0.9995n 0 1.0005n 1
++ 3.9995n 1 4.0005n 0
++ 7.9995n 0 8.0005n 1
++ 8.4995n 1 8.5005n 2
++ 10.9995n 2 11.0005n 1
++ 11.9995n 1 12.0005n 0
++ 14.9995n 0 15.0005n 1
++ 15.4995n 1 15.5005n 0
++ 17.9995n 0 18.0005n 1
++ 20.9995n 1 21.0005n 0
++ 21.9995n 0 22.0005n 1)
+n1 in out q
+rl out 0 1k
+.end

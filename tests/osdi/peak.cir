@@ -1,0 +1,6 @@
+* tests/osdi: a variable that keeps its value, and @(initial_step)
+.model p peak start=0.25
+vin in 0 pwl(0 0 2n 0 3n 1 4n 1 5n 0)
+n1 in out p
+rl out 0 1k
+.end

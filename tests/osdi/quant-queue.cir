@@ -1,0 +1,7 @@
+* tests/osdi: six input changes inside one delay of 10 ns
+.model q quant td=10n tr=0.1n tf=0.1n
+vin in 0 pwl(0 0 1n 0 1.001n 1 2n 1 2.001n 0 3n 0 3.001n 1 4n 1 4.001n 0
++ 5n 0 5.001n 1 6n 1 6.001n 0)
+n1 in out q
+rl out 0 1k
+.end

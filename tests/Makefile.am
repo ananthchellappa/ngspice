@@ -24,6 +24,10 @@ SUBDIRS +=		\
 	hisimhv2
 endif
 
+if OSDI_WANTED
+SUBDIRS += osdi
+endif
+
 ## Last, and unconditional: it runs no binary, so no configure flag gates it.
 ## A failing directory aborts the recursion, so from here a lint failure costs
 ## the suite nothing that has not already run.
@@ -50,6 +54,7 @@ DIST_SUBDIRS =		\
 	mes		\
 	mesa		\
 	mos6		\
+	osdi		\
 	polezero	\
 	regression	\
 	resistance	\

@@ -29,6 +29,11 @@ typedef struct OsdiRegistryEntry {
 #endif
   
   int experimental;
+
+  /* size of one descriptor in the object file this entry came from: an
+   * OSDI 0.5 descriptor has grown at its end more than once, so this is
+   * what says which of the later fields the file really has */
+  uint32_t descriptor_size;
 } OsdiRegistryEntry;
 
 typedef struct OsdiObjectFile {

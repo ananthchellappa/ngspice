@@ -10,8 +10,18 @@
 /*
  * OSDIaccept — called by CKTaccept() after each accepted transient timepoint.
  *
- * For absdelay slots we commit the converged V(y_synth) value into the
- * waveform history at the current CKTtimeIndex.  CKTtimePoints[ti] has
+ * Two things hang on it.
+ *
+ * Hidden state. A module compiled with hidden state reads the state of the
+ * last accepted timepoint in eval() and writes the state of the timepoint
+ * being solved beside it. Its accept() makes the second the first. Nothing
+ * has to be undone for a rejected step, because eval() never writes the
+ * accepted state. For every transition() call site the module's accept()
+ * also leaves word whether a change was posted, and the waveform of its
+ * output is kept here (osditransition.c).
+ *
+ * absdelay. For absdelay slots we commit the converged V(y_synth) value into
+ * the waveform history at the current CKTtimeIndex.  CKTtimePoints[ti] has
  * already been set to the accepted time by optran.c before CKTaccept() is
  * called, so the pairing (CKTtimePoints[ti], delay_hist[k][ti]) is correct.
  */
@@ -27,22 +37,114 @@
 #include <stdint.h>
 #include <string.h>
 
-int OSDIaccept(CKTcircuit *ckt, GENmodel *inModel) {
-  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
-  const OsdiDescriptor *descr = entry->descriptor;
+/* The double at `offset` of the instance data. */
+static double *inst_real(void *inst, uint32_t offset) {
+  return (double *)(((char *)inst) + offset);
+}
 
-  if (!entry->experimental || descr->absdelay_count == 0)
-    return OK;
+/* Ask for a timepoint at `time` if it is still ahead. CKTsetBreak takes a
+ * time in the past for an internal error and ignores the current one. */
+static int break_at(CKTcircuit *ckt, double time) {
+  if (time > ckt->CKTtime) {
+    return CKTsetBreak(ckt, time);
+  }
+  return (OK);
+}
 
+/* Rotate the hidden state of every instance and move its transition()
+ * waveforms on to the accepted timepoint. */
+static int accept_hidden_state(CKTcircuit *ckt, GENmodel *inModel,
+                               const OsdiRegistryEntry *entry,
+                               const OsdiDescriptor *descr) {
+  /* The first accept of a transient is its operating point, where no time
+   * has passed: dctran.c, optran.c and dcpss.c all leave MODEINITTRAN set
+   * until the first step is solved. At every later one CKTdelta already
+   * holds the proposal for the next step, and the step that was taken is
+   * CKTdeltaOld[0]. */
+  bool at_op = (ckt->CKTmode & MODEINITTRAN) != 0;
+
+  OsdiSimInfo info = {
+      .paras = get_simparams(ckt),
+      .abstime = ckt->CKTtime,
+      .prev_solve = ckt->CKTrhsOld,
+      .prev_state = ckt->CKTstates[0],
+      .next_state = ckt->CKTstates[0],
+      .flags = 0,
+      .dt = at_op ? 0.0 : ckt->CKTdeltaOld[0],
+  };
+
+  uint32_t num_trans = osdi_num_transitions(entry);
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    void *model = osdi_model_data(gen_model);
+
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      void *inst = osdi_instance_data(entry, gen_inst);
+      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+
+      descr->accept(inst, model, &info);
+
+      if (!extra->trans) {
+        continue;
+      }
+
+      for (uint32_t k = 0; k < num_trans; k++) {
+        const OsdiTransition *site = &descr->transitions[k];
+        OsdiTransState *st = &extra->trans[k];
+        double input = *inst_real(inst, site->input_accepted_offset);
+
+        /* At an operating point the output is the input. */
+        if (info.dt == 0.0) {
+          osdi_trans_reset(st, info.abstime, input);
+          continue;
+        }
+
+        /* accept() leaves the start time of a change it posted, and -1 if
+         * the input did not move. time_tol is not used: a corner is put on
+         * a timepoint by a breakpoint, not approached within a tolerance. */
+        double start = *inst_real(inst, site->tbegin_offset);
+        if (start >= 0.0) {
+          int error = osdi_trans_post(st, start,
+                                      *inst_real(inst, site->tr_offset),
+                                      *inst_real(inst, site->tf_offset), input);
+          if (error) {
+            return error;
+          }
+        }
+
+        osdi_trans_advance(st, info.abstime);
+
+        /* A timepoint on every corner that is known now. */
+        double corner[3];
+        uint32_t num_corners = osdi_trans_corners(st, corner);
+        for (uint32_t c = 0; c < num_corners; c++) {
+          int error = break_at(ckt, corner[c]);
+          if (error) {
+            return error;
+          }
+        }
+      }
+    }
+  }
+
+  return (OK);
+}
+
+/* Commit the converged V(y_synth) of every absdelay slot into its history. */
+static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
+                            const OsdiRegistryEntry *entry,
+                            const OsdiDescriptor *descr) {
   bool is_tran = (bool)(ckt->CKTmode & MODETRAN);
   if (!is_tran)
-    return OK;
+    return;
 
   /* CKTtimePoints and CKTtimeIndex are populated by absdelay_stamp_tran
    * during the MODEINITTRAN Newton call.  If still NULL the transient hasn't
    * started yet (e.g., MODETRANOP DC OP call).                             */
   if (ckt->CKTtimePoints == NULL || ckt->CKTtimeIndex < 0)
-    return OK;
+    return;
 
   uint32_t n = descr->absdelay_count;
   int ti = ckt->CKTtimeIndex;
@@ -79,6 +181,22 @@ int OSDIaccept(CKTcircuit *ckt, GENmodel *inModel) {
         extra->delay_hist[k][ti] = ckt->CKTrhsOld[y_mapped];
       }
     }
+  }
+}
+
+int OSDIaccept(CKTcircuit *ckt, GENmodel *inModel) {
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  const OsdiDescriptor *descr = entry->descriptor;
+
+  if (osdi_has_hidden_state(entry)) {
+    int error = accept_hidden_state(ckt, inModel, entry, descr);
+    if (error) {
+      return error;
+    }
+  }
+
+  if (entry->experimental && descr->absdelay_count > 0) {
+    accept_absdelay(ckt, inModel, entry, descr);
   }
 
   return OK;

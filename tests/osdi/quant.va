@@ -1,0 +1,30 @@
+// Test model for tests/osdi: a transition() call site with three input levels.
+//
+// V(in) is rounded to the nearest of the levels 0, 1 and 2, and the level
+// goes through transition(). Three levels, because the rule for a transition
+// that is interrupted by one in the same direction needs a third one.
+//
+// Build (see README): openvaf-r -s -o quant_hs.osdi quant.va
+//                     openvaf-r -A hidden_state_operator -o quant_compact.osdi quant.va
+
+`include "disciplines.vams"
+
+module quant(in, out);
+    inout in, out;
+    electrical in, out;
+
+    parameter real td = 0.0 from [0.0:inf);
+    parameter real tr = 1.0e-9 from [0.0:inf);
+    parameter real tf = 1.0e-9 from [0.0:inf);
+
+    real level;
+
+    analog begin
+        level = 0.0;
+        if (V(in) > 0.5)
+            level = 1.0;
+        if (V(in) > 1.5)
+            level = 2.0;
+        V(out) <+ transition(level, td, tr, tf);
+    end
+endmodule

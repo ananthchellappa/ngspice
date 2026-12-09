@@ -1,6 +1,13 @@
 #pragma once
 #include "osdi.h"
 
+/* What unknown_nature and residual_nature of an OSDI 0.4 descriptor point
+ * to. The 0.5 descriptor in osdi.h points to plain indices instead. */
+typedef struct OsdiNatureRef {
+  uint32_t ref_type;
+  uint32_t index;
+}OsdiNatureRef;
+
 typedef struct OsdiDescriptor03 {
   char *name;
 

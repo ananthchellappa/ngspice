@@ -1,0 +1,8 @@
+* tests/osdi: slew() and last_crossing()
+* The input crosses 0.5 V upwards at 2.0005 ns and downwards at 8.0005 ns.
+.model s slewlc up=1e9 dn=0.5e9
+vin in 0 pwl(0 0 2n 0 2.001n 1 8n 1 8.001n 0)
+n1 in sl lc s
+r1 sl 0 1k
+r2 lc 0 1k
+.end

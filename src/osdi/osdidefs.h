@@ -65,6 +65,42 @@ typedef struct OsdiAbsDelayInfo {
     uint32_t td_offset;   /* byte offset into OSDI instance data for td value  */
 } OsdiAbsDelayInfo;
 
+/* True if the descriptor of this entry is long enough to hold `field`.
+ * A model built by an earlier OSDI 0.5 compiler stops before the fields
+ * that were added later; what is read past its end belongs to the next
+ * descriptor of the file, or to nothing. */
+#define OSDI_DESCR_HAS(entry, field)                                           \
+  ((entry)->experimental &&                                                    \
+   (entry)->descriptor_size >=                                                 \
+       offsetof(OsdiDescriptor, field) +                                       \
+           sizeof(((const OsdiDescriptor *)0)->field))
+
+/* One change of a transition() input that has been posted and has not
+ * started yet. */
+typedef struct OsdiTransEvent {
+  double start;  /* time at which the output starts to move */
+  double tr, tf; /* rise and fall time asked for when it was posted */
+  double target; /* value the output moves to */
+} OsdiTransEvent;
+
+/* The output of one transition() call site: the ramp that is running or
+ * was run last, and the changes waiting behind it, earliest first. */
+typedef struct OsdiTransState {
+  double t0, t1; /* the ramp runs from t0 to t1 ... */
+  double v0, v1; /* ... from v0 to v1, and the output stays at v1 after */
+  double origin; /* level the slope of the running ramp was taken from */
+  OsdiTransEvent *queue;
+  uint32_t num, cap;
+} OsdiTransState;
+
+extern void osdi_trans_reset(OsdiTransState *st, double t, double value);
+extern double osdi_trans_value(const OsdiTransState *st, double t);
+extern int osdi_trans_post(OsdiTransState *st, double start, double tr,
+                           double tf, double target);
+extern void osdi_trans_advance(OsdiTransState *st, double t);
+extern uint32_t osdi_trans_corners(const OsdiTransState *st, double corner[3]);
+extern void osdi_trans_free(OsdiTransState *st);
+
 typedef struct OsdiExtraInstData {
   double dt;
   double temp;
@@ -94,6 +130,10 @@ typedef struct OsdiExtraInstData {
   double **delay_jac_y_cx;
   double **delay_jac_z_cx;
 
+  /* transition(): one state per call site of the module, in the order of
+   * descr->transitions. NULL if the module has none. */
+  OsdiTransState *trans;
+
 } ALIGN(MAX_ALIGN) OsdiExtraInstData;
 
 typedef struct OsdiModelData {
@@ -118,6 +158,23 @@ extern void *osdi_model_data(GENmodel *model);
 extern void *osdi_model_data_from_inst(GENinstance *inst);
 extern OsdiRegistryEntry *osdi_reg_entry_model(const GENmodel *model);
 extern OsdiRegistryEntry *osdi_reg_entry_inst(const GENinstance *inst);
+
+/* Does the module keep state from one accepted timepoint to the next, in a
+ * descriptor that says how to rotate it? accept, transition_count,
+ * transitions and discontinuity_offset were added to the descriptor
+ * together, so the last of them stands for all four. A module compiled
+ * without hidden state has an accept() too, and nothing for it to do. */
+static inline bool osdi_has_hidden_state(const OsdiRegistryEntry *entry) {
+  const OsdiDescriptor *descr = (const OsdiDescriptor *)entry->descriptor;
+  return OSDI_DESCR_HAS(entry, discontinuity_offset) && descr->accept &&
+         (descr->module_flags & MODULEFLAG_HIDDEN_STATE);
+}
+
+/* Number of transition() call sites the simulator has to drive. */
+static inline uint32_t osdi_num_transitions(const OsdiRegistryEntry *entry) {
+  const OsdiDescriptor *descr = (const OsdiDescriptor *)entry->descriptor;
+  return osdi_has_hidden_state(entry) ? descr->transition_count : 0;
+}
 
 typedef struct OsdiNgspiceHandle {
   uint32_t kind;

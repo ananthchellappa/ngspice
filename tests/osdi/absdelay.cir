@@ -1,0 +1,6 @@
+* tests/osdi: absdelay(), default td = 1 ns
+.model d absdelay_dly
+vin in 0 pwl(0 0 2n 0 2.001n 1 8n 1 8.001n 0)
+n1 in out d
+rl out 0 1k
+.end

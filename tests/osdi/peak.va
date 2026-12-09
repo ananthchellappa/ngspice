@@ -1,0 +1,26 @@
+// Test model for tests/osdi: a variable that keeps its value from one
+// timepoint to the next, and @(initial_step).
+//
+// out holds the largest V(in) seen so far, and starts at 'start', which is
+// assigned under @(initial_step) and nowhere else.
+//
+// Build (see README): openvaf-r -s -o peak_hs.osdi peak.va
+
+`include "disciplines.vams"
+
+module peak(in, out);
+    inout in, out;
+    electrical in, out;
+
+    parameter real start = 0.25;
+
+    real pk;
+
+    analog begin
+        @(initial_step)
+            pk = start;
+        if (V(in) > pk)
+            pk = V(in);
+        V(out) <+ pk;
+    end
+endmodule

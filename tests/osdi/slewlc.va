@@ -1,0 +1,27 @@
+// Test model for tests/osdi: slew() and last_crossing(), the two operators
+// that keep hidden state inside the model and need nothing from the
+// simulator but the time step and the accept() call.
+//
+// sl follows V(in), rising by at most 'up' V/s and falling by at most 'dn' V/s.
+// lc is the time of the last rising crossing of 0.5 V by V(in), in ns, and
+// -1 V while there has been none.
+//
+// Build (see README): openvaf-r -s -o slewlc_hs.osdi slewlc.va
+
+`include "disciplines.vams"
+
+module slewlc(in, sl, lc);
+    inout in, sl, lc;
+    electrical in, sl, lc;
+
+    parameter real up = 1.0e9 from (0.0:inf);
+    parameter real dn = 0.5e9 from (0.0:inf);
+
+    real tc;
+
+    analog begin
+        V(sl) <+ slew(V(in), up, -dn);
+        tc = last_crossing(V(in) - 0.5, 1);
+        V(lc) <+ (tc < 0.0) ? -1.0 : tc * 1.0e9;
+    end
+endmodule

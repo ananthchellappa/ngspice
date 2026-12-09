@@ -40,6 +40,8 @@
 #define JACOBIAN_ENTRY_REACT_CONST 2
 #define JACOBIAN_ENTRY_RESIST 4
 #define JACOBIAN_ENTRY_REACT 8
+#define JACOBIAN_ENTRY_RESIST_OPTIME_CONST 16
+#define JACOBIAN_ENTRY_REACT_OPTIME_CONST 32
 
 #define CALC_RESIST_RESIDUAL 1
 #define CALC_REACT_RESIDUAL 2
@@ -58,12 +60,15 @@
 #define ANALYSIS_IC 16384
 #define ANALYSIS_STATIC 32768
 #define ANALYSIS_NODESET 65536
+#define INITIAL_STEP 131072
+#define FINAL_STEP 262144
 
 #define EVAL_RET_FLAG_LIM 1
 #define EVAL_RET_FLAG_FATAL 2
 #define EVAL_RET_FLAG_FINISH 4
 #define EVAL_RET_FLAG_STOP 8
 
+#define INIT_HIDDEN_STATE 1
 
 #define LOG_LVL_MASK 7
 #define LOG_LVL_DEBUG 0
@@ -80,11 +85,6 @@
 #define ATTR_TYPE_INT 1
 #define ATTR_TYPE_REAL 2
 
-#define NATREF_NONE 0
-#define NATREF_NATURE 1
-#define NATREF_DISCIPLINE_FLOW 2
-#define NATREF_DISCIPLINE_POTENTIAL 3
-
 #define DOMAIN_NOT_GIVEN 0 
 #define DOMAIN_DISCRETE 1
 #define DOMAIN_CONTINUOUS 2
@@ -94,6 +94,10 @@
 #define NOISE_TYPE_TABLE 2
 
 #define MODULEFLAG_ABSTIME 1
+#define MODULEFLAG_HIDDEN_STATE 2
+#define MODULEFLAG_INITIAL_STEP 4
+#define MODULEFLAG_FINAL_STEP 8
+#define MODULEFLAG_COMPACT 16
 
 typedef struct OsdiLimFunction {
   char *name;
@@ -115,6 +119,7 @@ typedef struct OsdiSimInfo {
     double *prev_state;
     double *next_state;
     uint32_t flags;
+    double dt;
 }OsdiSimInfo;
 
 typedef union OsdiInitErrorPayload {
@@ -130,6 +135,7 @@ typedef struct OsdiInitInfo {
   uint32_t flags;
   uint32_t num_errors;
   OsdiInitError *errors;
+  uint32_t entity_seed;
 }OsdiInitInfo;
 
 typedef struct OsdiNodePair {
@@ -175,17 +181,22 @@ typedef struct OsdiNoiseSource {
   OsdiNodePair nodes;
 }OsdiNoiseSource;
 
-typedef struct OsdiNatureRef {
-  uint32_t ref_type;
-  uint32_t index;
-}OsdiNatureRef;
-
 typedef struct OsdiAbsDelay {
   uint32_t y_node;
   uint32_t z_node;
   uint32_t td_offset;
   uint32_t maxdelay_offset;
 } OsdiAbsDelay;
+
+typedef struct OsdiTransition {
+  uint32_t tbegin_offset;
+  uint32_t tr_offset;
+  uint32_t tf_offset;
+  uint32_t time_tol_offset;
+  uint32_t input_pending_offset;
+  uint32_t input_accepted_offset;
+  uint32_t output_offset;
+} OsdiTransition;
 
 typedef struct OsdiDescriptor {
   char *name;
@@ -251,19 +262,22 @@ typedef struct OsdiDescriptor {
   OsdiNodePair* inputs;
   void (*load_jacobian_with_offset_resist)(void *inst, void* model, size_t offset);
   void (*load_jacobian_with_offset_react)(void *inst, void* model, size_t offset);
-  OsdiNatureRef* unknown_nature;
-  OsdiNatureRef* residual_nature;
+  uint32_t *unknown_nature;
+  uint32_t *residual_nature;
   uint32_t *noise_source_type;
   void (*load_noise_params)(void *inst, void *model, double *power, double *exponent);
   uint32_t module_flags;
   uint32_t absdelay_count;
   OsdiAbsDelay *absdelays;
   OsdiJacobianValue *jacobian_values;
+  void (*accept)(void *inst, void *model, OsdiSimInfo *info);
+  uint32_t transition_count;
+  OsdiTransition *transitions;
+  uint32_t discontinuity_offset;
 }OsdiDescriptor;
 
 typedef struct OsdiNature {
   char *name;
-  uint32_t parent_type;
   uint32_t parent;
   uint32_t ddt;
   uint32_t idt;
