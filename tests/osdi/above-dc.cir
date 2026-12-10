@@ -9,6 +9,11 @@ nsh in smpl out cnt sh1
 * a detector with @(initial_step)
 .model det abovedet vth=2.5
 nd smpl lvl tev vev cd det
+* an expression that comes down to zero and goes up again:
+* (V(smpl) - 2.5)^2 is positive, exactly zero at 2.5, and positive
+bt t 0 v = (v(smpl) - 2.5) * (v(smpl) - 2.5)
+.model dt abovedet vth=0
+nt t lt tt vt ct dt
 * no event at all: the largest value so far of a hump over the sweep
 bq q 0 v = 4 * (v(smpl) - 2.05) * (2.95 - v(smpl)) / 0.81
 .model pk peak start=0.25

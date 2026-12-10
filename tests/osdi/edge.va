@@ -1,0 +1,56 @@
+`include "disciplines.vams"
+
+// tests/osdi: a comparator that a rising crossing sets and a falling one
+// resets, with its events recorded. It shows what a crossing is where the
+// expression is exactly zero at a timepoint.
+//   out     1 V while the comparator is set, driven without a transition()
+//   tr, tf  $abstime of the last rising / falling event, times tscale;
+//           -1 V before the first
+//   cr, cf  their counts
+//   c0      count of the events of a cross() in either direction
+//   ca      count of the events of an above() on the same expression
+// The state starts as V(in) >= vth says, so an input that starts on the
+// threshold starts with the comparator set.
+//
+// Build (see README): openvaf-r --target_cpu generic -s -o edge_hs.osdi edge.va
+module edgedet(in, out, tr, tf, cr, cf, c0, ca);
+    inout in, out, tr, tf, cr, cf, c0, ca;
+    electrical in, out, tr, tf, cr, cf, c0, ca;
+    parameter real vth = 1.0;
+    parameter real ttol = 1p from (0:inf);
+    parameter real tscale = 1e6;
+    integer state, nr, nf, n0, na;
+    real t_r, t_f;
+    analog begin
+        @(initial_step) begin
+            state = (V(in) >= vth) ? 1 : 0;
+            t_r = -1.0 / tscale;
+            t_f = -1.0 / tscale;
+            nr = 0;
+            nf = 0;
+            n0 = 0;
+            na = 0;
+        end
+        @(cross(V(in) - vth, +1, ttol)) begin
+            state = 1;
+            t_r = $abstime;
+            nr = nr + 1;
+        end
+        @(cross(V(in) - vth, -1, ttol)) begin
+            state = 0;
+            t_f = $abstime;
+            nf = nf + 1;
+        end
+        @(cross(V(in) - vth, 0, ttol))
+            n0 = n0 + 1;
+        @(above(V(in) - vth, ttol))
+            na = na + 1;
+        V(out) <+ state;
+        V(tr) <+ t_r * tscale;
+        V(tf) <+ t_f * tscale;
+        V(cr) <+ nr;
+        V(cf) <+ nf;
+        V(c0) <+ n0;
+        V(ca) <+ na;
+    end
+endmodule

@@ -25,7 +25,8 @@
 ## its module gave or is named in a warning, and timer-tol.cmd holds it for
 ## timer(); the last two also assert that a warning is absent, and the
 ## last that one is printed once, through the .absent and .once files the
-## driver's header describes.
+## driver's header describes. cross-touch.cmd and cross-startzero.cmd hold
+## what a crossing is where the expression is exactly zero at a timepoint.
 ##
 ## The above-*.cmd tests fail on a loader that does not schedule above(),
 ## which refuses their model, and on one that schedules it in a transient
@@ -39,7 +40,8 @@ TESTS = \
 	compact-passthrough.cmd absdelay-tran.cmd short-descriptor.cmd \
 	cross-sine.cmd cross-lte.cmd cross-samplehold.cmd cross-or.cmd \
 	cross-enable.cmd cross-firststep.cmd cross-timepoint.cmd \
-	cross-curved.cmd cross-tolfloor.cmd timer.cmd timer-tol.cmd \
+	cross-curved.cmd cross-tolfloor.cmd cross-touch.cmd \
+	cross-startzero.cmd timer.cmd timer-tol.cmd \
 	above-op.cmd above-dc.cmd above-tran.cmd above-uic.cmd above-run.cmd \
 	event-kinds.cmd
 
@@ -61,12 +63,15 @@ EXTRA_DIST = \
 	cross.va cross_hs.osdi crosstp.va crosstp.osdi \
 	timer.va timer_hs.osdi evkinds.va evkinds_hs.osdi \
 	above.va above_hs.osdi timertol.va timertol_hs.osdi \
+	edge.va edge_hs.osdi \
 	event-kinds.expect cross-firststep.expect \
 	cross-tolfloor.expect cross-tolfloor.absent \
 	timer-tol.expect timer-tol.absent timer-tol.once \
+	cross-startzero.absent \
 	cross-sine.cir cross-lte.cir cross-samplehold.cir cross-or.cir \
 	cross-enable.cir cross-firststep.cir cross-timepoint.cir \
-	cross-curved.cir cross-tolfloor.cir timer.cir timer-tol.cir \
+	cross-curved.cir cross-tolfloor.cir cross-touch.cir \
+	cross-startzero.cir timer.cir timer-tol.cir \
 	above-op.cir above-dc.cir above-tran.cir above-uic.cir above-run.cir \
 	evkinds.cir
 

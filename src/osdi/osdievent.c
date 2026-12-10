@@ -45,11 +45,13 @@
  * that puts the event outside a tolerance, a warning names the instance
  * and the tolerance. No event is outside its tolerances in silence.
  *
- * above(). In a transient it is cross() for the expression becoming
- * positive. Unlike cross() it also occurs where no time passes (LRM
- * 5.10.3.2): in an operating point if the expression is positive there, and
- * at a point of a DC sweep if it is positive and was not at the point
- * before. What its statement assigns has to be part of the solution of that
+ * A crossing is a change of sign, and zero is not a sign: see crossing().
+ *
+ * above(). In a transient it is cross() for a rising crossing. Unlike
+ * cross() it also occurs where no time passes (LRM 5.10.3.2): in an
+ * operating point if the expression is positive there, and at a point of a
+ * DC sweep if it has crossed zero from below in the sweep. What its
+ * statement assigns has to be part of the solution of that
  * point, so the point is solved twice. OSDIopEvents() is called when an
  * operating point or a point of a sweep has been solved; it sets the
  * triggers of the above() events that occur there, and the caller solves the
@@ -142,6 +144,9 @@
  * next. */
 struct OsdiEventState {
   /* cross() and above() */
+  int sign;        /* the sign the expression had when it was last not zero
+                    * at an accepted point of this analysis: 1, -1, or 0
+                    * for none yet */
   double before;   /* the expression at the last accepted timepoint ... */
   double t_before; /* ... and the time of that timepoint */
   double sure;     /* the candidate timepoint that was not turned down, or
@@ -235,6 +240,7 @@ int osdi_events_setup(const OsdiRegistryEntry *entry, GENinstance *gen_inst) {
 
   for (uint32_t k = 0; k < num_events; k++) {
     OsdiEventState *st = &extra->events[k];
+    st->sign = 0;
     st->before = 0.0;
     st->t_before = 0.0;
     st->sure = -1.0;
@@ -304,31 +310,37 @@ static const char *watched_name(const Watched *w) {
   return w->above ? "above()" : "cross()";
 }
 
-/* Has the event's crossing happened between two timepoints? +1 for a rising
- * crossing, -1 for a falling one, 0 for none.
+static int sign_of(double x) { return x > 0.0 ? 1 : (x < 0.0 ? -1 : 0); }
+
+/* Has the expression crossed zero at this point, in a direction the event
+ * asks for? +1 for a rising crossing, -1 for a falling one, 0 for none.
  *
- * cross(): the expression has gone through zero in a direction the event
- * asks for. A timepoint at which it is exactly zero has reached the
- * crossing.
+ * A crossing is a change of sign, and zero is not a sign. The expression
+ * has crossed when it has the other sign than it had when it was last not
+ * zero. Where it is exactly zero it has not crossed, whatever follows: an
+ * expression that rises to zero and turns back has had no crossing, and one
+ * that rises to zero and goes on has its crossing where it leaves. That
+ * makes rising and falling crossings come in turn, which a module that
+ * sets a state at one and resets it at the other relies on.
  *
- * above(): the expression is positive and was not. That is the same event
- * as the one of an operating point, where it occurs if the expression is
- * positive: zero is not positive there, so an expression that sits on zero
- * and then rises has its event when it leaves. */
-static int crossing(const Watched *w, double before) {
-  if (!w->enabled) {
+ * An expression that has been zero since the analysis began has no sign
+ * yet. The first one it takes counts as a crossing in that direction: a
+ * level that starts on its threshold was neither above nor below it, and
+ * whichever state its module began in, one of the two ways it can leave
+ * has to change that state.
+ *
+ * above() is cross() for a rising crossing here. They differ where no time
+ * passes, see OSDIopEvents(). */
+static int crossing(const Watched *w, const OsdiEventState *st) {
+  int sign = sign_of(w->expr);
+
+  if (!w->enabled || sign == 0 || sign == st->sign) {
     return 0;
   }
-  if (w->above) {
-    return (!(before > 0.0) && w->expr > 0.0) ? 1 : 0;
+  if (sign > 0) {
+    return (w->above || w->dir >= 0.0) ? 1 : 0;
   }
-  if (before < 0.0 && w->expr >= 0.0 && w->dir >= 0.0) {
-    return 1;
-  }
-  if (before > 0.0 && w->expr <= 0.0 && w->dir <= 0.0) {
-    return -1;
-  }
-  return 0;
+  return (!w->above && w->dir <= 0.0) ? -1 : 0;
 }
 
 /* Look at a step that has converged and has not been accepted. If the
@@ -349,7 +361,7 @@ static int crossing(const Watched *w, double before) {
  * bound. */
 static void place_crossing(const CKTcircuit *ckt, const Watched *w,
                            OsdiEventState *st, double *timestep) {
-  int way = crossing(w, st->before);
+  int way = crossing(w, st);
   if (way == 0) {
     return;
   }
@@ -360,10 +372,11 @@ static void place_crossing(const CKTcircuit *ckt, const Watched *w,
   double tol = time_tolerance(ckt, w->tol_given, w->time_tol);
   double expr_tol = w->expr_tol;
 
-  /* How far the expression is from zero on either side: a before the
-   * crossing, c at the end of this step. One of them may be zero, never
-   * both: cross() has a > 0 and above() has c > 0. With a = 0 the crossing
-   * is where the step starts. */
+  /* How far the expression is from zero on either side: a at the last
+   * accepted timepoint, c > 0 at the end of this step. a is 0 for an
+   * expression that was on zero there, and then the crossing is taken to
+   * be where the step starts: that is where it leaves zero if it leaves at
+   * a timepoint, and what the next step is aimed behind if it does not. */
   double a = fabs(st->before);
   double c = fabs(w->expr);
 
@@ -516,10 +529,12 @@ static bool crossing_accept(const CKTcircuit *ckt, const Watched *w,
   bool occurs = false;
 
   if (at_start) {
-    /* the operating point: nothing has crossed anything yet */
+    /* the operating point: nothing has crossed anything yet, and the
+     * expression has the sign it has there, or none */
     forget_crossing(st);
     st->told = false;
-  } else if (crossing(w, st->before) != 0) {
+    st->sign = 0;
+  } else if (crossing(w, st) != 0) {
     occurs = true;
     if (st->sure != now || !st->inside) {
       report_outside(ckt, w, st, name, st->sure == now);
@@ -530,6 +545,13 @@ static bool crossing_accept(const CKTcircuit *ckt, const Watched *w,
     forget_crossing(st);
   }
 
+  /* The sign follows the expression whether or not the event occurs: a
+   * crossing in a direction the event does not ask for, or one while
+   * enable is 0, is behind the expression all the same and is not an event
+   * later. */
+  if (w->expr != 0.0) {
+    st->sign = sign_of(w->expr);
+  }
   st->sure = -1.0;
   st->before = w->expr;
   st->t_before = now;
@@ -738,8 +760,10 @@ static int occur(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
  * ----------------------------------------------------------------------- */
 
 /* A point is begun on which nothing has been decided: no event has occurred
- * there and no statement of an event runs while it is solved. */
-void osdi_events_begin(GENmodel *inModel) {
+ * there and no statement of an event runs while it is solved. `first` says
+ * that it is the first point of a DC sweep: no expression has had a sign in
+ * that sweep yet. */
+void osdi_events_begin(GENmodel *inModel, bool first) {
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
   uint32_t num_events = osdi_num_events(entry);
@@ -756,6 +780,9 @@ void osdi_events_begin(GENmodel *inModel) {
 
       for (uint32_t k = 0; k < num_events; k++) {
         extra->events[k].occurred = false;
+        if (first) {
+          extra->events[k].sign = 0;
+        }
         *event_trigger(inst, &descr->events[k]) = 0;
       }
     }
@@ -784,8 +811,9 @@ static int events_solved(const CKTcircuit *ckt, GENmodel *inModel) {
 
       /* At a first point there is the LRM's "if the expression is positive
        * at the conclusion of the initial condition analysis". At a later
-       * point of a sweep the expression has to have become positive since
-       * the point before. */
+       * point of a sweep the expression has to have crossed zero from below
+       * in the sweep, see crossing(): it is positive, and was negative
+       * when it was last not zero, or has been zero so far. */
       bool later = is_sweep && extra->swept;
 
       for (uint32_t k = 0; k < num_events; k++) {
@@ -796,7 +824,7 @@ static int events_solved(const CKTcircuit *ckt, GENmodel *inModel) {
         }
 
         Watched w = watched(ev, event_args(inst, ev));
-        if (w.enabled && w.expr > 0.0 && !(later && st->before > 0.0)) {
+        if (w.enabled && w.expr > 0.0 && !(later && st->sign > 0)) {
           st->occurred = true;
           *event_trigger(inst, ev) = 1;
           num_new++;
@@ -830,6 +858,9 @@ void osdi_events_sweep_accept(GENmodel *inModel) {
         OsdiEventState *st = &extra->events[k];
         if (ev->kind == EVENT_ABOVE) {
           Watched w = watched(ev, event_args(inst, ev));
+          if (w.expr != 0.0) {
+            st->sign = sign_of(w.expr);
+          }
           st->before = w.expr;
         }
         st->occurred = false;
@@ -855,7 +886,7 @@ void OSDIopBegin(CKTcircuit *ckt) {
   for (int type = 0; type < DEVmaxnum; type++) {
     GENmodel *head = event_models(ckt, type);
     if (head) {
-      osdi_events_begin(head);
+      osdi_events_begin(head, false);
     }
   }
 }
@@ -947,6 +978,17 @@ int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
           }
           if (crossing_accept(ckt, &w, st, at_start, gen_inst->GENname)) {
             occurs = true;
+          }
+          /* An expression that is zero in the operating point may take its
+           * first sign with the first step, which is a crossing, and the
+           * first step is accepted without OSDItrunc being asked. A
+           * timepoint one tolerance from here keeps that event inside its
+           * tolerance. */
+          if (at_start && w.enabled && w.expr == 0.0 && tol < HUGE_VAL) {
+            double soon = ckt->CKTtime + MAX(tol, 2.0 * ckt->CKTminBreak);
+            if (soon < ckt->CKTfinalTime) {
+              error = CKTsetBreak(ckt, soon);
+            }
           }
           break;
         }

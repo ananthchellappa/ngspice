@@ -1,0 +1,8 @@
+* tests/osdi: an expression that is zero in the operating point and leaves
+* zero with the first step
+* V(in) = sin(2 pi 1 MHz t), threshold 0: positive from the start, negative
+* from 0.5 us, positive again from 1 us
+vin in 0 sin(0 1 1meg)
+.model me edgedet vth=0 ttol=1p
+n1 in out tr tf cr cf c0 ca me
+.end

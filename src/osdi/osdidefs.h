@@ -204,7 +204,7 @@ extern void osdi_events_free(OsdiExtraInstData *extra);
 extern void osdi_events_trunc(CKTcircuit *ckt, GENmodel *inModel,
                               double *timestep);
 extern int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel);
-extern void osdi_events_begin(GENmodel *inModel);
+extern void osdi_events_begin(GENmodel *inModel, bool first);
 extern void osdi_events_sweep_accept(GENmodel *inModel);
 
 /* osdisetup.c */

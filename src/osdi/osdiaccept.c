@@ -273,7 +273,7 @@ int OSDIsweepStart(CKTcircuit *ckt) {
       }
     }
     if (osdi_num_events(entry) > 0) {
-      osdi_events_begin(head);
+      osdi_events_begin(head, true);
     }
     if (osdi_has_hidden_state(entry)) {
       int error = osdi_reset_hidden_state(head, ckt);

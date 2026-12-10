@@ -6,7 +6,8 @@
 * however, the step size of the dc sweep is not controlled to accurately
 * resolve the crossing." The first point of a sweep is an operating point,
 * where the event occurs if the expression is positive. At a later point it
-* occurs if the expression is positive and was not at the point before.
+* occurs if the expression has crossed zero from below in the sweep: it is
+* positive, and was negative when it was last not zero (cross-touch.cmd).
 *
 * For that to mean anything the variables of a module have to last from one
 * point to the next, and @(initial_step) must run at the first point only
@@ -82,6 +83,49 @@ dc vs 2.05 2.45 0.1
 let c = vecmax(abs(v(cnt))) + vecmax(abs(v(cd)))
 if c > 1e-9
   echo "ERROR: sweep below the threshold: an event occurred"
+  quit 1
+end
+
+* --- a point exactly on the threshold: 2, 2.5, 3. Zero is not positive, and
+* --- an expression that is zero has not crossed: the event is at 3. One
+* --- that touches zero from above and goes up again has not crossed either.
+dc vs 2 3 0.5
+let ran = length(v(cnt))
+if abs(ran - 3) > 0.5 or abs(v(smpl)[1] - 2.5) > 0
+  echo "ERROR: sweep through the threshold: not three points with the second exactly on 2.5"
+  quit 1
+end
+let c = abs(v(cnt)[0]) + abs(v(cnt)[1]) + abs(v(cnt)[2] - 1) + abs(v(out)[2] - 0.6)
+if c > 1e-9
+  echo "ERROR: sweep with a point on the threshold: the sample and hold did not count 0, 0, 1 and hold 0.6"
+  quit 1
+end
+let c = abs(v(ct)[0] - 1) + abs(v(ct)[1] - 1) + abs(v(ct)[2] - 1)
+if c > 1e-9
+  echo "ERROR: an expression that is positive, zero and positive again: not one event, at the first point"
+  quit 1
+end
+
+* --- the first point on the threshold: no event there, and the event when
+* --- the expression leaves it upwards ------------------------------------------
+dc vs 2.5 3 0.5
+let c = abs(v(cnt)[0]) + abs(v(cnt)[1] - 1)
+if c > 1e-9
+  echo "ERROR: sweep that starts on the threshold: the sample and hold did not count 0, 1"
+  quit 1
+end
+
+* --- and the same as the inner one of two sweeps: the second time it starts
+* --- on the threshold it has no sign either, whatever the first one left -----
+dc vs 2.5 3 0.5 vx 0 1 1
+let ran = length(v(cnt))
+if abs(ran - 4) > 0.5
+  echo "ERROR: nested sweep from the threshold, $&ran points, expected 4"
+  quit 1
+end
+let c = abs(v(cnt)[0]) + abs(v(cnt)[1] - 1) + abs(v(cnt)[2]) + abs(v(cnt)[3] - 1)
+if c > 1e-9
+  echo "ERROR: nested sweep that starts on the threshold: the sample and hold did not count 0, 1 in each of the two inner sweeps"
   quit 1
 end
 

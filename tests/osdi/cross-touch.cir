@@ -1,0 +1,35 @@
+* tests/osdi: inputs that are exactly on the threshold at a timepoint
+* The corners of a PWL source are timepoints. Threshold 1 V.
+.model me edgedet vth=1 ttol=1p
+* a: through the threshold and back: rising at 0.5 us, falling at 1.5 us
+va ia 0 pwl(0 0 1u 2 2u 0 3u 0)
+na ia oa ra fa cra cfa c0a caa me
+* b: a peak exactly on the threshold
+vb ib 0 pwl(0 0 1u 1 2u 0 3u 0)
+nb ib ob rb fb crb cfb c0b cab me
+* g: a dip exactly to the threshold
+vg ig 0 pwl(0 2 1u 1 2u 2 3u 2)
+ng ig og rg fg crg cfg c0g cag me
+* h: up to the threshold, stays 0.5 us, rises on: rising at 1.5 us
+vh ih 0 pwl(0 0 1u 1 1.5u 1 2.5u 2 3u 2)
+nh ih oh rh fh crh cfh c0h cah me
+* n: up to the threshold, stays, back down
+vn in 0 pwl(0 0 1u 1 1.5u 1 2.5u 0 3u 0)
+nn in on rn fn crn cfn c0n can me
+* i: down to the threshold, stays, falls on: falling at 1.5 us
+vi ii 0 pwl(0 2 1u 1 1.5u 1 2.5u 0 3u 0)
+ni ii oi ri fi cri cfi c0i cai me
+* j: starts on the threshold, rises from 1 us: rising at 1 us
+vj ij 0 pwl(0 1 1u 1 2u 2 3u 2)
+nj ij oj rj fj crj cfj c0j caj me
+* k: starts on the threshold, falls from 1 us: falling at 1 us
+vk ik 0 pwl(0 1 1u 1 2u 0 3u 0)
+nk ik ok rk fk crk cfk c0k cak me
+* p: a ramp with a corner exactly on the threshold, at 1 us, and on
+vp ip 0 pwl(0 0 1u 1 2u 2 3u 2)
+np ip op rp fp crp cfp c0p cap me
+* x: on the threshold until 0.3 us and rising from there, with no corner:
+* nothing puts a timepoint where it leaves
+bx ix 0 v = time < 0.3u ? 1 : 1 + (time - 0.3u) * 1e6
+nx ix ox rx fx crx cfx c0x cax me
+.end
