@@ -1,0 +1,10 @@
+* tests/regression/pipe: an ac analysis that is written into a rawfile
+*
+* The circuit of rawfile-ac-reference.cmd: a low pass of 1 kOhm and 1 nF,
+* whose corner is near 159 kHz, from 1 kHz to 10 MHz. Its output has a
+* real and an imaginary part at every frequency.
+v1 in 0 dc 0 ac 1
+r1 in out 1k
+c1 out 0 1n
+.ac dec 5 1k 10meg
+.end

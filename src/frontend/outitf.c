@@ -746,7 +746,19 @@ OUTpData(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr)
 
         if (run->refIndex != -1) {
             if (run->isComplex) {
-                fileAddComplexValue(run->fp, run->binary, refValue->cValue);
+                if (run->data[run->refIndex].type == IF_COMPLEX) {
+                    fileAddComplexValue(run->fp, run->binary, refValue->cValue);
+                } else {
+                    /* A real reference in a complex plot, as the frequency
+                       of an ac analysis is: the analysis has set rValue and
+                       nothing behind it. The imaginary part is 0, as it is
+                       in a plot (OUTpD_memory()), and not the second half
+                       of cValue. */
+                    IFcomplex ref;
+                    ref.real = refValue->rValue;
+                    ref.imag = 0.0;
+                    fileAddComplexValue(run->fp, run->binary, ref);
+                }
 
                 /*  While we're looking at the reference value, print it to the screen
                     every quarter of a second, to give some feedback without using
