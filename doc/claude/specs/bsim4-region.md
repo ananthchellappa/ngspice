@@ -43,7 +43,12 @@ save @m1[region]
 `show m1` lists it behind `vth`, `print @m1[all]` among the others, and a
 saved `@m1[region]` has one value for each point of a sweep or of a
 transient. `print` writes a vector, so the value appears there as
-`2.000000e+00`; `show` writes `2`.
+`2.000000e+00`; `show` writes `2`. With `option interp`, which writes a
+transient on the grid of its print step, the value is not interpolated:
+a point of the grid has the value of the nearer of the two computed
+timepoints around it, and of the newer one at equal distance
+(`tests/regression/pipe/interp-integer.cmd` and, for the equal distance,
+`interp-integer-tie.cmd`).
 
 ## 2. The rule
 

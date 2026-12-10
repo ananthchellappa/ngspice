@@ -1,0 +1,32 @@
+* tests/regression/pipe: a saved integer value and "option interp"
+*
+* The circuit of interp-integer.cmd, which saves @m1[region] and
+* @m2[region] in a transient: the region of operation of a BSIM4
+* transistor, an integer (0 off, 1 triode, 2 saturation, 3 subthreshold).
+*
+* m1: the drain is held at 1.8 V and the gate rises from -0.3 V to 1.5 V
+* and falls again. m1 is off, then in subthreshold, in saturation, in
+* subthreshold and off: 0 3 2 3 0.
+*
+* m2: the gate is held at 1.8 V and the drain falls from 1.8 V to 20 mV.
+* m2 is in saturation and then in triode: 2 1.
+*
+* The print step is 1 ns and the largest step of the simulator 0.3 ns, so
+* the computed timepoints lie at varying distances from the points of the
+* print grid. The corners of the gate voltage, at 42.42 ns and 91.02 ns,
+* are chosen for the two times at which it passes 0 V, where off and
+* subthreshold meet: 7.07 ns, in the middle of a computed step that holds
+* the grid point 7 ns in its first half, and 82.92 ns, in the middle of
+* one that holds the grid point 83 ns in its second half.
+* interp-integer.cmd checks that the transient still has both.
+vg g 0 pwl(0 -0.3 42.42n 1.5 91.02n -0.3)
+vd d 0 1.8
+m1 d g 0 0 nch l=0.18u w=1u
+
+vg2 g2 0 1.8
+vd2 d2 0 pwl(0 1.8 90n 0.02)
+m2 d2 g2 0 0 nch l=0.18u w=1u
+
+.model nch nmos level=54 version=4.8
+.tran 1n 100n 0 0.3n
+.end

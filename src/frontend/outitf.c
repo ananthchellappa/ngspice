@@ -80,6 +80,7 @@ static bool getSpecial(dataDesc *desc, runDesc *run, IFvalue *val);
 static void freeRun(runDesc *run);
 static int InterpFileAdd(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr);
 static int InterpPlotAdd(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr);
+static double InterpInteger(double gridtime, double timeold, double timenew, double older, double newer);
 static inline int vlength2delta(int len);
 
 /*Output data to spice module*/
@@ -1853,6 +1854,19 @@ OUTerrorf(int flags, const char *format, ...)
 }
 
 
+/* A saved integer on the grid of "option interp". An integer, the region
+   of operation of a transistor or a count of events, is not interpolated:
+   at the time of a point of the grid it has the value of the nearer of the
+   two computed timepoints, older at timeold and newer at timenew, and the
+   newer value at equal distance. So every value that is written is one the
+   device reported. */
+static double
+InterpInteger(double gridtime, double timeold, double timenew, double older, double newer)
+{
+    return (gridtime - timeold < timenew - gridtime) ? older : newer;
+}
+
+
 static int
 InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 {
@@ -1957,6 +1971,10 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
                 fileAddRealValue(run->fp, run->binary, val.rValue);
                 continue;
             }
+            /* An integer value is kept and written as a real, as the
+               writer without interpolation does (OUTpData()). */
+            if (run->data[i].type == IF_INTEGER)
+                val.rValue = (double) val.iValue;
             if (!interpolatenow && !nodata) {
                 /* store the first or last value */
                 valueold[i] = val.rValue;
@@ -1966,7 +1984,10 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
             /*  Interpolate time if actual time is greater than proposed next time step  */
                 double newval;
                 valuenew[i] = val.rValue;
-                newval = (timestep -  run->circuit->CKTstep - timeold)/(timenew - timeold) * (valuenew[i] - valueold[i]) + valueold[i];
+                if (run->data[i].type == IF_INTEGER)
+                    newval = InterpInteger(timestep - run->circuit->CKTstep, timeold, timenew, valueold[i], valuenew[i]);
+                else
+                    newval = (timestep -  run->circuit->CKTstep - timeold)/(timenew - timeold) * (valuenew[i] - valueold[i]) + valueold[i];
                 fileAddRealValue(run->fp, run->binary, newval);
                 valueold[i] = valuenew[i];
             }
@@ -2107,6 +2128,10 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
             /* should pre-check instance */
             if (!getSpecial(&run->data[i], run, &val))
                 continue;
+            /* An integer value is kept and written as a real, as the
+               writer without interpolation does (OUTpD_memory()). */
+            if (run->data[i].type == IF_INTEGER)
+                val.rValue = (double) val.iValue;
             if (!interpolatenow && !nodata) {
                 /* store the first or last value */
                 valueold[i] = val.rValue;
@@ -2116,7 +2141,10 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
             /*  Interpolate time if actual time is greater than proposed next time step  */
                 double newval;
                 valuenew[i] = val.rValue;
-                newval = (timestep -  run->circuit->CKTstep - timeold)/(timenew - timeold) * (valuenew[i] - valueold[i]) + valueold[i];
+                if (run->data[i].type == IF_INTEGER)
+                    newval = InterpInteger(timestep - run->circuit->CKTstep, timeold, timenew, valueold[i], valuenew[i]);
+                else
+                    newval = (timestep -  run->circuit->CKTstep - timeold)/(timenew - timeold) * (valuenew[i] - valueold[i]) + valueold[i];
                 plotAddRealValue(&run->data[i], newval);
                 valueold[i] = valuenew[i];
             }

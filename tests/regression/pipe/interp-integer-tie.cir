@@ -1,0 +1,26 @@
+* tests/regression/pipe: a saved integer value and "option interp", at a
+* point of the print grid that is equally far from two computed timepoints
+*
+* The circuit of interp-integer-tie.cmd, which saves @m1[region] in a
+* transient: the region of operation of a BSIM4 transistor, an integer
+* (0 off, 1 triode, 2 saturation, 3 subthreshold).
+*
+* The times are binary fractions of a second, which are held exactly. The
+* print step is 0.625 s and so is the largest step of the simulator. At a
+* corner of the gate voltage the simulator puts a timepoint and goes on
+* with a tenth of its step, 0.0625 s, and then with twice that. The corners
+* at 4.875 s and 14.875 s so give the computed timepoints 4.9375 s and
+* 5.0625 s, and 14.9375 s and 15.0625 s: the points 5 s and 15 s of the
+* print grid lie exactly in the middle between two computed timepoints.
+* The gate voltage passes 0 V, where off and subthreshold meet, with 1 V/s,
+* upwards at 5 s and downwards at 15 s. So m1 is off at 4.9375 s and in
+* subthreshold at 5.0625 s, in subthreshold at 14.9375 s and off at
+* 15.0625 s.
+* interp-integer-tie.cmd checks that the transient still has both.
+vg g 0 pwl(0 -0.3 4.875 -0.125 6.125 1.125 14.875 0.125 16.125 -1.125 20 -1.125)
+vd d 0 1.8
+m1 d g 0 0 nch l=0.18u w=1u
+
+.model nch nmos level=54 version=4.8
+.tran 0.625 20 0 0.625
+.end
