@@ -44,6 +44,13 @@ typedef struct OsdiObjectFile {
 extern OsdiObjectFile load_object_file(const char *path);
 extern SPICEdev *osdi_create_spicedev(const OsdiRegistryEntry *entry);
 
+/* For spice_destroy_devices(), which a shared library calls when it is
+ * reset: a device that osdi_create_spicedev() made is released, and the
+ * registry forgets the files it has loaded, so that a file which is given
+ * again makes its devices again. */
+extern void osdi_free_spicedev(SPICEdev *dev);
+extern void osdi_forget_object_files(void);
+
 /* What the analyses tell the OSDI modules of a circuit outside the device
  * functions. An operating point and a point of a DC sweep are never
  * accepted the way a timepoint is, so what a Verilog-A module does there

@@ -335,6 +335,31 @@ static size_t calc_osdi_noise_off(const OsdiDescriptor *descr) {
 
 static NGHASHPTR known_object_files = NULL;
 #define DUMMYDATA ((void *)42)
+
+/* The registry entries of the object files that are loaded, one array per
+ * file. The devices that were made of a file point into its array. */
+static OsdiRegistryEntry **loaded_entries = NULL;
+static int num_loaded_entries = 0;
+
+/* For spice_destroy_devices(): the device table is taken down, which a
+ * shared library does when it is reset (ngSpice_Reset()) and on 'quit'. The
+ * devices that were made of the modules go with it, so the files are
+ * forgotten here. Otherwise the next "osdi <file>" would be turned away as
+ * a file that is loaded already, and no device would be made of its
+ * modules: a model card for one of them would name an unknown type. The
+ * object files stay mapped, and dlopen() gives the handle it gave before
+ * for a file that is named again. */
+void osdi_forget_object_files(void) {
+  if (known_object_files) {
+    nghash_free(known_object_files, NULL, NULL);
+    known_object_files = NULL;
+  }
+  for (int i = 0; i < num_loaded_entries; i++) {
+    txfree(loaded_entries[i]);
+  }
+  tfree(loaded_entries);
+  num_loaded_entries = 0;
+}
 /**
  * Loads an object file from the hard drive with the platform equivalent of
  * dlopen. This function checks that the OSDI version of the object file is
@@ -562,6 +587,9 @@ extern OsdiObjectFile load_object_file(const char *input) {
   }
 
   txfree(path);
+  loaded_entries =
+      TREALLOC(OsdiRegistryEntry *, loaded_entries, num_loaded_entries + 1);
+  loaded_entries[num_loaded_entries++] = dst;
   return (OsdiObjectFile){
       .entrys = dst,
       .num_entries = (int)OSDI_NUM_DESCRIPTORS,

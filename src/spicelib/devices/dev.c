@@ -36,6 +36,10 @@
 #include "dev.h"
 #include "ngspice/memory.h" /* to alloc, realloc devices*/
 
+#ifdef OSDI
+#include "ngspice/osdiitf.h" /* to free the devices of OSDI modules */
+#endif
+
 
 #ifdef XSPICE
 /*saj headers for xspice*/
@@ -232,6 +236,19 @@ int DEVflag(int type){
 void
 spice_destroy_devices(void)
 {
+#ifdef OSDI
+    /* The device of an OSDI module was allocated when its file was loaded,
+       see osdi_add_device(), and the registry keeps the files it has
+       loaded.  The table is built anew by spice_init_devices() without
+       them: a file that is given after that makes its devices again. */
+    int i;
+    for (i = 0; DEVices && i < DEVNUM; i++)
+        if (DEVices[i] && DEVices[i]->DEVpublic.registry_entry) {
+            tfree(DEVices[i]->DEVpublic.description);
+            osdi_free_spicedev(DEVices[i]);
+        }
+    osdi_forget_object_files();
+#endif
 #ifdef XSPICE
     tfree(g_evt_udn_info);
     tfree(DEVicesfl);

@@ -78,7 +78,7 @@ static int write_param_info(IFparm **dst, const OsdiDescriptor *descr,
                            .dataType = dataType};
     }
     if (!has_m && !strcmp(para->name[0], "$mfactor")) {
-      (*dst)[num_names] = (IFparm){.keyword = "m",
+      (*dst)[num_names] = (IFparm){.keyword = copy("m"),
                                    .id = (int)i,
                                    .description = para->description,
                                    .dataType = dataType};
@@ -129,13 +129,13 @@ extern SPICEdev *osdi_create_spicedev(const OsdiRegistryEntry *entry) {
   IFparm *dst = instance_para_names;
 
   if (entry->dt != UINT32_MAX) {
-    dst[0] = (IFparm){"dt", (int)entry->dt, IF_REAL | IF_SET,
+    dst[0] = (IFparm){copy("dt"), (int)entry->dt, IF_REAL | IF_SET,
                       "Instance delta temperature"};
     dst += 1;
   }
 
   if (entry->temp != UINT32_MAX) {
-    dst[0] = (IFparm){"temp", (int)entry->temp, IF_REAL | IF_SET,
+    dst[0] = (IFparm){copy("temp"), (int)entry->temp, IF_REAL | IF_SET,
                       "Instance temperature"};
     dst += 1;
   }
@@ -208,4 +208,29 @@ extern SPICEdev *osdi_create_spicedev(const OsdiRegistryEntry *entry) {
   #endif
 
   return OSDIinfo;
+}
+
+/**
+ * This function releases a SPICEdev that osdi_create_spicedev made, with the
+ * tables it allocated for it. Every keyword of a parameter is a copy. The
+ * descriptor of the module, with the names and descriptions in it, belongs
+ * to the object file and stays.
+ * */
+extern void osdi_free_spicedev(SPICEdev *dev) {
+  IFdevice *info = &dev->DEVpublic;
+
+  for (int i = 0; i < *info->numInstanceParms; i++) {
+    tfree(info->instanceParms[i].keyword);
+  }
+  for (int i = 0; i < *info->numModelParms; i++) {
+    tfree(info->modelParms[i].keyword);
+  }
+  tfree(info->instanceParms);
+  tfree(info->modelParms);
+  tfree(info->numInstanceParms);
+  tfree(info->numModelParms);
+  tfree(info->termNames);
+  tfree(dev->DEVinstSize);
+  tfree(dev->DEVmodSize);
+  txfree(dev);
 }
