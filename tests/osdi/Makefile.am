@@ -72,6 +72,13 @@
 ## accepts with a step of 0 between two evaluations: a transition() is lost
 ## or jumps. named-slew.cmd fails on one that tells the evaluation behind
 ## such an accept the step of the timepoint once more: slew() moves twice.
+##
+## teardown-memory.cmd fails on a loader that does not free what a setup
+## allocated for an instance when its circuit is removed or parsed again
+## ('remcirc', 'reset'): the history of an absdelay(), the waveform of a
+## transition() with the changes that wait, the state of the events. It
+## asserts on the resident size of the process over many cycles of load, run
+## and remove, which 'rusage space' reports; its header gives the sizes.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -88,7 +95,8 @@ TESTS = \
 	log-messages.cmd \
 	event-kinds.cmd event-flag.cmd \
 	named-tran.cmd named-op.cmd named-compact.cmd named-finish.cmd \
-	named-transition.cmd named-slew.cmd
+	named-transition.cmd named-slew.cmd \
+	teardown-memory.cmd
 
 TESTS_ENVIRONMENT = \
 	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
@@ -136,9 +144,11 @@ EXTRA_DIST = \
 	evkinds.cir event-flag.cir \
 	named-tran.cir named-op.cir named-uic.cir named-uic-alone.cir \
 	named-finish.cir \
-	named-stop.cir named-transition.cir named-slew.cir
+	named-stop.cir named-transition.cir named-slew.cir \
+	teardown-queue.cir teardown-events.cir
 
 # The driver keeps the output of a failing test for the reader.
-CLEANFILES = *.log
+# teardown-memory.cmd reads the report of 'rusage space' from a file.
+CLEANFILES = *.log teardown-memory.tmp
 
 MAINTAINERCLEANFILES = Makefile.in

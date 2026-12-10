@@ -561,6 +561,22 @@ static void free_absdelay_data(OsdiExtraInstData *extra, uint32_t n) {
   tfree(extra->delay_jac_z_cx);
 }
 
+/* Release what OSDIsetup and the analyses behind it allocated for one
+ * instance outside the instance itself: the absdelay buffers, the
+ * transition() waveforms and the state of the events. Every pointer is
+ * cleared, so it does no harm to come here twice, or without a setup. */
+static void free_setup_data(const OsdiRegistryEntry *entry,
+                            GENinstance *gen_inst) {
+  const OsdiDescriptor *descr = entry->descriptor;
+  OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+
+  if (entry->experimental && descr->absdelay_count > 0) {
+    free_absdelay_data(extra, descr->absdelay_count);
+  }
+  free_transition_data(extra, osdi_num_transitions(entry));
+  osdi_events_free(extra);
+}
+
 /* delete internal nodes
  */
 extern int OSDIunsetup(GENmodel *inModel, CKTcircuit *ckt) {
@@ -578,13 +594,7 @@ extern int OSDIunsetup(GENmodel *inModel, CKTcircuit *ckt) {
          gen_inst = gen_inst->GENnextInstance) {
       void *inst = osdi_instance_data(entry, gen_inst);
 
-      if (entry->experimental && descr->absdelay_count > 0) {
-        free_absdelay_data(osdi_extra_instance_data(entry, gen_inst),
-                           descr->absdelay_count);
-      }
-      free_transition_data(osdi_extra_instance_data(entry, gen_inst),
-                           osdi_num_transitions(entry));
-      osdi_events_free(osdi_extra_instance_data(entry, gen_inst));
+      free_setup_data(entry, gen_inst);
 
       // reset is collapsible
       bool *collapsed = (bool *)(((char *)inst) + descr->collapsed_offset);
@@ -611,6 +621,16 @@ extern int OSDIunsetup(GENmodel *inModel, CKTcircuit *ckt) {
   }
   return (OK);
 }
+
+/* An instance is deleted, with its circuit: CKTdestroy() is on its way
+ * through the instances. It does not call OSDIunsetup first, so a circuit
+ * that is removed after a run ('remcirc', 'reset') still has what its last
+ * setup allocated, and the instance is the only one that knows where. */
+extern int OSDIdelete(GENinstance *gen_inst) {
+  free_setup_data(osdi_reg_entry_inst(gen_inst), gen_inst);
+  return (OK);
+}
+
 #ifdef KLU
 #include "ngspice/klu-binding.h"
 static int init_matrix_klu(SMPmatrix *matrix, const OsdiDescriptor *descr,

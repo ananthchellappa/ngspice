@@ -1,0 +1,8 @@
+* tests/osdi: a transition() with every change still waiting at the end
+* V(in) = 0.5 + 0.4 sin(2 pi 100 MHz t) passes 0.5 V twice in 10 ns, and the
+* delay is 1 ms: none of the changes has started when the transient is over.
+.model q quant td=1m tr=1n tf=1n
+vin in 0 sin(0.5 0.4 100meg)
+n1 in out q
+rl out 0 1k
+.end

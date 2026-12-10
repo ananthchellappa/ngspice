@@ -1,0 +1,39 @@
+* tests/osdi: the event state of a thousand instances
+* evact has three events. Each instance counts in a node of its own.
+vin in 0 dc 1
+.model me evact vth=0.5
+.subckt e10 in
+n0 in c0 t0 me
+n1 in c1 t1 me
+n2 in c2 t2 me
+n3 in c3 t3 me
+n4 in c4 t4 me
+n5 in c5 t5 me
+n6 in c6 t6 me
+n7 in c7 t7 me
+n8 in c8 t8 me
+n9 in c9 t9 me
+.ends
+.subckt e100 in
+x0 in e10
+x1 in e10
+x2 in e10
+x3 in e10
+x4 in e10
+x5 in e10
+x6 in e10
+x7 in e10
+x8 in e10
+x9 in e10
+.ends
+x0 in e100
+x1 in e100
+x2 in e100
+x3 in e100
+x4 in e100
+x5 in e100
+x6 in e100
+x7 in e100
+x8 in e100
+x9 in e100
+.end
