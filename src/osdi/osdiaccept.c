@@ -28,6 +28,9 @@
  * the waveform history at the current CKTtimeIndex.  CKTtimePoints[ti] has
  * already been set to the accepted time by optran.c before CKTaccept() is
  * called, so the pairing (CKTtimePoints[ti], delay_hist[k][ti]) is correct.
+ * The history starts with the point at time 0, the operating point: until
+ * td has passed, the output of absdelay is the input of that point
+ * (Verilog-AMS LRM, 4.5.7). With uic it is the input of the first timepoint.
  *
  * OSDIsweepStart and OSDIsweepAccept — called by DCtrCurv().
  *
@@ -167,14 +170,24 @@ static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
   if (!is_tran)
     return;
 
-  /* CKTtimePoints and CKTtimeIndex are populated by absdelay_stamp_tran
-   * during the MODEINITTRAN Newton call.  If still NULL the transient hasn't
-   * started yet (e.g., MODETRANOP DC OP call).                             */
+  /* The first accept of a transient is the point at time 0, see
+   * accept_hidden_state(): the operating point, whose input the output of
+   * absdelay remains at until td has passed. It is the first entry of the
+   * history, so CKTtimePoints has to be there for it; the transient keeps
+   * that list itself only for an LTRA line.                                */
+  if (ckt->CKTmode & MODEINITTRAN)
+    osdi_absdelay_ensure_timepoints(ckt);
+
   if (ckt->CKTtimePoints == NULL || ckt->CKTtimeIndex < 0)
     return;
 
   uint32_t n = descr->absdelay_count;
   int ti = ckt->CKTtimeIndex;
+
+  /* With uic there is no operating point: what was stored at time 0 are
+   * the initial conditions, and nothing was solved there. The history
+   * starts with the input of the first timepoint instead.                  */
+  bool uic_first_point = (ckt->CKTmode & MODEUIC) && ti == 1;
 
   for (GENmodel *gen_model = inModel; gen_model;
        gen_model = gen_model->GENnextModel) {
@@ -206,6 +219,8 @@ static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
         uint32_t y_mapped = node_mapping[descr->absdelays[k].y_node];
         /* Store the CONVERGED V(y_synth) at the just-accepted timepoint. */
         extra->delay_hist[k][ti] = ckt->CKTrhsOld[y_mapped];
+        if (uic_first_point)
+          extra->delay_hist[k][0] = ckt->CKTrhsOld[y_mapped];
       }
     }
   }

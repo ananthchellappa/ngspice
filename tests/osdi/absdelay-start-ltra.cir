@@ -1,0 +1,22 @@
+* tests/osdi: absdelay() before td has passed, beside a transmission line
+*
+* absdelay-start.cir, and a lossless line (LTRA) on a source of its own.
+* The delay lines look their input up in the list of the timepoints of the
+* transient. With an LTRA line in the circuit the transient keeps that list
+* itself, from time 0 on; without one the OSDI loader makes it.
+.model d absdelay_dly
+.model dq absdelay_dly td=2p
+vc c 0 dc 1
+vm m 0 pwl(0 1 2n 3)
+n1 c oc d
+n2 m om d
+n3 m oq dq
+r1 oc 0 1k
+r2 om 0 1k
+r3 oq 0 1k
+.model ll ltra l=250n c=100p len=0.1
+vl la 0 dc 1
+rl1 la lb 50
+o1 lb 0 lc 0 ll
+rl2 lc 0 50
+.end

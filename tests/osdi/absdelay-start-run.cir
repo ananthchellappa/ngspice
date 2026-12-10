@@ -1,0 +1,27 @@
+* tests/osdi: absdelay() before td has passed, three transients in one run
+*
+* absdelay-start.cir with the constant input at 4 V and with analyses of
+* its own: 'run' does all three after one setup of the circuit, so the
+* history buffers of the delay lines are the same ones throughout. A
+* transient from the operating point, one with uic and one from the
+* operating point again, in whichever order they are taken: the history of
+* the one with uic starts at another level than that of its neighbours.
+*
+* They end before the corner of the rising input at 2 ns. A PWL source asks
+* for the breakpoints at its corners in the first transient after a setup
+* only (VSRCbreak_time, vsrcset.c), and a corner that is no timepoint is
+* interpolated across by the delay line, which is not what is tested here.
+.model d absdelay_dly
+.model dq absdelay_dly td=2p
+vc c 0 dc 4
+vm m 0 pwl(0 1 2n 3)
+n1 c oc d
+n2 m om d
+n3 m oq dq
+r1 oc 0 1k
+r2 om 0 1k
+r3 oq 0 1k
+.tran 5p 1.9n
+.tran 5p 1.9n uic
+.tran 5p 1.9n
+.end

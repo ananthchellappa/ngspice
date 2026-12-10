@@ -1,0 +1,17 @@
+* tests/osdi: absdelay() before td has passed, inputs that are not 0 V at 0
+*
+* c is constant, at the level the command file gives it before each
+* transient. m is 1 V at time 0 and rises from there by 1 V/ns, to 3 V at
+* 2 ns. The model d delays by its default td of 1 ns, dq by 2 ps, which is
+* less than the longest step of the transients.
+.model d absdelay_dly
+.model dq absdelay_dly td=2p
+vc c 0 dc 1
+vm m 0 pwl(0 1 2n 3)
+n1 c oc d
+n2 m om d
+n3 m oq dq
+r1 oc 0 1k
+r2 om 0 1k
+r3 oq 0 1k
+.end

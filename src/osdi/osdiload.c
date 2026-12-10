@@ -45,9 +45,11 @@ static void absdelay_grow_hist(OsdiExtraInstData *extra, uint32_t n_delays,
 }
 
 /* Ensure CKTtimePoints is allocated (if no LTRA device is in the circuit
- * optran.c leaves it NULL).  We allocate it ourselves on the first transient
- * call and let optran.c's nextTime: grow it thereafter.                    */
-static void absdelay_ensure_timepoints(CKTcircuit *ckt) {
+ * optran.c leaves it NULL).  We allocate it ourselves when the point at
+ * time 0 is accepted (osdiaccept.c), so that the input of that point is the
+ * first entry of the history, and let optran.c's nextTime: grow it
+ * thereafter.                                                             */
+void osdi_absdelay_ensure_timepoints(CKTcircuit *ckt) {
   if (ckt->CKTtimePoints == NULL) {
     uint32_t cap = (ckt->CKTtimeListSize > 0) ? (uint32_t)ckt->CKTtimeListSize : 256;
     ckt->CKTtimePoints = TMALLOC(double, cap);
@@ -169,26 +171,26 @@ static void absdelay_stamp_tran(CKTcircuit *ckt, GENinstance *gen_inst,
       (uint32_t *)(((char *)inst) + descr->node_mapping_offset);
 
   /* On the first transient call: allocate CKTtimePoints if needed and
-   * initialize the history arrays.                                        */
+   * the history arrays.                                                   */
   if (is_init_tran) {
-    absdelay_ensure_timepoints(ckt);
+    osdi_absdelay_ensure_timepoints(ckt);
     uint32_t cap = (uint32_t)(ckt->CKTtimeListSize > 0
                                   ? (uint32_t)ckt->CKTtimeListSize
                                   : 256) + 64;
     if (extra->delay_hist_cap < cap) {
       absdelay_grow_hist(extra, n, cap);
     }
-    /* Initialize hist[k][0] to 0.0 (V_y at t=0 before the transient begins).
-     * CKTtimePoints[0] was set to 0.0 by absdelay_ensure_timepoints.
+    /* hist[k][0] is V_y at t=0, the input of the operating point, which the
+     * output remains at until td has passed. OSDIaccept() stored it when
+     * the point at time 0 was accepted, and it is not touched here: this
+     * branch runs again when the first step is repeated.
+     * CKTtimePoints[0] was set to 0.0 by osdi_absdelay_ensure_timepoints.
      * OSDIaccept() will update hist[k][ti] for ti >= 1 as timepoints are
-     * accepted.  For the very first timestep, the output is forced to track
-     * the input (pass-through IC) so the matrix is non-singular.          */
-    for (uint32_t k = 0; k < n; k++) {
-      extra->delay_hist[k][0] = 0.0;
-      *(extra->delay_jac_y[k]) += 1.0;
-      *(extra->delay_jac_z[k]) += -1.0;
-    }
-    return;
+     * accepted.  This iteration looks the delayed value up like every other
+     * one. Forcing the output to track the input in it (pass-through) left
+     * that in the first point of the output, wherever the iteration after
+     * it was within the convergence tolerance of it: the solution that is
+     * written is the last iterate but one.                                */
   }
 
   /* Ensure history capacity matches CKTtimeListSize growth */
@@ -200,6 +202,12 @@ static void absdelay_stamp_tran(CKTcircuit *ckt, GENinstance *gen_inst,
   int ti = ckt->CKTtimeIndex;
   if (ti < 0 || ckt->CKTtimePoints == NULL)
     return;
+
+  /* With uic there is no operating point and nothing is solved at time 0:
+   * the history starts with the input of the first timepoint. While that
+   * one is solved the output is the input, and OSDIaccept() puts what it
+   * converged to into hist[k][0] as well.                                 */
+  bool uic_first_step = (ckt->CKTmode & MODEUIC) && ti == 0;
 
   for (uint32_t k = 0; k < n; k++) {
     uint32_t y_mapped = node_mapping[descr->absdelays[k].y_node];
@@ -223,7 +231,7 @@ static void absdelay_stamp_tran(CKTcircuit *ckt, GENinstance *gen_inst,
     /* Treat sub-femtosecond delays as zero: stamp as DC pass-through to avoid
      * forcing the timestep below the delay value (which would cause timestep-
      * too-small failures).  Real photonic delays are >> 1 fs. */
-    if (td < 1e-15) {
+    if (td < 1e-15 || uic_first_step) {
       *(extra->delay_jac_y[k]) += 1.0;
       *(extra->delay_jac_z[k]) += -1.0;
       /* RHS: zero — for V(y_synth) - V(z) = 0 the constant term is 0 */

@@ -84,6 +84,14 @@ What the tests hold
     peak-hold.cmd             a kept variable, @(initial_step)
     compact-passthrough.cmd   a model without hidden state is passed through
     absdelay-tran.cmd         absdelay() still delays
+    absdelay-start.cmd        absdelay() before td has passed: the output
+                              remains at the input of the operating point,
+                              with uic at that of the first timepoint, and
+                              hands over to the delayed input without a
+                              step; a second transient starts with a
+                              history of its own, also when one setup
+                              serves several; with and without an LTRA
+                              line in the circuit
     short-descriptor.cmd      hidden state in a descriptor without accept()
                               is refused, with a message
     cross-sine.cmd            cross(): four detectors on a sine, each event

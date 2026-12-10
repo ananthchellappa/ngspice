@@ -222,6 +222,8 @@ extern OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt,
 extern void osdi_eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
                       void *inst, OsdiExtraInstData *extra_inst_data,
                       void *model, OsdiSimInfo *sim_info, uint32_t num_trans);
+/* osdiload.c: the list of timepoints the absdelay history is indexed by */
+extern void osdi_absdelay_ensure_timepoints(CKTcircuit *ckt);
 
 typedef struct OsdiNgspiceHandle {
   uint32_t kind;
