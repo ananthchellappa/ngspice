@@ -1,0 +1,18 @@
+* tests/osdi: named events in an operating point, a DC sweep and a transient
+* V(in) is 0.7 V in an operating point, and what a sweep makes it. In a
+* transient it rises from 0.2 V to 1 V in 1 us, through 0.6 V at 0.5 us.
+vin in 0 dc 0.7 pwl(0 0.2 1u 1)
+*   n1  a threshold of 0.6 V
+*   n2  one of 2 V, which V(in) never reaches: high is not triggered
+.model m1 nevop vth=0.6
+.model m2 nevop vth=2
+n1 in s1 y1 h1 z1 l1 m1
+n2 in s2 y2 h2 z2 l2 m2
+* what the statement of start sampled drives a divider
+r1 y1 half 1k
+r2 half 0 1k
+*   n3  a named event of the operating point, and a timer that is due at
+*       0, 300 ns, 600 ns and 900 ns and triggers another one
+.model m3 nevtimer period=300n
+n3 ks kt m3
+.end

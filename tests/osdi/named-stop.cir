@@ -1,0 +1,11 @@
+* tests/osdi: $stop in the statement of a named event of a transient
+* V(in) rises through 0.5 V at 0.5 us and at 2.5 us
+vin in 0 pwl(0 0 1u 1 2u 0 3u 1 4u 0)
+* s: $stop in the named event that a rising crossing of 0.5 V triggers
+.model ms nevact vth=0.5 act=2
+ns in cs ms
+* c: counts the named events of the rising crossings of 0.25 V, at 0.25 us
+* and at 2.25 us
+.model mc nevact vth=0.25
+nc in cc mc
+.end

@@ -1,0 +1,7 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+nf: \$finish in the statement of an event at 5\.0000[0-9]*e-07 s
+\$finish: the transient ends at 5\.0000[0-9]*e-07 s
+ns: \$stop in the statement of an event at 5\.0000[0-9]*e-07 s
+\$stop: the transient is suspended at 5\.0000[0-9]*e-07 s, 'resume' continues it
+ns: \$stop in the statement of an event at 2\.5[0-9]*e-06 s

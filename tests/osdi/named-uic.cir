@@ -1,0 +1,11 @@
+* tests/osdi: named events at the start of a transient that has no
+* operating point
+vin in 0 dc 0.7
+.model m1 nevop vth=0.6
+.model m2 nevop vth=2
+n1 in s1 y1 h1 z1 l1 m1
+n2 in s2 y2 h2 z2 l2 m2
+.model m3 nevtimer period=100n
+n3 ks kt m3
+.ic v(in)=0.7
+.end

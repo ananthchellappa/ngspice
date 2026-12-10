@@ -1,0 +1,7 @@
+* tests/osdi: with uic, a named event and nothing else occurs at the start
+* of a transient
+vin in 0 dc 0.7
+.model m2 nevop vth=2
+n2 in s2 y2 h2 z2 l2 m2
+.ic v(in)=0.7
+.end

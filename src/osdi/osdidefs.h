@@ -101,7 +101,8 @@ extern void osdi_trans_advance(OsdiTransState *st, double t);
 extern uint32_t osdi_trans_corners(const OsdiTransState *st, double corner[3]);
 extern void osdi_trans_free(OsdiTransState *st);
 
-/* What is kept for one monitored event of one instance, see osdievent.c. */
+/* What is kept for one event of one instance, a monitored or a named one,
+ * see osdievent.c. */
 typedef struct OsdiEventState OsdiEventState;
 
 typedef struct OsdiExtraInstData {
@@ -150,9 +151,9 @@ typedef struct OsdiExtraInstData {
    * descr->transitions. NULL if the module has none. */
   OsdiTransState *trans;
 
-  /* Monitored events (@(cross()), @(above()), @(timer())): one state per
-   * event of the module, in the order of descr->events. NULL if the module
-   * has none. */
+  /* Monitored events (@(cross()), @(above()), @(timer())) and named
+   * events: one state per event of the module, in the order of
+   * descr->events. NULL if the module has none. */
   OsdiEventState *events;
 
   /* A trigger of this instance is set while a point is solved: the
@@ -206,9 +207,9 @@ static inline uint32_t osdi_num_transitions(const OsdiRegistryEntry *entry) {
   return osdi_has_hidden_state(entry) ? descr->transition_count : 0;
 }
 
-/* Number of monitored events the simulator has to schedule. The table is
- * the newest end of the descriptor; a module from a compiler that did not
- * have it yet stops before it. */
+/* Number of events the simulator has to schedule, monitored and named
+ * ones. The table is the newest end of the descriptor; a module from a
+ * compiler that did not have it yet stops before it. */
 static inline uint32_t osdi_num_events(const OsdiRegistryEntry *entry) {
   const OsdiDescriptor *descr = (const OsdiDescriptor *)entry->descriptor;
   return OSDI_DESCR_HAS(entry, events) ? descr->event_count : 0;
@@ -224,6 +225,11 @@ extern void osdi_events_trunc(CKTcircuit *ckt, GENmodel *inModel,
 extern int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel);
 extern void osdi_events_begin(GENmodel *inModel, bool first);
 extern void osdi_events_sweep_accept(GENmodel *inModel);
+
+/* osdiaccept.c: the accept of one instance of a module with hidden state
+ * between two evaluations of one timepoint */
+extern int osdi_accept_instance(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
+                                GENinstance *gen_inst, void *model);
 
 /* osdisetup.c */
 extern int osdi_reset_hidden_state(GENmodel *inModel, CKTcircuit *ckt);

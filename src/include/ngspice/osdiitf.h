@@ -51,9 +51,9 @@ extern SPICEdev *osdi_create_spicedev(const OsdiRegistryEntry *entry);
  *
  * osdievent.c, for CKTop() and CKTopEvents(): an operating point is about
  * to be sought; and one has been solved, or a point of a DC sweep. The
- * second returns the number of @(above()) events that occur at the solved
- * point and whose statements are not in its solution yet: the point is to
- * be solved again, and asked about again.
+ * second returns the number of @(above()) events and named events that
+ * occur at the solved point and whose statements are not in its solution
+ * yet: the point is to be solved again, and asked about again.
  *
  * osdiaccept.c, for DCtrCurv(): a sweep starts, or the inner one of two
  * starts over; and one of its points has been solved, with its events, and

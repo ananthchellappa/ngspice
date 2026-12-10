@@ -12,8 +12,8 @@
  *
  * Three things hang on it.
  *
- * Events. @(cross()), @(above()) and @(timer()) occur at an accepted
- * timepoint, and their statements run here, before anything else
+ * Events. @(cross()), @(above()), @(timer()) and named events occur at an
+ * accepted timepoint, and their statements run here, before anything else
  * (osdievent.c).
  *
  * Hidden state. A module compiled with hidden state reads the state of the
@@ -79,12 +79,9 @@ static int break_at(CKTcircuit *ckt, double time) {
   return (OK);
 }
 
-/* Rotate the hidden state of every instance and move its transition()
- * waveforms on to the accepted point: a timepoint of a transient, or a
- * point of a DC sweep. */
-static int accept_hidden_state(CKTcircuit *ckt, GENmodel *inModel,
-                               const OsdiRegistryEntry *entry,
-                               const OsdiDescriptor *descr) {
+/* What accept() is told of the point that has been accepted: a timepoint of
+ * a transient, or a point of a DC sweep. */
+static OsdiSimInfo accept_info(const CKTcircuit *ckt) {
   bool is_tran = (ckt->CKTmode & MODETRAN) != 0;
 
   /* The first accept of a transient is its operating point, where no time
@@ -104,8 +101,71 @@ static int accept_hidden_state(CKTcircuit *ckt, GENmodel *inModel,
       .flags = 0,
       .dt = at_op ? 0.0 : ckt->CKTdeltaOld[0],
   };
+  return info;
+}
 
+/* Rotate the hidden state of one instance and move its transition()
+ * waveforms on to the accepted point. */
+static int accept_instance(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
+                           const OsdiDescriptor *descr, GENinstance *gen_inst,
+                           void *model, OsdiSimInfo *info) {
   uint32_t num_trans = osdi_num_transitions(entry);
+  void *inst = osdi_instance_data(entry, gen_inst);
+  OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+
+  descr->accept(inst, model, info);
+
+  if (!extra->trans) {
+    return (OK);
+  }
+
+  for (uint32_t k = 0; k < num_trans; k++) {
+    const OsdiTransition *site = &descr->transitions[k];
+    OsdiTransState *st = &extra->trans[k];
+    double input = *inst_real(inst, site->input_accepted_offset);
+
+    /* At an operating point the output is the input. */
+    if (info->dt == 0.0) {
+      osdi_trans_reset(st, info->abstime, input);
+      continue;
+    }
+
+    /* accept() leaves the start time of a change it posted, and -1 if
+     * the input did not move. time_tol is not used: a corner is put on
+     * a timepoint by a breakpoint, not approached within a tolerance. */
+    double start = *inst_real(inst, site->tbegin_offset);
+    if (start >= 0.0) {
+      int error = osdi_trans_post(st, start,
+                                  *inst_real(inst, site->tr_offset),
+                                  *inst_real(inst, site->tf_offset), input);
+      if (error) {
+        return error;
+      }
+    }
+
+    osdi_trans_advance(st, info->abstime);
+
+    /* A timepoint on every corner that is known now. */
+    double corner[3];
+    uint32_t num_corners = osdi_trans_corners(st, corner);
+    for (uint32_t c = 0; c < num_corners; c++) {
+      int error = break_at(ckt, corner[c]);
+      if (error) {
+        return error;
+      }
+    }
+  }
+
+  return (OK);
+}
+
+/* Rotate the hidden state of every instance and move its transition()
+ * waveforms on to the accepted point: a timepoint of a transient, or a
+ * point of a DC sweep. */
+static int accept_hidden_state(CKTcircuit *ckt, GENmodel *inModel,
+                               const OsdiRegistryEntry *entry,
+                               const OsdiDescriptor *descr) {
+  OsdiSimInfo info = accept_info(ckt);
 
   for (GENmodel *gen_model = inModel; gen_model;
        gen_model = gen_model->GENnextModel) {
@@ -113,55 +173,29 @@ static int accept_hidden_state(CKTcircuit *ckt, GENmodel *inModel,
 
     for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
          gen_inst = gen_inst->GENnextInstance) {
-      void *inst = osdi_instance_data(entry, gen_inst);
-      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
-
-      descr->accept(inst, model, &info);
-
-      if (!extra->trans) {
-        continue;
-      }
-
-      for (uint32_t k = 0; k < num_trans; k++) {
-        const OsdiTransition *site = &descr->transitions[k];
-        OsdiTransState *st = &extra->trans[k];
-        double input = *inst_real(inst, site->input_accepted_offset);
-
-        /* At an operating point the output is the input. */
-        if (info.dt == 0.0) {
-          osdi_trans_reset(st, info.abstime, input);
-          continue;
-        }
-
-        /* accept() leaves the start time of a change it posted, and -1 if
-         * the input did not move. time_tol is not used: a corner is put on
-         * a timepoint by a breakpoint, not approached within a tolerance. */
-        double start = *inst_real(inst, site->tbegin_offset);
-        if (start >= 0.0) {
-          int error = osdi_trans_post(st, start,
-                                      *inst_real(inst, site->tr_offset),
-                                      *inst_real(inst, site->tf_offset), input);
-          if (error) {
-            return error;
-          }
-        }
-
-        osdi_trans_advance(st, info.abstime);
-
-        /* A timepoint on every corner that is known now. */
-        double corner[3];
-        uint32_t num_corners = osdi_trans_corners(st, corner);
-        for (uint32_t c = 0; c < num_corners; c++) {
-          int error = break_at(ckt, corner[c]);
-          if (error) {
-            return error;
-          }
-        }
+      int error = accept_instance(ckt, entry, descr, gen_inst, model, &info);
+      if (error) {
+        return error;
       }
     }
   }
 
   return (OK);
+}
+
+/* For osdievent.c: the accept of one instance of a module with hidden
+ * state, in the middle of the accept of a timepoint. A named event occurs
+ * in an evaluation of its own, behind the one whose statement triggered
+ * it, and that evaluation has to start from what the one before assigned.
+ * So the instance is accepted between the two, the way OSDIaccept() accepts
+ * every instance once the events of the timepoint are done: with what its
+ * transition() call sites posted taken in, or a change that the statement
+ * of the first evaluation posted would be gone by then. */
+int osdi_accept_instance(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
+                         GENinstance *gen_inst, void *model) {
+  OsdiSimInfo info = accept_info(ckt);
+  return accept_instance(ckt, entry, entry->descriptor, gen_inst, model,
+                         &info);
 }
 
 /* A call of absdelay() without maxdelay uses "the value of td when the

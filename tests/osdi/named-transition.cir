@@ -1,0 +1,14 @@
+* tests/osdi: a transition() at a timepoint at which a named event occurs
+* V(in) is two triangles of 1 V. It rises through 0.4 V at 0.4 us and at
+* 2.4 us and falls through it at 1.6 us and at 3.6 us.
+vin in 0 pwl(0 0 1u 1 2u 0 3u 1 4u 0)
+*   n1  the statements of the crossings set a level and trigger a named
+*       event, whose statement sets a second level
+*   n2  the same module without the named event
+* Both have a rise of 100 ns and a fall of 60 ns, and the second level is
+* delayed by 30 ns.
+.model m1 nevslope vth=0.4
+.model m2 nevslope_plain vth=0.4
+n1 in o1 d1 c1 m1
+n2 in o2 d2 c2 m2
+.end

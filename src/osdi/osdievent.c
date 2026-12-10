@@ -7,8 +7,8 @@
  */
 
 /*
- * Monitored events of an OSDI 0.5 module: @(cross()), @(above()) and
- * @(timer()).
+ * Events of an OSDI 0.5 module: the monitored events @(cross()), @(above())
+ * and @(timer()), and named events.
  *
  * The compiled module says what an event watches and what it does. Every
  * eval() leaves the arguments of the event function in the instance data,
@@ -70,6 +70,44 @@
  * the time itself and the module gave a time_tol that it is outside of, a
  * warning says so.
  *
+ * Named events (LRM 5.10.4): "event a;" declares one, "-> a;" in the
+ * statement of an event triggers it, and "@(a)" waits for it. The module
+ * has one entry in its table for each named event that a statement waits
+ * for. Every eval() leaves there whether a statement that ran in it
+ * triggered the event ("raised"), and the statements that wait run while
+ * the trigger of the entry is nonzero, as for a monitored event. A named
+ * event occurs at a point at which a statement that ran there raised it,
+ * and once: a ring of events, or an event whose statement triggers it, ends
+ * after as many evaluations as it has events.
+ *
+ * At an accepted timepoint a named event occurs behind the statement that
+ * raised it, in an evaluation of its own. When the statements of the
+ * monitored events have run, the named events they raised have exactly
+ * their triggers set for one more evaluation, and so on for the ones that
+ * evaluation raises. Each of these evaluations starts from what the one
+ * before assigned: a module with hidden state is accepted between them
+ * (osdi_accept_instance() in osdiaccept.c), which keeps the count that the
+ * statement of a crossing incremented for the statement of the event it
+ * triggered to read. That accept is a whole one, with the step that led to
+ * the timepoint: it is the one that says which transition() has a new
+ * input, and it says so once. The evaluation behind it starts from the
+ * state of the timepoint itself, so it is told that the step is as good as
+ * none, or slew() would move by the step a second time, see occur(). A
+ * module without hidden state has nothing to keep, and its evaluations
+ * simply follow each other. In either, a statement that waits for a named
+ * event or for the monitored event whose statement raises it runs in both
+ * evaluations.
+ *
+ * In an operating point and at a point of a DC sweep a named event is like
+ * above(): OSDIopEvents() sets the triggers of the named events that the
+ * last solve raised, in addition to those that are set, and the point is
+ * solved again. Nothing is accepted between the rounds, so every statement
+ * runs once in the solution that stands. @(initial_step) is what raises a
+ * named event there, or the statement of an above(). A module without
+ * hidden state runs the statements under @(initial_step) in every
+ * evaluation, so an event they trigger is raised after every one of them:
+ * it occurs at every such point, once.
+ *
  * absdelta() is not scheduled: osdi_events_unscheduled() names it, and the
  * registry does not load a module that uses it.
  *
@@ -112,6 +150,9 @@ extern char *spice_analysis_get_name(int index);
 #define TIMER_TIME_TOL 2
 #define TIMER_ENABLE 3
 #define TIMER_NUM_ARGS 4
+
+#define NAMED_RAISED 0
+#define NAMED_NUM_ARGS 1
 
 /* time_tol where the module names none: this fraction of the print step, or
  * of the step ceiling if that is smaller. The LRM leaves it to the
@@ -167,10 +208,11 @@ struct OsdiEventState {
   bool told;       /* an event outside its tolerances has been reported
                     * in this analysis */
 
-  /* above() */
+  /* above() and named events */
   bool occurred;   /* the event has occurred at the operating point, or the
                     * point of a DC sweep, that is being solved: its trigger
-                    * is set */
+                    * is set. For a named event also: it has occurred at the
+                    * timepoint that is being accepted */
 
   /* timer() */
   double due;      /* the next time the timer is due, HUGE_VAL if never */
@@ -206,6 +248,10 @@ static const char *unscheduled_kind(const OsdiEvent *ev) {
     return ev->num_args >= ABOVE_NUM_ARGS ? NULL : "above() with arguments missing";
   case EVENT_ABSDELTA:
     return "absdelta()";
+  case EVENT_NAMED:
+    return (ev->num_args >= NAMED_NUM_ARGS && arg_given(ev, NAMED_RAISED))
+               ? NULL
+               : "a named event that does not say when it is triggered";
   default:
     return "an event function of a kind that is not known here";
   }
@@ -762,11 +808,14 @@ static void read_residuals(const OsdiDescriptor *descr, void *inst,
 }
 
 /* Run the statements of the events whose triggers are set, on the solution
- * of the timepoint that has just been accepted. `scratch` has room for
+ * of the timepoint that has just been accepted. `accepted` says that the
+ * instance has been accepted at this timepoint already, behind an earlier
+ * evaluation that raised the named events which occur in this one: it
+ * starts from the state of the timepoint itself. `scratch` has room for
  * four values per node of the module. */
 static int occur(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
-                 GENinstance *gen_inst, void *model, bool at_start, double lag,
-                 double *scratch) {
+                 GENinstance *gen_inst, void *model, bool at_start,
+                 bool accepted, double lag, double *scratch) {
   const OsdiDescriptor *descr = entry->descriptor;
   void *inst = osdi_instance_data(entry, gen_inst);
   OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
@@ -782,6 +831,24 @@ static int occur(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
   info.abstime = ckt->CKTtime;
   /* CKTdelta already holds the proposal for the next step */
   info.dt = at_start ? 0.0 : ckt->CKTdeltaOld[0];
+  if (accepted) {
+    /* At the start of a transient the first evaluation is one of the
+     * operating point, and @(initial_step) runs in it as it did while that
+     * was solved. The instance has been accepted since: the statement under
+     * @(initial_step) is behind it, and run again it would put back what
+     * the statements of the events have assigned. */
+    info.flags &= ~(uint32_t)INITIAL_STEP;
+    /* No time lies between the state that this evaluation starts from and
+     * the timepoint. A step of 0 would say so, but 0 is the step of a
+     * point without time, at which slew() and transition() return their
+     * input. And told the step that led to the timepoint, slew() would
+     * move by it a second time. So the step is the smallest there is:
+     * slew() stays where the accept left it, transition() is read from its
+     * waveform, and last_crossing() finds nothing new. */
+    if (info.dt > 0.0) {
+      info.dt = DBL_MIN;
+    }
+  }
 
   read_residuals(descr, inst, was);
   osdi_eval(descr, gen_inst, inst, extra, model, &info,
@@ -844,8 +911,8 @@ void osdi_events_begin(GENmodel *inModel, bool first) {
 }
 
 /* An operating point, or a point of a DC sweep, has been solved. Set the
- * triggers of the above() events that occur there and have not occurred
- * there yet. Returns how many those are. */
+ * triggers of the above() events and of the named events that occur there
+ * and have not occurred there yet. Returns how many those are. */
 static int events_solved(const CKTcircuit *ckt, GENmodel *inModel) {
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
@@ -873,12 +940,21 @@ static int events_solved(const CKTcircuit *ckt, GENmodel *inModel) {
       for (uint32_t k = 0; k < num_events; k++) {
         const OsdiEvent *ev = &descr->events[k];
         OsdiEventState *st = &extra->events[k];
-        if (ev->kind != EVENT_ABOVE || st->occurred) {
+        if (st->occurred) {
           continue;
         }
 
-        Watched w = watched(ev, event_args(inst, ev));
-        if (w.enabled && w.expr > 0.0 && !(later && st->sign > 0)) {
+        bool occurs = false;
+        if (ev->kind == EVENT_ABOVE) {
+          Watched w = watched(ev, event_args(inst, ev));
+          occurs = w.enabled && w.expr > 0.0 && !(later && st->sign > 0);
+        } else if (ev->kind == EVENT_NAMED) {
+          /* a statement that ran in the last evaluation of the solve has
+           * triggered it: one under @(initial_step), or that of an event
+           * that has occurred at this point */
+          occurs = event_args(inst, ev)[NAMED_RAISED] != 0.0;
+        }
+        if (occurs) {
           st->occurred = true;
           *event_trigger(inst, ev) = 1;
           extra->event_eval = true;
@@ -1026,6 +1102,35 @@ int OSDIopEvents(CKTcircuit *ckt) {
  * the accept of a transient
  * ----------------------------------------------------------------------- */
 
+/* The statements of the events whose triggers were set have run, at the
+ * timepoint that has just been accepted. The named events that they raised
+ * and that have not occurred at this timepoint occur there now: exactly
+ * their triggers are set, for one more evaluation. Returns how many those
+ * are; with none, every trigger is clear.
+ *
+ * An event occurs once at a timepoint. A ring of named events, or one whose
+ * statement triggers it, therefore ends, and so does the event of a module
+ * without hidden state that is raised in every evaluation because a
+ * statement under @(initial_step) triggers it. */
+static int raise_named(const OsdiDescriptor *descr, void *inst,
+                       OsdiEventState *events, uint32_t num_events) {
+  int num_new = 0;
+
+  for (uint32_t k = 0; k < num_events; k++) {
+    const OsdiEvent *ev = &descr->events[k];
+    OsdiEventState *st = &events[k];
+    bool occurs = ev->kind == EVENT_NAMED && !st->occurred &&
+                  event_args(inst, ev)[NAMED_RAISED] != 0.0;
+
+    *event_trigger(inst, ev) = occurs ? 1 : 0;
+    if (occurs) {
+      st->occurred = true;
+      num_new++;
+    }
+  }
+  return num_new;
+}
+
 /* For OSDIaccept, before the hidden state is rotated: a timepoint has been
  * accepted. Find the events that occur there and run their statements. */
 int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
@@ -1106,6 +1211,21 @@ int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
           tol = time_tolerance(ckt, arg_given(ev, TIMER_TIME_TOL),
                                args[TIMER_TIME_TOL]);
           break;
+        case EVENT_NAMED:
+          /* A named event occurs behind the statement that raised it, see
+           * raise_named(): at a timepoint nothing has raised one yet. At
+           * the start it may have occurred in the operating point, like
+           * above(). With uic the evaluation of the initial conditions is
+           * all there was, and an event that it raised occurs now. It has
+           * no tolerance of its own. */
+          if (at_start) {
+            has_run = st->occurred;
+            occurs = !has_run && (ckt->CKTmode & MODEUIC) &&
+                     args[NAMED_RAISED] != 0.0;
+            st->occurred = has_run || occurs;
+            tol = time_tolerance(ckt, false, 0.0);
+          }
+          break;
         default:
           /* not loaded, see osdi_events_unscheduled() */
           break;
@@ -1126,12 +1246,33 @@ int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
         if (!scratch) {
           scratch = TMALLOC(double, 4 * descr->num_nodes);
         }
-        error = occur(ckt, entry, gen_inst, model, at_start, lag, scratch);
+        error = occur(ckt, entry, gen_inst, model, at_start, false, lag,
+                      scratch);
+
+        /* The named events that these statements raised occur here, and
+         * those that their statements raise: each in one more evaluation,
+         * which starts from what the one before it assigned. A module
+         * without hidden state has nothing to accept. */
+        bool accepts = osdi_has_hidden_state(entry);
+        while (!error &&
+               raise_named(descr, inst, extra->events, num_events) > 0) {
+          if (accepts) {
+            error = osdi_accept_instance(ckt, entry, gen_inst, model);
+          }
+          if (!error) {
+            error = occur(ckt, entry, gen_inst, model, at_start, accepts, lag,
+                          scratch);
+          }
+        }
       }
 
-      /* The statements have run. No later eval() sees a trigger. */
+      /* The statements have run. No later eval() sees a trigger, and no
+       * named event has occurred at the next timepoint. */
       for (uint32_t k = 0; k < num_events; k++) {
         *event_trigger(inst, &descr->events[k]) = 0;
+        if (descr->events[k].kind == EVENT_NAMED) {
+          extra->events[k].occurred = false;
+        }
       }
       extra->event_eval = false;
     }

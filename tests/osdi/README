@@ -91,6 +91,19 @@ one, logmsg_hs.osdi has the warning of 50c849e1 in it:
 
     openvaf-r --target_cpu generic -s -o logmsg_hs.osdi logmsg.va
 
+nevent.va, at 17e1706f of that branch, which has named events since
+63af7573. The compiler binary was the one built at 02:24 on 2026-12-10,
+from the working tree that was committed as 17e1706f half a minute later.
+The model is built with hidden state and without:
+
+    openvaf-r --target_cpu generic -s -o nevent_hs.osdi nevent.va
+    openvaf-r --target_cpu generic -o nevent_compact.osdi nevent.va
+
+That binary builds both to the same bytes again; the name of the output
+file is part of them. A named event is an entry of a kind of its own in
+the events table, EVENT_NAMED in src/osdi/osdi.h. If that entry changes,
+these two have to be built again.
+
 quant_short.osdi is not compiler output. It is a copy of quant_hs.osdi in
 which the 32-bit constant OSDI_DESCRIPTOR_SIZE (in .rodata; 'nm -D' gives
 its address, 'readelf -S' the file offset of the section) was overwritten
@@ -211,6 +224,51 @@ What the tests hold
                               is quoted, and its format string is not
                               freed. That the other messages are freed is
                               looked for by hand, see below
+    named-tran.cmd            named events in a transient: a crossing
+                              triggers one, whose statement triggers
+                              another; each statement that waits for an
+                              event runs once when it occurs, before and
+                              behind the trigger in the text, and reads
+                              what the statement of the crossing assigned;
+                              an event that nothing triggers; two
+                              instances with thresholds of their own; a
+                              ring of two events and an event that
+                              triggers itself occur once at a timepoint;
+                              a second transient starts fresh
+    named-op.cmd              named events where no time passes: one that
+                              @(initial_step) triggers and one that the
+                              statement of an above() triggers occur in an
+                              operating point and in a DC sweep, and what
+                              their statements assign is in the solution;
+                              a statement that waits for an event or for
+                              the above() that triggers it runs once
+                              there, and once for each of the two in a
+                              transient; the named event of an operating
+                              point is not lost when a timer occurs at
+                              time 0; with uic the events occur when the
+                              first point is accepted, and a timepoint
+                              follows within the time tolerance
+    named-compact.cmd         the same modules without hidden state: an
+                              event that @(initial_step) triggers occurs
+                              once in an operating point and at every
+                              point of a sweep; in a transient nothing is
+                              kept, the timepoints of the crossings are
+                              placed and end, and $finish in the statement
+                              of a named event ends the transient
+    named-finish.cmd          $finish and $stop in the statement of a
+                              named event: the transient ends at the
+                              timepoint of the crossing that triggered
+                              the event, or is suspended there and
+                              resumed
+    named-transition.cmd      transition() at a timepoint with a named
+                              event: a level that the statement of the
+                              crossing sets, and one that the statement
+                              of the event sets, ramp from that timepoint
+                              as in the same module without the event
+    named-slew.cmd            slew() and last_crossing() at a timepoint
+                              with a named event: the output moves by one
+                              step there and the crossing has one time,
+                              as in the same module without the event
 
 A message that is not freed
 ---------------------------

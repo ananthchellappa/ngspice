@@ -1,0 +1,15 @@
+* tests/osdi: named events in a transient
+* V(in) is two triangles, 1 V and 0.6 V high. It rises through 0.3 V at
+* 0.3 us and at 2.5 us and falls through it at 1.7 us and at 3.5 us. It
+* rises through 0.8 V at 0.8 us and falls through it at 1.2 us.
+vin in 0 pwl(0 0 1u 1 2u 0 3u 0.6 4u 0)
+*   n1  the chain of events, on a threshold of 0.3 V
+*   n2  the same on 0.8 V, which only the first triangle reaches
+*   n3  the ring and the event that triggers itself, on 0.3 V
+.model m1 nevchain vth=0.3
+.model m2 nevchain vth=0.8
+.model m3 nevring vth=0.3
+n1 in a1 b1 c1 e1 d1 i1 s1 t1 m1
+n2 in a2 b2 c2 e2 d2 i2 s2 t2 m2
+n3 in r0 ra rb rs m3
+.end

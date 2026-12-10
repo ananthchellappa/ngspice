@@ -1,0 +1,339 @@
+`include "disciplines.vams"
+
+// tests/osdi: named events (Verilog-AMS LRM 5.10.4). "event a;" declares
+// one, "-> a;" in the statement of an event triggers it, and "@(a)" waits
+// for it. The module says which of its named events a statement has
+// triggered; when one occurs is for the simulator (src/osdi/osdi.h, above
+// OsdiEvent).
+//
+// Build (see README), with hidden state and without:
+//   openvaf-r --target_cpu generic -s -o nevent_hs.osdi nevent.va
+//   openvaf-r --target_cpu generic -o nevent_compact.osdi nevent.va
+
+// A crossing triggers a named event, and a statement of that one triggers
+// a second.
+//   ca  rising crossings of vth; this statement triggers hit
+//   cb  occurrences of hit, in a statement before the trigger in the text
+//   cc  the same in a statement behind it, which triggers chain
+//   ce  the same again, in the form without parentheses
+//   cd  one statement for chain and for a falling crossing of vth
+//   ci  occurrences of idle, which is waited for and never triggered
+//   sb  the count of ca as the first statement of hit read it
+//   tb  $abstime of the last hit, times tscale; -1 before the first
+module nevchain(in, ca, cb, cc, ce, cd, ci, sb, tb);
+    inout in, ca, cb, cc, ce, cd, ci, sb, tb;
+    electrical in, ca, cb, cc, ce, cd, ci, sb, tb;
+    parameter real vth = 0.5;
+    parameter real tscale = 1e6;
+    event hit, chain, idle;
+    integer na, nb, nc, ne, nd, ni, seen;
+    real t_hit;
+    analog begin
+        @(initial_step) begin
+            na = 0;
+            nb = 0;
+            nc = 0;
+            ne = 0;
+            nd = 0;
+            ni = 0;
+            seen = -1;
+            t_hit = -1.0 / tscale;
+        end
+        @(hit) begin
+            nb = nb + 1;
+            seen = na;
+            t_hit = $abstime;
+        end
+        @(cross(V(in) - vth, +1, 1p)) begin
+            na = na + 1;
+            -> hit;
+        end
+        @(hit) begin
+            nc = nc + 1;
+            -> chain;
+        end
+        @hit
+            ne = ne + 1;
+        @(chain or cross(V(in) - vth, -1, 1p))
+            nd = nd + 1;
+        @(idle)
+            ni = ni + 1;
+        V(ca) <+ na;
+        V(cb) <+ nb;
+        V(cc) <+ nc;
+        V(ce) <+ ne;
+        V(cd) <+ nd;
+        V(ci) <+ ni;
+        V(sb) <+ seen;
+        V(tb) <+ t_hit * tscale;
+    end
+endmodule
+
+// A ring of two named events, and one that triggers itself. Each occurs
+// once at the timepoint of the crossing that starts it.
+//   c0  rising crossings of vth; this statement triggers a and s
+//   ca  occurrences of a, whose statement triggers b
+//   cb  occurrences of b, whose statement triggers a
+//   cs  occurrences of s, whose statement triggers s
+module nevring(in, c0, ca, cb, cs);
+    inout in, c0, ca, cb, cs;
+    electrical in, c0, ca, cb, cs;
+    parameter real vth = 0.5;
+    event a, b, s;
+    integer n0, na, nb, ns;
+    analog begin
+        @(initial_step) begin
+            n0 = 0;
+            na = 0;
+            nb = 0;
+            ns = 0;
+        end
+        @(a) begin
+            na = na + 1;
+            -> b;
+        end
+        @(cross(V(in) - vth, +1, 1p)) begin
+            n0 = n0 + 1;
+            -> a;
+            -> s;
+        end
+        @(b) begin
+            nb = nb + 1;
+            -> a;
+        end
+        @(s) begin
+            ns = ns + 1;
+            -> s;
+        end
+        V(c0) <+ n0;
+        V(ca) <+ na;
+        V(cb) <+ nb;
+        V(cs) <+ ns;
+    end
+endmodule
+
+// Named events where no time passes: one that @(initial_step) triggers,
+// and one that the statement of an above() triggers.
+//   cs  occurrences of start
+//   ys  V(in) as the statement of start sampled it
+//   ch  occurrences of high
+//   yh  V(in) as the statement of high sampled it
+//   cl  one statement for high and for the above() that triggers it
+module nevop(in, cs, ys, ch, yh, cl);
+    inout in, cs, ys, ch, yh, cl;
+    electrical in, cs, ys, ch, yh, cl;
+    parameter real vth = 0.6;
+    event start, high;
+    integer ns, nh, nl;
+    real y_start, y_high;
+    analog begin
+        @(initial_step) begin
+            ns = 0;
+            nh = 0;
+            nl = 0;
+            y_start = 0.0;
+            y_high = 0.0;
+            -> start;
+        end
+        @(start) begin
+            ns = ns + 1;
+            y_start = V(in);
+        end
+        @(above(V(in) - vth, 1p))
+            -> high;
+        @(high) begin
+            nh = nh + 1;
+            y_high = V(in);
+        end
+        @(high or above(V(in) - vth, 1p))
+            nl = nl + 1;
+        V(cs) <+ ns;
+        V(ys) <+ y_start;
+        V(ch) <+ nh;
+        V(yh) <+ y_high;
+        V(cl) <+ nl;
+    end
+endmodule
+
+// A named event of the operating point and a timer() that is due at the
+// start of a transient. The statement of start belongs to the state the
+// transient starts from, also when the timer occurs there and its statement
+// triggers another named event.
+//   cs  occurrences of start, which @(initial_step) triggers
+//   ct  occurrences of tick, which the statement of the timer triggers
+module nevtimer(cs, ct);
+    inout cs, ct;
+    electrical cs, ct;
+    parameter real period = 100n from (0:inf);
+    event start, tick;
+    integer ns, nt;
+    analog begin
+        @(initial_step) begin
+            ns = 0;
+            nt = 0;
+            -> start;
+        end
+        @(start)
+            ns = ns + 1;
+        @(timer(0, period))
+            -> tick;
+        @(tick)
+            nt = nt + 1;
+        V(cs) <+ ns;
+        V(ct) <+ nt;
+    end
+endmodule
+
+// What the statement of a named event may ask of the simulator: $finish
+// and $stop (Verilog-AMS LRM 9.7.1 and 9.7.2).
+//   act  0 nothing, 1 $finish, 2 $stop
+//   cnt  occurrences of done, which a rising crossing of vth triggers
+module nevact(in, cnt);
+    inout in, cnt;
+    electrical in, cnt;
+    parameter real vth = 0.5;
+    parameter integer act = 0 from [0:2];
+    event done;
+    integer n;
+    analog begin
+        @(initial_step)
+            n = 0;
+        @(cross(V(in) - vth, +1, 1p))
+            -> done;
+        @(done) begin
+            n = n + 1;
+            if (act == 1)
+                $finish;
+            if (act == 2)
+                $stop;
+        end
+        V(cnt) <+ n;
+    end
+endmodule
+
+// A transition() at a timepoint at which a named event occurs. Such a
+// timepoint has two evaluations with an accept() of the module between
+// them, and that accept() is the one that says the level has changed.
+//   out  transition() of the level that the statements of the crossings
+//        of vth set; the same statements trigger flip
+//   dly  transition() of the level that the statement of flip sets, which
+//        is twice the other; delayed by td
+//   cnt  occurrences of flip
+module nevslope(in, out, dly, cnt);
+    inout in, out, dly, cnt;
+    electrical in, out, dly, cnt;
+    parameter real vth = 0.5;
+    parameter real td = 30n from [0:inf);
+    parameter real tr = 100n from (0:inf);
+    parameter real tf = 60n from (0:inf);
+    event flip;
+    real lvl, twice;
+    integer n;
+    analog begin
+        @(initial_step) begin
+            lvl = 0.0;
+            twice = 0.0;
+            n = 0;
+        end
+        @(cross(V(in) - vth, +1, 1p)) begin
+            lvl = 1.0;
+            -> flip;
+        end
+        @(cross(V(in) - vth, -1, 1p)) begin
+            lvl = 0.0;
+            -> flip;
+        end
+        @(flip) begin
+            n = n + 1;
+            twice = 2.0 * lvl;
+        end
+        V(out) <+ transition(lvl, 0.0, tr, tf);
+        V(dly) <+ transition(twice, td, tr, tf);
+        V(cnt) <+ n;
+    end
+endmodule
+
+// nevslope without the named event: the statements of the crossings do
+// what the statement of flip does there. Both have the same outputs.
+module nevslope_plain(in, out, dly, cnt);
+    inout in, out, dly, cnt;
+    electrical in, out, dly, cnt;
+    parameter real vth = 0.5;
+    parameter real td = 30n from [0:inf);
+    parameter real tr = 100n from (0:inf);
+    parameter real tf = 60n from (0:inf);
+    real lvl, twice;
+    integer n;
+    analog begin
+        @(initial_step) begin
+            lvl = 0.0;
+            twice = 0.0;
+            n = 0;
+        end
+        @(cross(V(in) - vth, +1, 1p)) begin
+            lvl = 1.0;
+            n = n + 1;
+            twice = 2.0 * lvl;
+        end
+        @(cross(V(in) - vth, -1, 1p)) begin
+            lvl = 0.0;
+            n = n + 1;
+            twice = 2.0 * lvl;
+        end
+        V(out) <+ transition(lvl, 0.0, tr, tf);
+        V(dly) <+ transition(twice, td, tr, tf);
+        V(cnt) <+ n;
+    end
+endmodule
+
+// slew() and last_crossing() at a timepoint at which a named event occurs.
+// Both keep a state from one accepted point to the next, and at such a
+// timepoint the module is accepted more than once.
+//   out  slew() of V(in), by at most rate V/s either way
+//   tx   the time of the last rising crossing of vth by V(in), times
+//        tscale; -1 before the first
+//   cnt  occurrences of tick, which every crossing of vth triggers
+module nevslew(in, out, tx, cnt);
+    inout in, out, tx, cnt;
+    electrical in, out, tx, cnt;
+    parameter real vth = 0.5;
+    parameter real rate = 0.5e6 from (0:inf);
+    parameter real tscale = 1e6;
+    event tick;
+    integer n;
+    real tc;
+    analog begin
+        @(initial_step)
+            n = 0;
+        @(cross(V(in) - vth, 0, 1p))
+            -> tick;
+        @(tick)
+            n = n + 1;
+        V(out) <+ slew(V(in), rate);
+        tc = last_crossing(V(in) - vth, +1);
+        V(tx) <+ (tc < 0.0) ? -1.0 : tc * tscale;
+        V(cnt) <+ n;
+    end
+endmodule
+
+// nevslew without the named event: the statement of the crossing counts.
+// Both have the same outputs.
+module nevslew_plain(in, out, tx, cnt);
+    inout in, out, tx, cnt;
+    electrical in, out, tx, cnt;
+    parameter real vth = 0.5;
+    parameter real rate = 0.5e6 from (0:inf);
+    parameter real tscale = 1e6;
+    integer n;
+    real tc;
+    analog begin
+        @(initial_step)
+            n = 0;
+        @(cross(V(in) - vth, 0, 1p))
+            n = n + 1;
+        V(out) <+ slew(V(in), rate);
+        tc = last_crossing(V(in) - vth, +1);
+        V(tx) <+ (tc < 0.0) ? -1.0 : tc * tscale;
+        V(cnt) <+ n;
+    end
+endmodule

@@ -1,0 +1,16 @@
+* tests/osdi: slew() and last_crossing() at a timepoint at which a named
+* event occurs
+* V(in) is two triangles of 1 V with slopes of 1 V/us. It rises through
+* 0.4 V at 0.4 us and at 2.4 us and falls through it at 1.6 us and at
+* 3.6 us.
+vin in 0 pwl(0 0 1u 1 2u 0 3u 1 4u 0)
+*   n1  every crossing of 0.4 V triggers a named event, whose statement
+*       counts
+*   n2  the same module without the named event
+* Both follow V(in) with at most 0.5 V/us, which is half of its slope: at
+* each of the four crossings the output is on its way at that rate.
+.model m1 nevslew vth=0.4 rate=0.5e6
+.model m2 nevslew_plain vth=0.4 rate=0.5e6
+n1 in s1 x1 c1 m1
+n2 in s2 x2 c2 m2
+.end

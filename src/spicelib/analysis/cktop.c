@@ -94,7 +94,9 @@ CKTopInRange(CKTcircuit *ckt)
  * (Verilog-AMS LRM 5.10.3.2). Whether the expression is positive is known
  * once the point is solved, so it is solved first as if there were no such
  * event: op_search() is the search for an operating point as it always
- * was. CKTopEvents() then solves it again for as long as events occur. */
+ * was. CKTopEvents() then solves it again for as long as events occur. A
+ * named event (LRM 5.10.4) that a statement has triggered while the point
+ * was solved occurs there in the same way. */
 int
 CKTop (CKTcircuit *ckt, long int firstmode, long int continuemode,
        int iterlim)
