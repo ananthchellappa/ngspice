@@ -3559,6 +3559,7 @@ typedef struct sBSIM4v6model
 #define BSIM4v6_DELVT0		   1012
 #define BSIM4v6_GCRG                 1013
 #define BSIM4v6_GTAU                 1014
+#define BSIM4v6_REGION               1015
 
 #define BSIM4v6_MOD_LTVOFF           1051
 #define BSIM4v6_MOD_LTVFBSDOFF       1052

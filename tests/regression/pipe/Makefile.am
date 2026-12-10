@@ -16,7 +16,7 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	unset-rawfile-option-key.cmd rawfile-casemode-rewrite.cmd \
 	rawfile-casemode-gate-key.cmd rawfile-casemode-foreign.cmd \
 	rawfile-casemode-keysyntax.cmd rawfile-casemode-derived.cmd \
-	rawfile-casemode-batch.cmd
+	rawfile-casemode-batch.cmd bsim4-region.cmd
 
 TESTS_ENVIRONMENT = \
 	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
@@ -25,7 +25,8 @@ TESTS_ENVIRONMENT = \
 
 EXTRA_DIST = \
 	$(TESTS) \
-    alter-1.cir
+    alter-1.cir \
+    bsim4-region.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.
@@ -52,6 +53,7 @@ CLEANFILES = \
 	rcg_*.cir rcg_*.raw \
 	rsp_*.cir rsp_*.raw \
 	unc_*.cir uns_*.cir uro_*.cir uro_*.raw \
-	filesource.txt
+	filesource.txt \
+	b4region_show.txt
 
 MAINTAINERCLEANFILES = Makefile.in

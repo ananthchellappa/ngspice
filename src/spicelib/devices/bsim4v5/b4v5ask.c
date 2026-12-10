@@ -20,6 +20,38 @@
 #include "ngspice/sperror.h"
 #include "ngspice/suffix.h"
 
+/*
+ * The region of operation of an instance at the bias of its last evaluation:
+ * 0 off, 1 triode, 2 saturation, 3 subthreshold.
+ * The stored vgs and vds are of the sign of the device, so the rule is the
+ * same for both channel types, and von and vdsat are what "vth" and "vdsat"
+ * report. With a negative vds the model has taken source and drain the
+ * other way round (BSIM4v5mode is -1): the gate voltage it worked with is
+ * vgd and the drain voltage is -vds. Before the first analysis there are no
+ * states and no bias, and the device is called off.
+ */
+static int
+BSIM4v5region(
+CKTcircuit *ckt,
+BSIM4v5instance *here)
+{
+double vgs, vds;
+
+    if (!ckt->CKTstate0)
+        return 0;
+
+    vgs = *(ckt->CKTstate0 + here->BSIM4v5vgs);
+    vds = *(ckt->CKTstate0 + here->BSIM4v5vds);
+    if (vds < 0.0)
+    {   vgs -= vds;
+        vds = -vds;
+    }
+
+    if (vgs > here->BSIM4v5von)
+        return (vds >= here->BSIM4v5vdsat) ? 2 : 1;
+    return (vgs > 0.0) ? 3 : 0;
+}
+
 int
 BSIM4v5ask(
 CKTcircuit *ckt,
@@ -394,6 +426,9 @@ BSIM4v5instance *here = (BSIM4v5instance*)inst;
             return(OK);
         case BSIM4v5_VDSAT:
             value->rValue = here->BSIM4v5vdsat; 
+            return(OK);
+        case BSIM4v5_REGION:
+            value->iValue = BSIM4v5region(ckt, here);
             return(OK);
         case BSIM4v5_QBS:
             value->rValue = *(ckt->CKTstate0 + here->BSIM4v5qbs); 

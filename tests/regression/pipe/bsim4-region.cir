@@ -1,0 +1,61 @@
+* tests/regression/pipe: the region of operation of BSIM4 transistors
+*
+* The circuit of bsim4-region.cmd, which sets vg and vd and reads
+* @device[region]. An n-channel and a p-channel transistor of each of the
+* four BSIM4 variants, which a model card selects with its version (4.8 is
+* BSIM4, 4.5 is BSIM4v5, 4.6 is BSIM4v6, 4.7 is BSIM4v7), each of them once
+* as it is drawn and once with drain and source exchanged, and two
+* transistors inside a subcircuit. The model cards hold the level and the
+* version and nothing else: these are the defaults of BSIM4.
+*
+* The p-channel transistors see vg and vd with the opposite sign, so one
+* pair of values puts every transistor of the circuit into the same region.
+* A transistor with drain and source exchanged has the bias of its
+* neighbour, seen from the other end: its bulk is at the terminal that acts
+* as the source, and its drain-source voltage is negative.
+vg g 0 0
+vd d 0 0
+egp gp 0 g 0 -1
+edp dp 0 d 0 -1
+
+* version 4.8: BSIM4
+mn48 d g 0 0 n48 l=0.18u w=1u
+mp48 dp gp 0 0 p48 l=0.18u w=1u
+mnr48 0 g d 0 n48 l=0.18u w=1u
+mpr48 0 gp dp 0 p48 l=0.18u w=1u
+.model n48 nmos level=54 version=4.8
+.model p48 pmos level=54 version=4.8
+
+* version 4.5: BSIM4v5
+mn45 d g 0 0 n45 l=0.18u w=1u
+mp45 dp gp 0 0 p45 l=0.18u w=1u
+mnr45 0 g d 0 n45 l=0.18u w=1u
+mpr45 0 gp dp 0 p45 l=0.18u w=1u
+.model n45 nmos level=54 version=4.5
+.model p45 pmos level=54 version=4.5
+
+* version 4.6: BSIM4v6, and the other number of the level
+mn46 d g 0 0 n46 l=0.18u w=1u
+mp46 dp gp 0 0 p46 l=0.18u w=1u
+mnr46 0 g d 0 n46 l=0.18u w=1u
+mpr46 0 gp dp 0 p46 l=0.18u w=1u
+.model n46 nmos level=14 version=4.6
+.model p46 pmos level=14 version=4.6
+
+* version 4.7: BSIM4v7
+mn47 d g 0 0 n47 l=0.18u w=1u
+mp47 dp gp 0 0 p47 l=0.18u w=1u
+mnr47 0 g d 0 n47 l=0.18u w=1u
+mpr47 0 gp dp 0 p47 l=0.18u w=1u
+.model n47 nmos level=54 version=4.7
+.model p47 pmos level=54 version=4.7
+
+* inside a subcircuit: m.x1.m1 of version 4.5, and m.x1.m2 of a model card
+* without a version, which is BSIM4
+.subckt cell d g dp gp
+m1 d g 0 0 n45 l=0.18u w=1u
+m2 dp gp 0 0 pnover l=0.18u w=1u
+.model pnover pmos level=54
+.ends cell
+x1 d g dp gp cell
+.end
