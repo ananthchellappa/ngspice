@@ -1,0 +1,4 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+Warning: ny:
+Warning: nz:

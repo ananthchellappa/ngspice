@@ -1,0 +1,30 @@
+`include "disciplines.vams"
+
+// tests/osdi: @(timer()) with a time_tol
+//   tev  $abstime of the last event, times tscale; -1 V before the first
+//   cnt  number of events
+// period = 0 asks for the one event at start.
+//
+// Build (see README): openvaf-r --target_cpu generic -s -o timertol_hs.osdi timertol.va
+module timertol(tev, cnt);
+    inout tev, cnt;
+    electrical tev, cnt;
+    parameter real start = 1.0;
+    parameter real period = 0.0 from [0:inf);
+    parameter real ttol = 1p from (0:inf);
+    parameter real tscale = 1.0;
+    real t_event;
+    integer n;
+    analog begin
+        @(initial_step) begin
+            t_event = -1.0 / tscale;
+            n = 0;
+        end
+        @(timer(start, period, ttol)) begin
+            t_event = $abstime;
+            n = n + 1;
+        end
+        V(tev) <+ t_event * tscale;
+        V(cnt) <+ n;
+    end
+endmodule

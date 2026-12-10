@@ -64,7 +64,9 @@
  *
  * timer(). The times are known in advance. Each accepted timepoint asks for
  * a breakpoint at the next time the timer is due, and the event occurs at
- * the first accepted timepoint that is not before it.
+ * the first accepted timepoint that is not before it. Where that is not
+ * the time itself and the module gave a time_tol that it is outside of, a
+ * warning says so.
  *
  * absdelta() is not scheduled: osdi_events_unscheduled() names it, and the
  * registry does not load a module that uses it.
@@ -558,11 +560,48 @@ static double timer_due(double start, double period, double after) {
   return due > after ? due : HUGE_VAL;
 }
 
+/* A timer event occurs at a timepoint that is not the time the timer is
+ * due. The loader asks for a timepoint at that time and does not always
+ * get one: CKTsetBreak() makes one breakpoint of two that would be closer
+ * together than CKTminBreak, the earlier one, and leaves the last
+ * timepoint of the analysis where it is. The event then occurs at the
+ * neighbour. If the module gave a time_tol and the timepoint is further
+ * from the time than that, say so, once per event and analysis: the LRM
+ * (5.10.3.3) has the simulator place "a time point within time_tol of an
+ * event". Without a time_tol from the module the tolerance is the
+ * simulator's own, and nothing is said. */
+static void report_off_time(const CKTcircuit *ckt, const OsdiEvent *ev,
+                            const double *args, OsdiEventState *st,
+                            const char *name) {
+  if (st->told || !arg_given(ev, TIMER_TIME_TOL) ||
+      !(args[TIMER_TIME_TOL] > 0.0)) {
+    return;
+  }
+
+  double now = ckt->CKTtime;
+  double off = now - st->due;
+  /* a timepoint that was asked for at a time may be a rounding off it */
+  if (fabs(off) <= args[TIMER_TIME_TOL] + 8.0 * DBL_EPSILON * fabs(now)) {
+    return;
+  }
+
+  st->told = true;
+  fprintf(stderr,
+          "Warning: %s: the timer() event at %g s is %g s %s the time it is "
+          "due, time_tol is %g s.\n"
+          "    No timepoint is nearer to that time: two that would be less "
+          "than %g s apart\n"
+          "    are made one. A smaller maximum step ('tran tstep tstop tstart "
+          "tmax') lowers that.\n",
+          name, now, fabs(off), off < 0.0 ? "before" : "after",
+          args[TIMER_TIME_TOL], ckt->CKTminBreak);
+}
+
 /* Does the timer() event occur at the timepoint that has just been
  * accepted? Ask for a timepoint at the next time it is due. */
 static int timer_accept(CKTcircuit *ckt, const OsdiEvent *ev,
                         const double *args, OsdiEventState *st, bool at_start,
-                        bool *occurs) {
+                        const char *name, bool *occurs) {
   double now = ckt->CKTtime;
   double start = args[TIMER_START];
   double period = arg_given(ev, TIMER_PERIOD) ? args[TIMER_PERIOD] : 0.0;
@@ -579,9 +618,13 @@ static int timer_accept(CKTcircuit *ckt, const OsdiEvent *ev,
   if (at_start) {
     /* the first time that is not before the start of the transient */
     st->due = timer_due(start, period, now - slack);
+    st->told = false;
   }
 
   *occurs = enabled && now >= st->due - slack;
+  if (*occurs) {
+    report_off_time(ckt, ev, args, st, name);
+  }
 
   st->due = timer_due(start, period, now + slack);
   if (enabled && st->due <= ckt->CKTfinalTime) {
@@ -908,7 +951,8 @@ int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
           break;
         }
         case EVENT_TIMER:
-          error = timer_accept(ckt, ev, args, st, at_start, &occurs);
+          error = timer_accept(ckt, ev, args, st, at_start,
+                               gen_inst->GENname, &occurs);
           tol = time_tolerance(ckt, arg_given(ev, TIMER_TIME_TOL),
                                args[TIMER_TIME_TOL]);
           break;

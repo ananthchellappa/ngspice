@@ -58,6 +58,10 @@ that branch:
 evkinds_hs.osdi was not built again when the comment at the head of
 evkinds.va changed.
 
+timertol.va, at f8bdcc65 of that branch:
+
+    openvaf-r --target_cpu generic -s -o timertol_hs.osdi timertol.va
+
 quant_short.osdi is not compiler output. It is a copy of quant_hs.osdi in
 which the 32-bit constant OSDI_DESCRIPTOR_SIZE (in .rodata; 'nm -D' gives
 its address, 'readelf -S' the file offset of the section) was overwritten
@@ -97,6 +101,10 @@ What the tests hold
                               transient: met where they can be, and a
                               warning names the one that is not
     timer.cmd                 timer(): periodic, single, and from time 0
+    timer-tol.cmd             timer() with a time_tol, due just behind a
+                              corner of a source: the event is at the
+                              corner, and a warning names the timer whose
+                              time_tol that is outside of, once
     above-op.cmd              above() in an operating point: the event
                               occurs if the expression is positive, what
                               it assigns is in the solution, a small-signal

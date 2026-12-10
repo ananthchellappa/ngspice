@@ -1,0 +1,19 @@
+* tests/osdi: a timer that is due 5 ps behind a corner of a source
+* In 'tran 100m 3' the largest step is 60 ms and the smallest 0.6 ps, and
+* two breakpoints that would be less than 6 ps apart are made one.
+* The source has a corner 5 ps before 1 s and one 5 ps before 2 s.
+vc c 0 pwl(0 0 0.999999999995 1 1.999999999995 0 3 1)
+rc c 0 1k
+*   nx  due at 1 s, time_tol 1 ps
+*   ny  due at 1 s, time_tol 1 ns
+*   nz  due at 2.5 s, time_tol 1 ps: no other breakpoint near it
+*   nw  due at 1 s, 2 s and 3 s, time_tol 1 ps
+.model mx timertol start=1 ttol=1p
+.model my timertol start=1 ttol=1n
+.model mz timertol start=2.5 ttol=1p
+.model mw timertol start=1 period=1 ttol=1p
+nx tx cx mx
+ny ty cy my
+nz tz cz mz
+nw tw cw mw
+.end
