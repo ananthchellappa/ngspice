@@ -1,0 +1,7 @@
+* tests/osdi: a crossing in the first step of a transient
+* V(in) = 0.5 + 0.4 sin(2 pi 1 MHz t) passes 0.5000001 V 0.04 ps after it
+* starts, and again a period later.
+vin in 0 sin(0.5 0.4 1meg)
+.model d1 crossdet vth=0.5000001 dir=1
+n1 in out tev vev cnt d1
+.end

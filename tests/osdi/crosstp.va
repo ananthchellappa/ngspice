@@ -1,0 +1,17 @@
+`include "disciplines.vams"
+
+// tests/osdi: @(cross()) with an empty statement, in a module that is
+// compiled without hidden state. All the event asks for is a timepoint at
+// the threshold.
+module crosstp(p, n);
+    inout p, n;
+    electrical p, n;
+    parameter real r = 1k from (0:inf);
+    parameter real vth = 0.3;
+    parameter real ttol = 1p from (0:inf);
+    analog begin
+        @(cross(V(p, n) - vth, 0, ttol))
+            ;
+        I(p, n) <+ V(p, n) / r;
+    end
+endmodule

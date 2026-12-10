@@ -1739,6 +1739,7 @@
     <ClCompile Include="..\src\osdi\osdisetup.c" />
     <ClCompile Include="..\src\osdi\osditrunc.c" />
     <ClCompile Include="..\src\osdi\osditransition.c" />
+    <ClCompile Include="..\src\osdi\osdievent.c" />
     <ClCompile Include="..\src\spicelib\analysis\acan.c" />
     <ClCompile Include="..\src\spicelib\analysis\acaskq.c" />
     <ClCompile Include="..\src\spicelib\analysis\acsetp.c" />

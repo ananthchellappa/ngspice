@@ -1,0 +1,7 @@
+* tests/osdi: a resistor that asks for a timepoint where its voltage
+* crosses 0.3 V: sin(2 pi 1 MHz t) does that upwards at
+* 0.0484933420103 us + k us and downwards at 0.4515066579897 us + k us.
+vin p 0 sin(0 1 1meg)
+.model tp1 crosstp r=1k vth=0.3 ttol=1p
+n1 p 0 tp1
+.end

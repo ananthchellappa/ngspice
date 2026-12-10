@@ -36,6 +36,20 @@ A .va that changes has to be compiled again, with the commands above, and
 the .osdi committed with it. absdelay.va is a copy of
 examples/osdi/absdelay/absdelay.va.
 
+The models with monitored events (cross.va, crosstp.va, timer.va,
+evkinds.va) need a compiler that emits the events table at the end of the
+descriptor, which makes it 408 bytes long. They were built from the working
+tree of the branch feature/cross-event of the same fork, which had no commit
+of its own yet when they were built (it stood on 12955fff):
+
+    openvaf-r --target_cpu generic -s -o cross_hs.osdi cross.va
+    openvaf-r --target_cpu generic -o crosstp.osdi crosstp.va
+    openvaf-r --target_cpu generic -s -o timer_hs.osdi timer.va
+    openvaf-r --target_cpu generic -s -o evkinds_hs.osdi evkinds.va
+
+That table is a proposal. If its layout changes, src/osdi/osdi.h changes
+with it and these four have to be built again.
+
 quant_short.osdi is not compiler output. It is a copy of quant_hs.osdi in
 which the 32-bit constant OSDI_DESCRIPTOR_SIZE (in .rodata; 'nm -D' gives
 its address, 'readelf -S' the file offset of the section) was overwritten
@@ -55,3 +69,19 @@ What the tests hold
     absdelay-tran.cmd         absdelay() still delays
     short-descriptor.cmd      hidden state in a descriptor without accept()
                               is refused, with a message
+    cross-sine.cmd            cross(): four detectors on a sine, each event
+                              within time_tol after its crossing, at two
+                              step ceilings; none in an op or a DC sweep
+    cross-lte.cmd             cross() on a node with a time constant and a
+                              diode: one event per crossing
+    cross-samplehold.cmd      what the event samples, and when the circuit
+                              sees what its statement assigned
+    cross-or.cmd              an event list runs once per timepoint
+    cross-enable.cmd          the enable argument, as a signal
+    cross-firststep.cmd       a crossing in the first step of a transient:
+                              the event occurs, late, and a warning says so
+    cross-timepoint.cmd       a module without hidden state: the event is a
+                              timepoint at the threshold
+    timer.cmd                 timer(): periodic, single, and from time 0
+    event-kinds.cmd           above() and absdelta() are not scheduled: the
+                              file is refused, with a message

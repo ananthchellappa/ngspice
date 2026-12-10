@@ -1,0 +1,7 @@
+* tests/osdi: models that wait for above() and absdelta()
+vin in 0 pwl(0 0 1u 1)
+.model ma evabove
+.model md evabsdelta
+n1 in ca ma
+n2 in cd md
+.end

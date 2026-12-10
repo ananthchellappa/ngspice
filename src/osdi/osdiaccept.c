@@ -10,7 +10,10 @@
 /*
  * OSDIaccept — called by CKTaccept() after each accepted transient timepoint.
  *
- * Two things hang on it.
+ * Three things hang on it.
+ *
+ * Events. @(cross()) and @(timer()) occur at an accepted timepoint, and
+ * their statements run here, before anything else (osdievent.c).
  *
  * Hidden state. A module compiled with hidden state reads the state of the
  * last accepted timepoint in eval() and writes the state of the timepoint
@@ -187,6 +190,15 @@ static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
 int OSDIaccept(CKTcircuit *ckt, GENmodel *inModel) {
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
+
+  /* The statements of the events that occur at this timepoint run first:
+   * what they assign belongs to the state that is rotated next. */
+  if (osdi_num_events(entry) > 0) {
+    int error = osdi_events_accept(ckt, inModel);
+    if (error) {
+      return error;
+    }
+  }
 
   if (osdi_has_hidden_state(entry)) {
     int error = accept_hidden_state(ckt, inModel, entry, descr);

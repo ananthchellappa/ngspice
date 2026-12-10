@@ -17,6 +17,7 @@ libosdi_la_SOURCES =	\
 	osdisetup.c \
 	osditrunc.c \
 	osditransition.c \
+	osdievent.c \
 	osdipzld.c \
 	osdicallbacks.c
 

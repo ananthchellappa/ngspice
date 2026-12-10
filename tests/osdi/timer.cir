@@ -1,0 +1,12 @@
+* tests/osdi: three timers
+*   every 200 ns from 100 ns; once at 250 ns; every 300 ns from 0
+.model tper timerdet start=100n period=200n
+.model tone timerdet start=250n period=0
+.model tzero timerdet start=0 period=300n
+n1 o1 t1 c1 tper
+n2 o2 t2 c2 tone
+n3 o3 t3 c3 tzero
+r1 o1 0 1k
+r2 o2 0 1k
+r3 o3 0 1k
+.end

@@ -101,6 +101,9 @@ extern void osdi_trans_advance(OsdiTransState *st, double t);
 extern uint32_t osdi_trans_corners(const OsdiTransState *st, double corner[3]);
 extern void osdi_trans_free(OsdiTransState *st);
 
+/* What is kept for one monitored event of one instance, see osdievent.c. */
+typedef struct OsdiEventState OsdiEventState;
+
 typedef struct OsdiExtraInstData {
   double dt;
   double temp;
@@ -133,6 +136,10 @@ typedef struct OsdiExtraInstData {
   /* transition(): one state per call site of the module, in the order of
    * descr->transitions. NULL if the module has none. */
   OsdiTransState *trans;
+
+  /* Monitored events (@(cross()), @(timer())): one state per event of the
+   * module, in the order of descr->events. NULL if the module has none. */
+  OsdiEventState *events;
 
 } ALIGN(MAX_ALIGN) OsdiExtraInstData;
 
@@ -175,6 +182,31 @@ static inline uint32_t osdi_num_transitions(const OsdiRegistryEntry *entry) {
   const OsdiDescriptor *descr = (const OsdiDescriptor *)entry->descriptor;
   return osdi_has_hidden_state(entry) ? descr->transition_count : 0;
 }
+
+/* Number of monitored events the simulator has to schedule. The table is
+ * the newest end of the descriptor; a module from a compiler that did not
+ * have it yet stops before it. */
+static inline uint32_t osdi_num_events(const OsdiRegistryEntry *entry) {
+  const OsdiDescriptor *descr = (const OsdiDescriptor *)entry->descriptor;
+  return OSDI_DESCR_HAS(entry, events) ? descr->event_count : 0;
+}
+
+/* osdievent.c */
+extern const char *osdi_events_unscheduled(const OsdiRegistryEntry *entry);
+extern int osdi_events_setup(const OsdiRegistryEntry *entry,
+                             GENinstance *gen_inst);
+extern void osdi_events_free(OsdiExtraInstData *extra);
+extern void osdi_events_trunc(CKTcircuit *ckt, GENmodel *inModel,
+                              double *timestep);
+extern int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel);
+
+/* osdiload.c: what eval() is told in a solve of mode `mode`, and one
+ * evaluation of one instance. */
+extern OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt,
+                                 const OsdiRegistryEntry *entry, long mode);
+extern void osdi_eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
+                      void *inst, OsdiExtraInstData *extra_inst_data,
+                      void *model, OsdiSimInfo *sim_info, uint32_t num_trans);
 
 typedef struct OsdiNgspiceHandle {
   uint32_t kind;

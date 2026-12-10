@@ -15,11 +15,20 @@
 ## compact-passthrough.cmd and absdelay-tran.cmd hold the paths that such a
 ## loader already served. short-descriptor.cmd asserts on a message, through
 ## the .expect file the driver's header describes.
+##
+## The cross-*.cmd tests and timer.cmd are the ones that fail on a loader
+## that does not schedule monitored events: the models load and their events
+## never occur. event-kinds.cmd asserts on the message for the event
+## functions that are not scheduled, cross-firststep.cmd on the warning for
+## an event that could not be placed.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
 	transition-interrupt.cmd slew-crossing.cmd peak-hold.cmd \
-	compact-passthrough.cmd absdelay-tran.cmd short-descriptor.cmd
+	compact-passthrough.cmd absdelay-tran.cmd short-descriptor.cmd \
+	cross-sine.cmd cross-lte.cmd cross-samplehold.cmd cross-or.cmd \
+	cross-enable.cmd cross-firststep.cmd cross-timepoint.cmd timer.cmd \
+	event-kinds.cmd
 
 TESTS_ENVIRONMENT = \
 	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
@@ -35,7 +44,13 @@ EXTRA_DIST = \
 	peak.va peak_hs.osdi \
 	absdelay.va absdelay_compact.osdi \
 	quant-ramp.cir quant-delay.cir quant-queue.cir quant-interrupt.cir \
-	slewlc.cir peak.cir absdelay.cir
+	slewlc.cir peak.cir absdelay.cir \
+	cross.va cross_hs.osdi crosstp.va crosstp.osdi \
+	timer.va timer_hs.osdi evkinds.va evkinds_hs.osdi \
+	event-kinds.expect cross-firststep.expect \
+	cross-sine.cir cross-lte.cir cross-samplehold.cir cross-or.cir \
+	cross-enable.cir cross-firststep.cir cross-timepoint.cir timer.cir \
+	evkinds.cir
 
 # The driver keeps the output of a failing test for the reader.
 CLEANFILES = *.log

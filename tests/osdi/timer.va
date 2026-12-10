@@ -1,0 +1,31 @@
+`include "disciplines.vams"
+
+// tests/osdi: @(timer())
+//   cnt  number of events
+//   tev  $abstime of the last event, times tscale; -1 V before the first
+//   out  transition() of a level that toggles at every event
+// period = 0 asks for the one event at start.
+module timerdet(out, tev, cnt);
+    inout out, tev, cnt;
+    electrical out, tev, cnt;
+    parameter real start = 100n;
+    parameter real period = 200n from [0:inf);
+    parameter real tscale = 1e6;
+    real q, t_event;
+    integer n;
+    analog begin
+        @(initial_step) begin
+            q = 0.0;
+            t_event = -1.0 / tscale;
+            n = 0;
+        end
+        @(timer(start, period)) begin
+            q = 1.0 - q;
+            t_event = $abstime;
+            n = n + 1;
+        end
+        V(out) <+ transition(q, 0.0, 1n, 1n);
+        V(tev) <+ t_event * tscale;
+        V(cnt) <+ n;
+    end
+endmodule

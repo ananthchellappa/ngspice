@@ -1,0 +1,14 @@
+* tests/osdi: a threshold detector on a node the circuit computes
+* A 1 MHz square wave charges 100 pF through 1 kOhm, with a diode from the
+* node to a 0.6 V rail that takes over as the node rises. V(x) crosses 0.4 V
+* on every edge of the square wave, at times no formula gives: the step
+* control of the transient decides how well they are known.
+vin in 0 pulse(0 1.2 20n 1n 1n 499n 1u)
+r1 in x 1k
+c1 x 0 100p
+d1 x rail dmod
+vrail rail 0 0.6
+.model dmod d is=1e-14 cjo=2p tt=5n
+.model det crossdet vth=0.4 dir=0 ttol=1p vtol=1m
+n1 x out tev vev cnt det
+.end

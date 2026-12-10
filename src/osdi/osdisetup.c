@@ -402,6 +402,14 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
         }
       }
 
+      /* Monitored events start over: no trigger is set, nothing is known. */
+      res = osdi_events_setup(entry, gen_inst);
+      if (res) {
+        free(node_repr);
+        free(node_ids);
+        return res;
+      }
+
       /* reserve space in the state vector*/
       gen_inst->GENstate = *states;
       write_state_ids(descr, inst, (uint32_t)*states);
@@ -532,6 +540,7 @@ extern int OSDIunsetup(GENmodel *inModel, CKTcircuit *ckt) {
       }
       free_transition_data(osdi_extra_instance_data(entry, gen_inst),
                            osdi_num_transitions(entry));
+      osdi_events_free(osdi_extra_instance_data(entry, gen_inst));
 
       // reset is collapsible
       bool *collapsed = (bool *)(((char *)inst) + descr->collapsed_offset);

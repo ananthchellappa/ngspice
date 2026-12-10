@@ -278,9 +278,12 @@ OsdiSimParas get_simparams(const CKTcircuit *ckt) {
   return sim_params_;
 }
 
-static void eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
-                 void *inst, OsdiExtraInstData *extra_inst_data,
-                 void *model, OsdiSimInfo *sim_info, uint32_t num_trans) {
+/* One evaluation of one instance. OSDIload calls it in every iteration;
+ * osdievent.c calls it once more on an accepted timepoint at which an event
+ * occurs. */
+void osdi_eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
+               void *inst, OsdiExtraInstData *extra_inst_data, void *model,
+               OsdiSimInfo *sim_info, uint32_t num_trans) {
 
   OsdiNgspiceHandle handle =
       (OsdiNgspiceHandle){.kind = 3, .name = gen_inst->GENname};
@@ -358,19 +361,20 @@ static void load(CKTcircuit *ckt, const GENinstance *gen_inst, void *model,
   }
 }
 
-extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
-  GENmodel *gen_model;
-  GENinstance *gen_inst;
-  /* first instance that asked for limiting, for the non-convergence report */
-  GENinstance *trouble_inst = NULL;
+/* What eval() is told about a solve: the time, the step, the solution of
+ * the last iteration and the flags, all of which follow from the mode of
+ * the solve. `mode` is CKTmode for the solve that is running. */
+OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt, const OsdiRegistryEntry *entry,
+                          long mode) {
+  const OsdiDescriptor *descr = entry->descriptor;
 
-  bool is_init_smsig = ckt->CKTmode & MODEINITSMSIG;
-  bool is_dc = ckt->CKTmode & (MODEDCOP | MODEDCTRANCURVE);
-  bool is_ac = ckt->CKTmode & (MODEAC | MODEINITSMSIG);
-  bool is_tran = ckt->CKTmode & (MODETRAN);
-  bool is_tran_op = ckt->CKTmode & (MODETRANOP);
-  bool is_init_tran = ckt->CKTmode & MODEINITTRAN;
-  bool is_init_junc = ckt->CKTmode & MODEINITJCT;
+  bool is_init_smsig = mode & MODEINITSMSIG;
+  bool is_dc = mode & (MODEDCOP | MODEDCTRANCURVE);
+  bool is_ac = mode & (MODEAC | MODEINITSMSIG);
+  bool is_tran = mode & (MODETRAN);
+  bool is_tran_op = mode & (MODETRANOP);
+  bool is_init_tran = mode & MODEINITTRAN;
+  bool is_init_junc = mode & MODEINITJCT;
 
   OsdiSimInfo sim_info = {
       .paras = get_simparams(ckt),
@@ -416,15 +420,10 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
     sim_info.flags |= INIT_LIM;
   }
 
-  if (ckt->CKTmode & MODEACNOISE) {
+  if (mode & MODEACNOISE) {
     sim_info.flags |= ANALYSIS_NOISE;
   }
   sim_info.flags |= CALC_NOISE;
-
-  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
-  const OsdiDescriptor *descr = entry->descriptor;
-  uint32_t eval_flags = 0;
-  uint32_t num_trans = osdi_num_transitions(entry);
 
   /* @(initial_step) of a module with hidden state runs only when it is told
    * to, which is while the first point of an analysis is solved. Here that
@@ -436,6 +435,25 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
       (descr->module_flags & MODULEFLAG_INITIAL_STEP)) {
     sim_info.flags |= INITIAL_STEP;
   }
+
+  return sim_info;
+}
+
+extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
+  GENmodel *gen_model;
+  GENinstance *gen_inst;
+  /* first instance that asked for limiting, for the non-convergence report */
+  GENinstance *trouble_inst = NULL;
+
+  bool is_init_smsig = ckt->CKTmode & MODEINITSMSIG;
+  bool is_tran = ckt->CKTmode & (MODETRAN);
+  bool is_init_tran = ckt->CKTmode & MODEINITTRAN;
+
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  const OsdiDescriptor *descr = entry->descriptor;
+  OsdiSimInfo sim_info = osdi_sim_info(ckt, entry, ckt->CKTmode);
+  uint32_t eval_flags = 0;
+  uint32_t num_trans = osdi_num_transitions(entry);
 
 #ifdef USE_OMP
   int ret = OK;
@@ -456,8 +474,8 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
             osdi_extra_instance_data(entry, gen_inst);
 
 #pragma omp task firstprivate(gen_inst, inst, extra_inst_data, model)
-        eval(descr, gen_inst, inst, extra_inst_data, model, &sim_info,
-             num_trans);
+        osdi_eval(descr, gen_inst, inst, extra_inst_data, model, &sim_info,
+                  num_trans);
       }
     }
   }
@@ -502,8 +520,8 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
 
       OsdiExtraInstData *extra_inst_data =
           osdi_extra_instance_data(entry, gen_inst);
-      eval(descr, gen_inst, inst, extra_inst_data, model, &sim_info,
-           num_trans);
+      osdi_eval(descr, gen_inst, inst, extra_inst_data, model, &sim_info,
+                num_trans);
 
       /* init small signal analysis does not require loading values into
        * matrix/rhs*/

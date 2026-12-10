@@ -1,0 +1,13 @@
+* tests/osdi: four threshold detectors on one sine
+* V(in) = 0.5 + 0.4 sin(2 pi 1 MHz t) crosses 0.6 V upwards at
+* 0.0402153116 us + k us and downwards at 0.4597846884 us + k us.
+vin in 0 dc 0.5 sin(0.5 0.4 1meg)
+.model dup  crossdet vth=0.6 dir=1
+.model ddn  crossdet vth=0.6 dir=-1
+.model dany crossdet vth=0.6 dir=0
+.model doff crossdet vth=0.6 dir=0 en=0
+nup  in oup  tup  vup  cup  dup
+ndn  in odn  tdn  vdn  cdn  ddn
+nany in oany tany vany cany dany
+noff in ooff toff voff coff doff
+.end

@@ -468,6 +468,7 @@ extern OsdiObjectFile load_object_file(const char *input) {
   }
 
   OsdiRegistryEntry *dst = TMALLOC(OsdiRegistryEntry, OSDI_NUM_DESCRIPTORS);
+  bool refused = false;
 
   char* desc_ptr = (char*)OSDI_DESCRIPTORS;
   for (uint32_t i = 0; i < OSDI_NUM_DESCRIPTORS; i++) {
@@ -530,6 +531,18 @@ extern OsdiObjectFile load_object_file(const char *input) {
         txfree(path);
         return INVALID_OBJECT;
       }
+      /* An event the loader does not schedule would never occur, and the
+       * statement under it would never run. Name every such module of the
+       * file before giving up on it. */
+      const char *unscheduled = osdi_events_unscheduled(&dst[i]);
+      if (unscheduled) {
+        fprintf(stderr,
+                "Error: OSDI module \"%s\" in \"%s\" waits for %s, which "
+                "ngspice does not schedule.\n"
+                "    Its statement would never run; the file is not loaded.\n",
+                descr->name, path, unscheduled);
+        refused = true;
+      }
       if (osdi_has_hidden_state(&dst[i]) &&
           (descr->module_flags & MODULEFLAG_FINAL_STEP)) {
         fprintf(stderr,
@@ -540,6 +553,12 @@ extern OsdiObjectFile load_object_file(const char *input) {
                 descr->name, path);
       }
     }
+  }
+
+  if (refused) {
+    txfree(dst);
+    txfree(path);
+    return INVALID_OBJECT;
   }
 
   txfree(path);

@@ -39,5 +39,8 @@ int OSDItrunc(GENmodel *in_model, CKTcircuit *ckt, double *timestep) {
       }
     }
   }
+
+  /* a step that runs past the crossing of a cross() event is cut back */
+  osdi_events_trunc(ckt, in_model, timestep);
   return 0;
 }

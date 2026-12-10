@@ -1,0 +1,9 @@
+* tests/osdi: the sample and hold of the LRM
+* The clock crosses 0.5 V upwards at 105 ns + k 100 ns. The input is a ramp
+* of 1 V/us, so the k-th sample is 0.105 V + k 0.1 V, and no more than 1 uV
+* above that for an event that is no more than 1 ps late.
+vclk clk 0 pulse(0 1 100n 10n 10n 40n 100n)
+vin in 0 pwl(0 0 1u 1)
+.model sh1 samplehold vth=0.5 ttol=1p
+n1 in clk out sh1
+.end

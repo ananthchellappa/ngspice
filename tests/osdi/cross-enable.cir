@@ -1,0 +1,8 @@
+* tests/osdi: cross() with an enable argument that is a signal
+* V(in) crosses 0.5 V upwards at 55 ns + k 100 ns and downwards at
+* 105 ns + k 100 ns. The gate is high until 330 ns and again from 681 ns.
+vin in 0 pulse(0 1 50n 10n 10n 40n 100n)
+vgate gate 0 pwl(0 1 330n 1 331n 0 680n 0 681n 1)
+.model g1 crossgate
+n1 in gate cnt g1
+.end

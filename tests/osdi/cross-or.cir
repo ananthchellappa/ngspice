@@ -1,0 +1,8 @@
+* tests/osdi: an event list, and events that fall on one timepoint
+* a rises through 0.5 V at 105 ns, 305 ns, 505 ns, 705 ns and 905 ns.
+* b falls through 0.5 V at 305 ns and 705 ns, together with a.
+va a 0 pulse(0 1 100n 10n 10n 40n 200n)
+vb b 0 pulse(1 0 300n 10n 10n 40n 400n)
+.model or1 crossor
+n1 a b cnt cntb or1
+.end

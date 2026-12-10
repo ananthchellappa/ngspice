@@ -1,0 +1,82 @@
+`include "disciplines.vams"
+
+// tests/osdi: @(cross()) in modules with hidden state
+
+// A threshold detector. It reports what its event saw:
+//   out  transition() of the detector state, edges of tedge
+//   tev  $abstime of the last event, times tscale
+//   vev  V(in) - vth at the last event
+//   cnt  number of events
+module crossdet(in, out, tev, vev, cnt);
+    inout in, out, tev, vev, cnt;
+    electrical in, out, tev, vev, cnt;
+    parameter real vth = 0.6;
+    parameter integer dir = 0 from [-1:1];
+    parameter real ttol = 1p from (0:inf);
+    parameter real vtol = 1m from (0:inf);
+    parameter integer en = 1 from [0:1];
+    parameter real tedge = 1n from (0:inf);
+    parameter real tscale = 1e6;
+    real q, t_event, v_event;
+    integer n;
+    analog begin
+        @(initial_step) begin
+            q = (V(in) > vth) ? 1.0 : 0.0;
+            t_event = 0.0;
+            v_event = 0.0;
+            n = 0;
+        end
+        @(cross(V(in) - vth, dir, ttol, vtol, en)) begin
+            q = (V(in) > vth) ? 1.0 : 0.0;
+            t_event = $abstime;
+            v_event = V(in) - vth;
+            n = n + 1;
+        end
+        V(out) <+ transition(q, 0.0, tedge, tedge);
+        V(tev) <+ t_event * tscale;
+        V(vev) <+ v_event;
+        V(cnt) <+ n;
+    end
+endmodule
+
+// The enable argument is a signal: crossings of 0.5 V count while V(gate)
+// is above 0.5 V.
+module crossgate(in, gate, cnt);
+    inout in, gate, cnt;
+    electrical in, gate, cnt;
+    integer n;
+    analog begin
+        @(initial_step) n = 0;
+        @(cross(V(in) - 0.5, 0, 1p, 1m, V(gate) > 0.5)) n = n + 1;
+        V(cnt) <+ n;
+    end
+endmodule
+
+// An event list: its statement runs once at a timepoint, however many of
+// the events in the list occur there.
+module crossor(a, b, cnt, cntb);
+    inout a, b, cnt, cntb;
+    electrical a, b, cnt, cntb;
+    integer n, m;
+    analog begin
+        @(initial_step or cross(V(a) - 0.5, +1) or cross(V(b) - 0.5, -1)) n = n + 1;
+        @(cross(V(b) - 0.5, -1)) m = m + 1;
+        V(cnt) <+ n;
+        V(cntb) <+ m;
+    end
+endmodule
+
+// The sample and hold of the Verilog-AMS LRM (5.10.3.1), except that the
+// held value drives the output without a transition().
+module samplehold(in, clk, out);
+    inout in, clk, out;
+    electrical in, clk, out;
+    parameter real vth = 0.5;
+    parameter real ttol = 1p from (0:inf);
+    real held;
+    analog begin
+        @(initial_step) held = 0.0;
+        @(cross(V(clk) - vth, +1, ttol)) held = V(in);
+        V(out) <+ held;
+    end
+endmodule
