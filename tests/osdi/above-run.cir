@@ -1,0 +1,8 @@
+* tests/osdi: a DC sweep and a transient in one run
+vin in 0 dc 0.7
+vs smpl 0 dc 3
+.model sh1 abovehold vth=2.5
+nsh in smpl out cnt sh1
+.dc vs 2.05 2.95 0.1
+.tran 1n 20n
+.end

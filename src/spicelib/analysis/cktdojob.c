@@ -23,6 +23,10 @@ Modified: 2000 AlansFixes
 /* gtri - end - 12/12/90 */
 #endif
 
+#ifdef OSDI
+#include "ngspice/osdiitf.h"
+#endif
+
 extern SPICEanalysis* analInfo[];
 
 int
@@ -203,7 +207,16 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                         /* gtri - end - 6/10/91 - wbk - Setup event-driven data */
                     }
 #endif
-                    error = analInfo[i]->an_func(ckt, reset);
+#ifdef OSDI
+                    /* The setup above serves every analysis of this run. A
+                     * Verilog-A module that keeps variables from one point
+                     * to the next starts each analysis with the values of
+                     * the setup, not with what the analysis before left. */
+                    if (reset)
+                        error = OSDIanalysisStart(ckt);
+#endif
+                    if (!error)
+                        error = analInfo[i]->an_func(ckt, reset);
                     /* txl, cpl addition */
                     if (error == 1111) break;
                 }

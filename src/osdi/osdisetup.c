@@ -402,7 +402,9 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
         }
       }
 
-      /* Monitored events start over: no trigger is set, nothing is known. */
+      /* Monitored events start over: no trigger is set, nothing is known.
+       * No point of a DC sweep has been accepted. */
+      extra_inst_data->swept = false;
       res = osdi_events_setup(entry, gen_inst);
       if (res) {
         free(node_repr);
@@ -426,8 +428,13 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
 /* OSDI does not differentiate between setup and temperature update so we just
  * call the setup routines again and assume that  node collapsing (and therefore
  * node mapping) stays the same
+ *
+ * `inst_flags` is what setup_instance is told: 0 for a temperature update,
+ * which keeps the hidden state of the instances, INIT_HIDDEN_STATE to put it
+ * back to what OSDIsetup made it.
  */
-extern int OSDItemp(GENmodel *inModel, CKTcircuit *ckt) {
+static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
+                       uint32_t inst_flags) {
   OsdiInitInfo init_info;
   OsdiNgspiceHandle handle;
   GENmodel *gen_model;
@@ -481,8 +488,7 @@ extern int OSDItemp(GENmodel *inModel, CKTcircuit *ckt) {
         }
       }
 
-      /* not a setup: the hidden state is kept */
-      init_info = new_init_info(0, entity_seed(gen_inst->GENname));
+      init_info = new_init_info(inst_flags, entity_seed(gen_inst->GENname));
       descr->setup_instance((void *)&handle, inst, model, temp,
                             connected_terminals, sim_params, &init_info);
       res = handle_init_info(init_info, descr);
@@ -494,6 +500,40 @@ extern int OSDItemp(GENmodel *inModel, CKTcircuit *ckt) {
     }
   }
   return res;
+}
+
+/* not a setup: the hidden state is kept */
+extern int OSDItemp(GENmodel *inModel, CKTcircuit *ckt) {
+  return setup_again(inModel, ckt, 0);
+}
+
+/* The variables of every instance of one module are put back to what
+ * OSDIsetup made them. It is a temperature update that says so: the nodes,
+ * the matrix and the states of the instances are left as they are. */
+int osdi_reset_hidden_state(GENmodel *inModel, CKTcircuit *ckt) {
+  return setup_again(inModel, ckt, INIT_HIDDEN_STATE);
+}
+
+/* For CKTdoJob(): an analysis starts.
+ *
+ * One setup of the circuit serves all the analyses of a run, and OSDIsetup
+ * is where the variables of a module get their first values. An analysis
+ * that ends leaves them as its last accepted point had them: the end of a
+ * transient, the last point of a DC sweep. The next analysis is not a
+ * continuation of that one, so it starts from the first values again. */
+int OSDIanalysisStart(CKTcircuit *ckt) {
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (!head || !ft_sim->devices[type]->registry_entry ||
+        !osdi_has_hidden_state(osdi_reg_entry_model(head))) {
+      continue;
+    }
+    int error = osdi_reset_hidden_state(head, ckt);
+    if (error) {
+      return error;
+    }
+  }
+  return (OK);
 }
 
 /* Release the absdelay buffers of one instance. OSDIunsetup runs before

@@ -1,0 +1,20 @@
+* tests/osdi: above() in a transient
+* V(in) = 0.5 + 0.4 sin(2 pi 1 MHz t)
+vin in 0 sin(0.5 0.4 1meg)
+* lo: threshold 0.6, below it at 0. Rising crossings at 0.0402153 us + k
+* hi: threshold 0.4, above it at 0. An event in the operating point, then
+*     the rising crossings at 0.9597847 us + k
+* ofl, ofh: the same two with enable = 0
+.model alo  abovedet vth=0.6
+.model ahi  abovedet vth=0.4
+.model aofl abovedet vth=0.6 en=0
+.model aofh abovedet vth=0.4 en=0
+nlo  in llo  tlo  vlo  clo  alo
+nhi  in lhi  thi  vhi  chi  ahi
+nofl in lofl tofl vofl cofl aofl
+nofh in lofh tofh vofh cofh aofh
+* z: a level that sits on the threshold and leaves it upwards at 100 ns
+vz z 0 pulse(0 1 100n 10n 10n 1 2)
+.model az abovedet vth=0
+nz z lz tz vz cz az
+.end

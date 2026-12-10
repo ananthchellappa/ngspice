@@ -151,6 +151,18 @@ int EVTop(
                 if(converged != 0)
                     return(converged);
             }
+            else {
+                /* CKTop() lets the events of Verilog-A modules occur that
+                   occur at the point it has solved.  The same for a point
+                   that was solved here: the event-driven outputs have
+                   changed since, and may have brought one about. */
+                converged = CKTopEvents(ckt,
+                              firstmode,
+                              continuemode,
+                              max_iter);
+                if(converged != 0)
+                    return(converged);
+            }
         }
 
         /* Call all hybrids to allow new event outputs to be posted */

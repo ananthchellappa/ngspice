@@ -137,9 +137,14 @@ typedef struct OsdiExtraInstData {
    * descr->transitions. NULL if the module has none. */
   OsdiTransState *trans;
 
-  /* Monitored events (@(cross()), @(timer())): one state per event of the
-   * module, in the order of descr->events. NULL if the module has none. */
+  /* Monitored events (@(cross()), @(above()), @(timer())): one state per
+   * event of the module, in the order of descr->events. NULL if the module
+   * has none. */
   OsdiEventState *events;
+
+  /* A point of the DC sweep that is running has been accepted for this
+   * instance (osdiaccept.c): the point being solved is not the first one. */
+  bool swept;
 
 } ALIGN(MAX_ALIGN) OsdiExtraInstData;
 
@@ -199,6 +204,11 @@ extern void osdi_events_free(OsdiExtraInstData *extra);
 extern void osdi_events_trunc(CKTcircuit *ckt, GENmodel *inModel,
                               double *timestep);
 extern int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel);
+extern void osdi_events_begin(GENmodel *inModel);
+extern void osdi_events_sweep_accept(GENmodel *inModel);
+
+/* osdisetup.c */
+extern int osdi_reset_hidden_state(GENmodel *inModel, CKTcircuit *ckt);
 
 /* osdiload.c: what eval() is told in a solve of mode `mode`, and one
  * evaluation of one instance. */

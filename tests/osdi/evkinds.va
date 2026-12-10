@@ -1,8 +1,9 @@
 `include "disciplines.vams"
 
-// tests/osdi: the event functions the loader does not schedule. A module
-// that uses one is not loaded: run without its events it would give a wrong
-// waveform and no message.
+// tests/osdi: an event function the loader does not schedule, absdelta(),
+// beside one it does. A module that uses absdelta() is not loaded: run
+// without its events it would give a wrong waveform and no message. The
+// file goes with it.
 module evabove(in, cnt);
     inout in, cnt;
     electrical in, cnt;

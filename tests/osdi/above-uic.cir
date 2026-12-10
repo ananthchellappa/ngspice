@@ -1,0 +1,9 @@
+* tests/osdi: above() at the start of a transient that has no operating point
+vin in 0 dc 0.7
+vhi shi 0 dc 3
+vlo slo 0 dc 2
+.model sh1 abovehold vth=2.5
+nhi in shi ohi chi sh1
+nlo in slo olo clo sh1
+.ic v(in)=0.7 v(shi)=3 v(slo)=2
+.end

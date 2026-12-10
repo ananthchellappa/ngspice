@@ -16,6 +16,11 @@ Modified: 2005 Paolo Nenzi - Restructured
 #include "ngspice/enh.h"
 #endif
 
+#ifdef OSDI
+#include "ngspice/osdiitf.h"
+#endif
+
+static int op_search(CKTcircuit *, long int, long int, int);
 static int dynamic_gmin(CKTcircuit *, long int, long int, int);
 static int spice3_gmin(CKTcircuit *, long int, long int, int);
 static int new_gmin(CKTcircuit*, long int, long int, int);
@@ -81,9 +86,79 @@ CKTopInRange(CKTcircuit *ckt)
 }
 
 
+/* The operating point, with the events of Verilog-A modules that occur
+ * in it.
+ *
+ * @(above()) occurs in an operating point if its expression is positive
+ * there, and what its statement assigns is part of that operating point
+ * (Verilog-AMS LRM 5.10.3.2). Whether the expression is positive is known
+ * once the point is solved, so it is solved first as if there were no such
+ * event: op_search() is the search for an operating point as it always
+ * was. CKTopEvents() then solves it again for as long as events occur. */
 int
 CKTop (CKTcircuit *ckt, long int firstmode, long int continuemode,
        int iterlim)
+{
+    int converged;
+
+#ifdef OSDI
+    /* no event has occurred at the point that is sought now */
+    OSDIopBegin(ckt);
+#endif
+
+    converged = op_search(ckt, firstmode, continuemode, iterlim);
+
+    if (converged == 0)
+        converged = CKTopEvents(ckt, firstmode, continuemode, iterlim);
+
+    return converged;
+}
+
+
+/* An operating point, or a point of a DC sweep, has been solved: ckt holds
+ * its solution. Let the events occur that occur there, and solve the point
+ * again with them.
+ *
+ * OSDIopEvents() says how many events occur that have not occurred at this
+ * point yet, and makes their statements run in every evaluation from now
+ * on. The point is solved again from the solution it has. That may bring
+ * about another event, so the question is asked again; an event occurs once
+ * at a point, so the answer is 0 after no more rounds than there are
+ * events. If the iteration does not get there from the old solution, the
+ * operating point is sought from the start, with the statements running.
+ *
+ * Returns 0 with the solution in ckt, or what the search returned. Without
+ * such events in the circuit nothing is solved and nothing is changed. */
+int
+CKTopEvents (CKTcircuit *ckt, long int firstmode, long int continuemode,
+             int iterlim)
+{
+    int converged = 0;
+
+#ifdef OSDI
+    while (converged == 0 && OSDIopEvents(ckt) > 0) {
+        op_stopped = FALSE;
+        ckt->CKTmode = continuemode;
+        converged = op_iter(ckt, iterlim);
+        if (converged != 0 || !CKTopInRange(ckt))
+            converged = op_search(ckt, firstmode, continuemode, iterlim);
+    }
+#else
+    NG_IGNORE(ckt);
+    NG_IGNORE(firstmode);
+    NG_IGNORE(continuemode);
+    NG_IGNORE(iterlim);
+#endif
+
+    return converged;
+}
+
+
+/* The search for an operating point: the iteration from firstmode, and the
+ * methods that are tried when it does not converge. */
+static int
+op_search (CKTcircuit *ckt, long int firstmode, long int continuemode,
+           int iterlim)
 {
     int converged;
 

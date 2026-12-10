@@ -1,0 +1,16 @@
+* tests/osdi: above() in a DC sweep
+vs smpl 0 dc 2
+vx x 0 dc 0
+* the input of the sample and hold is 0.2 V(smpl): the held value tells at
+* which point the event occurred
+ein in 0 smpl 0 0.2
+.model sh1 abovehold vth=2.5
+nsh in smpl out cnt sh1
+* a detector with @(initial_step)
+.model det abovedet vth=2.5
+nd smpl lvl tev vev cd det
+* no event at all: the largest value so far of a hump over the sweep
+bq q 0 v = 4 * (v(smpl) - 2.05) * (2.95 - v(smpl)) / 0.81
+.model pk peak start=0.25
+npk q opk pk
+.end

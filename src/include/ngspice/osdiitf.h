@@ -44,4 +44,27 @@ typedef struct OsdiObjectFile {
 extern OsdiObjectFile load_object_file(const char *path);
 extern SPICEdev *osdi_create_spicedev(const OsdiRegistryEntry *entry);
 
+/* What the analyses tell the OSDI modules of a circuit outside the device
+ * functions. An operating point and a point of a DC sweep are never
+ * accepted the way a timepoint is, so what a Verilog-A module does there
+ * hangs on these.
+ *
+ * osdievent.c, for CKTop() and CKTopEvents(): an operating point is about
+ * to be sought; and one has been solved, or a point of a DC sweep. The
+ * second returns the number of @(above()) events that occur at the solved
+ * point and whose statements are not in its solution yet: the point is to
+ * be solved again, and asked about again.
+ *
+ * osdiaccept.c, for DCtrCurv(): a sweep starts, or the inner one of two
+ * starts over; and one of its points has been solved, with its events, and
+ * is where the next one starts from.
+ *
+ * osdisetup.c, for CKTdoJob(): an analysis starts, on a setup that may have
+ * served another one before. */
+extern void OSDIopBegin(CKTcircuit *ckt);
+extern int OSDIopEvents(CKTcircuit *ckt);
+extern int OSDIsweepStart(CKTcircuit *ckt);
+extern int OSDIsweepAccept(CKTcircuit *ckt);
+extern int OSDIanalysisStart(CKTcircuit *ckt);
+
 extern char *inputdir;

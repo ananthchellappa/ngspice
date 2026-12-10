@@ -12,8 +12,9 @@
  *
  * Three things hang on it.
  *
- * Events. @(cross()) and @(timer()) occur at an accepted timepoint, and
- * their statements run here, before anything else (osdievent.c).
+ * Events. @(cross()), @(above()) and @(timer()) occur at an accepted
+ * timepoint, and their statements run here, before anything else
+ * (osdievent.c).
  *
  * Hidden state. A module compiled with hidden state reads the state of the
  * last accepted timepoint in eval() and writes the state of the timepoint
@@ -27,6 +28,25 @@
  * the waveform history at the current CKTtimeIndex.  CKTtimePoints[ti] has
  * already been set to the accepted time by optran.c before CKTaccept() is
  * called, so the pairing (CKTtimePoints[ti], delay_hist[k][ti]) is correct.
+ *
+ * OSDIsweepStart and OSDIsweepAccept — called by DCtrCurv().
+ *
+ * CKTaccept() is for timepoints. A point of a DC sweep is not one, and yet
+ * a module has to get from one point to the next the way it gets from one
+ * timepoint to the next: with the variables it has assigned, and with
+ * @(initial_step) behind it (Verilog-AMS LRM, table of initial_step and
+ * final_step: in a sweep it is for the first point). A module that keeps
+ * the largest input it has seen, or that samples at an @(above()) event,
+ * says nothing in a sweep otherwise. So every solved point of a sweep is
+ * accepted here: the hidden state is rotated as at an operating point,
+ * where no time has passed, and the events are told that the next point
+ * starts (osdievent.c).
+ *
+ * A sweep inside a sweep starts the inner one over for every value of the
+ * outer one. Each of those starts is a first point, as that of an analysis
+ * is: the variables of the modules are put back to what the setup made
+ * them, @(initial_step) is set again, and an @(above()) event occurs if its
+ * expression is positive.
  */
 
 #include "ngspice/iferrmsg.h"
@@ -55,20 +75,24 @@ static int break_at(CKTcircuit *ckt, double time) {
 }
 
 /* Rotate the hidden state of every instance and move its transition()
- * waveforms on to the accepted timepoint. */
+ * waveforms on to the accepted point: a timepoint of a transient, or a
+ * point of a DC sweep. */
 static int accept_hidden_state(CKTcircuit *ckt, GENmodel *inModel,
                                const OsdiRegistryEntry *entry,
                                const OsdiDescriptor *descr) {
+  bool is_tran = (ckt->CKTmode & MODETRAN) != 0;
+
   /* The first accept of a transient is its operating point, where no time
    * has passed: dctran.c, optran.c and dcpss.c all leave MODEINITTRAN set
    * until the first step is solved. At every later one CKTdelta already
    * holds the proposal for the next step, and the step that was taken is
-   * CKTdeltaOld[0]. */
-  bool at_op = (ckt->CKTmode & MODEINITTRAN) != 0;
+   * CKTdeltaOld[0]. No time passes in a DC sweep either, and CKTtime holds
+   * the value of the swept source there. */
+  bool at_op = !is_tran || (ckt->CKTmode & MODEINITTRAN) != 0;
 
   OsdiSimInfo info = {
       .paras = get_simparams(ckt),
-      .abstime = ckt->CKTtime,
+      .abstime = is_tran ? ckt->CKTtime : 0.0,
       .prev_solve = ckt->CKTrhsOld,
       .prev_state = ckt->CKTstates[0],
       .next_state = ckt->CKTstates[0],
@@ -212,4 +236,86 @@ int OSDIaccept(CKTcircuit *ckt, GENmodel *inModel) {
   }
 
   return OK;
+}
+
+/* The models of device type `type` in the circuit, if that is an OSDI
+ * module; NULL otherwise. */
+static GENmodel *osdi_models(const CKTcircuit *ckt, int type) {
+  GENmodel *head = ckt->CKThead[type];
+  return (head && ft_sim->devices[type]->registry_entry) ? head : NULL;
+}
+
+/* Does a point of a DC sweep leave something in the instances of this
+ * module for the next one? */
+static bool osdi_is_swept(const OsdiRegistryEntry *entry) {
+  return osdi_has_hidden_state(entry) || osdi_num_events(entry) > 0;
+}
+
+/* A DC sweep starts, or the inner one of two starts over: the point that is
+ * solved next is a first point for every instance, and nothing of the
+ * points before it is left in one. */
+int OSDIsweepStart(CKTcircuit *ckt) {
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = osdi_models(ckt, type);
+    if (!head) {
+      continue;
+    }
+    OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
+    if (!osdi_is_swept(entry)) {
+      continue;
+    }
+
+    for (GENmodel *gen_model = head; gen_model;
+         gen_model = gen_model->GENnextModel) {
+      for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+           gen_inst = gen_inst->GENnextInstance) {
+        osdi_extra_instance_data(entry, gen_inst)->swept = false;
+      }
+    }
+    if (osdi_num_events(entry) > 0) {
+      osdi_events_begin(head);
+    }
+    if (osdi_has_hidden_state(entry)) {
+      int error = osdi_reset_hidden_state(head, ckt);
+      if (error) {
+        return error;
+      }
+    }
+  }
+  return (OK);
+}
+
+/* A point of a DC sweep has been solved, with the events that occur there:
+ * the next point starts from it. */
+int OSDIsweepAccept(CKTcircuit *ckt) {
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = osdi_models(ckt, type);
+    if (!head) {
+      continue;
+    }
+    OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
+    if (!osdi_is_swept(entry)) {
+      continue;
+    }
+
+    /* as in OSDIaccept: the events first, then the state they wrote to */
+    if (osdi_num_events(entry) > 0) {
+      osdi_events_sweep_accept(head);
+    }
+    if (osdi_has_hidden_state(entry)) {
+      int error = accept_hidden_state(ckt, head, entry, entry->descriptor);
+      if (error) {
+        return error;
+      }
+    }
+
+    for (GENmodel *gen_model = head; gen_model;
+         gen_model = gen_model->GENnextModel) {
+      for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+           gen_inst = gen_inst->GENnextInstance) {
+        osdi_extra_instance_data(entry, gen_inst)->swept = true;
+      }
+    }
+  }
+  return (OK);
 }

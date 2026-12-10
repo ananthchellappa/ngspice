@@ -428,9 +428,9 @@ OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt, const OsdiRegistryEntry *entry,
   /* @(initial_step) of a module with hidden state runs only when it is told
    * to, which is while the first point of an analysis is solved. Here that
    * is every solve that is not a transient step: the operating point of a
-   * transient, of an AC or a noise analysis, and each point of a DC sweep,
-   * which this simulator solves as an operating point of its own and never
-   * accepts (CKTaccept is called from the transient loops only). */
+   * transient, of an AC or a noise analysis, and a point of a DC sweep.
+   * OSDIload() takes the flag away again for an instance that has a point
+   * of the sweep behind it. */
   if (!is_tran && osdi_has_hidden_state(entry) &&
       (descr->module_flags & MODULEFLAG_INITIAL_STEP)) {
     sim_info.flags |= INITIAL_STEP;
@@ -455,6 +455,13 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
   uint32_t eval_flags = 0;
   uint32_t num_trans = osdi_num_transitions(entry);
 
+  /* In a DC sweep @(initial_step) is for the first point (Verilog-AMS LRM,
+   * table of initial_step and final_step). An instance that has had a point
+   * of the sweep accepted, see OSDIsweepAccept(), is past it. */
+  bool is_sweep = (ckt->CKTmode & MODEDCTRANCURVE) != 0;
+  OsdiSimInfo sim_info_swept = sim_info;
+  sim_info_swept.flags &= ~(uint32_t)INITIAL_STEP;
+
 #ifdef USE_OMP
   int ret = OK;
 
@@ -472,9 +479,12 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
 
         OsdiExtraInstData *extra_inst_data =
             osdi_extra_instance_data(entry, gen_inst);
+        OsdiSimInfo *info = (is_sweep && extra_inst_data->swept)
+                                ? &sim_info_swept
+                                : &sim_info;
 
-#pragma omp task firstprivate(gen_inst, inst, extra_inst_data, model)
-        osdi_eval(descr, gen_inst, inst, extra_inst_data, model, &sim_info,
+#pragma omp task firstprivate(gen_inst, inst, extra_inst_data, model, info)
+        osdi_eval(descr, gen_inst, inst, extra_inst_data, model, info,
                   num_trans);
       }
     }
@@ -520,7 +530,10 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
 
       OsdiExtraInstData *extra_inst_data =
           osdi_extra_instance_data(entry, gen_inst);
-      osdi_eval(descr, gen_inst, inst, extra_inst_data, model, &sim_info,
+      OsdiSimInfo *info = (is_sweep && extra_inst_data->swept)
+                              ? &sim_info_swept
+                              : &sim_info;
+      osdi_eval(descr, gen_inst, inst, extra_inst_data, model, info,
                 num_trans);
 
       /* init small signal analysis does not require loading values into

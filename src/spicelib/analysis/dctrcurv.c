@@ -25,6 +25,10 @@ Modified: 1999 Paolo Nenzi
 
 #include "ngspice/devdefs.h"
 
+#ifdef OSDI
+#include "ngspice/osdiitf.h"
+#endif
+
 #ifdef HAS_PROGREP
 static double actval, actdiff;
 #endif
@@ -47,6 +51,10 @@ DCtrCurv(CKTcircuit *ckt, int restart)
     IFuid *nameList;
     int numNames;
     int firstTime = 1;
+#ifdef OSDI
+    /* a sweep that was paused goes on: its next point is not a first one */
+    int resumed = 0;
+#endif
     static runDesc *plot = NULL;
 
 #ifdef WANT_SENSE2
@@ -72,6 +80,9 @@ DCtrCurv(CKTcircuit *ckt, int restart)
                                            NULL, 0,
                                            666, NULL, 666,
                                            &plot);
+#ifdef OSDI
+        resumed = 1;
+#endif
         goto resume;
     }
 
@@ -287,6 +298,18 @@ DCtrCurv(CKTcircuit *ckt, int restart)
             ckt->CKTstates[j + 1] = ckt->CKTstates[j];
         ckt->CKTstate0 = temp;
 
+#ifdef OSDI
+        /* The Verilog-A modules of the circuit are told where a sweep
+         * starts, and where the inner one of two starts over: what they do
+         * at a first point is not what they do at a later one. */
+        if (firstTime && !resumed) {
+            error = OSDIsweepStart(ckt);
+            if (error)
+                return(error);
+        }
+        resumed = 0;
+#endif
+
         /* do operation */
 #ifdef XSPICE
 /* gtri - begin - wbk - Do EVTop if event instances exist */
@@ -350,6 +373,13 @@ DCtrCurv(CKTcircuit *ckt, int restart)
             /* EVTop only if event outputs have changed, or if non-converged */
             else {
                 converged = NIiter(ckt, ckt->CKTdcTrcvMaxIter);
+                /* events of Verilog-A modules that occur at this point are
+                 * part of the analog solution the hybrids are shown */
+                if (converged == 0)
+                    converged = CKTopEvents(ckt,
+                        (ckt->CKTmode & MODEUIC) | MODEDCTRANCURVE | MODEINITJCT,
+                        (ckt->CKTmode & MODEUIC) | MODEDCTRANCURVE | MODEINITFLOAT,
+                        ckt->CKTdcMaxIter);
                 EVTcall_hybrids(ckt);
                 if ((converged != 0) || (ckt->evt->queue.output.num_changed != 0)) {
                     converged = EVTop(ckt,
@@ -365,6 +395,22 @@ DCtrCurv(CKTcircuit *ckt, int restart)
             }
         }
 /* gtri - end - wbk - Do EVTop if event instances exist */
+#endif
+
+        /* The point is solved. Events of Verilog-A modules that occur at it
+         * are part of its solution (CKTop() has seen to that already where
+         * it found the point, and then there is nothing left to do here),
+         * and the modules go on to the next point from this one. */
+        converged = CKTopEvents(ckt,
+            (ckt->CKTmode & MODEUIC) | MODEDCTRANCURVE | MODEINITJCT,
+            (ckt->CKTmode & MODEUIC) | MODEDCTRANCURVE | MODEINITFLOAT,
+            ckt->CKTdcMaxIter);
+        if (converged != 0)
+            return(converged);
+#ifdef OSDI
+        error = OSDIsweepAccept(ckt);
+        if (error)
+            return(error);
 #endif
 
         ckt->CKTmode = (ckt->CKTmode & MODEUIC) | MODEDCTRANCURVE | MODEINITPRED;

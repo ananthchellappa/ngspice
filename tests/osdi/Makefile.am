@@ -19,8 +19,14 @@
 ## The cross-*.cmd tests and timer.cmd are the ones that fail on a loader
 ## that does not schedule monitored events: the models load and their events
 ## never occur. event-kinds.cmd asserts on the message for the event
-## functions that are not scheduled, cross-firststep.cmd on the warning for
+## function that is not scheduled, cross-firststep.cmd on the warning for
 ## an event that could not be placed.
+##
+## The above-*.cmd tests fail on a loader that does not schedule above(),
+## which refuses their model, and on one that schedules it in a transient
+## only: above() also occurs in an operating point and in a DC sweep.
+## above-dc.cmd and above-run.cmd also hold what a DC sweep does with the
+## variables of a module: they last from point to point, and no further.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -28,6 +34,7 @@ TESTS = \
 	compact-passthrough.cmd absdelay-tran.cmd short-descriptor.cmd \
 	cross-sine.cmd cross-lte.cmd cross-samplehold.cmd cross-or.cmd \
 	cross-enable.cmd cross-firststep.cmd cross-timepoint.cmd timer.cmd \
+	above-op.cmd above-dc.cmd above-tran.cmd above-uic.cmd above-run.cmd \
 	event-kinds.cmd
 
 TESTS_ENVIRONMENT = \
@@ -47,9 +54,11 @@ EXTRA_DIST = \
 	slewlc.cir peak.cir absdelay.cir \
 	cross.va cross_hs.osdi crosstp.va crosstp.osdi \
 	timer.va timer_hs.osdi evkinds.va evkinds_hs.osdi \
+	above.va above_hs.osdi \
 	event-kinds.expect cross-firststep.expect \
 	cross-sine.cir cross-lte.cir cross-samplehold.cir cross-or.cir \
 	cross-enable.cir cross-firststep.cir cross-timepoint.cir timer.cir \
+	above-op.cir above-dc.cir above-tran.cir above-uic.cir above-run.cir \
 	evkinds.cir
 
 # The driver keeps the output of a failing test for the reader.

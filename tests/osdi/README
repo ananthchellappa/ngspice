@@ -50,6 +50,14 @@ of its own yet when they were built (it stood on 12955fff):
 That table is a proposal. If its layout changes, src/osdi/osdi.h changes
 with it and these four have to be built again.
 
+above.va was built with the same compiler at e3cdb17a, the first commit of
+that branch:
+
+    openvaf-r --target_cpu generic -s -o above_hs.osdi above.va
+
+evkinds_hs.osdi was not built again when the comment at the head of
+evkinds.va changed.
+
 quant_short.osdi is not compiler output. It is a copy of quant_hs.osdi in
 which the 32-bit constant OSDI_DESCRIPTOR_SIZE (in .rodata; 'nm -D' gives
 its address, 'readelf -S' the file offset of the section) was overwritten
@@ -83,5 +91,22 @@ What the tests hold
     cross-timepoint.cmd       a module without hidden state: the event is a
                               timepoint at the threshold
     timer.cmd                 timer(): periodic, single, and from time 0
-    event-kinds.cmd           above() and absdelta() are not scheduled: the
-                              file is refused, with a message
+    above-op.cmd              above() in an operating point: the event
+                              occurs if the expression is positive, what
+                              it assigns is in the solution, a small-signal
+                              analysis is linearized there, and the
+                              transient starts from it
+    above-dc.cmd              above() in a DC sweep, upwards, downwards and
+                              nested; the variables of a module last from
+                              one point to the next and @(initial_step) is
+                              for the first point; an inner sweep starts
+                              from fresh state
+    above-tran.cmd            above() in a transient: the event of the
+                              operating point, then each rising crossing
+                              within time_tol; an expression that sits on
+                              zero and leaves it
+    above-uic.cmd             above() at the start of a transient with uic
+    above-run.cmd             a DC sweep and a transient in one run: the
+                              transient starts from fresh state
+    event-kinds.cmd           absdelta() is not scheduled: the file is
+                              refused, with a message

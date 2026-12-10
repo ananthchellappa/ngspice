@@ -1,0 +1,28 @@
+* tests/osdi: above() in an operating point
+vin in 0 dc 0.7
+* the sample and hold: sampling input above, below and on its threshold
+vhi shi 0 dc 3
+vlo slo 0 dc 2
+veq seq 0 dc 2.5
+.model sh1 abovehold vth=2.5
+nhi in shi ohi chi sh1
+nlo in slo olo clo sh1
+neq in seq oeq ceq sh1
+* a detector above its threshold, and the same with enable = 0
+.model det abovedet vth=0.6
+.model detoff abovedet vth=0.6 en=0
+nd in ld td vd cd det
+no in lo to vo co detoff
+* an event that makes another one positive
+.model ch abovechain
+nch in mid c1 c2 ch
+* a divider whose lower arm an event switches from 1 mS to 3 mS
+va a 0 dc 1 ac 1
+r1 a m 1k
+vctl ctl 0 dc 1
+.model md abovemode goff=1m gon=3m
+nm m 0 ctl md
+* an above() event and a timer that is due at 0
+.model at abovetimer
+nat in a1 a2 at
+.end

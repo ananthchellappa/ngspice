@@ -1,0 +1,118 @@
+`include "disciplines.vams"
+
+// tests/osdi: @(above()) in modules with hidden state
+//
+// Build (see README): openvaf-r --target_cpu generic -s -o above_hs.osdi above.va
+
+// A threshold detector. It reports what its event saw:
+//   lvl  1 once an event has occurred, driven without a transition()
+//   tev  $abstime of the last event, times tscale; -1 before the first
+//   vev  V(in) - vth at the last event
+//   cnt  number of events
+// Everything is assigned under @(initial_step) too, so that the count shows
+// at which points the simulator says initial_step.
+module abovedet(in, lvl, tev, vev, cnt);
+    inout in, lvl, tev, vev, cnt;
+    electrical in, lvl, tev, vev, cnt;
+    parameter real vth = 0.6;
+    parameter real ttol = 1p from (0:inf);
+    parameter real vtol = 1m from (0:inf);
+    parameter integer en = 1 from [0:1];
+    parameter real tscale = 1e6;
+    real q, t_event, v_event;
+    integer n;
+    analog begin
+        @(initial_step) begin
+            q = 0.0;
+            t_event = -1.0 / tscale;
+            v_event = 0.0;
+            n = 0;
+        end
+        @(above(V(in) - vth, ttol, vtol, en)) begin
+            q = 1.0;
+            t_event = $abstime;
+            v_event = V(in) - vth;
+            n = n + 1;
+        end
+        V(lvl) <+ q;
+        V(tev) <+ t_event * tscale;
+        V(vev) <+ v_event;
+        V(cnt) <+ n;
+    end
+endmodule
+
+// The sample and hold of the Verilog-AMS LRM (5.10.3.2), with a count of
+// its events. Nothing is assigned under @(initial_step): the variables start
+// at 0 and are only ever written by the event.
+module abovehold(in, smpl, out, cnt);
+    inout in, smpl, out, cnt;
+    electrical in, smpl, out, cnt;
+    parameter real vth = 2.5;
+    parameter real ttol = 1p from (0:inf);
+    real state;
+    integer n;
+    analog begin
+        @(above(V(smpl) - vth, ttol)) begin
+            state = V(in);
+            n = n + 1;
+        end
+        V(out) <+ state;
+        V(cnt) <+ n;
+    end
+endmodule
+
+// Two events, the second of which watches a node that the statement of the
+// first one drives: it becomes positive only in a solution that has the
+// first event in it.
+module abovechain(in, mid, c1, c2);
+    inout in, mid, c1, c2;
+    electrical in, mid, c1, c2;
+    real x;
+    integer n1, n2;
+    analog begin
+        @(above(V(in) - 0.5)) begin
+            x = 1.0;
+            n1 = n1 + 1;
+        end
+        @(above(V(mid) - 0.5))
+            n2 = n2 + 1;
+        V(mid) <+ x;
+        V(c1) <+ n1;
+        V(c2) <+ n2;
+    end
+endmodule
+
+// A conductance that an event switches from goff to gon. It shows which
+// state the operating point of a small-signal analysis is linearized in.
+module abovemode(p, n, ctl);
+    inout p, n, ctl;
+    electrical p, n, ctl;
+    parameter real goff = 1m;
+    parameter real gon = 3m;
+    real g;
+    analog begin
+        @(initial_step)
+            g = goff;
+        @(above(V(ctl) - 0.5))
+            g = gon;
+        I(p, n) <+ g * V(p, n);
+    end
+endmodule
+
+// An above() event and a timer() event in one module. The timer is due at
+// the start of a transient, where the above() event has already occurred in
+// the operating point: both statements belong to the state the transient
+// starts from.
+module abovetimer(in, c1, c2);
+    inout in, c1, c2;
+    electrical in, c1, c2;
+    integer n1, n2;
+    analog begin
+        @(above(V(in) - 0.5))
+            n1 = n1 + 1;
+        @(timer(0, 100n))
+            n2 = n2 + 1;
+        V(c1) <+ n1;
+        V(c2) <+ n2;
+    end
+endmodule

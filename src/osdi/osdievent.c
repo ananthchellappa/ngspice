@@ -7,7 +7,8 @@
  */
 
 /*
- * Monitored events of an OSDI 0.5 module: @(cross()) and @(timer()).
+ * Monitored events of an OSDI 0.5 module: @(cross()), @(above()) and
+ * @(timer()).
  *
  * The compiled module says what an event watches and what it does. Every
  * eval() leaves the arguments of the event function in the instance data,
@@ -39,12 +40,29 @@
  * candidate, one that ends before it is an ordinary timepoint and the next
  * step starts from there.
  *
+ * above(). In a transient it is cross() for the expression becoming
+ * positive. Unlike cross() it also occurs where no time passes (LRM
+ * 5.10.3.2): in an operating point if the expression is positive there, and
+ * at a point of a DC sweep if it is positive and was not at the point
+ * before. What its statement assigns has to be part of the solution of that
+ * point, so the point is solved twice. OSDIopEvents() is called when an
+ * operating point or a point of a sweep has been solved; it sets the
+ * triggers of the above() events that occur there, and the caller solves the
+ * point again, with the statements running in every evaluation. That may
+ * make another above() expression positive, whose event then occurs at the
+ * same point, in one more round; an event occurs once at a point, so the
+ * rounds end. The triggers stay set for every later evaluation of the point
+ * (the linearization for a small-signal analysis is one) and are cleared
+ * when the next point is begun: by OSDIopBegin(), by the accept of a point
+ * of a sweep (osdiaccept.c), or by the accept of the first point of a
+ * transient.
+ *
  * timer(). The times are known in advance. Each accepted timepoint asks for
  * a breakpoint at the next time the timer is due, and the event occurs at
  * the first accepted timepoint that is not before it.
  *
- * above() and absdelta() are not scheduled: osdi_events_unscheduled() names
- * them, and the registry does not load a module that uses one.
+ * absdelta() is not scheduled: osdi_events_unscheduled() names it, and the
+ * registry does not load a module that uses it.
  */
 
 #include "ngspice/iferrmsg.h"
@@ -66,6 +84,12 @@
 #define CROSS_EXPR_TOL 3
 #define CROSS_ENABLE 4
 #define CROSS_NUM_ARGS 5
+
+#define ABOVE_EXPR 0
+#define ABOVE_TIME_TOL 1
+#define ABOVE_EXPR_TOL 2
+#define ABOVE_ENABLE 3
+#define ABOVE_NUM_ARGS 4
 
 #define TIMER_START 0
 #define TIMER_PERIOD 1
@@ -111,7 +135,7 @@
 /* What is kept for one event of one instance from one timepoint to the
  * next. */
 struct OsdiEventState {
-  /* cross() */
+  /* cross() and above() */
   double before;   /* the expression at the last accepted timepoint ... */
   double t_before; /* ... and the time of that timepoint */
   double sure;     /* the candidate timepoint that was found to lie inside
@@ -121,6 +145,11 @@ struct OsdiEventState {
   double near_f;   /* ... and the expression there */
   uint32_t tries;  /* candidates turned down for the crossing in hand */
   bool told;       /* a late event has been reported in this analysis */
+
+  /* above() */
+  bool occurred;   /* the event has occurred at the operating point, or the
+                    * point of a DC sweep, that is being solved: its trigger
+                    * is set */
 
   /* timer() */
   double due;      /* the next time the timer is due, HUGE_VAL if never */
@@ -153,7 +182,7 @@ static const char *unscheduled_kind(const OsdiEvent *ev) {
   case EVENT_TIMER:
     return ev->num_args >= TIMER_NUM_ARGS ? NULL : "timer() with arguments missing";
   case EVENT_ABOVE:
-    return "above()";
+    return ev->num_args >= ABOVE_NUM_ARGS ? NULL : "above() with arguments missing";
   case EVENT_ABSDELTA:
     return "absdelta()";
   default:
@@ -201,6 +230,7 @@ int osdi_events_setup(const OsdiRegistryEntry *entry, GENinstance *gen_inst) {
     st->t_before = 0.0;
     st->sure = -1.0;
     st->told = false;
+    st->occurred = false;
     st->due = HUGE_VAL;
     forget_crossing(st);
     *event_trigger(inst, &descr->events[k]) = 0;
@@ -225,24 +255,66 @@ static double time_tolerance(const CKTcircuit *ckt, bool given, double value) {
 }
 
 /* -----------------------------------------------------------------------
- * cross()
+ * cross() and above()
  * ----------------------------------------------------------------------- */
 
-/* Has the expression gone through zero between two timepoints, in a
- * direction the event asks for? +1 for a rising crossing, -1 for a falling
- * one, 0 for none. A timepoint at which the expression is exactly zero has
- * reached the crossing. */
-static int crossing(const OsdiEvent *ev, const double *args, double before) {
-  double after = args[CROSS_EXPR];
-  double dir = arg_given(ev, CROSS_DIR) ? args[CROSS_DIR] : 0.0;
+/* What a cross() or an above() event watches, as the last eval() left it. */
+typedef struct Watched {
+  bool above;      /* above(), not cross() */
+  double expr;     /* the expression */
+  double dir;      /* cross(): the direction asked for, 0 for either */
+  bool enabled;
+  bool tol_given;  /* time_tol was given ... */
+  double time_tol; /* ... and is this */
+  double expr_tol; /* 0 if none was given */
+} Watched;
 
-  if (arg_given(ev, CROSS_ENABLE) && args[CROSS_ENABLE] == 0.0) {
+static Watched watched(const OsdiEvent *ev, const double *args) {
+  bool above = ev->kind == EVENT_ABOVE;
+  uint32_t time_tol = above ? ABOVE_TIME_TOL : CROSS_TIME_TOL;
+  uint32_t expr_tol = above ? ABOVE_EXPR_TOL : CROSS_EXPR_TOL;
+  uint32_t enable = above ? ABOVE_ENABLE : CROSS_ENABLE;
+
+  Watched w = {
+      .above = above,
+      .expr = args[above ? ABOVE_EXPR : CROSS_EXPR],
+      .dir = (!above && arg_given(ev, CROSS_DIR)) ? args[CROSS_DIR] : 0.0,
+      .enabled = !arg_given(ev, enable) || args[enable] != 0.0,
+      .tol_given = arg_given(ev, time_tol),
+      .time_tol = args[time_tol],
+      .expr_tol = (arg_given(ev, expr_tol) && args[expr_tol] > 0.0)
+                      ? args[expr_tol]
+                      : 0.0,
+  };
+  return w;
+}
+
+static const char *watched_name(const Watched *w) {
+  return w->above ? "above()" : "cross()";
+}
+
+/* Has the event's crossing happened between two timepoints? +1 for a rising
+ * crossing, -1 for a falling one, 0 for none.
+ *
+ * cross(): the expression has gone through zero in a direction the event
+ * asks for. A timepoint at which it is exactly zero has reached the
+ * crossing.
+ *
+ * above(): the expression is positive and was not. That is the same event
+ * as the one of an operating point, where it occurs if the expression is
+ * positive: zero is not positive there, so an expression that sits on zero
+ * and then rises has its event when it leaves. */
+static int crossing(const Watched *w, double before) {
+  if (!w->enabled) {
     return 0;
   }
-  if (before < 0.0 && after >= 0.0 && dir >= 0.0) {
+  if (w->above) {
+    return (!(before > 0.0) && w->expr > 0.0) ? 1 : 0;
+  }
+  if (before < 0.0 && w->expr >= 0.0 && w->dir >= 0.0) {
     return 1;
   }
-  if (before > 0.0 && after <= 0.0 && dir <= 0.0) {
+  if (before > 0.0 && w->expr <= 0.0 && w->dir <= 0.0) {
     return -1;
   }
   return 0;
@@ -252,10 +324,9 @@ static int crossing(const OsdiEvent *ev, const double *args, double before) {
  * expression crossed zero in it and the end of the step is not inside the
  * tolerances behind the crossing, lower *timestep so that the step is
  * solved again, shorter. */
-static void place_crossing(const CKTcircuit *ckt, const OsdiEvent *ev,
-                           const double *args, OsdiEventState *st,
-                           double *timestep) {
-  int way = crossing(ev, args, st->before);
+static void place_crossing(const CKTcircuit *ckt, const Watched *w,
+                           OsdiEventState *st, double *timestep) {
+  int way = crossing(w, st->before);
   if (way == 0) {
     return;
   }
@@ -263,17 +334,15 @@ static void place_crossing(const CKTcircuit *ckt, const OsdiEvent *ev,
   double now = ckt->CKTtime;
   double h = ckt->CKTdelta;
   double floor_step = OSDI_EVENT_MIN_STEPS * ckt->CKTdelmin;
-  double tol = time_tolerance(ckt, arg_given(ev, CROSS_TIME_TOL),
-                              args[CROSS_TIME_TOL]);
-  double expr_tol =
-      arg_given(ev, CROSS_EXPR_TOL) && args[CROSS_EXPR_TOL] > 0.0
-          ? args[CROSS_EXPR_TOL]
-          : 0.0;
+  double tol = time_tolerance(ckt, w->tol_given, w->time_tol);
+  double expr_tol = w->expr_tol;
 
-  /* How far the expression is from zero on either side: a > 0 before the
-   * crossing, c >= 0 at the end of this step. */
+  /* How far the expression is from zero on either side: a before the
+   * crossing, c at the end of this step. One of them may be zero, never
+   * both: cross() has a > 0 and above() has c > 0. With a = 0 the crossing
+   * is where the step starts. */
   double a = fabs(st->before);
-  double c = fabs(args[CROSS_EXPR]);
+  double c = fabs(w->expr);
 
   /* How far the end of this step is behind the crossing. A line from the
    * last accepted timepoint to the end of the step always gives one answer;
@@ -329,7 +398,7 @@ static void place_crossing(const CKTcircuit *ckt, const OsdiEvent *ev,
 
   if (st->near_t < 0.0 || now < st->near_t) {
     st->near_t = now;
-    st->near_f = args[CROSS_EXPR];
+    st->near_f = w->expr;
   }
   st->tries++;
 
@@ -342,37 +411,36 @@ static void place_crossing(const CKTcircuit *ckt, const OsdiEvent *ev,
  * of a transient is accepted without a call of OSDItrunc, and so is every
  * step under 'option newtrunc' (in a build that has it). Say so once per
  * instance and analysis, if the timepoint is outside the tolerance. */
-static void report_late(const CKTcircuit *ckt, const OsdiEvent *ev,
-                        const double *args, OsdiEventState *st,
-                        const char *name) {
+static void report_late(const CKTcircuit *ckt, const Watched *w,
+                        OsdiEventState *st, const char *name) {
   if (st->told) {
     return;
   }
 
   double h = ckt->CKTtime - st->t_before;
   double a = fabs(st->before);
-  double c = fabs(args[CROSS_EXPR]);
+  double c = fabs(w->expr);
   double d = h * c / (a + c);
-  double tol = time_tolerance(ckt, arg_given(ev, CROSS_TIME_TOL),
-                              args[CROSS_TIME_TOL]);
+  double tol = time_tolerance(ckt, w->tol_given, w->time_tol);
   if (h <= tol || d <= tol) {
     return;
   }
 
   st->told = true;
   fprintf(stderr,
-          "Warning: %s: the cross() event at %g s is about %g s behind its "
+          "Warning: %s: the %s event at %g s is about %g s behind its "
           "crossing, time_tol is %g s.\n"
           "    No step is shortened for an event in the first step of a "
           "transient, nor under 'option newtrunc'.\n",
-          name, ckt->CKTtime, d, tol);
+          name, watched_name(w), ckt->CKTtime, d, tol);
 }
 
-/* Does the cross() event occur at the timepoint that has just been
- * accepted? Either way that timepoint is where the next step starts. */
-static bool cross_accept(const CKTcircuit *ckt, const OsdiEvent *ev,
-                         const double *args, OsdiEventState *st, bool at_start,
-                         const char *name) {
+/* Does the crossing of a cross() or an above() event fall on the timepoint
+ * that has just been accepted? Either way that timepoint is where the next
+ * step starts. */
+static bool crossing_accept(const CKTcircuit *ckt, const Watched *w,
+                            OsdiEventState *st, bool at_start,
+                            const char *name) {
   double now = ckt->CKTtime;
   bool occurs = false;
 
@@ -380,10 +448,10 @@ static bool cross_accept(const CKTcircuit *ckt, const OsdiEvent *ev,
     /* the operating point: nothing has crossed anything yet */
     forget_crossing(st);
     st->told = false;
-  } else if (crossing(ev, args, st->before) != 0) {
+  } else if (crossing(w, st->before) != 0) {
     occurs = true;
     if (st->sure != now) {
-      report_late(ckt, ev, args, st, name);
+      report_late(ckt, w, st, name);
     }
     forget_crossing(st);
   } else if (st->near_t >= 0.0 && now >= st->near_t) {
@@ -392,7 +460,7 @@ static bool cross_accept(const CKTcircuit *ckt, const OsdiEvent *ev,
   }
 
   st->sure = -1.0;
-  st->before = args[CROSS_EXPR];
+  st->before = w->expr;
   st->t_before = now;
   return occurs;
 }
@@ -454,7 +522,7 @@ static int timer_accept(CKTcircuit *ckt, const OsdiEvent *ev,
 }
 
 /* -----------------------------------------------------------------------
- * the hooks
+ * the steps of a transient
  * ----------------------------------------------------------------------- */
 
 /* For OSDItrunc: a step has converged. Shorten it if an event has to be
@@ -480,9 +548,9 @@ void osdi_events_trunc(CKTcircuit *ckt, GENmodel *inModel, double *timestep) {
 
       for (uint32_t k = 0; k < num_events; k++) {
         const OsdiEvent *ev = &descr->events[k];
-        if (ev->kind == EVENT_CROSS) {
-          place_crossing(ckt, ev, event_args(inst, ev), &extra->events[k],
-                         timestep);
+        if (ev->kind == EVENT_CROSS || ev->kind == EVENT_ABOVE) {
+          Watched w = watched(ev, event_args(inst, ev));
+          place_crossing(ckt, &w, &extra->events[k], timestep);
         }
       }
     }
@@ -553,6 +621,160 @@ static int occur(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
   return (OK);
 }
 
+/* -----------------------------------------------------------------------
+ * where no time passes: operating points and DC sweeps
+ * ----------------------------------------------------------------------- */
+
+/* A point is begun on which nothing has been decided: no event has occurred
+ * there and no statement of an event runs while it is solved. */
+void osdi_events_begin(GENmodel *inModel) {
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  const OsdiDescriptor *descr = entry->descriptor;
+  uint32_t num_events = osdi_num_events(entry);
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      void *inst = osdi_instance_data(entry, gen_inst);
+      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+      if (!extra->events) {
+        continue;
+      }
+
+      for (uint32_t k = 0; k < num_events; k++) {
+        extra->events[k].occurred = false;
+        *event_trigger(inst, &descr->events[k]) = 0;
+      }
+    }
+  }
+}
+
+/* An operating point, or a point of a DC sweep, has been solved. Set the
+ * triggers of the above() events that occur there and have not occurred
+ * there yet. Returns how many those are. */
+static int events_solved(const CKTcircuit *ckt, GENmodel *inModel) {
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  const OsdiDescriptor *descr = entry->descriptor;
+  uint32_t num_events = osdi_num_events(entry);
+  bool is_sweep = (ckt->CKTmode & MODEDCTRANCURVE) != 0;
+  int num_new = 0;
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      void *inst = osdi_instance_data(entry, gen_inst);
+      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+      if (!extra->events) {
+        continue;
+      }
+
+      /* At a first point there is the LRM's "if the expression is positive
+       * at the conclusion of the initial condition analysis". At a later
+       * point of a sweep the expression has to have become positive since
+       * the point before. */
+      bool later = is_sweep && extra->swept;
+
+      for (uint32_t k = 0; k < num_events; k++) {
+        const OsdiEvent *ev = &descr->events[k];
+        OsdiEventState *st = &extra->events[k];
+        if (ev->kind != EVENT_ABOVE || st->occurred) {
+          continue;
+        }
+
+        Watched w = watched(ev, event_args(inst, ev));
+        if (w.enabled && w.expr > 0.0 && !(later && st->before > 0.0)) {
+          st->occurred = true;
+          *event_trigger(inst, ev) = 1;
+          num_new++;
+        }
+      }
+    }
+  }
+  return num_new;
+}
+
+/* A point of a DC sweep has been solved, with its events: the next point
+ * starts from here. No statement of an event runs while that one is solved,
+ * until an event occurs there. */
+void osdi_events_sweep_accept(GENmodel *inModel) {
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  const OsdiDescriptor *descr = entry->descriptor;
+  uint32_t num_events = osdi_num_events(entry);
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      void *inst = osdi_instance_data(entry, gen_inst);
+      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+      if (!extra->events) {
+        continue;
+      }
+
+      for (uint32_t k = 0; k < num_events; k++) {
+        const OsdiEvent *ev = &descr->events[k];
+        OsdiEventState *st = &extra->events[k];
+        if (ev->kind == EVENT_ABOVE) {
+          Watched w = watched(ev, event_args(inst, ev));
+          st->before = w.expr;
+        }
+        st->occurred = false;
+        *event_trigger(inst, ev) = 0;
+      }
+    }
+  }
+}
+
+/* The models of device type `type` in the circuit, if that is an OSDI
+ * module with events; NULL otherwise. */
+static GENmodel *event_models(const CKTcircuit *ckt, int type) {
+  GENmodel *head = ckt->CKThead[type];
+  if (!head || !ft_sim->devices[type]->registry_entry) {
+    return NULL;
+  }
+  return osdi_num_events(osdi_reg_entry_model(head)) > 0 ? head : NULL;
+}
+
+/* For CKTop(), before an operating point is sought, and for the start of a
+ * DC sweep. */
+void OSDIopBegin(CKTcircuit *ckt) {
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = event_models(ckt, type);
+    if (head) {
+      osdi_events_begin(head);
+    }
+  }
+}
+
+/* For CKTopEvents(): an operating point, or a point of a DC sweep, has been
+ * solved. Returns the number of events that occur there and had not
+ * occurred yet. Their triggers are set now, and the point has to be solved
+ * again. */
+int OSDIopEvents(CKTcircuit *ckt) {
+  int num_new = 0;
+
+  /* The "operating point" of a transient with uic is one evaluation of the
+   * initial conditions. Nothing was solved and nothing can be solved again;
+   * the events occur when the first point is accepted. */
+  if ((ckt->CKTmode & MODETRANOP) && (ckt->CKTmode & MODEUIC)) {
+    return 0;
+  }
+
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = event_models(ckt, type);
+    if (head) {
+      num_new += events_solved(ckt, head);
+    }
+  }
+  return num_new;
+}
+
+/* -----------------------------------------------------------------------
+ * the accept of a transient
+ * ----------------------------------------------------------------------- */
+
 /* For OSDIaccept, before the hidden state is rotated: a timepoint has been
  * accepted. Find the events that occur there and run their statements. */
 int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
@@ -589,29 +811,51 @@ int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
         const OsdiEvent *ev = &descr->events[k];
         const double *args = event_args(inst, ev);
         OsdiEventState *st = &extra->events[k];
+        /* the event occurs here, and its statement has yet to run */
         bool occurs = false;
-        uint32_t tol_arg = 0;
+        /* its statement has run in the solution of this point already */
+        bool has_run = false;
+        double tol = HUGE_VAL;
 
         switch (ev->kind) {
         case EVENT_CROSS:
-          occurs =
-              cross_accept(ckt, ev, args, st, at_start, gen_inst->GENname);
-          tol_arg = CROSS_TIME_TOL;
+        case EVENT_ABOVE: {
+          Watched w = watched(ev, args);
+          tol = time_tolerance(ckt, w.tol_given, w.time_tol);
+          if (at_start && w.above) {
+            /* The operating point has had its above() events, see
+             * OSDIopEvents(). With uic there was none: nothing was solved,
+             * and the event of an expression that is positive in the
+             * initial conditions occurs now, the way a crossing does at a
+             * later timepoint. */
+            has_run = st->occurred;
+            occurs = !has_run && (ckt->CKTmode & MODEUIC) && w.enabled &&
+                     w.expr > 0.0;
+            st->occurred = false;
+          }
+          if (crossing_accept(ckt, &w, st, at_start, gen_inst->GENname)) {
+            occurs = true;
+          }
           break;
+        }
         case EVENT_TIMER:
           error = timer_accept(ckt, ev, args, st, at_start, &occurs);
-          tol_arg = TIMER_TIME_TOL;
+          tol = time_tolerance(ckt, arg_given(ev, TIMER_TIME_TOL),
+                               args[TIMER_TIME_TOL]);
           break;
         default:
           /* not loaded, see osdi_events_unscheduled() */
           break;
         }
 
-        *event_trigger(inst, ev) = occurs ? 1 : 0;
+        /* A statement that ran while the operating point was solved runs
+         * again if the instance is evaluated once more on that solution,
+         * for another event: the state the transient starts from is what
+         * that evaluation leaves. It does not ask for the evaluation. */
+        *event_trigger(inst, ev) = (occurs || has_run) ? 1 : 0;
         if (occurs) {
           any = true;
-          lag = MIN(lag,
-                    time_tolerance(ckt, arg_given(ev, tol_arg), args[tol_arg]));
+          lag = MIN(lag, tol);
         }
       }
 
