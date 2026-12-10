@@ -1,0 +1,6 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The closing quote of the message that could not be formatted, see
+# log-messages.once. Both instances print it, so it is there twice.
+^"$

@@ -49,6 +49,12 @@
 ## the flags of eval(). Its model is from a later compiler than the others:
 ## a module of that one warns, once, if it has events and is evaluated
 ## without the flag, and the .absent file holds that it does not.
+##
+## log-messages.cmd holds what the osdi_log callback prints for a module:
+## every message whole and once, behind the prefix of its level. It fails
+## on a loader that frees the format string of a message that could not be
+## formatted. It passes on one that does not free the messages at all: that
+## does not show in what is printed, and README says how valgrind is asked.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -62,6 +68,7 @@ TESTS = \
 	cross-startzero.cmd timer.cmd timer-tol.cmd \
 	above-op.cmd above-dc.cmd above-tran.cmd above-uic.cmd above-run.cmd \
 	finish-tran.cmd finish-dc.cmd stop-tran.cmd \
+	log-messages.cmd \
 	event-kinds.cmd event-flag.cmd
 
 TESTS_ENVIRONMENT = \
@@ -89,12 +96,14 @@ EXTRA_DIST = \
 	above.va above_hs.osdi timertol.va timertol_hs.osdi \
 	edge.va edge_hs.osdi evact.va evact_hs.osdi \
 	evflag.va evflag_hs.osdi \
+	logmsg.va logmsg_hs.osdi \
 	event-kinds.expect cross-firststep.expect \
 	cross-tolfloor.expect cross-tolfloor.absent \
 	timer-tol.expect timer-tol.absent timer-tol.once \
 	cross-startzero.absent \
 	finish-tran.expect finish-dc.expect stop-tran.expect \
 	event-flag.absent \
+	log-messages.once log-messages.expect \
 	cross-sine.cir cross-lte.cir cross-samplehold.cir cross-or.cir \
 	cross-enable.cir cross-firststep.cir cross-timepoint.cir \
 	cross-curved.cir cross-tolfloor.cir cross-touch.cir \
@@ -102,6 +111,7 @@ EXTRA_DIST = \
 	above-op.cir above-dc.cir above-tran.cir above-uic.cir above-run.cir \
 	finish-tran.cir finish-timer.cir finish-leak.cir finish-op.cir \
 	finish-dc.cir stop-dc.cir stop-tran.cir stop-start.cir \
+	log-messages.cir \
 	evkinds.cir event-flag.cir
 
 # The driver keeps the output of a failing test for the reader.

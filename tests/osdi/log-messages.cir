@@ -1,0 +1,9 @@
+* tests/osdi: two instances of a module that prints in a timer() event
+*   n1  prints at 1 us, with the tag "first" and the number 7
+*   n2  prints at 2 us, with the tag "second" and the number -3
+* V(c1) and V(c2) count the events.
+.model m1 logmsg tdue=1u tag="first" num=7
+.model m2 logmsg tdue=2u tag="second" num=-3
+n1 c1 m1
+n2 c2 m2
+.end

@@ -1,0 +1,45 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Each expression is a whole line: the prefix osdi_log puts before the
+# message, with the level and the name of the instance, and the message as
+# the module formatted it.
+
+# $strobe: a string without arguments, an empty one, a percent sign
+^OSDI n1: a literal without arguments$
+^OSDI n1: $
+^OSDI n1: 100%$
+# real numbers, an integer parameter, a string parameter, the module
+^OSDI n1: g 1\.5 e 2\.500000e-03 f 0\.250000$
+^OSDI n1: d 7$
+^OSDI n1: s first$
+^OSDI n1: m logmsg$
+^OSDI n1: display 1$
+# $write has no end of line and osdi_log adds none, so the second $write is
+# on the line of the first, behind a prefix of its own
+^OSDI n1: write 2,OSDI n1:  and its end$
+# the other levels; the last two are printed on the standard error
+^OSDI(debug) n1: debug 3$
+^OSDI(info) n1: info 4$
+^OSDI(warn) n1: warning 5$
+^OSDI(err) n1: error 6$
+# The message that could not be formatted: osdi_log quotes the format
+# string, which ends in the end of line of $strobe, so the closing quote
+# is on a line of its own (log-messages.expect).
+^OSDI n1: failed to format"pad %\*g$
+
+# the second instance, with its own name, number and tag
+^OSDI n2: a literal without arguments$
+^OSDI n2: $
+^OSDI n2: 100%$
+^OSDI n2: g 1\.5 e 2\.500000e-03 f 0\.250000$
+^OSDI n2: d -3$
+^OSDI n2: s second$
+^OSDI n2: m logmsg$
+^OSDI n2: display 1$
+^OSDI n2: write 2,OSDI n2:  and its end$
+^OSDI(debug) n2: debug 3$
+^OSDI(info) n2: info 4$
+^OSDI(warn) n2: warning 5$
+^OSDI(err) n2: error 6$
+^OSDI n2: failed to format"pad %\*g$

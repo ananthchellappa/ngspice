@@ -35,6 +35,23 @@ void osdi_log(void *handle_, char *msg, uint32_t lvl) {
     fprintf(dst, "failed to format\"%s\"\n", msg);
   } else {
     fprintf(dst, "%s", msg);
+    /* A message without LOG_FMT_ERR was allocated by the module with
+     * malloc(), for the simulator, and nobody else frees it. A string
+     * without arguments is one too: it comes as a copy. With LOG_FMT_ERR
+     * msg is the format string of the module itself and must stay.
+     *
+     * It is the free() of the C library and not tfree(): the block is not
+     * from tmalloc(), and in a build with a garbage collector (HAVE_LIBGC)
+     * tfree() does nothing. Several threads may be in this function at
+     * once, which free() allows.
+     *
+     * Not on Windows and Cygwin. A module built for Windows is linked
+     * against the UCRT. An ngspice that is linked against another C
+     * runtime, or a static one, has another heap and cannot free what the
+     * module allocated, so there the message is left alone as before. */
+#if !defined(_WIN32) && !defined(__CYGWIN__)
+    free(msg);
+#endif
   }
 }
 

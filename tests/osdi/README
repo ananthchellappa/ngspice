@@ -81,6 +81,16 @@ that was built with that:
 
     openvaf-r --target_cpu generic -s -o evflag_hs.osdi evflag.va
 
+logmsg.va, from the working tree of that branch when it still stood on
+46150512. The changes without a commit were the ones for named events
+again, by then in every layer of the compiler down to the events table,
+where a named event is a new kind of entry, and this time the compiler
+binary had them. A module without a named event has no such entry: the
+same binary builds evflag_hs.osdi to the bytes that are here. Like that
+one, logmsg_hs.osdi has the warning of 50c849e1 in it:
+
+    openvaf-r --target_cpu generic -s -o logmsg_hs.osdi logmsg.va
+
 quant_short.osdi is not compiler output. It is a copy of quant_hs.osdi in
 which the 32-bit constant OSDI_DESCRIPTOR_SIZE (in .rodata; 'nm -D' gives
 its address, 'readelf -S' the file offset of the section) was overwritten
@@ -192,3 +202,35 @@ What the tests hold
                               eval(): three instances count their events,
                               and the warning is not printed in a
                               transient, a DC sweep or an ac analysis
+    log-messages.cmd          what a module prints through osdi_log: a
+                              string without arguments, an empty one,
+                              numbers, a string, the name of the module,
+                              $write without an end of line, every level
+                              behind its prefix, each message whole and
+                              once; a message that could not be formatted
+                              is quoted, and its format string is not
+                              freed. That the other messages are freed is
+                              looked for by hand, see below
+
+A message that is not freed
+---------------------------
+
+osdi_log frees the message it has printed: the module allocated it with
+malloc() for the simulator. A loader that leaves it leaks one block per
+message, and nothing that is printed shows it, so log-messages.cmd passes
+on such a loader and 'make check', which does not run valgrind, cannot
+tell. The leak is looked for by hand, in the build directory, with the
+environment that Makefile.am gives a test (<src> is the source tree):
+
+    SPICE_SCRIPTS=<src>/tests/bin ngspice_vpath=<src>/tests/osdi \
+    NGSPICE_OSDI_DIR=<src>/tests/osdi \
+    valgrind --leak-check=full --show-leak-kinds=definite \
+        src/ngspice -p -n < <src>/tests/osdi/log-messages.cmd
+
+The blocks to look for are the ones malloc() gave to eval_0 of
+logmsg_hs.osdi. A loader that does not free has 14 loss records of them,
+of two blocks each and 332 bytes in all: 14 messages from each of the two
+instances. With the free there is none, and valgrind reports no invalid
+free and no invalid read. ngspice has a few definite losses of its own in
+such a run; they do not name the module and are the same with and without
+the free.

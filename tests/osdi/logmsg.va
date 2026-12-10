@@ -1,0 +1,52 @@
+`include "disciplines.vams"
+
+// tests/osdi: a module that prints
+//   cnt  number of events
+//
+// Every display task of a module ends in the osdi_log callback of the
+// simulator (src/osdi/osdicallbacks.c). The module formats the message into
+// a block it gets from malloc() and hands that over; the simulator prints
+// it behind a prefix that names the level and the instance, and frees it. A
+// string without arguments goes the same way, as a copy. Only if the
+// formatting fails does osdi_log get the format string itself, with
+// LOG_FMT_ERR in the level, and that one is not to be freed. The last task
+// below is that case: its field is as wide as the largest integer, and
+// snprintf() fails for a text of more characters than that (POSIX,
+// EOVERFLOW), before anything is allocated.
+//
+// The tasks stand in the statement of a timer() event, which runs once. In
+// the analog block itself they would print in every iteration. $write adds
+// no end of line, so the two of them make one line. $fatal is not here: it
+// ends the analysis.
+//
+// Build (see README): openvaf-r --target_cpu generic -s -o logmsg_hs.osdi logmsg.va
+module logmsg(cnt);
+    inout cnt;
+    electrical cnt;
+    parameter real tdue = 1u from [0:inf);
+    parameter string tag = "none";
+    parameter integer num = 0;
+    integer n;
+    analog begin
+        @(initial_step) n = 0;
+        @(timer(tdue)) begin
+            n = n + 1;
+            $strobe("a literal without arguments");
+            $strobe("");
+            $strobe("100%%");
+            $strobe("g %g e %e f %f", 1.5, 2.5e-3, 0.25);
+            $strobe("d %d", num);
+            $strobe("s %s", tag);
+            $strobe("m %m");
+            $display("display %d", 1);
+            $write("write %d,", 2);
+            $write(" and its end\n");
+            $debug("debug %d", 3);
+            $info("info %d", 4);
+            $warning("warning %d", 5);
+            $error("error %d", 6);
+            $strobe("pad %*g", 2147483647, 1.0);
+        end
+        V(cnt) <+ n;
+    end
+endmodule
