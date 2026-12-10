@@ -16,6 +16,9 @@
 ## loader already served. short-descriptor.cmd asserts on a message, through
 ## the .expect file the driver's header describes. absdelay-start.cmd fails
 ## on a loader whose delay line starts from 0 V instead of from its input.
+## absdelay-td.cmd fails on a loader in which a call of absdelay() without
+## maxdelay follows its delay instead of keeping the first one, and asserts
+## on the warning for a delay that is ignored.
 ##
 ## The cross-*.cmd tests and timer.cmd are the ones that fail on a loader
 ## that does not schedule monitored events: the models load and their events
@@ -44,6 +47,7 @@ TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
 	transition-interrupt.cmd slew-crossing.cmd peak-hold.cmd \
 	compact-passthrough.cmd absdelay-tran.cmd absdelay-start.cmd \
+	absdelay-td.cmd \
 	short-descriptor.cmd \
 	cross-sine.cmd cross-lte.cmd cross-samplehold.cmd cross-or.cmd \
 	cross-enable.cmd cross-firststep.cmd cross-timepoint.cmd \
@@ -69,6 +73,9 @@ EXTRA_DIST = \
 	quant-ramp.cir quant-delay.cir quant-queue.cir quant-interrupt.cir \
 	slewlc.cir peak.cir absdelay.cir \
 	absdelay-start.cir absdelay-start-ltra.cir absdelay-start-run.cir \
+	absdelay_var.va absdelay_var_compact.osdi \
+	absdelay-td.cir absdelay-td-run.cir \
+	absdelay-td.expect absdelay-td.once absdelay-td.absent \
 	cross.va cross_hs.osdi crosstp.va crosstp.osdi \
 	timer.va timer_hs.osdi evkinds.va evkinds_hs.osdi \
 	above.va above_hs.osdi timertol.va timertol_hs.osdi \

@@ -162,6 +162,44 @@ static int accept_hidden_state(CKTcircuit *ckt, GENmodel *inModel,
   return (OK);
 }
 
+/* A call of absdelay() without maxdelay uses "the value of td when the
+ * absdelay() is first evaluated", and "any future changes to td shall be
+ * ignored" (Verilog-AMS LRM, 4.5.7). The module does not do that: its td is
+ * the one of the evaluation it is asked in. So the td of the first point of
+ * the analysis is kept here, for OSDIload() to delay by: of the operating
+ * point of a transient, or with uic of its first timepoint, which is the
+ * point the history starts with. An analysis that is resumed has no such
+ * point again and keeps what it had; a new one keeps anew.
+ *
+ * A td that is ignored is named in a warning, once per instance and
+ * analysis. This is the place to tell: `td` is the one of an accepted
+ * point, where the td of an iteration says nothing yet, and the instances
+ * are gone through one by one here. A td that follows the solution is known
+ * as well as that is, so it has changed if it is further from the one that
+ * is kept than the relative tolerance of the analysis.                     */
+static void accept_first_td(const CKTcircuit *ckt, const GENinstance *gen_inst,
+                            OsdiExtraInstData *extra, uint32_t k, double td,
+                            bool first_point) {
+  if (first_point) {
+    extra->delay_td[k] = td;
+    extra->delay_td_told = false;
+    return;
+  }
+
+  double kept = extra->delay_td[k];
+  if (extra->delay_td_told ||
+      fabs(td - kept) <= ckt->CKTreltol * MAX(fabs(td), fabs(kept))) {
+    return;
+  }
+
+  extra->delay_td_told = true;
+  fprintf(stderr,
+          "Warning: %s: absdelay() is given a delay of %g s at %g s. It has "
+          "no maxdelay, so the delay of its first evaluation, %g s, is "
+          "kept.\n",
+          gen_inst->GENname, td, ckt->CKTtime, kept);
+}
+
 /* Commit the converged V(y_synth) of every absdelay slot into its history. */
 static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
                             const OsdiRegistryEntry *entry,
@@ -188,6 +226,10 @@ static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
    * the initial conditions, and nothing was solved there. The history
    * starts with the input of the first timepoint instead.                  */
   bool uic_first_point = (ckt->CKTmode & MODEUIC) && ti == 1;
+
+  /* The point the history starts with is also the one at which a call
+   * without maxdelay is first evaluated: its td is kept.                   */
+  bool first_point = (ckt->CKTmode & MODEINITTRAN) || uic_first_point;
 
   for (GENmodel *gen_model = inModel; gen_model;
        gen_model = gen_model->GENnextModel) {
@@ -221,6 +263,10 @@ static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
         extra->delay_hist[k][ti] = ckt->CKTrhsOld[y_mapped];
         if (uic_first_point)
           extra->delay_hist[k][0] = ckt->CKTrhsOld[y_mapped];
+        if (descr->absdelays[k].maxdelay_offset == UINT32_MAX)
+          accept_first_td(ckt, gen_inst, extra, k,
+                          *inst_real(inst, descr->absdelays[k].td_offset),
+                          first_point);
       }
     }
   }

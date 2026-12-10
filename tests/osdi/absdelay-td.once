@@ -1,0 +1,10 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Run 1 is one analysis, taken in two parts: the delay differs from the one
+# that is kept at every timepoint behind 4 ns, before and after the 'resume'.
+Warning: ns: absdelay()
+Warning: nl: absdelay()
+# Of the three transients of absdelay-td-run.cir one is with uic.
+Warning: nu: absdelay() .* first evaluation, 2e-09 s, is kept
+Warning: nw: absdelay() .* first evaluation, 2e-09 s, is kept

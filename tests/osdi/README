@@ -67,6 +67,11 @@ evact.va, at 60cf5374 of that branch:
 
     openvaf-r --target_cpu generic -s -o evact_hs.osdi evact.va
 
+absdelay_var.va, from the working tree of that branch when it stood on
+60cf5374 with changes that had no commit yet:
+
+    openvaf-r --target_cpu generic -o absdelay_var_compact.osdi absdelay_var.va
+
 quant_short.osdi is not compiler output. It is a copy of quant_hs.osdi in
 which the 32-bit constant OSDI_DESCRIPTOR_SIZE (in .rodata; 'nm -D' gives
 its address, 'readelf -S' the file offset of the section) was overwritten
@@ -92,6 +97,15 @@ What the tests hold
                               history of its own, also when one setup
                               serves several; with and without an LTRA
                               line in the circuit
+    absdelay-td.cmd           absdelay() whose delay is a node voltage:
+                              without maxdelay the delay of the first
+                              point is kept, of the operating point or
+                              with uic of the first timepoint, through a
+                              'resume' and anew in every analysis, and a
+                              warning names the instance once; with
+                              maxdelay the delay follows, up to maxdelay;
+                              an ac analysis has the delay of its
+                              operating point
     short-descriptor.cmd      hidden state in a descriptor without accept()
                               is refused, with a message
     cross-sine.cmd            cross(): four detectors on a sine, each event

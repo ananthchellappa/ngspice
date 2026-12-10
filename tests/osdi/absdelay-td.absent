@@ -1,0 +1,7 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The instances whose control does not change: their delay is the one of
+# the first point throughout.
+Warning: nk:
+Warning: nc:

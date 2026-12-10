@@ -1,0 +1,25 @@
+* tests/osdi: absdelay() with a delay that is a node voltage
+*
+* absdelay_var.va has two delay lines on one input. The delay of both is
+* 1 ns/V * V(ctl); the first is called without maxdelay, the second with
+* tmax as maxdelay, which is 10 ns for the model dv and 1.5 ns for dl.
+*
+* m, the input, is 1 V at time 0 and rises by 1 V/ns, with no corner in the
+* transient. s, the control, is 1 V until 4 ns and 2 V from 4.001 ns: the
+* delay is 1 ns in the operating point and would be 2 ns later. k is a
+* control that does not change.
+.model dv absdelay_var
+.model dl absdelay_var tmax=1.5n
+vm m 0 pwl(0 1 20n 21) ac 1
+vs s 0 pwl(0 1 4n 1 4.001n 2)
+vk k 0 dc 1
+ns m s os osm dv
+nl m s ol olm dl
+nk m k ok okm dv
+r1 os 0 1k
+r2 osm 0 1k
+r3 ol 0 1k
+r4 olm 0 1k
+r5 ok 0 1k
+r6 okm 0 1k
+.end

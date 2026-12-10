@@ -221,6 +221,10 @@ static void absdelay_stamp_tran(CKTcircuit *ckt, GENinstance *gen_inst,
       if (td>tdmax) {
         td = tdmax;
       }
+    } else {
+      /* No maxdelay: the td of the first point of the analysis, which
+       * OSDIaccept() kept, and not the one of this evaluation.           */
+      td = extra->delay_td[k];
     }
     if (td < 0.0)
       td = 0.0;

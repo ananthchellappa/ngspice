@@ -1,0 +1,39 @@
+* tests/osdi: absdelay() with a delay that is a node voltage, three
+* transients in one run
+*
+* The circuit of absdelay-td.cir with analyses of its own: 'run' does all
+* three after one setup of the circuit, so what the delay lines keep is in
+* the same place throughout. A transient from the operating point, one with
+* uic and one from the operating point again: the delay of the first point
+* is 1 ns in the first and the third and 2 ns in the second.
+*
+* That is what the capacitor is for. The control s is the source vs on top
+* of the node b. In an operating point b is at 0 V, through rb, and stays
+* there: s is 1 V and rises to 2 V at 4 ns. With uic cb starts from its
+* initial condition of 1 V, which rb takes 1000 s to discharge: s is 2 V at
+* the first timepoint and rises to 3 V at 4 ns.
+*
+* The input has no corner in the transient and the control is read at the
+* timepoints, so nothing here needs a timepoint on a corner: a PWL source
+* asks for those in the first transient after a setup only (see
+* absdelay-start-run.cir).
+.model dv absdelay_var
+.model dl absdelay_var tmax=1.5n
+vm m 0 pwl(0 1 20n 21)
+vs s b pwl(0 1 4n 1 4.001n 2)
+rb b 0 1k
+cb b 0 1 ic=1
+vk k 0 dc 1
+nu m s os osm dv
+nw m s ol olm dl
+nc m k ok okm dv
+r1 os 0 1k
+r2 osm 0 1k
+r3 ol 0 1k
+r4 olm 0 1k
+r5 ok 0 1k
+r6 okm 0 1k
+.tran 5p 8n
+.tran 5p 8n uic
+.tran 5p 8n
+.end

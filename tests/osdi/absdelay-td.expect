@@ -1,0 +1,11 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# Run 1: the delay of the operating point is 1 ns.
+Warning: ns: absdelay() is given a delay of .* s at .* s\. It has no maxdelay, so the delay of its first evaluation, 1e-09 s, is kept\.
+Warning: nl: absdelay() is given a delay of .* s at .* s\. It has no maxdelay, so the delay of its first evaluation, 1e-09 s, is kept\.
+# Runs 2 to 4: 1 ns from the operating point, 2 ns with uic.
+Warning: nu: absdelay() is given a delay of .* first evaluation, 1e-09 s, is kept\.
+Warning: nw: absdelay() is given a delay of .* first evaluation, 1e-09 s, is kept\.
+Warning: nu: absdelay() is given a delay of .* first evaluation, 2e-09 s, is kept\.
+Warning: nw: absdelay() is given a delay of .* first evaluation, 2e-09 s, is kept\.

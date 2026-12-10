@@ -1,0 +1,20 @@
+`include "disciplines.vams"
+
+// absdelay_var: two delay lines on one input, whose delay is a node voltage:
+//     V(out)  = absdelay(V(in), tscale * V(ctl))
+//     V(outm) = absdelay(V(in), tscale * V(ctl), tmax)
+// The first call has no maxdelay. The delay it is first evaluated with is the
+// one it keeps, and what V(ctl) does later is ignored (Verilog-AMS LRM, 4.5.7).
+// The second call has one: its delay follows V(ctl), and is tmax at most.
+module absdelay_var(in, ctl, out, outm);
+    inout in, ctl, out, outm;
+    electrical in, ctl, out, outm;
+
+    parameter real tscale = 1n from (0:inf);
+    parameter real tmax = 10n from (0:inf);
+
+    analog begin
+        V(out) <+ absdelay(V(in), tscale * V(ctl));
+        V(outm) <+ absdelay(V(in), tscale * V(ctl), tmax);
+    end
+endmodule

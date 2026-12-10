@@ -115,6 +115,14 @@ typedef struct OsdiExtraInstData {
   double **delay_hist;        /* [absdelay_count][capacity]  */
   uint32_t delay_hist_cap;    /* allocated timepoints in each row  */
 
+  /* absdelay() without maxdelay: the td of the point the history starts
+   * with, one per slot. That is the delay of the slot for the rest of the
+   * analysis, whatever td the module asks for later (Verilog-AMS LRM,
+   * 4.5.7). A td that is ignored is reported once per instance and
+   * analysis; delay_td_told says that it has been. See osdiaccept.c.     */
+  double *delay_td;           /* [absdelay_count]  */
+  bool delay_td_told;
+
   /* Pre-allocated KLU/sparse matrix pointers for the delay equation rows.
    * delay_jac_y[k] points to the (z_row, y_synth_col) entry,
    * delay_jac_z[k] points to the (z_row, z_col) entry.
