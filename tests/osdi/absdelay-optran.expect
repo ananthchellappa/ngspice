@@ -1,0 +1,7 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The transient: the delay of the operating point is 1 ns, and the control
+# asks for more from 4 ns on.
+Warning: ns: absdelay() is given a delay of .* s at 4\..*e-09 s\. It has no maxdelay, so the delay of its first evaluation, 1e-09 s, is kept\.
+Warning: nl: absdelay() is given a delay of .* s at 4\..*e-09 s\. It has no maxdelay, so the delay of its first evaluation, 1e-09 s, is kept\.

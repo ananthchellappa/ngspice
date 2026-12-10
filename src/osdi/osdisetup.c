@@ -370,6 +370,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
         extra->delay_jac_z_cx = TMALLOC(double *, n);
         extra->delay_hist  = TMALLOC(double *, n);
         extra->delay_hist_cap = 0;
+        extra->delay_first = 0;
         extra->delay_td = TMALLOC(double, n);
         extra->delay_td_told = false;
 

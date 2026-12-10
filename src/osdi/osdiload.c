@@ -83,9 +83,11 @@ static double absdelay_lookup(const OsdiExtraInstData *extra, uint32_t k,
 
   double t_lookup = ckt->CKTtime - td;
 
-  /* Clamp to the beginning of history */
-  if (t_lookup <= ckt->CKTtimePoints[0]) {
-    return extra->delay_hist[k][0];
+  /* Clamp to the beginning of history: the point at time 0 of this
+   * transient, see OsdiExtraInstData. */
+  int first = extra->delay_first;
+  if (t_lookup <= ckt->CKTtimePoints[first]) {
+    return extra->delay_hist[k][first];
   }
 
   double t_last_accepted = ckt->CKTtimePoints[ti];
@@ -108,8 +110,8 @@ static double absdelay_lookup(const OsdiExtraInstData *extra, uint32_t k,
     return hist_last + alpha * (V_y_old - hist_last);
   }
 
-  /* General case: binary search through accepted timepoints [0 .. ti] */
-  int lo = 0, hi = ti;
+  /* General case: binary search through accepted timepoints [first .. ti] */
+  int lo = first, hi = ti;
   while (lo + 1 < hi) {
     int mid = (lo + hi) / 2;
     if (ckt->CKTtimePoints[mid] <= t_lookup)
@@ -206,8 +208,14 @@ static void absdelay_stamp_tran(CKTcircuit *ckt, GENinstance *gen_inst,
   /* With uic there is no operating point and nothing is solved at time 0:
    * the history starts with the input of the first timepoint. While that
    * one is solved the output is the input, and OSDIaccept() puts what it
-   * converged to into hist[k][0] as well.                                 */
-  bool uic_first_step = (ckt->CKTmode & MODEUIC) && ti == 0;
+   * converged to into the first entry of the history as well.             */
+  bool uic_first_step = (ckt->CKTmode & MODEUIC) && ti == extra->delay_first;
+
+  /* A transient in which no time passes is the one that looks for an
+   * operating point (optran.c): its sources stay at their value of time 0
+   * and CKTtime does not move. There absdelay returns its input, as in
+   * every operating point.                                                */
+  bool op_search = ckt->CKTtime <= 0.0;
 
   for (uint32_t k = 0; k < n; k++) {
     uint32_t y_mapped = node_mapping[descr->absdelays[k].y_node];
@@ -235,7 +243,7 @@ static void absdelay_stamp_tran(CKTcircuit *ckt, GENinstance *gen_inst,
     /* Treat sub-femtosecond delays as zero: stamp as DC pass-through to avoid
      * forcing the timestep below the delay value (which would cause timestep-
      * too-small failures).  Real photonic delays are >> 1 fs. */
-    if (td < 1e-15 || uic_first_step) {
+    if (td < 1e-15 || uic_first_step || op_search) {
       *(extra->delay_jac_y[k]) += 1.0;
       *(extra->delay_jac_z[k]) += -1.0;
       /* RHS: zero — for V(y_synth) - V(z) = 0 the constant term is 0 */

@@ -1,0 +1,7 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Two operating points are looked for by a transient, the one of 'op' and
+# the one of 'tran', and neither search has a delay to report.
+Warning: ns: absdelay()
+Warning: nl: absdelay()

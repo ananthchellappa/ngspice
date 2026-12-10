@@ -106,6 +106,12 @@ What the tests hold
                               maxdelay the delay follows, up to maxdelay;
                               an ac analysis has the delay of its
                               operating point
+    absdelay-optran.cmd       absdelay() when a transient looks for the
+                              operating point ('optran'): it returns its
+                              input there, with and without maxdelay,
+                              and reports no delay; the transient from
+                              that operating point starts its history
+                              at it
     short-descriptor.cmd      hidden state in a descriptor without accept()
                               is refused, with a message
     cross-sine.cmd            cross(): four detectors on a sine, each event

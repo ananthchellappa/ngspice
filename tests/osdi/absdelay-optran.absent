@@ -1,0 +1,5 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The instance whose control does not change.
+Warning: nk:

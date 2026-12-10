@@ -31,6 +31,8 @@
  * The history starts with the point at time 0, the operating point: until
  * td has passed, the output of absdelay is the input of that point
  * (Verilog-AMS LRM, 4.5.7). With uic it is the input of the first timepoint.
+ * The transient that looks for an operating point (optran.c) has no history:
+ * no time passes in it, and absdelay returns its input.
  *
  * OSDIsweepStart and OSDIsweepAccept — called by DCtrCurv().
  *
@@ -213,23 +215,24 @@ static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
    * absdelay remains at until td has passed. It is the first entry of the
    * history, so CKTtimePoints has to be there for it; the transient keeps
    * that list itself only for an LTRA line.                                */
-  if (ckt->CKTmode & MODEINITTRAN)
+  bool at_time0 = (ckt->CKTmode & MODEINITTRAN) != 0;
+  if (at_time0)
     osdi_absdelay_ensure_timepoints(ckt);
+
+  /* A later timepoint at which no time has passed is one of the transient
+   * that looks for an operating point (optran.c): its sources stay at
+   * their value of time 0 and CKTtime does not move. absdelay returns its
+   * input in it, as in every operating point (OSDIload()), so it leaves
+   * nothing to keep and no delay to report. The analysis that asked for
+   * the operating point starts its history at its own point at time 0.     */
+  if (!at_time0 && ckt->CKTtime <= 0.0)
+    return;
 
   if (ckt->CKTtimePoints == NULL || ckt->CKTtimeIndex < 0)
     return;
 
   uint32_t n = descr->absdelay_count;
   int ti = ckt->CKTtimeIndex;
-
-  /* With uic there is no operating point: what was stored at time 0 are
-   * the initial conditions, and nothing was solved there. The history
-   * starts with the input of the first timepoint instead.                  */
-  bool uic_first_point = (ckt->CKTmode & MODEUIC) && ti == 1;
-
-  /* The point the history starts with is also the one at which a call
-   * without maxdelay is first evaluated: its td is kept.                   */
-  bool first_point = (ckt->CKTmode & MODEINITTRAN) || uic_first_point;
 
   for (GENmodel *gen_model = inModel; gen_model;
        gen_model = gen_model->GENnextModel) {
@@ -254,6 +257,22 @@ static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
       if ((uint32_t)ti >= extra->delay_hist_cap)
         continue;
 
+      /* The history starts with the point at time 0. That is not the first
+       * entry of CKTtimePoints if a transient has looked for the operating
+       * point: the list goes on from the timepoints of that one.           */
+      if (at_time0)
+        extra->delay_first = ti;
+      int first = extra->delay_first;
+
+      /* With uic there is no operating point: what was stored at time 0 are
+       * the initial conditions, and nothing was solved there. The history
+       * starts with the input of the first timepoint instead.              */
+      bool uic_first_point = (ckt->CKTmode & MODEUIC) && ti == first + 1;
+
+      /* The point the history starts with is also the one at which a call
+       * without maxdelay is first evaluated: its td is kept.               */
+      bool first_point = at_time0 || uic_first_point;
+
       uint32_t *node_mapping =
           (uint32_t *)(((char *)inst) + descr->node_mapping_offset);
 
@@ -262,7 +281,7 @@ static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
         /* Store the CONVERGED V(y_synth) at the just-accepted timepoint. */
         extra->delay_hist[k][ti] = ckt->CKTrhsOld[y_mapped];
         if (uic_first_point)
-          extra->delay_hist[k][0] = ckt->CKTrhsOld[y_mapped];
+          extra->delay_hist[k][first] = ckt->CKTrhsOld[y_mapped];
         if (descr->absdelays[k].maxdelay_offset == UINT32_MAX)
           accept_first_td(ckt, gen_inst, extra, k,
                           *inst_real(inst, descr->absdelays[k].td_offset),

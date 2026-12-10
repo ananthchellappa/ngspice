@@ -18,7 +18,9 @@
 ## on a loader whose delay line starts from 0 V instead of from its input.
 ## absdelay-td.cmd fails on a loader in which a call of absdelay() without
 ## maxdelay follows its delay instead of keeping the first one, and asserts
-## on the warning for a delay that is ignored.
+## on the warning for a delay that is ignored. absdelay-optran.cmd fails on
+## a loader that delays in the transient that looks for an operating point
+## ('optran'), or that takes the timepoints of that one for history.
 ##
 ## The cross-*.cmd tests and timer.cmd are the ones that fail on a loader
 ## that does not schedule monitored events: the models load and their events
@@ -47,7 +49,7 @@ TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
 	transition-interrupt.cmd slew-crossing.cmd peak-hold.cmd \
 	compact-passthrough.cmd absdelay-tran.cmd absdelay-start.cmd \
-	absdelay-td.cmd \
+	absdelay-td.cmd absdelay-optran.cmd \
 	short-descriptor.cmd \
 	cross-sine.cmd cross-lte.cmd cross-samplehold.cmd cross-or.cmd \
 	cross-enable.cmd cross-firststep.cmd cross-timepoint.cmd \
@@ -76,6 +78,7 @@ EXTRA_DIST = \
 	absdelay_var.va absdelay_var_compact.osdi \
 	absdelay-td.cir absdelay-td-run.cir \
 	absdelay-td.expect absdelay-td.once absdelay-td.absent \
+	absdelay-optran.expect absdelay-optran.once absdelay-optran.absent \
 	cross.va cross_hs.osdi crosstp.va crosstp.osdi \
 	timer.va timer_hs.osdi evkinds.va evkinds_hs.osdi \
 	above.va above_hs.osdi timertol.va timertol_hs.osdi \

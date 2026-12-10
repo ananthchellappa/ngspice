@@ -114,6 +114,11 @@ typedef struct OsdiExtraInstData {
   /* Waveform history for absdelay — one row per slot, indexed by timepoint. */
   double **delay_hist;        /* [absdelay_count][capacity]  */
   uint32_t delay_hist_cap;    /* allocated timepoints in each row  */
+  /* The index in CKTtimePoints of the point the history starts with, the
+   * point at time 0 of the transient. It is 0 unless a transient of its
+   * own has looked for the operating point first (optran.c): the
+   * timepoints of that one come before it in the list. See osdiaccept.c. */
+  int delay_first;
 
   /* absdelay() without maxdelay: the td of the point the history starts
    * with, one per slot. That is the delay of the slot for the rest of the
