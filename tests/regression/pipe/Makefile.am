@@ -21,10 +21,12 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	interp-integer-tie.cmd \
 	rawfile-ac-reference.cmd
 
+# -n: the user's own .spiceinit is not read. It may select a compatibility
+# mode or switch output off, and a test has to mean the same on every account.
 TESTS_ENVIRONMENT = \
 	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
 	ngspice_vpath=$(srcdir) \
-	$(SHELL) -c '$(top_builddir)/src/ngspice -p < $$1' --
+	$(SHELL) -c '$(top_builddir)/src/ngspice -p -n < $$1' --
 
 EXTRA_DIST = \
 	$(TESTS) \

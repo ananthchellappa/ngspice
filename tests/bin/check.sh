@@ -24,9 +24,12 @@ testdir=`dirname $TEST`
 
 HOST_TYPE=`uname -srvm`
 
+# -n: the user's own .spiceinit is not read. It may select a compatibility
+# mode or switch output off, and a test has to mean the same on every account.
+# The system init file, spinit, is read all the same.
 case $HOST_TYPE in
     Linux*|Darwin*|CYGWIN*|MINGW*|MSYS*)
-      $SPICE --batch $testdir/$testname.cir >$testname.test
+      $SPICE --batch -n $testdir/$testname.cir >$testname.test
       # contrary to the c standard windows may print floating point values
       #   with three instead of two exponential digits
       sed -e 's/\([.0-9][eE][+-]\?\)0\([0-9]\{2\}\)/\1\2/g' \
@@ -40,7 +43,7 @@ case $HOST_TYPE in
       rm -f $testname.test_tmp $testname.out_tmp
       ;;
     FreeBSD*|SunOS*|OpenBSD*)
-      $SPICE --batch $testdir/$testname.cir >$testname.test
+      $SPICE --batch -n $testdir/$testname.cir >$testname.test
       sed -e '/^$/d' $testname.test | egrep -v "$FILTER" > $testname.test_tmp
       sed -e '/^$/d' $testdir/$testname.out | egrep -v "$FILTER" > $testname.out_tmp
       if diff -b -w $testname.out_tmp $testname.test_tmp; then

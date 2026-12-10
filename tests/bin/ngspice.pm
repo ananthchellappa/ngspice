@@ -17,6 +17,9 @@ if (defined($main::simulatorCommand)) {
 } else {
     $simulatorCommand="ngspice";
 }
+# -n: the user's own .spiceinit is not read. It may select a compatibility
+# mode, and a test has to mean the same on every account.
+$simulatorCommand.=" -n";
 $netlistFile="ngspiceCkt";
 use strict;
 

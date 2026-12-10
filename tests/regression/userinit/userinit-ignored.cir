@@ -1,0 +1,15 @@
+a test driver does not read the init file of the user
+
+* tests/bin/check_userinit.sh runs this deck through check.sh and through
+* check_status.sh, each time with a HOME whose .spiceinit prints a line and
+* ends the run with status 3. Both drivers pass -n, so that file is not
+* read: the lines below are printed and the status is 0.
+v1 1 0 1
+r1 1 2 1k
+r2 2 0 1k
+.control
+op
+echo userinit 1 the deck ran
+print v(2)
+.endc
+.end
