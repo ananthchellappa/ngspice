@@ -1,0 +1,6 @@
+* tests/osdi: $stop at time 0 of a transient
+vin in 0 pwl(0 0 1u 1)
+* t: $stop in a timer() that is due at time 0
+.model mt evact act=2 sel=2 tdue=0
+nt in ct tt mt
+.end

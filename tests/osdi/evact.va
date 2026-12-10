@@ -1,0 +1,32 @@
+`include "disciplines.vams"
+
+// What the statement of an event may ask of the simulator: $finish and
+// $stop (Verilog-AMS LRM 2.4, 9.7.1 and 9.7.2).
+//   act: 0 nothing, 1 $finish, 2 $stop
+//   sel: 0 a rising cross() of vth, 1 above() vth, 2 timer() at tdue
+// The module counts its events in V(cnt) and keeps the time of the last one,
+// in microseconds, in V(tev).
+`define ACT n = n + 1; t_event = $abstime; if (act == 1) $finish; if (act == 2) $stop
+
+module evact(in, cnt, tev);
+    inout in, cnt, tev;
+    electrical in, cnt, tev;
+    parameter real vth = 0.5;
+    parameter integer act = 0 from [0:2];
+    parameter integer sel = 0 from [0:2];
+    parameter real tdue = 1u from [0:inf);
+    parameter real tscale = 1e6;
+    integer n;
+    real t_event;
+    analog begin
+        @(initial_step) begin
+            n = 0;
+            t_event = 0.0;
+        end
+        @(cross(V(in) - vth, +1, 1p, 1m, sel == 0)) begin `ACT; end
+        @(above(V(in) - vth, 1p, 1m, sel == 1)) begin `ACT; end
+        @(timer(tdue, 0, 1p, sel == 2)) begin `ACT; end
+        V(cnt) <+ n;
+        V(tev) <+ t_event * tscale;
+    end
+endmodule

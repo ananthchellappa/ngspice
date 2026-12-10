@@ -1,0 +1,8 @@
+* tests/osdi: $finish in the statement of an above() of a DC sweep
+vin in 0 0
+v2 x 0 0
+rx x 0 1k
+* f: $finish where V(in) has risen above 0.45 V
+.model mf evact vth=0.45 act=1 sel=1
+nf in cf tf mf
+.end

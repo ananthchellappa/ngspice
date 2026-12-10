@@ -1,0 +1,7 @@
+* tests/osdi: a $finish at an operating point is not left for the next analysis
+* V(in) is 1 V in an operating point and stays below 0.2 V in a transient
+vin in 0 dc 1 pwl(0 0 1u 0.2)
+* a: $finish where V(in) is above 0.5 V
+.model ma evact vth=0.5 act=1 sel=1
+na in ca ta ma
+.end

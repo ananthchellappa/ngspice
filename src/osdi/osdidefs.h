@@ -142,6 +142,11 @@ typedef struct OsdiExtraInstData {
    * has none. */
   OsdiEventState *events;
 
+  /* A trigger of this instance is set while a point is solved: the
+   * statement of an event runs in every eval(), and what it asks for with
+   * $finish or $stop is for osdievent.c, not for the iteration. */
+  bool event_eval;
+
   /* A point of the DC sweep that is running has been accepted for this
    * instance (osdiaccept.c): the point being solved is not the first one. */
   bool swept;

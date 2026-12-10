@@ -1,0 +1,7 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+nf: \$finish in the statement of an event at a point of the DC sweep
+\$finish: the DC sweep ends at vin = 0\.5
+\$finish: the DC sweep ends at vin = 1
+ns: \$stop in the statement of an event at a point of the DC sweep
+\$stop: the DC sweep is suspended behind vin = 0\.5, 'resume' continues it

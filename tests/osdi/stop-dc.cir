@@ -1,0 +1,8 @@
+* tests/osdi: $stop in the statement of an above() of a DC sweep
+vin in 0 0
+v2 x 0 0
+rx x 0 1k
+* s: $stop where V(in) has risen above 0.45 V
+.model ms evact vth=0.45 act=2 sel=1
+ns in cs ts ms
+.end

@@ -108,6 +108,13 @@ CKTop (CKTcircuit *ckt, long int firstmode, long int continuemode,
 
     converged = op_search(ckt, firstmode, continuemode, iterlim);
 
+    /* What the statement of a Verilog-A event asks for ($finish, $stop) is
+     * for the point it is asked at, and nothing has been asked for at this
+     * one yet. Not by an analysis before this one that ended before it came
+     * to act, and not at a timepoint of the transient that the search may
+     * have run (optran): those are no points of the analysis. */
+    ckt->CKTeventRequest = 0;
+
     if (converged == 0)
         converged = CKTopEvents(ckt, firstmode, continuemode, iterlim);
 

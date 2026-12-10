@@ -1,0 +1,10 @@
+* tests/osdi: $finish in the statement of an event of a transient
+* V(in) rises through 0.5 V at 0.5 us and at 2.5 us
+vin in 0 pwl(0 0 1u 1 2u 0 3u 1 4u 0)
+* f: $finish at a rising crossing of 0.5 V
+.model mf evact vth=0.5 act=1 sel=0
+nf in cf tf mf
+* c: counts the rising crossings of 0.25 V, at 0.25 us and 2.25 us
+.model mc evact vth=0.25 sel=0
+nc in cc tc mc
+.end

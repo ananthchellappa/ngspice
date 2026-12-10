@@ -84,6 +84,8 @@ DCtran(CKTcircuit *ckt,
     int startIters;
     int converged;
     int firsttime;
+    int event_finish = 0;   /* $finish, $stop in an event statement: see nextTime */
+    int event_stop = 0;
     int error;
 #ifdef WANT_SENSE2
     int save, save2, size;
@@ -433,6 +435,24 @@ DCtran(CKTcircuit *ckt,
         EVTaccept(ckt, ckt->CKTtime);
 #endif
     ckt->CKTstat->STAToldIter = ckt->CKTstat->STATnumIter;
+
+    /* $finish or $stop in the statement of a Verilog-A event that occurred
+     * at this timepoint (src/osdi/osdievent.c). The timepoint has been
+     * written. $finish makes it the last one. $stop returns to the command
+     * line the way an interrupt does, and 'resume' goes on from here. A
+     * transient that is resumed at time 0 starts over, though, with its
+     * operating point and the $stop in it: there the suspension waits for
+     * the next timepoint. */
+    event_finish = (ckt->CKTeventRequest & CKT_EVENT_FINISH) != 0;
+    if (ckt->CKTeventRequest & CKT_EVENT_STOP) {
+        event_stop = 1;
+        if (ckt->CKTtime == 0 && !event_finish)
+            fprintf(stdout, "Note: $stop: a transient that is suspended at time 0 "
+                    "starts over when it is resumed, so this one is suspended at "
+                    "its next timepoint\n");
+    }
+    ckt->CKTeventRequest = 0;
+
     /* Check for the end of the tran simulation, either by stop time given,
        or final time has been reached. */
     if (have_autostop)
@@ -440,7 +460,7 @@ DCtran(CKTcircuit *ckt,
        before tran is started.*/
         flag_autostop = check_autostop("tran");
     /* If CKTtime and CKTfinalTime are almost equal, then finish */
-    if (flag_autostop || ckt->CKTtime >= ckt->CKTfinalTime ||
+    if (flag_autostop || event_finish || ckt->CKTtime >= ckt->CKTfinalTime ||
         AlmostEqualUlps(ckt->CKTtime, ckt->CKTfinalTime, 100)) {
 #ifdef STEPDEBUG
         printf(" done:  time is %g, final time is %g, and tol is %g\n",
@@ -456,10 +476,18 @@ DCtran(CKTcircuit *ckt,
 #endif
         if (flag_autostop)
             fprintf(stdout, "\nNote: Autostop after %e s, all measurement conditions are fulfilled.\n", ckt->CKTtime);
+        if (event_finish)
+            fprintf(stdout, "Note: $finish: the transient ends at %.7g s\n", ckt->CKTtime);
 
         /* Final return from tran upon success */
         ckt->CKTag[0] = ckt->CKTag[1] = 0.;
         return(OK);
+    }
+    if (event_stop && ckt->CKTtime > 0) {
+        fprintf(stdout, "Note: $stop: the transient is suspended at %.7g s, "
+                "'resume' continues it\n", ckt->CKTtime);
+        UPDATE_STATS(DOING_TRAN);
+        return(E_PAUSE);
     }
     if(SPfrontEnd->IFpauseTest()) {
         /* user requested pause... */

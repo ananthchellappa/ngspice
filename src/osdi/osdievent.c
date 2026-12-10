@@ -72,6 +72,10 @@
  *
  * absdelta() is not scheduled: osdi_events_unscheduled() names it, and the
  * registry does not load a module that uses it.
+ *
+ * $finish and $stop in the statement of an event are for the analysis: the
+ * point of the event is its last one, or the one it is suspended at. See
+ * take_requests().
  */
 
 #include "ngspice/iferrmsg.h"
@@ -80,6 +84,9 @@
 
 #include "osdi.h"
 #include "osdidefs.h"
+
+/* src/spicelib/analysis/analysis.c */
+extern char *spice_analysis_get_name(int index);
 
 #include <float.h>
 #include <math.h>
@@ -233,6 +240,7 @@ int osdi_events_setup(const OsdiRegistryEntry *entry, GENinstance *gen_inst) {
   OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
 
   tfree(extra->events);
+  extra->event_eval = false;
   extra->events = TMALLOC(OsdiEventState, num_events);
   if (!extra->events) {
     return (E_NOMEM);
@@ -656,6 +664,53 @@ static int timer_accept(CKTcircuit *ckt, const OsdiEvent *ev,
 }
 
 /* -----------------------------------------------------------------------
+ * $finish and $stop
+ * ----------------------------------------------------------------------- */
+
+/* The statement of an event has run at a point that stands, and the eval()
+ * it ran in says that it called $finish or $stop. The Verilog-AMS LRM has
+ * the simulator exit "after the current solution is complete" (9.7.1) and
+ * be "suspended at a converged timepoint" (9.7.2). Both are for the
+ * analysis here: the point is its last one, or the one it is suspended at,
+ * and the commands that follow the analysis are the user's.
+ *
+ * An analysis cannot be left from in here, where the point has not been
+ * written yet. So what was asked for is kept in the circuit, with a line
+ * that names the instance, and the analysis acts on it when it has written
+ * the point: DCtran() and DCtrCurv(). The flags of one eval() are taken
+ * once.
+ *
+ * `where` names a point at which no time passes; without it the point is
+ * the timepoint that has just been accepted. */
+static void take_requests(CKTcircuit *ckt, const GENinstance *gen_inst,
+                          OsdiExtraInstData *extra, const char *where) {
+  static const struct {
+    uint32_t flag;
+    int request;
+    const char *task;
+  } tasks[] = {
+      {EVAL_RET_FLAG_FINISH, CKT_EVENT_FINISH, "$finish"},
+      {EVAL_RET_FLAG_STOP, CKT_EVENT_STOP, "$stop"},
+  };
+
+  for (size_t i = 0; i < sizeof(tasks) / sizeof(tasks[0]); i++) {
+    if (!(extra->eval_flags & tasks[i].flag)) {
+      continue;
+    }
+    extra->eval_flags &= ~tasks[i].flag;
+    ckt->CKTeventRequest |= tasks[i].request;
+
+    fprintf(stdout, "Note: %s: %s in the statement of an event at ",
+            gen_inst->GENname, tasks[i].task);
+    if (where) {
+      fprintf(stdout, "%s\n", where);
+    } else {
+      fprintf(stdout, "%.7g s\n", ckt->CKTtime);
+    }
+  }
+}
+
+/* -----------------------------------------------------------------------
  * the steps of a transient
  * ----------------------------------------------------------------------- */
 
@@ -733,12 +788,10 @@ static int occur(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
             osdi_num_transitions(entry));
   read_residuals(descr, inst, is);
 
-  /* $stop and $finish in the statement are not acted on: OSDIload does not
-   * act on $finish either, and a transient that is left from inside
-   * CKTaccept cannot be resumed. */
   if (extra->eval_flags & EVAL_RET_FLAG_FATAL) {
     return (E_PANIC);
   }
+  take_requests(ckt, gen_inst, extra, NULL);
 
   /* The solution of this timepoint was found without the statements. If
    * they changed what the instance contributes at that solution, a value
@@ -778,6 +831,7 @@ void osdi_events_begin(GENmodel *inModel, bool first) {
         continue;
       }
 
+      extra->event_eval = false;
       for (uint32_t k = 0; k < num_events; k++) {
         extra->events[k].occurred = false;
         if (first) {
@@ -827,6 +881,7 @@ static int events_solved(const CKTcircuit *ckt, GENmodel *inModel) {
         if (w.enabled && w.expr > 0.0 && !(later && st->sign > 0)) {
           st->occurred = true;
           *event_trigger(inst, ev) = 1;
+          extra->event_eval = true;
           num_new++;
         }
       }
@@ -865,6 +920,28 @@ void osdi_events_sweep_accept(GENmodel *inModel) {
         }
         st->occurred = false;
         *event_trigger(inst, ev) = 0;
+      }
+      extra->event_eval = false;
+    }
+  }
+}
+
+/* An operating point, or a point of a DC sweep, stands as it was solved
+ * last. The statements of the events that occur there ran in that solve:
+ * take what they asked for. */
+static void requests_solved(CKTcircuit *ckt, GENmodel *inModel) {
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  const char *where = (ckt->CKTmode & MODEDCTRANCURVE)
+                          ? "a point of the DC sweep"
+                          : "the operating point";
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+      if (extra->events && extra->event_eval) {
+        take_requests(ckt, gen_inst, extra, where);
       }
     }
   }
@@ -911,7 +988,38 @@ int OSDIopEvents(CKTcircuit *ckt) {
       num_new += events_solved(ckt, head);
     }
   }
-  return num_new;
+  if (num_new > 0) {
+    return num_new;
+  }
+
+  /* No event is new: the point stands. */
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = event_models(ckt, type);
+    if (head) {
+      requests_solved(ckt, head);
+    }
+  }
+
+  /* A transient acts on what was asked for in its operating point when it
+   * has written that point, and a DC sweep does at each of its points. An
+   * operating point analysis is over with its point. Any other analysis has
+   * its work behind the operating point and goes on to it: it is told so,
+   * and nothing is left for the analysis after it. */
+  if (ckt->CKTeventRequest &&
+      !(ckt->CKTmode & (MODETRANOP | MODEDCTRANCURVE))) {
+    const char *analysis =
+        ckt->CKTcurJob ? spice_analysis_get_name(ckt->CKTcurJob->JOBtype) : NULL;
+    if (analysis && strcmp(analysis, "OP") != 0) {
+      fprintf(stdout,
+              "Note: %s at the operating point of this analysis (%s) is not "
+              "acted on: a transient and a DC sweep are what it ends or "
+              "suspends.\n",
+              (ckt->CKTeventRequest & CKT_EVENT_FINISH) ? "$finish" : "$stop",
+              analysis);
+    }
+    ckt->CKTeventRequest = 0;
+  }
+  return 0;
 }
 
 /* -----------------------------------------------------------------------
@@ -1025,6 +1133,7 @@ int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
       for (uint32_t k = 0; k < num_events; k++) {
         *event_trigger(inst, &descr->events[k]) = 0;
       }
+      extra->event_eval = false;
     }
   }
 

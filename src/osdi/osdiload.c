@@ -441,6 +441,18 @@ OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt, const OsdiRegistryEntry *entry,
   return sim_info;
 }
 
+/* What the last eval() of an instance returned, as far as it is for the
+ * iteration that is being loaded. $stop in the statement of an event that
+ * runs while a point is solved is not: the point is solved to its end, and
+ * the analysis is suspended when it has written it (osdievent.c). */
+static uint32_t load_flags(const OsdiExtraInstData *extra) {
+  uint32_t flags = extra->eval_flags;
+  if (extra->event_eval) {
+    flags &= ~(uint32_t)EVAL_RET_FLAG_STOP;
+  }
+  return flags;
+}
+
 extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
   GENmodel *gen_model;
   GENinstance *gen_inst;
@@ -519,7 +531,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
           (extra_inst_data->eval_flags & EVAL_RET_FLAG_LIM)) {
         trouble_inst = gen_inst;
       }
-      eval_flags |= extra_inst_data->eval_flags;
+      eval_flags |= load_flags(extra_inst_data);
     }
   }
 #else
@@ -554,7 +566,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
             (extra_inst_data->eval_flags & EVAL_RET_FLAG_LIM)) {
           trouble_inst = gen_inst;
         }
-        eval_flags |= extra_inst_data->eval_flags;
+        eval_flags |= load_flags(extra_inst_data);
       }
     }
   }

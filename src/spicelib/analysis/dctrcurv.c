@@ -51,6 +51,7 @@ DCtrCurv(CKTcircuit *ckt, int restart)
     IFuid *nameList;
     int numNames;
     int firstTime = 1;
+    int event_request = 0;  /* $finish, $stop in an event statement */
 #ifdef OSDI
     /* a sweep that was paused goes on: its next point is not a first one */
     int resumed = 0;
@@ -481,6 +482,20 @@ DCtrCurv(CKTcircuit *ckt, int restart)
             }
         }
 
+        /* $finish or $stop in the statement of a Verilog-A event that
+         * occurred at this point (src/osdi/osdievent.c). The point has been
+         * written. $finish makes it the last one of the analysis, whichever
+         * source is swept innermost. $stop is acted on below, where the
+         * user's interrupt is: the sweep goes on behind this point when it
+         * is resumed. */
+        event_request = ckt->CKTeventRequest;
+        ckt->CKTeventRequest = 0;
+        if (event_request & CKT_EVENT_FINISH) {
+            fprintf(stdout, "Note: $finish: the DC sweep ends at %s = %g\n",
+                    (char *) job->TRCVvName[0], ckt->CKTtime);
+            break;
+        }
+
         i = 0;
 
     nextstep:;
@@ -513,6 +528,12 @@ DCtrCurv(CKTcircuit *ckt, int restart)
             CKTtemp(ckt);
         }
 
+        if (event_request & CKT_EVENT_STOP) {
+            fprintf(stdout, "Note: $stop: the DC sweep is suspended behind %s = %g, "
+                    "'resume' continues it\n", (char *) job->TRCVvName[0], ckt->CKTtime);
+            job->TRCVnestState = i;
+            return(E_PAUSE);
+        }
         if (SPfrontEnd->IFpauseTest()) {
             /* user asked us to pause, so save state */
             job->TRCVnestState = i;

@@ -339,6 +339,14 @@ struct CKTcircuit {
 
     double CKTopvmax;   /* .options OPVMAX: a solution with a node voltage
                            beyond it is no operating point; 0 is no limit */
+
+    int CKTeventRequest;    /* what the statement of a Verilog-A event asked
+                               for at the point that was solved last:
+                               $finish, $stop (src/osdi/osdievent.c). The
+                               analysis acts on it when it has written the
+                               point, and clears it. */
+#define CKT_EVENT_FINISH 1
+#define CKT_EVENT_STOP 2
 };
 
 

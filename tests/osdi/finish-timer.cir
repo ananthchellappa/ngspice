@@ -1,0 +1,9 @@
+* tests/osdi: $finish in the statement of a timer() of a transient
+vin in 0 pwl(0 0 1u 1 2u 0 3u 1 4u 0)
+* t: $finish at 1.5 us
+.model mt evact act=1 sel=2 tdue=1.5u
+nt in ct tt mt
+* c: counts the rising crossings of 0.25 V, at 0.25 us and 2.25 us
+.model mc evact vth=0.25 sel=0
+nc in cc tc mc
+.end

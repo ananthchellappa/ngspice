@@ -33,6 +33,11 @@
 ## only: above() also occurs in an operating point and in a DC sweep.
 ## above-dc.cmd and above-run.cmd also hold what a DC sweep does with the
 ## variables of a module: they last from point to point, and no further.
+##
+## finish-tran.cmd, finish-dc.cmd and stop-tran.cmd fail on a loader that
+## does not act on $finish and $stop in the statement of an event: the
+## analysis runs to its end. They also assert on the messages that name the
+## task and the instance.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -43,6 +48,7 @@ TESTS = \
 	cross-curved.cmd cross-tolfloor.cmd cross-touch.cmd \
 	cross-startzero.cmd timer.cmd timer-tol.cmd \
 	above-op.cmd above-dc.cmd above-tran.cmd above-uic.cmd above-run.cmd \
+	finish-tran.cmd finish-dc.cmd stop-tran.cmd \
 	event-kinds.cmd
 
 TESTS_ENVIRONMENT = \
@@ -63,16 +69,19 @@ EXTRA_DIST = \
 	cross.va cross_hs.osdi crosstp.va crosstp.osdi \
 	timer.va timer_hs.osdi evkinds.va evkinds_hs.osdi \
 	above.va above_hs.osdi timertol.va timertol_hs.osdi \
-	edge.va edge_hs.osdi \
+	edge.va edge_hs.osdi evact.va evact_hs.osdi \
 	event-kinds.expect cross-firststep.expect \
 	cross-tolfloor.expect cross-tolfloor.absent \
 	timer-tol.expect timer-tol.absent timer-tol.once \
 	cross-startzero.absent \
+	finish-tran.expect finish-dc.expect stop-tran.expect \
 	cross-sine.cir cross-lte.cir cross-samplehold.cir cross-or.cir \
 	cross-enable.cir cross-firststep.cir cross-timepoint.cir \
 	cross-curved.cir cross-tolfloor.cir cross-touch.cir \
 	cross-startzero.cir timer.cir timer-tol.cir \
 	above-op.cir above-dc.cir above-tran.cir above-uic.cir above-run.cir \
+	finish-tran.cir finish-timer.cir finish-leak.cir finish-op.cir \
+	finish-dc.cir stop-dc.cir stop-tran.cir stop-start.cir \
 	evkinds.cir
 
 # The driver keeps the output of a failing test for the reader.

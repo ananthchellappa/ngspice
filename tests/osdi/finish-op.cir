@@ -1,0 +1,6 @@
+* tests/osdi: $finish in the operating point of a transient
+vin in 0 dc 1
+* a: $finish where V(in) is above 0.5 V, which it is from the start
+.model ma evact vth=0.5 act=1 sel=1
+na in ca ta ma
+.end

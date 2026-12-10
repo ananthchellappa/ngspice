@@ -63,6 +63,10 @@ timertol.va and edge.va, at f8bdcc65 of that branch:
     openvaf-r --target_cpu generic -s -o timertol_hs.osdi timertol.va
     openvaf-r --target_cpu generic -s -o edge_hs.osdi edge.va
 
+evact.va, at 60cf5374 of that branch:
+
+    openvaf-r --target_cpu generic -s -o evact_hs.osdi evact.va
+
 quant_short.osdi is not compiler output. It is a copy of quant_hs.osdi in
 which the 32-bit constant OSDI_DESCRIPTOR_SIZE (in .rodata; 'nm -D' gives
 its address, 'readelf -S' the file offset of the section) was overwritten
@@ -129,5 +133,20 @@ What the tests hold
     above-uic.cmd             above() at the start of a transient with uic
     above-run.cmd             a DC sweep and a transient in one run: the
                               transient starts from fresh state
+    finish-tran.cmd           $finish in the statement of an event ends a
+                              transient at the timepoint of the event: a
+                              cross(), a timer(), an above() in the
+                              operating point; nothing is left for the
+                              analysis after it; an ac analysis says that
+                              it does not act on the one of its operating
+                              point
+    finish-dc.cmd             $finish and $stop in the statement of an
+                              above() of a DC sweep: the sweep ends at the
+                              point of the event, or is suspended behind
+                              it and resumed, with one swept source and
+                              with two
+    stop-tran.cmd             $stop suspends a transient at the timepoint
+                              of the event and 'resume' continues it; at
+                              time 0 it waits for the next timepoint
     event-kinds.cmd           absdelta() is not scheduled: the file is
                               refused, with a message
