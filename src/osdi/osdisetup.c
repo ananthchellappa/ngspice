@@ -46,6 +46,12 @@ static int handle_init_info(OsdiInitInfo info, const OsdiDescriptor *descr) {
       printf("Unknown OSDO init error code %d!\n", err->code);
     }
   }
+  /* The module allocated the list with malloc() and does not see it again.
+   * Not on Windows and Cygwin, where ngspice may have another heap than
+   * the module: see osdi_log() in osdicallbacks.c. */
+#if !defined(_WIN32) && !defined(__CYGWIN__)
+  free(info.errors);
+#endif
   errMsg = tprintf("%i errors occurred during initialization", info.num_errors);
   return (E_PRIVATE);
 }
@@ -276,6 +282,8 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
     if (res) {
         fprintf(stderr, "Error in model %s\n", gen_model->GENmodName);
         errRtn = "OSDI setup_model";
+        free(node_repr);
+        free(node_ids);
         return res;
     }
 
@@ -318,6 +326,8 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       if (res) {
           fprintf(stderr, "Error in instance (or model for instance) %s\n", gen_inst->GENname);
           errRtn = "OSDI setup_instance";
+          free(node_repr);
+          free(node_ids);
           return res;
       }
 

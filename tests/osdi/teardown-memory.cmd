@@ -33,6 +33,11 @@
 *           INP2N(), one vector of the solution in NIreinit()). Limit 7 MB:
 *           the event state alone is 8.6 MB, so the limit also holds when
 *           ngspice no longer loses what it loses now.
+*   part 4  absdelay.cir, loaded once, 200 times "tran" with no 'reset'
+*           between. Every run but the first begins with an unsetup, which
+*           is the other place the state is freed in (OSDIunsetup): 5.2 MB
+*           are lost without that free, of which 3.6 MB show in the size
+*           after the parts above, and less than 0.1 MB with it. Limit 1 MB.
 *
 * The sizes are those of a build with the default allocator on Linux. A run
 * under valgrind or an address sanitizer keeps freed blocks and has other
@@ -56,7 +61,7 @@ let rss = 0
 let rss0 = 0
 let grown = 0
 
-while part < 4
+while part < 5
   if part eq 0
     let warm = 20
     let count = 200
@@ -77,6 +82,12 @@ while part < 4
     let warm = 10
     let count = 40
     let limit = 7
+  end
+  if part eq 4
+    let warm = 20
+    let count = 200
+    let limit = 1
+    source absdelay.cir
   end
 
   let cycle = 0
@@ -99,6 +110,9 @@ while part < 4
       source teardown-events.cir
       op
       remcirc
+    end
+    if part eq 4
+      tran 5p 16n
     end
     destroy all
     setplot const
@@ -125,7 +139,7 @@ while part < 4
     let cycle = cycle + 1
   end
 
-  if part eq 1
+  if part eq 1 or part eq 4
     remcirc
   end
 
@@ -136,7 +150,7 @@ while part < 4
     quit 1
   end
   if grown > limit
-    echo "ERROR: part $&part: the resident size grew by $&grown MB in $&count cycles of load, run and remove; the limit is $&limit MB. What a setup allocated for an instance is not freed with the circuit."
+    echo "ERROR: part $&part: the resident size grew by $&grown MB in $&count cycles of load, run and remove; the limit is $&limit MB. What a setup allocated for an instance is not freed with the circuit (parts 0 to 3) or before the next setup (part 4)."
     quit 1
   end
   let part = part + 1

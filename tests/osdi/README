@@ -271,7 +271,8 @@ What the tests hold
                               as in the same module without the event
     teardown-memory.cmd       what a setup allocated for an instance is
                               freed when its circuit is removed or parsed
-                              again: the history of an absdelay(), the
+                              again, and before the next run of a circuit
+                              that stays: the history of an absdelay(), the
                               changes that wait in a transition(), the
                               state of the events; the resident size of
                               the process stays inside a limit over many
@@ -327,3 +328,12 @@ of about 3200 timepoints. The loss records of the loader have OSDIsetup or
 OSDIaccept in their stack, in a binary that has its symbols (CFLAGS with
 -g and without -s); valgrind reports no invalid free and no invalid read
 with the free.
+
+A run whose setup the module refuses, a parameter out of its range, is
+looked at in the same way: "source, tran, remcirc" with such a model. The
+setup ends there, and the loader frees what it holds at that point: its two
+buffers of node numbers and the list of errors, which the module allocated
+with malloc(). A loader that does not loses them with each refused run, 136
+bytes in 3 blocks for crossdet of cross.va with dir=5, and 20000 refused
+runs of one circuit add 3.7 MB to the resident size. With the frees
+valgrind names no block of the loader there and the size does not grow.

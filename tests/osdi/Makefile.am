@@ -75,10 +75,11 @@
 ##
 ## teardown-memory.cmd fails on a loader that does not free what a setup
 ## allocated for an instance when its circuit is removed or parsed again
-## ('remcirc', 'reset'): the history of an absdelay(), the waveform of a
-## transition() with the changes that wait, the state of the events. It
-## asserts on the resident size of the process over many cycles of load, run
-## and remove, which 'rusage space' reports; its header gives the sizes.
+## ('remcirc', 'reset'), or before the next run of a circuit that stays: the
+## history of an absdelay(), the waveform of a transition() with the changes
+## that wait, the state of the events. It asserts on the resident size of
+## the process over many cycles of load, run and remove, which 'rusage
+## space' reports; its header gives the sizes.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
