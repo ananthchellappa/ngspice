@@ -382,7 +382,9 @@ OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt, const OsdiRegistryEntry *entry,
       .prev_solve = ckt->CKTrhsOld,
       .prev_state = ckt->CKTstates[0],
       .next_state = ckt->CKTstates[0],
-      .flags = CALC_RESIST_JACOBIAN,
+      /* every module that is loaded has its events scheduled, see
+       * osdi_events_unscheduled() */
+      .flags = CALC_RESIST_JACOBIAN | SCHEDULES_EVENTS,
       /* The step from the last accepted timepoint to the one being solved.
        * Zero says "no time passes here": an operating point, a DC sweep,
        * the linearization for a small-signal analysis. */
