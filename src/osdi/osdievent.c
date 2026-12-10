@@ -38,7 +38,12 @@
  * and it is good only once those are close to the crossing, so this
  * repeats: a retried step that ends behind the crossing is the next
  * candidate, one that ends before it is an ordinary timepoint and the next
- * step starts from there.
+ * step starts from there. A candidate is let pass when it is known to be
+ * inside the tolerances, see place_crossing(), and the tolerances are the
+ * ones the module gave. A transient has a shortest step, though, and a
+ * candidate at the end of a step near that length is let pass as well; if
+ * that puts the event outside a tolerance, a warning names the instance
+ * and the tolerance. No event is outside its tolerances in silence.
  *
  * above(). In a transient it is cross() for the expression becoming
  * positive. Unlike cross() it also occurs where no time passes (LRM
@@ -102,10 +107,13 @@
  * simulator. */
 #define OSDI_EVENT_DEFAULT_TOL 1e-3
 
-/* No tolerance is taken to be smaller than this many times the smallest
- * step the transient allows (CKTdelmin). A step of that length that is
- * turned down ends the analysis with "timestep too small", so a step this
- * short is never turned down for an event. */
+/* A step that is turned down when it is as short as the smallest step the
+ * transient allows (CKTdelmin) ends the analysis with "timestep too small".
+ * So a step no longer than this many times CKTdelmin is never turned down
+ * for an event, and none shorter than a quarter of that is asked for. The
+ * tolerance the simulator sets where the module names none is not smaller
+ * either. A tolerance the module names may be: where a timepoint ends does
+ * not hang on how long the step to it is. */
 #define OSDI_EVENT_MIN_STEPS 16.0
 
 /* A retried step is aimed this fraction of the tolerance behind the
@@ -114,13 +122,9 @@
  * is somewhat early. */
 #define OSDI_EVENT_AIM 0.4
 
-/* A candidate is inside the tolerance if it is estimated to be no more
- * than this fraction of it behind the crossing. The second value is for a
- * step that is looked at for the first time: its estimate is a line across
- * the whole step, which is right only as far as the expression is straight
- * there, so it is trusted half as far. */
+/* A candidate is inside the time tolerance if it is known to be no more
+ * than this fraction of it behind the crossing. */
 #define OSDI_EVENT_INSIDE 0.8
-#define OSDI_EVENT_INSIDE_UNREFINED 0.4
 
 /* dctran.c discards a step if the length this file asks for is no more
  * than 0.9 of the one that was solved. Ask for less than that, or it
@@ -138,13 +142,16 @@ struct OsdiEventState {
   /* cross() and above() */
   double before;   /* the expression at the last accepted timepoint ... */
   double t_before; /* ... and the time of that timepoint */
-  double sure;     /* the candidate timepoint that was found to lie inside
-                    * the tolerances, or -1 */
+  double sure;     /* the candidate timepoint that was not turned down, or
+                    * -1 ... */
+  bool inside;     /* ... and whether it was found to lie inside the
+                    * tolerances, or is only as near as a step can be */
   double near_t;   /* a solved timepoint behind the crossing that was turned
                     * down, the earliest of them, or -1 ... */
   double near_f;   /* ... and the expression there */
   uint32_t tries;  /* candidates turned down for the crossing in hand */
-  bool told;       /* a late event has been reported in this analysis */
+  bool told;       /* an event outside its tolerances has been reported
+                    * in this analysis */
 
   /* above() */
   bool occurred;   /* the event has occurred at the operating point, or the
@@ -229,6 +236,7 @@ int osdi_events_setup(const OsdiRegistryEntry *entry, GENinstance *gen_inst) {
     st->before = 0.0;
     st->t_before = 0.0;
     st->sure = -1.0;
+    st->inside = false;
     st->told = false;
     st->occurred = false;
     st->due = HUGE_VAL;
@@ -240,13 +248,14 @@ int osdi_events_setup(const OsdiRegistryEntry *entry, GENinstance *gen_inst) {
 
 void osdi_events_free(OsdiExtraInstData *extra) { tfree(extra->events); }
 
-/* The time tolerance of an event: what the module gave, or the default, and
- * never less than what the step control can resolve. */
+/* The time tolerance of an event: what the module gave, as it gave it, or
+ * the simulator's own. */
 static double time_tolerance(const CKTcircuit *ckt, bool given, double value) {
-  double tol = OSDI_EVENT_DEFAULT_TOL * MIN(ckt->CKTstep, ckt->CKTmaxStep);
   if (given && value > 0.0) {
-    tol = value;
+    return value;
   }
+
+  double tol = OSDI_EVENT_DEFAULT_TOL * MIN(ckt->CKTstep, ckt->CKTmaxStep);
   tol = MAX(tol, OSDI_EVENT_MIN_STEPS * ckt->CKTdelmin);
 
   /* An analysis that names no step at all: no step can be asked to be
@@ -321,9 +330,21 @@ static int crossing(const Watched *w, double before) {
 }
 
 /* Look at a step that has converged and has not been accepted. If the
- * expression crossed zero in it and the end of the step is not inside the
- * tolerances behind the crossing, lower *timestep so that the step is
- * solved again, shorter. */
+ * expression crossed zero in it and the end of the step is not known to be
+ * inside the tolerances behind the crossing, lower *timestep so that the
+ * step is solved again, shorter.
+ *
+ * Known, not estimated. One line from the timepoint before the crossing to
+ * the one behind it has the mean slope of the whole step, and where the
+ * expression bends that is not the slope at the crossing: a timepoint just
+ * behind a crossing near the top of a sine looks a quarter of a tolerance
+ * late by that line and is three tolerances late. Two things are taken as
+ * knowledge. A step that is no longer than the tolerance: the crossing is
+ * in it. And two solved points behind the crossing: the line through them
+ * and the line from the timepoint before the crossing to the nearer of
+ * them have the crossing between them, as long as the expression bends one
+ * way only between the three points, so the later of the two answers is a
+ * bound. */
 static void place_crossing(const CKTcircuit *ckt, const Watched *w,
                            OsdiEventState *st, double *timestep) {
   int way = crossing(w, st->before);
@@ -346,9 +367,11 @@ static void place_crossing(const CKTcircuit *ckt, const Watched *w,
 
   /* How far the end of this step is behind the crossing. A line from the
    * last accepted timepoint to the end of the step always gives one answer;
-   * d is the best one there is. */
+   * d is the best one there is, and what the next step is aimed by. bound
+   * is the most it can be, or -1 where the points at hand give no bound. */
   double line = h * c / (a + c);
   double d = line;
+  double bound = -1.0;
 
   if (st->near_t >= 0.0) {
     double r = way * st->near_f;
@@ -361,6 +384,13 @@ static void place_crossing(const CKTcircuit *ckt, const Watched *w,
       /* A point closer to the crossing than the end of this step was solved
        * before: the crossing is between the last timepoint and that one. */
       d = now - (left + (st->near_t - left) * a / (a + r));
+      if (c > r) {
+        /* and the line through that point and this one */
+        double secant = (now - st->near_t) * c / (c - r);
+        if (secant <= h) {
+          bound = MAX(d, secant);
+        }
+      }
     } else if (st->near_t > now && r > c) {
       /* Two points behind the crossing, this one the closer: the line
        * through them is the better one, as long as it points into this
@@ -368,18 +398,25 @@ static void place_crossing(const CKTcircuit *ckt, const Watched *w,
       double secant = c * (st->near_t - now) / (r - c);
       if (secant >= 0.0 && secant < h) {
         d = secant;
+        bound = MAX(secant, line);
       }
     }
   }
 
-  double inside =
-      st->tries > 0 ? OSDI_EVENT_INSIDE : OSDI_EVENT_INSIDE_UNREFINED;
-  /* inside if both lines say so: they differ where the expression bends */
-  bool in_time = h <= tol || MAX(d, line) <= inside * tol;
+  bool in_time =
+      h <= tol || (bound >= 0.0 && bound <= OSDI_EVENT_INSIDE * tol);
   bool in_expr = expr_tol == 0.0 || c <= expr_tol;
 
-  if ((in_time && in_expr) || h <= floor_step) {
+  if (in_time && in_expr) {
     st->sure = now;
+    st->inside = true;
+    return;
+  }
+  if (h <= floor_step) {
+    /* As near as a step can be. The event occurs here, and
+     * report_outside() says so if that is outside a tolerance. */
+    st->sure = now;
+    st->inside = false;
     return;
   }
 
@@ -407,12 +444,19 @@ static void place_crossing(const CKTcircuit *ckt, const Watched *w,
   }
 }
 
-/* An event occurs at a timepoint this file had no say in: the first step
- * of a transient is accepted without a call of OSDItrunc, and so is every
- * step under 'option newtrunc' (in a build that has it). Say so once per
- * instance and analysis, if the timepoint is outside the tolerance. */
-static void report_late(const CKTcircuit *ckt, const Watched *w,
-                        OsdiEventState *st, const char *name) {
+/* An event occurs at a timepoint that was not found to be inside its
+ * tolerances. There are two ways to one. `placed` is false for a timepoint
+ * this file had no say in: the first step of a transient is accepted
+ * without a call of OSDItrunc, and so is every step under 'option newtrunc'
+ * (in a build that has it). It is true for a step that was too short to be
+ * turned down. If the timepoint is outside a tolerance, say so and say
+ * which, once per event and analysis: an event is inside what its module
+ * asked for or the user is told.
+ *
+ * The step that ends here is one line long, and for a step of the second
+ * kind short enough for the line to be right. */
+static void report_outside(const CKTcircuit *ckt, const Watched *w,
+                           OsdiEventState *st, const char *name, bool placed) {
   if (st->told) {
     return;
   }
@@ -420,19 +464,44 @@ static void report_late(const CKTcircuit *ckt, const Watched *w,
   double h = ckt->CKTtime - st->t_before;
   double a = fabs(st->before);
   double c = fabs(w->expr);
-  double d = h * c / (a + c);
+  double late = h * c / (a + c);
   double tol = time_tolerance(ckt, w->tol_given, w->time_tol);
-  if (h <= tol || d <= tol) {
+  bool time_missed = h > tol && late > tol;
+  bool expr_missed = w->expr_tol > 0.0 && c > w->expr_tol;
+  if (!time_missed && !expr_missed) {
     return;
   }
 
   st->told = true;
-  fprintf(stderr,
-          "Warning: %s: the %s event at %g s is about %g s behind its "
-          "crossing, time_tol is %g s.\n"
-          "    No step is shortened for an event in the first step of a "
-          "transient, nor under 'option newtrunc'.\n",
-          name, watched_name(w), ckt->CKTtime, d, tol);
+  fprintf(stderr, "Warning: %s: the %s event at %g s ", name, watched_name(w),
+          ckt->CKTtime);
+  if (time_missed) {
+    fprintf(stderr, "is about %g s behind its crossing, time_tol is %g s",
+            late, tol);
+  }
+  if (time_missed && expr_missed) {
+    fprintf(stderr, ", and ");
+  }
+  if (expr_missed) {
+    fprintf(stderr, "has its expression %g from zero, expr_tol is %g", c,
+            w->expr_tol);
+  }
+  fprintf(stderr, ".\n");
+
+  if (placed) {
+    fprintf(stderr,
+            "    The step that ends there is %g s long, and one of %g s or "
+            "less is not\n"
+            "    shortened for an event: that is %g times the smallest step "
+            "of this\n"
+            "    transient. A smaller maximum step ('tran tstep tstop tstart "
+            "tmax') lowers it.\n",
+            h, OSDI_EVENT_MIN_STEPS * ckt->CKTdelmin, OSDI_EVENT_MIN_STEPS);
+  } else {
+    fprintf(stderr,
+            "    No step is shortened for an event in the first step of a "
+            "transient, nor under 'option newtrunc'.\n");
+  }
 }
 
 /* Does the crossing of a cross() or an above() event fall on the timepoint
@@ -450,8 +519,8 @@ static bool crossing_accept(const CKTcircuit *ckt, const Watched *w,
     st->told = false;
   } else if (crossing(w, st->before) != 0) {
     occurs = true;
-    if (st->sure != now) {
-      report_late(ckt, w, st, name);
+    if (st->sure != now || !st->inside) {
+      report_outside(ckt, w, st, name, st->sure == now);
     }
     forget_crossing(st);
   } else if (st->near_t >= 0.0 && now >= st->near_t) {

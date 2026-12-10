@@ -1,0 +1,4 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+Warning: nb: the cross() event at .* behind its crossing, time_tol is 1e-12
+Warning: nc: the cross() event at .* from zero, expr_tol is 1e-13

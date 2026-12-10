@@ -20,7 +20,11 @@
 ## that does not schedule monitored events: the models load and their events
 ## never occur. event-kinds.cmd asserts on the message for the event
 ## function that is not scheduled, cross-firststep.cmd on the warning for
-## an event that could not be placed.
+## an event that could not be placed. cross-curved.cmd and
+## cross-tolfloor.cmd hold the rule that an event is inside the tolerances
+## its module gave or is named in a warning; the second also asserts that
+## a warning is absent, through the .absent file the driver's header
+## describes.
 ##
 ## The above-*.cmd tests fail on a loader that does not schedule above(),
 ## which refuses their model, and on one that schedules it in a transient
@@ -33,7 +37,8 @@ TESTS = \
 	transition-interrupt.cmd slew-crossing.cmd peak-hold.cmd \
 	compact-passthrough.cmd absdelay-tran.cmd short-descriptor.cmd \
 	cross-sine.cmd cross-lte.cmd cross-samplehold.cmd cross-or.cmd \
-	cross-enable.cmd cross-firststep.cmd cross-timepoint.cmd timer.cmd \
+	cross-enable.cmd cross-firststep.cmd cross-timepoint.cmd \
+	cross-curved.cmd cross-tolfloor.cmd timer.cmd \
 	above-op.cmd above-dc.cmd above-tran.cmd above-uic.cmd above-run.cmd \
 	event-kinds.cmd
 
@@ -56,8 +61,10 @@ EXTRA_DIST = \
 	timer.va timer_hs.osdi evkinds.va evkinds_hs.osdi \
 	above.va above_hs.osdi \
 	event-kinds.expect cross-firststep.expect \
+	cross-tolfloor.expect cross-tolfloor.absent \
 	cross-sine.cir cross-lte.cir cross-samplehold.cir cross-or.cir \
-	cross-enable.cir cross-firststep.cir cross-timepoint.cir timer.cir \
+	cross-enable.cir cross-firststep.cir cross-timepoint.cir \
+	cross-curved.cir cross-tolfloor.cir timer.cir \
 	above-op.cir above-dc.cir above-tran.cir above-uic.cir above-run.cir \
 	evkinds.cir
 

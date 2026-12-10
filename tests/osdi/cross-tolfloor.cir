@@ -1,0 +1,20 @@
+* tests/osdi: tolerances below the shortest step a transient takes for an event
+* A ramp of 0.2 V/s with a corner at 2.5 s, where it is at 0.5 V. In
+* 'tran 100m 10' the smallest step is 1 ps, and no step shorter than 16 ps
+* is turned down for an event, nor one shorter than 4 ps asked for.
+vin in 0 pwl(0 0 2.5 0.5 10 2)
+* a: 1 ps asked for, the crossing at 1.5015 s, far from any timepoint
+.model ma crossdet vth=0.3003 dir=1 ttol=1p vtol=1m tscale=1
+na in oa ta va ca ma
+* b, c, d: the crossing 2 ps behind the corner, where a timepoint is. The
+* event point cannot be nearer than 4 ps to that timepoint.
+*   b  time_tol 1 ps: missed
+*   c  expr_tol 0.1 pV, which is 0.5 ps on this ramp: missed
+*   d  time_tol 1 ns: met
+.model mb crossdet vth=0.5000000000004 dir=1 ttol=1p vtol=1m tscale=1
+nb in ob tb vb cb mb
+.model mc crossdet vth=0.5000000000004 dir=1 ttol=1n vtol=1e-13 tscale=1
+nc in oc tc vc cc mc
+.model md crossdet vth=0.5000000000004 dir=1 ttol=1n vtol=1m tscale=1
+nd in od td vd cd md
+.end

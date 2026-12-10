@@ -23,6 +23,11 @@
 #   exit code cannot carry: the control language has no way to ask whether a
 #   file was loaded.
 #
+#   <test>.absent, optional, beside <test>.cmd. The same form, and the
+#   opposite demand: none of its expressions may match a line of what the
+#   run printed. It is for a message that must not be there, a warning for
+#   something that is in order.
+#
 # The Makefile.am sets SPICE_SCRIPTS (the 'spinit' that puts the source
 # directory on 'sourcepath'), ngspice_vpath and NGSPICE_OSDI_DIR (where the
 # 'osdi' command looks for a file that is named without a directory).
@@ -47,6 +52,7 @@ esac
 testname=`basename "$TEST" .cmd`
 testdir=`dirname "$TEST"`
 expect="$testdir/$testname.expect"
+absent="$testdir/$testname.absent"
 
 # -n: the user's own .spiceinit is not read. It may select a compatibility
 # mode or switch output off, and a test has to mean the same on every account.
@@ -71,6 +77,22 @@ if [ -f "$expect" ] ; then
         fi
     done < "$expect"
     if [ $missing -ne 0 ] ; then
+        exit 1
+    fi
+fi
+
+if [ -f "$absent" ] ; then
+    present=0
+    while IFS= read -r line ; do
+        case "$line" in
+            ''|'#'*) continue ;;
+        esac
+        if grep -q -e "$line" "$testname.log" ; then
+            echo "FAILED: something printed matches: $line"
+            present=1
+        fi
+    done < "$absent"
+    if [ $present -ne 0 ] ; then
         exit 1
     fi
 fi

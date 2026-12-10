@@ -90,6 +90,12 @@ What the tests hold
                               the event occurs, late, and a warning says so
     cross-timepoint.cmd       a module without hidden state: the event is a
                               timepoint at the threshold
+    cross-curved.cmd          a timepoint just behind a crossing where the
+                              signal bends: one line across the step says
+                              it is inside time_tol, and it is not
+    cross-tolfloor.cmd        tolerances below the shortest step of the
+                              transient: met where they can be, and a
+                              warning names the one that is not
     timer.cmd                 timer(): periodic, single, and from time 0
     above-op.cmd              above() in an operating point: the event
                               occurs if the expression is positive, what

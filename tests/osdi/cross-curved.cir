@@ -1,0 +1,10 @@
+* tests/osdi: a timepoint that falls just behind a crossing, where the signal bends
+* V(in) = 0.5 + 0.4 sin(2 pi 1 MHz t) has its top at 250 ns. It passes the
+* threshold 2.97 ps before 249 ns, where its slope is 15.8 kV/s.
+vin in 0 sin(0.5 0.4 1meg)
+* a corner at 249 ns in a source that nothing else sees: a timepoint is there
+vb b 0 pwl(0 0 249n 0 1u 1)
+rb b 0 1k
+.model det crossdet vth=0.8999920573424548 dir=1 ttol=1p vtol=1m tscale=1 en=0
+n1 in out tev vev cnt det
+.end

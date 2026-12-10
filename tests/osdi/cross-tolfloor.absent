@@ -1,0 +1,6 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+Warning: na:
+Warning: nd:
+Warning: nb: .*expr_tol
+Warning: nc: .*time_tol
