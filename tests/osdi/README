@@ -72,6 +72,15 @@ absdelay_var.va, from the working tree of that branch when it stood on
 
     openvaf-r --target_cpu generic -o absdelay_var_compact.osdi absdelay_var.va
 
+evflag.va, at 46150512 of that branch. The working tree had changes
+without a commit then, for named events in the lexer and the parser; the
+compiler binary was older than those and does not have them. Since
+50c849e1 a module with monitored events warns if it is evaluated without
+SCHEDULES_EVENTS in the flags of eval(), and this is the one model here
+that was built with that:
+
+    openvaf-r --target_cpu generic -s -o evflag_hs.osdi evflag.va
+
 quant_short.osdi is not compiler output. It is a copy of quant_hs.osdi in
 which the 32-bit constant OSDI_DESCRIPTOR_SIZE (in .rodata; 'nm -D' gives
 its address, 'readelf -S' the file offset of the section) was overwritten
@@ -178,3 +187,8 @@ What the tests hold
                               time 0 it waits for the next timepoint
     event-kinds.cmd           absdelta() is not scheduled: the file is
                               refused, with a message
+    event-flag.cmd            a module that warns of a simulator which does
+                              not set SCHEDULES_EVENTS in the flags of
+                              eval(): three instances count their events,
+                              and the warning is not printed in a
+                              transient, a DC sweep or an ac analysis

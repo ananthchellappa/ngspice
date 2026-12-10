@@ -1,0 +1,25 @@
+`include "disciplines.vams"
+
+// tests/osdi: a module with a monitored event, from a compiler whose modules
+// look for SCHEDULES_EVENTS in the flags of eval()
+//   cnt  number of rising crossings of vth
+//
+// A simulator that schedules monitored events sets that flag (see
+// src/osdi/osdi.h). A module with an event that is evaluated without it
+// reports through osdi_log, once per module, that "this simulator does not
+// schedule monitored events". The models of this directory that were built
+// before the compiler had that report say nothing either way, which is why
+// this one is here.
+//
+// Build (see README): openvaf-r --target_cpu generic -s -o evflag_hs.osdi evflag.va
+module evflag(in, cnt);
+    inout in, cnt;
+    electrical in, cnt;
+    parameter real vth = 0.5;
+    integer n;
+    analog begin
+        @(initial_step) n = 0;
+        @(cross(V(in) - vth, +1, 1p, 1m)) n = n + 1;
+        V(cnt) <+ n;
+    end
+endmodule
