@@ -35,6 +35,42 @@ Ngspice-47, June ??, 2026
       is being sought.
     + Variables server_version, safereset_version, savedeck_version,
       rebin_version and opvmax_version announce these features.
+    + OSDI: a Verilog-A model that OpenVAF-Reloaded compiles with hidden
+      state (OSDI 0.5) works: transition(), slew() and last_crossing(),
+      and variables that keep their value from one timepoint to the
+      next and from one point of a DC sweep to the next. Every analysis
+      starts with fresh variables. Such a model was loaded without a
+      message and did not work. @(final_step) never runs; a warning
+      names the module when its file is loaded.
+    + OSDI: the events of an OSDI 0.5 model are scheduled: @(cross()),
+      @(above()), @(timer()) and named events ("event a;", "-> a;",
+      "@(a)"). An event occurs at a timepoint of a transient, and its
+      statement runs once there. The timepoint of a crossing is placed
+      behind the crossing, within the time_tol and expr_tol the module
+      gives; without a time_tol it is a thousandth of the print step,
+      or of the maximum step if that is smaller, and no less than 16
+      times the smallest step. A timepoint is asked for at the time a
+      timer is due. A warning names the instance whose event is outside
+      its tolerance. above() and named events also occur in an
+      operating point and at the points of a DC sweep. An expression
+      that is exactly zero at a timepoint has not crossed. An argument
+      that is left out, as dir in cross(expr, , time_tol), has its
+      default. tests/osdi/README names the compiler versions the test
+      models were built with.
+    + OSDI: $finish in the statement of an event ends a transient or a
+      DC sweep at the point of the event, and the data up to it is
+      kept. $stop suspends the analysis there, and resume continues it.
+    + OSDI: a file is not loaded when a module in it could not work, and
+      an error names the module: one that waits for absdelta() ("waits
+      for absdelta(), which ngspice does not schedule"), and one with
+      hidden state from an earlier compiler ("keeps hidden state, but
+      its descriptor has no accept()").
+    + BSIM4 (bsim4, bsim4v5, bsim4v6, bsim4v7): new output value region
+      of an instance, its region of operation: 0 off, 1 triode,
+      2 saturation, 3 subthreshold. It is read as vth and vdsat are:
+      print @m1[region], show m1 : region, save @m1[region].
+    + ngspice -v, the banner, the version command and the Command: line
+      of a rawfile name the branch of this fork: ngspice-55.
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models
@@ -71,6 +107,30 @@ Ngspice-47, June ??, 2026
       card (.option, .options, .opt) may be written in any case: it is
       lower cased in every mode, except what stands between quotes or
       braces.
+
+- Bug fixes:
+    + OSDI: absdelay() remains at the input of the operating point
+      until the delay has passed; its output was 0 V from the first
+      timestep until then. In an operating point found by optran it
+      returns its input, where it was 0 V. Without maxdelay it keeps the
+      delay of its first evaluation, as the Verilog-AMS LRM has it, and
+      a warning names the instance when the delay changes later: a
+      model whose delay varies has to give maxdelay.
+    + OSDI: the messages of $strobe, $display, $write, $debug, $info,
+      $warning, $error and $fatal are freed when they are printed. A
+      model that prints at every timepoint lost one block of memory per
+      line. Not on Windows and Cygwin.
+    + option interp: a saved device value that is an integer, such as
+      @m1[rgeomod] or the new @m1[region], has the value of the nearer
+      computed timepoint on the grid of the print step, in the plot and
+      in the rawfile of a batch run. It was read as a real number: 1
+      was written as 4.94066e-324.
+    + A rawfile that an AC analysis is written to while it runs
+      (ngspice -b -r <file>, run <file>) has the frequency with an
+      imaginary part of 0, where it had uninitialised memory. The
+      rawfiles of .sens ac, .disto and .sp had the same.
+    + examples/osdi/absdelay: absdelay.osdi is built for a generic CPU.
+      It ended with an illegal instruction on a CPU without AVX-512.
 
 
 Ngspice-46, March 29th, 2026
