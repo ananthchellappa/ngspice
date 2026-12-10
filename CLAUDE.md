@@ -27,14 +27,15 @@ make -C build-ver_50/tests/general check TESTS=rc.cir
 make -C build-ver_50/tests/regression/parser check      # whole directory
 ```
 
-Test harness differs per directory — read the `TESTS_ENVIRONMENT` in the local `Makefile.am` before assuming:
+Test harness differs per directory — read the `TESTS_ENVIRONMENT` in the local `Makefile.am` before assuming. Every driver starts ngspice with `-n`, so the `.spiceinit` of the user who runs the suite is not read and a test means the same on every account; the system init file `spinit` is read all the same. A new driver or command line has to pass `-n` too.
 
-- Most dirs: `tests/bin/check.sh $NGSPICE test.cir` → runs `ngspice --batch`, pipes both actual and expected through a large `egrep -v` **filter** (timings, memory, version, warnings, index columns…), then `diff -B -w`. Committed `.out` files are only compared after filtering, so many differences are invisible by design.
-- `tests/regression/pipe/`: feeds a `.cmd` file to `ngspice -p` on stdin, no `.out` comparison.
+- Most dirs: `tests/bin/check.sh $NGSPICE test.cir` → runs `ngspice --batch -n`, pipes both actual and expected through a large `egrep -v` **filter** (timings, memory, version, warnings, index columns…), then `diff -B -w`. Committed `.out` files are only compared after filtering, so many differences are invisible by design.
+- `tests/regression/pipe/`: feeds a `.cmd` file to `ngspice -p -n` on stdin, no `.out` comparison.
 - `tests/regression/pipeserver/`: `tests/bin/check_server.sh` sends a `.srv` file to the standard input of `ngspice -n --pipe-server`, with no controlling terminal and no `DISPLAY`. It asserts on the exit status, on the standard output line for line against `.out` (the filter takes out only blank lines, `Note:` lines and the lines that name the solver, the temperature, the number of data rows or the circuit) and on nothing having been written into `HOME`. The header of the driver describes the optional files beside a test (`.lines`, `.flags`, `.status`, `.watch`). A test that must show the server living through a bad deck belongs here: `check.sh` cannot tell a crash from an error exit.
 - `tests/regression/opserver/`: `check.sh` decks for the commands a program that keeps one ngspice running relies on (`endreply`, `reset`, `savedeck`/`loaddeck`, `alter` with re-binning, `opvmax`). They run in batch mode; the process itself is tested in `pipeserver/`. Specs: `doc/claude/specs/pipe-server.md`, `saved-deck.md`, `alter-rebin.md`, `opvmax.md`.
+- `tests/regression/userinit/`: the test of that `-n`. `tests/bin/check_userinit.sh` makes a `HOME` whose `.spiceinit` ends a run with status 3, shows that a batch run without `-n` ends that way, and runs `check.sh` and `check_status.sh` on the deck with that `HOME`; both have to pass.
 - `tests/xspice/digital/`: `check.sh` with `ngspice -r foobaz`.
-- Model QA (`tests/bsim3`, `bsim4`, `hisim*`, `hicum2`, `bsimsoi`): `tests/bin/check_cmc.sh` → `runQaTests.pl` against `nmos/qaSpec`, `pmos/qaSpec`.
+- Model QA (`tests/bsim3`, `bsim4`, `hisim*`, `hicum2`, `bsimsoi`): `tests/bin/check_cmc.sh` → `runQaTests.pl` against `nmos/qaSpec`, `pmos/qaSpec`; `tests/bin/ngspice.pm` starts the simulator, with `-n`.
 - `tests/lint/`: runs no binary and no deck. `tests/bin/identity_lint.sh` reads a `.lint` spec, scans `src/` with `$(AWK)` and compares the result against a frozen baseline. Last in `tests/Makefile.am`'s `SUBDIRS`, because a failing directory aborts `make check`'s recursion.
 
 Adding a test: put the `.cir` in the most specific `tests/<area>/` dir, add it to that dir's `TESTS` list, commit the matching `.out` reference, re-run `autogen.sh`.
