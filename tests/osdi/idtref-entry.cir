@@ -1,0 +1,11 @@
+* tests/osdi: idtref-late.cir with the module leakyx of idtref_entry.osdi
+* Line for line the circuit of idtref-late.cir; the model is of the type
+* leakyx, which is leakyr with two entries more in react_ref_off.
+vsin in mid sin(1 0.5 2e6)
+vboost mid 0 pwl(0 0 6u 0 6.01u 16000 7.3u 16000 7.31u 0)
+vrst rst 0 pwl(0 0 0.9u 0 0.901u 1 1.001u 1 1.002u 0 7.2u 0 7.201u 1 7.501u 1 7.502u 0)
+.model ml leakyx tau=1e-7
+n1 in rst out ml
+.options reltol=1e-6
+.save v(out) v(rst) v(in) v(n1#implicit_equation_0)
+.end

@@ -360,6 +360,84 @@ void osdi_forget_object_files(void) {
   tfree(loaded_entries);
   num_loaded_entries = 0;
 }
+
+/* What load_object_file() holds against the references of the stored
+ * quantities of an OSDI 0.5 module (osdi.h, "Reference of a stored
+ * quantity"). A module with MODULEFLAG_REACT_REF says that its descriptor
+ * has the member react_ref_off, and the loader reads the double that an
+ * entry names in every evaluation (load() in osdiload.c). A module with
+ * the flag whose descriptor is too short for the member, whose member is
+ * NULL, or which has an entry whose double does not lie inside the
+ * instance data contradicts itself. Run without its references it would
+ * get its tolerances from the unknown again and say nothing; run with such
+ * an entry it would read what belongs to something else. It is named here
+ * and true is returned: its file is not loaded.
+ *
+ * Only what the loader uses is looked at. Without the flag the member is
+ * not read, and the entry of a node without a reactive residual is not
+ * looked at, whatever they hold. An entry that is the offset of the
+ * reactive residual itself is in order (idt(expr, 0, 1)). */
+static bool react_ref_refused(const OsdiRegistryEntry *entry,
+                              const char *path) {
+  const OsdiDescriptor *descr = (const OsdiDescriptor *)entry->descriptor;
+  const uint32_t *ref_off;
+  static const char fault[] =
+      "    That is an error in the compiler's output, not in the model or "
+      "the netlist; the file is not loaded.\n";
+
+  if (!(descr->module_flags & MODULEFLAG_REACT_REF)) {
+    return false;
+  }
+  if (!OSDI_DESCR_HAS(entry, react_ref_off)) {
+    fprintf(stderr,
+            "Error: OSDI module \"%s\" in \"%s\" sets MODULEFLAG_REACT_REF, "
+            "but its descriptor of %u bytes is too short to hold "
+            "react_ref_off (%zu bytes are needed).\n"
+            "    The module says that it has references of its stored "
+            "quantities and gives none.\n"
+            "%s",
+            descr->name, path, entry->descriptor_size,
+            offsetof(OsdiDescriptor, react_ref_off) +
+                sizeof(descr->react_ref_off),
+            fault);
+    return true;
+  }
+  ref_off = descr->react_ref_off;
+  if (!ref_off) {
+    fprintf(stderr,
+            "Error: OSDI module \"%s\" in \"%s\" sets MODULEFLAG_REACT_REF, "
+            "but its react_ref_off is NULL.\n"
+            "    The module says that it has references of its stored "
+            "quantities and gives none.\n"
+            "%s",
+            descr->name, path, fault);
+    return true;
+  }
+  for (uint32_t i = 0; i < descr->num_nodes; i++) {
+    if (descr->nodes[i].react_residual_off == UINT32_MAX ||
+        !osdi_node_has_ref(ref_off, i)) {
+      continue;
+    }
+    /* offset + sizeof(double) > instance_size, without the sum: it wraps
+     * for an offset just below UINT32_MAX where size_t has 32 bits */
+    if (descr->instance_size < sizeof(double) ||
+        ref_off[i] > descr->instance_size - sizeof(double)) {
+      fprintf(stderr,
+              "Error: OSDI module \"%s\" in \"%s\" has an entry of "
+              "react_ref_off that points outside the instance data: node "
+              "\"%s\", a double of %zu bytes at offset %u, and the instance "
+              "data are %u bytes long.\n"
+              "    The reference of that stored quantity would be read from "
+              "memory that is not the instance's.\n"
+              "%s",
+              descr->name, path, descr->nodes[i].name, sizeof(double),
+              ref_off[i], descr->instance_size, fault);
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Loads an object file from the hard drive with the platform equivalent of
  * dlopen. This function checks that the OSDI version of the object file is
@@ -566,6 +644,11 @@ extern OsdiObjectFile load_object_file(const char *input) {
                 "ngspice does not schedule.\n"
                 "    Its statement would never run; the file is not loaded.\n",
                 descr->name, path, unscheduled);
+        refused = true;
+      }
+      /* A module that says it has references of its stored quantities and
+       * does not have them where it says. Named like the one above. */
+      if (react_ref_refused(&dst[i], path)) {
         refused = true;
       }
       if (osdi_has_hidden_state(&dst[i]) &&

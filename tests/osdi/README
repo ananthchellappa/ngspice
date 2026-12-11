@@ -123,8 +123,8 @@ without:
 
 That binary builds both to the same bytes again, 55976 each; the name of
 the output file is part of them, the comments of the .va are not. If the
-flag or the member changes, src/osdi/osdi.h changes with it, and these
-two have to be built again.
+flag or the member changes, src/osdi/osdi.h changes with it, these two
+have to be built again and the five files below made again.
 
 idtref_mix.va, with the same compiler binary, with hidden state:
 
@@ -135,6 +135,90 @@ e4100917ab59df29...); the comments of the .va are not part of them. If
 the flag or the member changes it has to be built again as well, and
 the order of its nodes read again in the new file, as "The order of the
 nodes of mixed" below does.
+
+The libraries that are idtref_hs.osdi with bytes overwritten
+------------------------------------------------------------
+
+Five more files are not compiler output. Each is a copy of idtref_hs.osdi
+(sha256 7e3bb3df5b157613...) in which the bytes below were overwritten,
+and has to be made again whenever idtref_hs.osdi is. The numbers are of
+32 bits, the lowest byte first; the offsets are those of the file.
+
+    idtref_short.osdi    0x7a44  06 00 00 00 -> 01 00 00 00
+                                 OSDI_NUM_DESCRIPTORS, 6 -> 1
+                         0x7a50  a0 01 00 00 -> 98 01 00 00
+                                 OSDI_DESCRIPTOR_SIZE, 416 -> 408
+    idtref_null.osdi     0x8ab8  00 00 00 00 -> 20 00 00 00
+                                 module_flags of leakyp, 0 -> 32
+    idtref_outside.osdi  0x7540  b0 00 00 00 -> e4 00 00 00
+                                 react_ref_off[4] of leakyr, the entry of
+                                 its node implicit_equation_0, 176 -> 228
+    idtref_entry.osdi    0x7419  72 -> 78
+                                 the name of the first module, leakyr ->
+                                 leakyx
+                         0x7530  ff ff ff ff -> f0 ff ff ff
+                                 react_ref_off[0] of that module, the
+                                 terminal in, none -> 4294967280
+                         0x753c  ff ff ff ff -> e4 00 00 00
+                                 react_ref_off[3] of that module, the
+                                 internal node flow(out), none -> 228
+                         0x7a44  06 00 00 00 -> 01 00 00 00
+                                 OSDI_NUM_DESCRIPTORS, 6 -> 1
+    idtref_noflag.osdi   0x7540  b0 00 00 00 -> e4 00 00 00
+                                 as in idtref_outside.osdi
+                         0x8918  22 00 00 00 -> 02 00 00 00
+                                 module_flags of leakyr, 34 -> 2
+
+Why these bytes:
+
+    idtref_short.osdi    The descriptors of the file are 416 bytes apart,
+                         and a loader steps through them by
+                         OSDI_DESCRIPTOR_SIZE. With 408 it finds only the
+                         first one where it is, so the file is cut down
+                         to that one, leakyr: a module with the flag in a
+                         descriptor that ends before react_ref_off.
+    idtref_null.osdi     leakyp has no reset, so its react_ref_off is
+                         NULL. With the flag it says that it has the
+                         array.
+    idtref_outside.osdi  The instance data of leakyr are 232 bytes long.
+                         228 is inside, and the double that starts there
+                         ends four bytes behind them.
+    idtref_entry.osdi    The two nodes have no reactive residual
+                         (react_residual_off is UINT32_MAX), so their
+                         entries are not looked at, whatever they hold.
+                         Both are entries for which the file would be
+                         refused on a node that stores something: 228
+                         is the one of idtref_outside.osdi, and
+                         4294967280 is far outside and, with the 8
+                         bytes of a double added, wraps in 32 bits.
+                         The module is renamed and the file cut down to
+                         it because the test loads it beside
+                         idtref_hs.osdi, and of two modules of one name
+                         the second is not taken.
+    idtref_noflag.osdi   A module without the flag whose member is not
+                         NULL, and whose array has an entry that a loader
+                         which reads it has to refuse.
+
+Where the bytes are, for a file that was built again. 'nm -D' gives the
+addresses of OSDI_DESCRIPTOR_SIZE, OSDI_NUM_DESCRIPTORS and
+OSDI_DESCRIPTORS, and 'readelf -S' shows that the sections they are in,
+.rodata and .data.rel.ro, have their addresses for file offsets. The
+descriptors follow each other from OSDI_DESCRIPTORS (0x87c0), 416 bytes
+apart, in the order of the modules in the .va. In a descriptor, name is
+the pointer at byte 0, nodes the pointer at byte 16, instance_size the
+number at byte 116, module_flags the number at byte 344 and react_ref_off
+the pointer at byte 408. A pointer is zero in the file; 'readelf -r' has
+an R_X86_64_RELATIVE relocation with the address of the pointer for its
+offset and what the pointer points to for its addend. For leakyr those
+are 0x87c0 -> 0x7414 (the name), 0x87d0 -> 0x8090 (the nodes) and
+0x8958 -> 0x7530 (react_ref_off). The array has one number for each node,
+in the order of nodes:
+
+    od -A x -t u4 -j 0x7530 -N 20 idtref_hs.osdi
+
+prints 4294967295 four times, which is UINT32_MAX, and 176. A node is 48
+bytes long, with resist_residual_off at byte 24 and react_residual_off at
+byte 28.
 
 The entry that is the offset of a residual. idtref-lte-self.cmd is about
 a module whose entry for a node equals the react_residual_off of that
@@ -184,12 +268,12 @@ residual each: mixcap its terminal in, mixo1, mixo2 and mixo3 their node
 implicit_equation_0. Those of mixo1 and mixo3 have a reference (flags 34,
 entry 168), the other two have none (flags 0, react_ref_off NULL).
 
-The numbers that a test holds. idtref-lte-twin.cmd asserts on timepoints
-and values with 17 digits, those of the loader at e217e5287, before it
-knew the reference, in a build with gcc for x86-64. They are there to
-show that a module without a reference is solved as it was. A change of
-the step control of the transient moves them, and has to say that it
-does.
+The numbers that two tests hold. idtref-lte-twin.cmd and
+idtref-load-noflag.cmd assert on timepoints and values with 17 digits,
+those of the loader at e217e5287, before it knew the reference, in a
+build with gcc for x86-64. They are there to show that a module without
+a reference is solved as it was. A change of the step control of the
+transient moves them, and has to say that it does.
 
 What the tests hold
 -------------------
@@ -394,6 +478,23 @@ What the tests hold
                               instances: the run is that of its four
                               functions in separate modules, timepoint
                               for timepoint, to the last digit
+    idtref-load-short.cmd     MODULEFLAG_REACT_REF in a descriptor of 408
+                              bytes, which has no react_ref_off: the file
+                              is refused, with a message
+    idtref-load-null.cmd      MODULEFLAG_REACT_REF with react_ref_off ==
+                              NULL: the file is refused, with a message
+    idtref-load-outside.cmd   an entry of react_ref_off whose double ends
+                              behind the instance data: the file is
+                              refused, with a message
+    idtref-load-entry.cmd     entries for a terminal and for an internal
+                              node that have no reactive residual are
+                              ignored: the run is that of the file
+                              without them, timepoint for timepoint
+    idtref-load-noflag.cmd    without the flag react_ref_off is not read,
+                              not even an entry outside the instance
+                              data: the module is solved with the
+                              tolerance taken from the unknown, number
+                              for number
 
 A message that is not freed
 ---------------------------

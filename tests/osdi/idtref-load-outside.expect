@@ -1,0 +1,4 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+OSDI module "leakyr" in .*idtref_outside\.osdi.*react_ref_off.*instance data
+Unknown model type leakyr

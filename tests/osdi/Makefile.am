@@ -108,6 +108,17 @@
 ## walk them. It fails on a loader in which the three do not step alike:
 ## two instances of such a module are compared, number for number, with
 ## its functions in four modules that have one stored node each.
+##
+## idtref-load-*.cmd, what the loader reads of a file. idtref-load-short.cmd,
+## idtref-load-null.cmd and idtref-load-outside.cmd fail on a loader that
+## loads a file whose module has the flag in a descriptor without the
+## member, the flag and no array, or an entry outside the instance data;
+## they assert on the message, through their .expect files.
+## idtref-load-entry.cmd and idtref-load-noflag.cmd pass on a loader that
+## does not know the member. The first fails on one that does not ignore
+## the entry of a node that stores nothing, the second on one that reads
+## the member of a module without the flag. The libraries of these five
+## are idtref_hs.osdi with bytes overwritten; README has the bytes.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -128,7 +139,9 @@ TESTS = \
 	teardown-memory.cmd \
 	idtref-lte-late.cmd idtref-lte-late-compact.cmd idtref-lte-idtmod.cmd \
 	idtref-lte-floor.cmd idtref-lte-twin.cmd idtref-lte-rerun.cmd \
-	idtref-lte-self.cmd idtref-lte-mixed.cmd
+	idtref-lte-self.cmd idtref-lte-mixed.cmd \
+	idtref-load-short.cmd idtref-load-null.cmd idtref-load-outside.cmd \
+	idtref-load-entry.cmd idtref-load-noflag.cmd
 
 TESTS_ENVIRONMENT = \
 	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
@@ -180,7 +193,11 @@ EXTRA_DIST = \
 	teardown-queue.cir teardown-events.cir \
 	idtref.va idtref_hs.osdi idtref_compact.osdi \
 	idtref-late.cir idtref-idtmod.cir idtref-floor.cir idtref-twin.cir \
-	idtref-self.cir idtref_mix.va idtref_mix_hs.osdi idtref-mixed.cir idtref-mixed-sep.cir
+	idtref-self.cir idtref_mix.va idtref_mix_hs.osdi idtref-mixed.cir idtref-mixed-sep.cir \
+	idtref_short.osdi idtref_null.osdi idtref_outside.osdi \
+	idtref_entry.osdi idtref_noflag.osdi \
+	idtref-load-short.expect idtref-load-null.expect \
+	idtref-load-outside.expect idtref-entry.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file.
