@@ -46,7 +46,9 @@
 * offset 228 has the lower half of the instance's dt, which is 0, for its
 * upper half: the reference that such a loader reads is 0, or below
 * 1e-313, and the tolerance it takes from the result is the one of the
-* unknown. README, "The numbers that two tests hold".
+* unknown. README, "The numbers that two tests hold". That loader fails
+* idtref-load-flagoff.cmd, which has these checks on a library whose
+* entry is the one of a reference.
 *
 * See transition-ramp.cmd for how this directory asserts.
 

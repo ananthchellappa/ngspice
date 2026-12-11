@@ -119,9 +119,11 @@
 ## the entry of a node that stores nothing, the second on one that looks
 ## at the member of a module without the flag when it loads the file, or
 ## in the truncation error alone; one that uses the member throughout
-## passes it (README, "The numbers that two tests hold"). The libraries
-## of these five are idtref_hs.osdi with bytes overwritten; README has
-## the bytes.
+## passes it (README, "The numbers that two tests hold").
+## idtref-load-flagoff.cmd fails on that one: its library has the flag
+## cleared and the entry of a reference left in place. The libraries of
+## these six are idtref_hs.osdi with bytes overwritten; README has the
+## bytes.
 ##
 ## idtref-conv-cubic.cmd, the convergence test. It fails on a loader that
 ## tests the convergence of the unknown at its own size, which accepts an
@@ -159,7 +161,7 @@ TESTS = \
 	idtref-lte-floor.cmd idtref-lte-twin.cmd idtref-lte-rerun.cmd \
 	idtref-lte-self.cmd idtref-lte-mixed.cmd \
 	idtref-load-short.cmd idtref-load-null.cmd idtref-load-outside.cmd \
-	idtref-load-entry.cmd idtref-load-noflag.cmd \
+	idtref-load-entry.cmd idtref-load-noflag.cmd idtref-load-flagoff.cmd \
 	idtref-conv-cubic.cmd idtref-conv-floor.cmd
 
 TESTS_ENVIRONMENT = \
@@ -214,7 +216,7 @@ EXTRA_DIST = \
 	idtref-late.cir idtref-idtmod.cir idtref-floor.cir idtref-twin.cir \
 	idtref-self.cir idtref_mix.va idtref_mix_hs.osdi idtref-mixed.cir idtref-mixed-sep.cir \
 	idtref_short.osdi idtref_null.osdi idtref_outside.osdi \
-	idtref_entry.osdi idtref_noflag.osdi \
+	idtref_entry.osdi idtref_noflag.osdi idtref_flagoff.osdi \
 	idtref-load-short.expect idtref-load-null.expect \
 	idtref-load-outside.expect idtref-entry.cir \
 	idtref-cubic.cir idtref-ladder.cir

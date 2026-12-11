@@ -124,7 +124,7 @@ without:
 That binary builds both to the same bytes again, 55976 each; the name of
 the output file is part of them, the comments of the .va are not. If the
 flag or the member changes, src/osdi/osdi.h changes with it, these two
-have to be built again and the five files below made again.
+have to be built again and the six files below made again.
 
 idtref_mix.va, with the same compiler binary, with hidden state:
 
@@ -168,6 +168,8 @@ and has to be made again whenever idtref_hs.osdi is. The numbers are of
                                  as in idtref_outside.osdi
                          0x8918  22 00 00 00 -> 02 00 00 00
                                  module_flags of leakyr, 34 -> 2
+    idtref_flagoff.osdi  0x8918  22 00 00 00 -> 02 00 00 00
+                                 module_flags of leakyr, 34 -> 2
 
 Why these bytes:
 
@@ -198,6 +200,13 @@ Why these bytes:
     idtref_noflag.osdi   A module without the flag whose member is not
                          NULL, and whose array has an entry that a loader
                          which reads it has to refuse.
+    idtref_flagoff.osdi  A module without the flag whose member and
+                         entry are those of a module with a reference.
+                         A loader that does not ask for the flag solves
+                         it with the reference, as it solves leakyr of
+                         idtref_hs.osdi. The entry 228 of
+                         idtref_noflag.osdi cannot show that loader: the
+                         reference it reads there is 0.
 
 Where the bytes are, for a file that was built again. 'nm -D' gives the
 addresses of OSDI_DESCRIPTOR_SIZE, OSDI_NUM_DESCRIPTORS and
@@ -374,6 +383,13 @@ instance is given a temperature offset. So the reference is 0, or below
 1e-313, and q - r is q. idtref-load-noflag.cmd fails on a loader that
 looks at the member when the file is loaded, or in the truncation error
 alone, and not on one that uses it throughout.
+
+idtref-load-flagoff.cmd is there for that loader. It has the checks of
+idtref-load-noflag.cmd on idtref_flagoff.osdi, in which the flag is
+cleared and the entry is left at 176, where the module writes its
+reference. On the loader whose osdi_react_ref() does not ask for the
+flag it has 1239, 457 and 445 timepoints, those of leakyr with its
+reference, where idtref-load-noflag.cmd and idtref-lte-twin.cmd pass.
 
 What the tests hold
 -------------------
@@ -596,6 +612,10 @@ What the tests hold
                               tolerance taken from the unknown, with the
                               numbers of timepoints it had and its times
                               and values to 1e-9
+    idtref-load-flagoff.cmd   the same where the member has the entry of
+                              a reference: the flag alone decides, in
+                              the setup, the load, the truncation error
+                              and the convergence test
     idtref-conv-cubic.cmd     a stiff cubic follower whose result reaches
                               the circuit below the absolute tolerance of
                               a voltage: with its unknown at 1e4 it is
