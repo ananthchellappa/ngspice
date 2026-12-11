@@ -65,6 +65,17 @@ Ngspice-47, June ??, 2026
       for absdelta(), which ngspice does not schedule"), and one with
       hidden state from an earlier compiler ("keeps hidden state, but
       its descriptor has no accept()").
+    + OSDI: the result of idt() with a reset and of idtmod() keeps its
+      accuracy in a long transient. The unknown of such an integral is
+      not set back by a reset and grows far above the result, and the
+      tolerances of the time step and of the iteration were those of
+      the unknown. A model that OpenVAF-Reloaded compiles with a
+      reference for the integral (OSDI 0.5: MODULEFLAG_REACT_REF and
+      react_ref_off) has both taken from the result of the call, down
+      to the rounding of the unknown. A model without it is solved as
+      before. A file is not loaded, and an error names the module,
+      when the flag is set and the descriptor cannot hold
+      react_ref_off or an entry points outside the instance data.
     + BSIM4 (bsim4, bsim4v5, bsim4v6, bsim4v7): new output value region
       of an instance, its region of operation: 0 off, 1 triode,
       2 saturation, 3 subthreshold. It is read as vth and vdsat are:
