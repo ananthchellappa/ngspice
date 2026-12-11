@@ -102,6 +102,12 @@
 ## one that carries something of the reference from one analysis into the
 ## next, and idtref-lte-self.cmd on one that does not take
 ## idt(expr, 0, 1), whose reference is the stored quantity itself.
+## idtref-lte-mixed.cmd is a fifth control, for the states of a module
+## with both kinds of node: a node with a reference has three states and
+## one without has two, and the setup, the load and the truncation error
+## walk them. It fails on a loader in which the three do not step alike:
+## two instances of such a module are compared, number for number, with
+## its functions in four modules that have one stored node each.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -122,7 +128,7 @@ TESTS = \
 	teardown-memory.cmd \
 	idtref-lte-late.cmd idtref-lte-late-compact.cmd idtref-lte-idtmod.cmd \
 	idtref-lte-floor.cmd idtref-lte-twin.cmd idtref-lte-rerun.cmd \
-	idtref-lte-self.cmd
+	idtref-lte-self.cmd idtref-lte-mixed.cmd
 
 TESTS_ENVIRONMENT = \
 	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
@@ -174,7 +180,7 @@ EXTRA_DIST = \
 	teardown-queue.cir teardown-events.cir \
 	idtref.va idtref_hs.osdi idtref_compact.osdi \
 	idtref-late.cir idtref-idtmod.cir idtref-floor.cir idtref-twin.cir \
-	idtref-self.cir
+	idtref-self.cir idtref_mix.va idtref_mix_hs.osdi idtref-mixed.cir idtref-mixed-sep.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file.

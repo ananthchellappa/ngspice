@@ -1,0 +1,89 @@
+`include "disciplines.vams"
+
+// tests/osdi: a module whose nodes with a reference of their stored
+// quantity stand between nodes without one, and its four functions once
+// more, each as a module of its own.
+//
+// A loader keeps two states for a node with a reactive residual q, q and
+// dq/dt, and a third one behind them for a node with a reference r, q - r
+// (src/osdi/osdidefs.h, osdi_react_states()). The states of the nodes of
+// an instance follow each other, and three places walk them: the count in
+// the setup, the load and the truncation error. They can only disagree
+// where a node with two states and a node with three are in one module.
+// mixed is that module. Its nodes with a reactive residual are, in the
+// order of the nodes,
+//   in                     C dV/dt, no reference
+//   implicit_equation_0    idt(expr, 0, assert), a reference
+//   implicit_equation_1    idt(expr, 0), no reference
+//   implicit_equation_2    idt(expr, 0, assert), a reference
+// The order is the compiler's. README says how it is read in the library
+// and what idtref_mix_hs.osdi has.
+//
+// Build (see README), with hidden state:
+//   openvaf-r --target_cpu generic -s -o idtref_mix_hs.osdi idtref_mix.va
+//
+// mixed has to stay the first module of the file: README reads the first
+// descriptor.
+
+// A capacitor at the input and three integrals of the input, leaky with
+// the time constants tau, tau / 2 and 2 tau. The first and the third start
+// again from 0 behind a reset, as leakyr of idtref.va does: the first is
+// held while V(rst) is above 0.5 V and the third while it is above 1.5 V,
+// so a reset that steps down from 2 V lets the third go before the first.
+//
+// An integral is written as V(out) = V(in) - idt(V(out) / tau). What the
+// idt returns is the leaky integral of the input, the y of
+// tau y' = V(in) - y, and the output is the input minus it. The form is
+// chosen for idtref-lte-mixed.cmd, which compares two circuits number for
+// number. The input enters the equation of the output with the coefficient
+// 1 and is not in the equation of the unknown, and the output has 1 / tau
+// there. A solver that pivots on the diagonal and refuses a pivot below a
+// thousandth of its column (Sparse 1.3 with the default pivrel) then has
+// one order for the unknowns of an integral: the node of the input before
+// them, the unknown before the output. With
+// V(out) = idt((V(in) - V(out)) / tau), the form of leakyr, the node of the
+// input cannot be first, the order depends on how the circuit numbers its
+// nodes, and the two circuits of the test differ in the last digit from the
+// first timepoint on.
+module mixed(in, rst, o1, o2, o3);
+    inout in, rst, o1, o2, o3;
+    electrical in, rst, o1, o2, o3;
+    parameter real c = 1e-12 from [0:inf);
+    parameter real tau = 1e-7 from (0:inf);
+    analog begin
+        I(in) <+ ddt(c * V(in));
+        V(o1) <+ V(in) - idt(V(o1) / tau, 0, V(rst) > 0.5);
+        V(o2) <+ V(in) - idt(V(o2) / (tau / 2), 0);
+        V(o3) <+ V(in) - idt(V(o3) / (2 * tau), 0, V(rst) > 1.5);
+    end
+endmodule
+
+// The same four, each alone: a module with one node that has a reactive
+// residual, whose states any loader walks alike.
+module mixcap(in);
+    inout in;
+    electrical in;
+    parameter real c = 1e-12 from [0:inf);
+    analog I(in) <+ ddt(c * V(in));
+endmodule
+
+module mixo1(in, rst, o);
+    inout in, rst, o;
+    electrical in, rst, o;
+    parameter real tau = 1e-7 from (0:inf);
+    analog V(o) <+ V(in) - idt(V(o) / tau, 0, V(rst) > 0.5);
+endmodule
+
+module mixo2(in, o);
+    inout in, o;
+    electrical in, o;
+    parameter real tau = 1e-7 from (0:inf);
+    analog V(o) <+ V(in) - idt(V(o) / (tau / 2), 0);
+endmodule
+
+module mixo3(in, rst, o);
+    inout in, rst, o;
+    electrical in, rst, o;
+    parameter real tau = 1e-7 from (0:inf);
+    analog V(o) <+ V(in) - idt(V(o) / (2 * tau), 0, V(rst) > 1.5);
+endmodule

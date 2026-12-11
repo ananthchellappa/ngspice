@@ -1,0 +1,27 @@
+* tests/osdi: idtref-mixed.cir with each function in a module of its own
+* The sources and the options of idtref-mixed.cir, line for line. In the
+* place of an instance of mixed are four instances, of mixcap, mixo1,
+* mixo2 and mixo3 of idtref_mix.va, at the nodes of that instance. The
+* unknown of an integral is the node implicit_equation_0 of its instance.
+vsin1 in1 mid sin(1 0.5 2e6)
+vsin2 in2 mid sin(1 0.5 2e6 0 0 90)
+vboost mid 0 pwl(0 0 1u 0 1.01u 16000 2.3u 16000 2.31u 0)
+vrst rst 0 pwl(0 0 2.2u 0 2.201u 2 3u 2 3.001u 1 4u 1 4.001u 0)
+.model mc mixcap c=1e-12
+.model m1 mixo1 tau=1e-7
+.model m2 mixo2 tau=1e-7
+.model m3 mixo3 tau=1e-7
+n1c in1 mc
+n1x in1 rst a1 m1
+n1y in1 a2 m2
+n1z in1 rst a3 m3
+n2c in2 mc
+n2x in2 rst b1 m1
+n2y in2 b2 m2
+n2z in2 rst b3 m3
+.options reltol=1e-6
+.save v(in1) v(in2) v(a1) v(a2) v(a3) v(b1) v(b2) v(b3)
++ v(n1x#implicit_equation_0) v(n1y#implicit_equation_0)
++ v(n1z#implicit_equation_0) v(n2x#implicit_equation_0)
++ v(n2y#implicit_equation_0) v(n2z#implicit_equation_0)
+.end

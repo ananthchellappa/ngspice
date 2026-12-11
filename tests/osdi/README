@@ -126,6 +126,16 @@ the output file is part of them, the comments of the .va are not. If the
 flag or the member changes, src/osdi/osdi.h changes with it, and these
 two have to be built again.
 
+idtref_mix.va, with the same compiler binary, with hidden state:
+
+    openvaf-r --target_cpu generic -s -o idtref_mix_hs.osdi idtref_mix.va
+
+That binary builds it to the same bytes again, 54376 (sha256
+e4100917ab59df29...); the comments of the .va are not part of them. If
+the flag or the member changes it has to be built again as well, and
+the order of its nodes read again in the new file, as "The order of the
+nodes of mixed" below does.
+
 The entry that is the offset of a residual. idtref-lte-self.cmd is about
 a module whose entry for a node equals the react_residual_off of that
 node, and zero0 is such a module only if the compiler made it one. In
@@ -140,6 +150,39 @@ implicit_equation_0, is node 3, at 0x8420 + 3 * 48 = 0x84b0:
 
 react_residual_off is 104 and the entry of node 3 is 104.
 idtref_compact.osdi has the same numbers at the same places.
+
+The order of the nodes of mixed. idtref-lte-mixed.cmd is about a module
+in which nodes with a reference stand between nodes that have a reactive
+residual and no reference, and mixed of idtref_mix.va is such a module
+only if the compiler put its nodes in that order. In idtref_mix_hs.osdi
+it did, read like this: 'nm -D' has OSDI_DESCRIPTORS at 0x8960, and mixed
+is the first descriptor there. Its module_flags, the number at
+0x8960 + 344 = 0x8ab8, are 34, and it has 11 nodes, the number at 0x8968.
+The relocations ('readelf -r') at 0x8970 (nodes) and 0x8af8
+(react_ref_off) have the addends 0x8280 and 0x76b0. A node is 48 bytes
+long, with react_residual_off at byte 28, and the array has one number
+for each node:
+
+    for k in 0 1 2 3 4 5 6 7 8 9 10; do
+        od -A n -t u4 -j $((0x8280 + 48 * k + 28)) -N 4 idtref_mix_hs.osdi
+    done
+    od -v -A x -t u4 -j 0x76b0 -N 44 idtref_mix_hs.osdi
+
+The loop prints 272, then 4294967295 (UINT32_MAX) seven times, then 336,
+352 and 368. The last command prints 4294967295 eight times, then 440,
+4294967295 and 448. Four nodes have a reactive residual, and the second
+and the fourth of them have a reference:
+
+    node  0  in                   react_residual_off 272  no entry
+    node  8  implicit_equation_0  react_residual_off 336  entry 440
+    node  9  implicit_equation_1  react_residual_off 352  no entry
+    node 10  implicit_equation_2  react_residual_off 368  entry 448
+
+The instance data are 520 bytes long (the number at 0x8960 + 116 =
+0x89d4). The other four modules of the file have one node with a reactive
+residual each: mixcap its terminal in, mixo1, mixo2 and mixo3 their node
+implicit_equation_0. Those of mixo1 and mixo3 have a reference (flags 34,
+entry 168), the other two have none (flags 0, react_ref_off NULL).
 
 The numbers that a test holds. idtref-lte-twin.cmd asserts on timepoints
 and values with 17 digits, those of the loader at e217e5287, before it
@@ -346,6 +389,11 @@ What the tests hold
     idtref-lte-self.cmd       idt(expr, 0, 1), whose reference is the
                               stored quantity itself: loaded and run, and
                               the output is 0
+    idtref-lte-mixed.cmd      a module whose nodes with a reference stand
+                              between nodes without one, in two
+                              instances: the run is that of its four
+                              functions in separate modules, timepoint
+                              for timepoint, to the last digit
 
 A message that is not freed
 ---------------------------
