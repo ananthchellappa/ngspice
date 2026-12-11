@@ -674,11 +674,31 @@ static bool has_own_unknown(const uint32_t *node_mapping, uint32_t node) {
  * that of the iterate `old`, of this iteration: |old - r| is the result of
  * the call as eval() has just returned it.
  *
+ * The floor. new - old is the difference of two numbers of the size of x,
+ * whatever |x - r| is. Where reltol * |x - r| plus the absolute tolerance
+ * is below the distance between two doubles at x, an iterate would have to
+ * repeat bit for bit, and it need not: the solution of a linear equation
+ * can come out a few doubles beside the iterate it was computed from, time
+ * after time. NIiter() then runs out of iterations, the timepoint is
+ * rejected, and at the smaller steps that follow the increments of x are
+ * below its rounding, so that the integral stands still:
+ * tests/osdi/idtref-conv-floor.cmd. The relative part of the tolerance is
+ * therefore not let below KAPPA_CONV * MAX(|old|, |new|). The truncation
+ * error has a floor under its tolerance for the same reason, KAPPA, and
+ * that constant is 100 times this one. It is too large here: where the
+ * floor is above reltol * |x - r| this test asks less than reltol does,
+ * and with KAPPA an equation that is not linear is left unsolved where the
+ * unknown is 1e10 times its result (run 3 of that test; osdidefs.h has
+ * both constants and what they were measured with). Where KAPPA_CONV |x|
+ * is below the absolute tolerance, |x| up to 1e8 with the default vntol,
+ * the floor adds less than that tolerance to it.
+ *
  * An r that is the stored quantity itself (the entry is the offset of the
  * reactive residual: idt(expr, 0, 1), whose result is always 0) is the
- * unknown as eval() read it, `old`. The tolerance is then
- * reltol * |new - old| plus the absolute one: the unknown has to stand
- * still to the absolute tolerance, as a result that is 0 has to. */
+ * unknown as eval() read it, `old`. The relative part is then
+ * reltol * |new - old|, or the floor: the unknown has to stand still to
+ * the absolute tolerance, as a result that is 0 has to, or to its rounding
+ * where that is more. */
 extern int OSDIconvTest(GENmodel *inModel, CKTcircuit *ckt) {
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
@@ -706,7 +726,13 @@ extern int OSDIconvTest(GENmodel *inModel, CKTcircuit *ckt) {
         double ref = *((double *)(((char *)inst) + ref_off[i]));
         double old = ckt->CKTrhsOld[node_mapping[i]];
         double new = ckt->CKTrhs[node_mapping[i]];
-        double tol = ckt->CKTreltol * MAX(fabs(old - ref), fabs(new - ref)) +
+        double rel = ckt->CKTreltol * MAX(fabs(old - ref), fabs(new - ref));
+        double xfloor = KAPPA_CONV * MAX(fabs(old), fabs(new));
+        /* The floor is the first operand: MAX() gives its second one
+         * unless the first is greater, so a relative part that is not a
+         * number stays one, and the test says nothing then, as it did
+         * without the floor. */
+        double tol = MAX(xfloor, rel) +
                      (descr->nodes[i].is_flow ? ckt->CKTabstol
                                               : ckt->CKTvoltTol);
 

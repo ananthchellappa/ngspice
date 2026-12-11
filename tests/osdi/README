@@ -501,6 +501,17 @@ What the tests hold
                               solved as with its unknown at 1, at most 2
                               times the rms error and the largest error
                               against the cube root of the input
+    idtref-conv-floor.cmd     a hold whose result no node holds at its own
+                              size, with reltol 1e-6: with its unknown at
+                              2e11 to 2.2e12 it is solved as with its
+                              unknown at 3e4, in at most 2 times the
+                              timepoints and the iterations, and its
+                              result is the integral of the input to 0.05;
+                              and the cubic follower of
+                              idtref-conv-cubic.cmd with its unknown at
+                              1e10 is solved as with its unknown at 1,
+                              at most 2 times the rms error and the
+                              largest error
 
 A message that is not freed
 ---------------------------

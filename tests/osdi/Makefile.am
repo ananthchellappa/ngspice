@@ -124,7 +124,16 @@
 ## tests the convergence of the unknown at its own size, which accepts an
 ## iteration that has not solved the equation of a result that is much
 ## smaller. A loader that has the tolerance of the truncation error right
-## and the convergence test not fails it as well.
+## and the convergence test not fails it as well. idtref-conv-floor.cmd
+## fails on a loader whose tolerance of that test has no floor at the
+## rounding of the unknown: an iterate then has to repeat bit for bit,
+## timepoints are rejected by the thousand and the integral stands still.
+## Its circuit keeps the result away from every node, since NIconvTest()
+## asks the same of a node that holds it, and its measure is a run of the
+## same circuit with a small unknown. Its third run, the follower of
+## idtref-conv-cubic.cmd with its unknown at 1e10, fails on a loader whose
+## floor is above the tolerance of the result, as the floor of the
+## truncation error would be.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -148,7 +157,7 @@ TESTS = \
 	idtref-lte-self.cmd idtref-lte-mixed.cmd \
 	idtref-load-short.cmd idtref-load-null.cmd idtref-load-outside.cmd \
 	idtref-load-entry.cmd idtref-load-noflag.cmd \
-	idtref-conv-cubic.cmd
+	idtref-conv-cubic.cmd idtref-conv-floor.cmd
 
 TESTS_ENVIRONMENT = \
 	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
@@ -205,10 +214,11 @@ EXTRA_DIST = \
 	idtref_entry.osdi idtref_noflag.osdi \
 	idtref-load-short.expect idtref-load-null.expect \
 	idtref-load-outside.expect idtref-entry.cir \
-	idtref-cubic.cir
+	idtref-cubic.cir idtref-ladder.cir
 
 # The driver keeps the output of a failing test for the reader.
-# teardown-memory.cmd reads the report of 'rusage space' from a file.
-CLEANFILES = *.log teardown-memory.tmp
+# teardown-memory.cmd reads the report of 'rusage space' from a file,
+# idtref-conv-floor.cmd that of 'rusage rejected' and 'rusage traniter'.
+CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp
 
 MAINTAINERCLEANFILES = Makefile.in

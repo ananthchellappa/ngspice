@@ -1,0 +1,30 @@
+* tests/osdi: a hold in units of 0.1 uV, its unknown on a ladder up to 2.2e12
+* cubic of idtref.va is tau y' = u - y^3, started again from 1 by a reset,
+* and y goes out through the node y in units of sc V. With tau = 1e22 s the
+* cube is nothing beside the input: y^3 is below 4 where the input is 5e27 V
+* and below 1e34 where it is 4e39 V. What is left is y' = u / tau, a hold
+* with a reset to 1, and V(y) is its result in units of 0.1 uV: no node of
+* the circuit holds the result at its own size, only the unknown of the
+* integral does.
+*   all the time          the input is 5e27 V: y rises by 0.5 per us
+*   every us              a reset of 0.1 us: y starts again from 1 and is at
+*                         1.45 when the next reset comes
+*   every 10 us, +1.3 us  4e39 V are added to the input for 0.5 us: y, and
+*                         the unknown with it, rises by 2e11. The reset at
+*                         +2 us sets y back to 1, and the unknown stays.
+* So the unknown is 2e11 in the first 10 us, 4e11 in the second and 2.2e12
+* in the eleventh, and y is a sawtooth between 1 and 1.45 all the while,
+* but for the us with the large pulse in it.
+* reltol is 1e-6: y is asked for to six digits, which is 1e-6 to 1.5e-6,
+* while the doubles at the unknown are 3e-5 to 5e-4 apart. The method is
+* the trapezoidal rule, the default, named because idtref-conv-floor.cmd
+* needs it: with Gear's method this circuit does not show what that test
+* is for.
+vbig in mid pulse(0 4e39 1.3u 1n 1n 0.5u 10u)
+vin mid 0 dc 5e27
+vrst rst 0 pulse(0 1 1u 1n 1n 0.1u 1u)
+.model mc cubic tau=1e22 sc=1e-7
+n1 in rst y mc
+.options reltol=1e-6 method=trap
+.save v(y) v(rst) v(in) v(n1#implicit_equation_0)
+.end

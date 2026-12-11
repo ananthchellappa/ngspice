@@ -251,6 +251,54 @@ static inline int osdi_react_states(const uint32_t *ref_off, uint32_t node) {
   return osdi_node_has_ref(ref_off, node) ? 3 : 2;
 }
 
+/* The rounding of a stored quantity q that has a reference r, as a part of
+ * |q|: a difference of q below that part of |q| is taken to be rounding.
+ * KAPPA is the part in the truncation error, KAPPA_CONV the one in the
+ * convergence test.
+ *
+ * The tolerances of such a q are taken from q - r, which can be 0 while q
+ * is large (osdi.h, "Reference of a stored quantity"). What is held
+ * against them is still made of q: the differences of q from one timepoint
+ * to the next in the truncation error (osdi_terr_ref() in osditrunc.c),
+ * and, where q is the unknown itself, the difference of the unknown from
+ * one iteration to the next in the convergence test (OSDIconvTest() in
+ * osdiload.c). Both carry the rounding of q, of the order of 1e-16 |q|,
+ * and a tolerance below that asks of q what a double cannot hold. So
+ * each has a floor, KAPPA |q| and KAPPA_CONV |q|.
+ *
+ * How small KAPPA could be. The truncation error asks for the most, by the
+ * arithmetic of CKTterr(): let every stored q be off by d |q| with
+ * alternating sign, let the steps double from one timepoint to the next,
+ * which is as fast as they grow, and ask for a step of at least twice the
+ * one taken. That needs a floor of 4 d / trtol at order 1 and of
+ * 10.16 d / trtol at order 2 of Gear's method. With trtol 1 and
+ * d = 4 * 2.2e-16, which is assumed and not measured, that is 3.5e-15 and
+ * 8.9e-15. 1e-12 is more than 100 times that. With 1e-13 in place of
+ * 1e-12 a result that sits at 0 beside a q of 1e4 has the same timepoints,
+ * and the periods in which it also leaves 0 have 6.5 % more at reltol
+ * 1e-6.
+ *
+ * Why KAPPA_CONV is smaller. The convergence test asks for less: what it
+ * holds against the tolerance is the rounding of one solve, with no ratio
+ * of steps on it. Run 2 of tests/osdi/idtref-conv-floor.cmd, whose q is up
+ * to 2.2e12, fails with 2.3e-16 in the place of KAPPA_CONV, which is about
+ * the distance between two doubles at q, and passes with 1e-15. And it
+ * loses more to a floor that is too large: where the floor is above
+ * reltol |q - r| that test asks less of an iteration than reltol does, and
+ * an equation that is not linear is left unsolved. With 1e-12 in the place
+ * of KAPPA_CONV a follower with a cubic equation whose q is 1e10 beside a
+ * result of 1 to 2 has 3.7 times the rms error that it has with a small
+ * q, and with 1e-14 it has 1.06 times, as without a floor (run 3 of that
+ * test). 1e-14 is 45 to 90 times the distance between two doubles at q.
+ *
+ * What they cost: where |q - r| < KAPPA / reltol |q|, and KAPPA_CONV /
+ * reltol |q| in the convergence test, the tolerance is the floor, that is,
+ * it is taken from q again. With reltol 1e-6 that is a result below 1e-6
+ * of q in the truncation error and below 1e-8 of q in the convergence
+ * test. */
+#define KAPPA 1e-12
+#define KAPPA_CONV 1e-14
+
 /* osdievent.c */
 extern const char *osdi_events_unscheduled(const OsdiRegistryEntry *entry);
 extern int osdi_events_setup(const OsdiRegistryEntry *entry,
