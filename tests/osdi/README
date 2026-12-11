@@ -571,3 +571,57 @@ with malloc(). A loader that does not loses them with each refused run, 136
 bytes in 3 blocks for crossdet of cross.va with dir=5, and 20000 refused
 runs of one circuit add 3.7 MB to the resident size. With the frees
 valgrind names no block of the loader there and the size does not grow.
+
+A result that is a node of the module
+-------------------------------------
+
+The loader has a convergence test of its own, OSDIconvTest() in
+src/osdi/osdiload.c: an unknown that has a reference is tested once more,
+with a tolerance that is taken from the result of the call
+(idtref-conv-cubic.cmd), and that tolerance has a floor at the rounding
+of the unknown, 1e-14 times its size (idtref-conv-floor.cmd). It does not
+help a module whose result is a node of its own, as in
+"V(out) <+ idt(V(in), 0, V(rst) > 0.5)", hold0 of idtref.va: such a module
+is slow and loses parts of its output once its unknown has grown to 1e11
+and the output goes back to 0. The circuit of idtref-floor.cir with
+"tran 10u 110u 0 10u" has 808 timepoints, 4 rejected ones and 1633
+iterations as it is committed, with the unknown at 1e4. With 1e17 in the
+place of the 1e10 of its first pulse, which puts the unknown at 1e11, it
+has 86578 timepoints, 28596 rejected ones and 3061377 iterations, and one
+of the ten plateaus behind the first is lost: in its middle the output is
+0.0011 V, and about 1.001 V in the others (both run on 2026-12-11, on the
+loader that has that floor). Larger unknowns are not all like that: 816
+timepoints at 3e11 and 884 at 1e12, then 6912 at 3e12, 16037 at 5e12 and
+5376 at 1e13, with plateaus lost at the last three; and a loader built
+with OSDIconvTest() switched off had the same numbers at every size
+(that loader was measured only once). What is left is NIconvTest(),
+the convergence test of the simulator, on the node out, which
+OSDIconvTest() and its floor do not reach: where the output is 0 the
+tolerance of that node is vntol, 1 uV, and the doubles at an unknown of
+1e11 are 1.5e-5 apart, so the unknown cannot move by one of them and be
+accepted. The tests here do not go there. Where the result is a node of
+the module the unknown stays below 2e4 (idtref-floor.cir, idtref-late.cir,
+idtref-mixed.cir), and the tests with an unknown of 1e10 to 2.2e12
+(idtref-conv-floor.cmd) use cubic, whose result leaves in units of 0.1 uV.
+
+Conditions of OSDIconvTest() that no test holds
+-----------------------------------------------
+
+OSDIconvTest() (src/osdi/osdiload.c) has three conditions that no test of
+this directory holds. It runs in the iterations of a transient step only
+(MODETRAN), it looks only at a node that has a reactive residual, and it
+leaves out a node that has no unknown of its own because it was collapsed
+into ground or into a node before it (has_own_unknown()). With the first
+condition taken out of the loader, and with the second, one at a time, all
+57 tests that the directory had before idtref-conv-floor.cmd was added
+passed, with every INFO line as it was for the first (2026-12-11, not
+repeated since). The third was never taken out: no module of the libraries
+here has a pair of nodes that can be collapsed, so has_own_unknown() says
+yes for every node the test comes to. By the contract in src/osdi/osdi.h
+the compiler gives a reference only to a node with a reactive residual, so
+the second condition is for a file that no compiler writes;
+idtref_entry.osdi is made by hand to be one, and idtref-load-entry.cmd
+passed without the condition as well. By the same contract a node with a
+reference can be collapsed, where an idt() stands in a conditional
+statement that does not run, and a module with one is the test that is
+missing.
