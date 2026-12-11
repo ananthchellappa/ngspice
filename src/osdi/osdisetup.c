@@ -264,10 +264,11 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   uint32_t *node_repr = TMALLOC(uint32_t, descr->num_nodes);
 
   /* determine the number of states required by each instance */
+  const uint32_t *ref_off = osdi_react_ref(entry);
   int num_states = (int)descr->num_states;
   for (uint32_t i = 0; i < descr->num_nodes; i++) {
     if (descr->nodes[i].react_residual_off != UINT32_MAX) {
-      num_states += 2;
+      num_states += osdi_react_states(ref_off, i);
     }
   }
 

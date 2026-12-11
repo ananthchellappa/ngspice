@@ -1,0 +1,9 @@
+* tests/osdi: the leaky integrator of idtref-late.cir without a reset
+* The same input and time constant. The unknown of idt(expr, ic) is its
+* result, and the node has no reference.
+vsin in 0 sin(1 0.5 2e6)
+.model mp leakyp tau=1e-7
+n1 in out mp
+.options reltol=1e-6
+.save v(out) v(in)
+.end

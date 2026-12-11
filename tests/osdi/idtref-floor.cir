@@ -1,0 +1,16 @@
+* tests/osdi: a hold whose result sits at 0 while its unknown is at 1e4
+* out is the integral of in, set back to 0 by a reset. A period is 10 us:
+*   +1 us      the input is 1e6 V/s for 1 us: the output rises by 1.001 V
+*   +5 us      a reset of 0.1 us: the output is 0 from here on
+*   +5.1 us .. +11 us   the input is zero and nothing moves
+* In the first period the input is 1e10 V/s instead, so the output rises to
+* 10010 V before the first reset, and that is where the unknown of the
+* integral stays: it is at 10010 V to 10020 V in the ten periods that
+* follow, while the output is between 0 and 1.001 V.
+vbig in mid pulse(0 1e10 1u 1n 1n 1u 1)
+vin mid 0 pulse(0 1e6 11u 1n 1n 1u 10u)
+vrst rst 0 pulse(0 1 5u 1n 1n 0.1u 10u)
+.model mh hold0
+n1 in rst out mh
+.save v(out) v(rst) v(in) v(n1#implicit_equation_0)
+.end

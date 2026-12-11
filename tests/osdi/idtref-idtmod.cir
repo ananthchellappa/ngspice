@@ -1,0 +1,10 @@
+* tests/osdi: a phase accumulator, 1 MHz modulated by 0.5 at 100 kHz
+* ph is idtmod of 1e6 V(in) cycles per second with the modulus 1: a
+* sawtooth between 0 and 1. The unknown of the call is the phase without
+* the wrap: it is at 1000 after 1 ms.
+vmod in 0 sin(1 0.5 1e5)
+.model mp phacc f0=1e6
+n1 in ph mp
+.options reltol=1e-6
+.save v(ph) v(in) v(n1#implicit_equation_0)
+.end

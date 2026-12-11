@@ -80,6 +80,28 @@
 ## that wait, the state of the events. It asserts on the resident size of
 ## the process over many cycles of load, run and remove, which 'rusage
 ## space' reports; its header gives the sizes.
+##
+## The idtref-*.cmd tests are for the reference of a stored quantity. The
+## unknown of idt(expr, ic, assert) and of idtmod() is a running integral
+## that a reset does not set back, and the module names what its result is
+## measured from (MODULEFLAG_REACT_REF, react_ref_off). The second word of
+## a name says which part of the loader the test is for.
+##
+## idtref-lte-*.cmd, the truncation error. idtref-lte-late.cmd,
+## idtref-lte-late-compact.cmd (the module without hidden state) and
+## idtref-lte-idtmod.cmd fail on a loader that takes the tolerance of the
+## truncation error from the unknown, which loosens the time step as the
+## unknown grows: a late window is compared with an early one of the same
+## run. The other four pass on that loader and are the controls for one
+## that takes the tolerance from the result. idtref-lte-floor.cmd fails on
+## one without a floor under that tolerance, where the result sits at 0
+## ('Timestep too small'), and on one with a floor below the rounding of
+## the unknown (timepoints that nothing asks for). idtref-lte-twin.cmd
+## fails on one that shortens the steps of a module without a reference:
+## it holds the timepoints of a plain idt(). idtref-lte-rerun.cmd fails on
+## one that carries something of the reference from one analysis into the
+## next, and idtref-lte-self.cmd on one that does not take
+## idt(expr, 0, 1), whose reference is the stored quantity itself.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -97,7 +119,10 @@ TESTS = \
 	event-kinds.cmd event-flag.cmd \
 	named-tran.cmd named-op.cmd named-compact.cmd named-finish.cmd \
 	named-transition.cmd named-slew.cmd \
-	teardown-memory.cmd
+	teardown-memory.cmd \
+	idtref-lte-late.cmd idtref-lte-late-compact.cmd idtref-lte-idtmod.cmd \
+	idtref-lte-floor.cmd idtref-lte-twin.cmd idtref-lte-rerun.cmd \
+	idtref-lte-self.cmd
 
 TESTS_ENVIRONMENT = \
 	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
@@ -146,7 +171,10 @@ EXTRA_DIST = \
 	named-tran.cir named-op.cir named-uic.cir named-uic-alone.cir \
 	named-finish.cir \
 	named-stop.cir named-transition.cir named-slew.cir \
-	teardown-queue.cir teardown-events.cir
+	teardown-queue.cir teardown-events.cir \
+	idtref.va idtref_hs.osdi idtref_compact.osdi \
+	idtref-late.cir idtref-idtmod.cir idtref-floor.cir idtref-twin.cir \
+	idtref-self.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file.

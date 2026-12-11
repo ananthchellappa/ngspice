@@ -208,11 +208,47 @@ static inline uint32_t osdi_num_transitions(const OsdiRegistryEntry *entry) {
 }
 
 /* Number of events the simulator has to schedule, monitored and named
- * ones. The table is the newest end of the descriptor; a module from a
- * compiler that did not have it yet stops before it. */
+ * ones. A module from a compiler that did not have the table yet stops
+ * before it. */
 static inline uint32_t osdi_num_events(const OsdiRegistryEntry *entry) {
   const OsdiDescriptor *descr = (const OsdiDescriptor *)entry->descriptor;
   return OSDI_DESCR_HAS(entry, events) ? descr->event_count : 0;
+}
+
+/* The references of the stored quantities of a module (osdi.h, "Reference
+ * of a stored quantity"): one entry per node, the offset in the instance
+ * data of a double r or UINT32_MAX. NULL if the module has none. The member is
+ * the newest end of the descriptor, and it is read only if the module says
+ * that it has it, MODULEFLAG_REACT_REF, in a descriptor that is long enough
+ * to hold it. */
+static inline const uint32_t *osdi_react_ref(const OsdiRegistryEntry *entry) {
+  const OsdiDescriptor *descr = (const OsdiDescriptor *)entry->descriptor;
+  if (!OSDI_DESCR_HAS(entry, react_ref_off) ||
+      !(descr->module_flags & MODULEFLAG_REACT_REF)) {
+    return NULL;
+  }
+  return descr->react_ref_off;
+}
+
+/* Does node `node` have a reference? `ref_off` is what osdi_react_ref()
+ * gave. It is asked of a node with a reactive residual only: the entry of
+ * a node that stores nothing is ignored. */
+static inline bool osdi_node_has_ref(const uint32_t *ref_off, uint32_t node) {
+  return ref_off && ref_off[node] != UINT32_MAX;
+}
+
+/* The states of an instance in CKTstates, from GENstate on: the num_states
+ * states of the module itself, then those of every node with a reactive
+ * residual, in the order of the nodes. Such a node has q, the residual, and
+ * dq/dt, side by side as NIintegrate() and CKTterr() want them, and a node
+ * with a reference has s = q - r behind the two, which the tolerance of its
+ * truncation error is taken from (osditrunc.c). OSDIsetup() counts the
+ * states with this, load() in osdiload.c and OSDItrunc() walk them with it.
+ * A module without a reference has the states it had before there were
+ * references, at the same places. */
+#define OSDI_STATE_REF 2 /* s, counted from q */
+static inline int osdi_react_states(const uint32_t *ref_off, uint32_t node) {
+  return osdi_node_has_ref(ref_off, node) ? 3 : 2;
 }
 
 /* osdievent.c */

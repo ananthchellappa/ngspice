@@ -1,0 +1,20 @@
+* tests/osdi: a leaky integrator with a reset, measured early and late
+* The input is 1 + 0.5 sin(2 pi 2 MHz t), the time constant 0.1 us. Two
+* windows of 4.5 us, each behind a reset, 13 periods of the input apart:
+*   0.9 us     the first reset, 0.1 us long. The unknown of the integral is
+*              the output up to here, 0.74 V, and stays there.
+*   1.0015 us  the reset ends: the early window. The output starts again
+*              from 0 and the unknown goes on from 0.74 V to 2.05 V.
+*   6 us       16 kV are added to the input, and the output follows.
+*   7.2 us     the second reset, while the output is at 16 kV: the unknown
+*              stays there. The 16 kV are taken away while the reset lasts.
+*   7.5015 us  the reset ends: the late window. The output does what it did
+*              in the early window, and the unknown is 16002 V to 16003.3 V.
+vsin in mid sin(1 0.5 2e6)
+vboost mid 0 pwl(0 0 6u 0 6.01u 16000 7.3u 16000 7.31u 0)
+vrst rst 0 pwl(0 0 0.9u 0 0.901u 1 1.001u 1 1.002u 0 7.2u 0 7.201u 1 7.501u 1 7.502u 0)
+.model ml leakyr tau=1e-7
+n1 in rst out ml
+.options reltol=1e-6
+.save v(out) v(rst) v(in) v(n1#implicit_equation_0)
+.end

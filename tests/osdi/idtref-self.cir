@@ -1,0 +1,7 @@
+* tests/osdi: an integral whose reset never ends
+* The result of idt(V(in), 0, 1) is 0 whatever the input does.
+vin in 0 sin(1 0.5 2e6)
+.model mz zero0
+n1 in out mz
+.save v(out) v(in) v(n1#implicit_equation_0)
+.end

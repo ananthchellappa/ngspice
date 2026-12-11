@@ -110,6 +110,44 @@ its address, 'readelf -S' the file offset of the section) was overwritten
 from 400 to 360, the descriptor size of the OSDI 0.5 compilers that had no
 accept() yet. It has to be made again whenever quant_hs.osdi is.
 
+idtref.va, at a70906f6 of the fork. The compiler binary has the sha256
+d7b3454c6d33f092b45e039b17665b473854fc35af1b678a4b087883194bc2b0. That
+compiler names the reference of a stored quantity: a module with
+idt(expr, ic, assert) or idtmod() has MODULEFLAG_REACT_REF in its
+module_flags, and every descriptor ends with the member react_ref_off,
+which makes it 416 bytes long. The model is built with hidden state and
+without:
+
+    openvaf-r --target_cpu generic -s -o idtref_hs.osdi idtref.va
+    openvaf-r --target_cpu generic -o idtref_compact.osdi idtref.va
+
+That binary builds both to the same bytes again, 55976 each; the name of
+the output file is part of them, the comments of the .va are not. If the
+flag or the member changes, src/osdi/osdi.h changes with it, and these
+two have to be built again.
+
+The entry that is the offset of a residual. idtref-lte-self.cmd is about
+a module whose entry for a node equals the react_residual_off of that
+node, and zero0 is such a module only if the compiler made it one. In
+idtref_hs.osdi it did, read like this: zero0 is the fourth descriptor, at
+0x87c0 + 3 * 416 = 0x8ca0. The relocations at 0x8cb0 (nodes) and 0x8e38
+(react_ref_off) have the addends 0x8420 and 0x77f0. Its unknown,
+implicit_equation_0, is node 3, at 0x8420 + 3 * 48 = 0x84b0:
+
+    od -A x -t u4 -j 0x84c8 -N 8 idtref_hs.osdi     96 104
+    od -A x -t u4 -j 0x77f0 -N 16 idtref_hs.osdi    4294967295 (three
+                                                    times) 104
+
+react_residual_off is 104 and the entry of node 3 is 104.
+idtref_compact.osdi has the same numbers at the same places.
+
+The numbers that a test holds. idtref-lte-twin.cmd asserts on timepoints
+and values with 17 digits, those of the loader at e217e5287, before it
+knew the reference, in a build with gcc for x86-64. They are there to
+show that a module without a reference is solved as it was. A change of
+the step control of the transient moves them, and has to say that it
+does.
+
 What the tests hold
 -------------------
 
@@ -278,6 +316,36 @@ What the tests hold
                               the process stays inside a limit over many
                               cycles of load, run and remove. The blocks
                               themselves are looked for by hand, see below
+    idtref-lte-late.cmd       idt(expr, ic, assert) behind a reset at
+                              which the unknown of the integral is 1e4
+                              times the result: the 4.5 us behind it are
+                              resolved like those behind the first reset,
+                              at most 2 times the rms error against the
+                              closed form, with at least half the
+                              timepoints
+    idtref-lte-late-compact.cmd  the same for the module without hidden
+                              state
+    idtref-lte-idtmod.cmd     idtmod(): the 20 cycles behind the first
+                              1000 are resolved like the first 20, at
+                              most 2 times the rms error of the phase
+                              about its mean, with at least half the
+                              timepoints
+    idtref-lte-floor.cmd      a result that sits at 0 while its unknown
+                              is at 1e4: the transient ends, with the
+                              default reltol and with 1e-6, and the
+                              stretches at 0 have the timepoints that
+                              they have with the tolerance taken from the
+                              unknown, to 2 %
+    idtref-lte-twin.cmd       idt(expr, ic) without a reset, which has no
+                              reference: the timepoints and the output of
+                              the loader before it knew the reference,
+                              number for number
+    idtref-lte-rerun.cmd      a second transient, and one behind a
+                              'reset', are the first one again, timepoint
+                              for timepoint
+    idtref-lte-self.cmd       idt(expr, 0, 1), whose reference is the
+                              stored quantity itself: loaded and run, and
+                              the output is 0
 
 A message that is not freed
 ---------------------------

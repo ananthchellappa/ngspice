@@ -323,9 +323,12 @@ void osdi_eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
   extra_inst_data->eval_flags = descr->eval(&handle, inst, model, sim_info);
 }
 
+/* `ref_off` is what osdi_react_ref() gives for the module: the references
+ * of its stored quantities, or NULL. */
 static void load(CKTcircuit *ckt, const GENinstance *gen_inst, void *model,
                  void *inst, OsdiExtraInstData *extra_inst_data, bool is_tran,
-                 bool is_init_tran, const OsdiDescriptor *descr) {
+                 bool is_init_tran, const OsdiDescriptor *descr,
+                 const uint32_t *ref_off) {
 
   NG_IGNORE(extra_inst_data);
 
@@ -356,6 +359,18 @@ static void load(CKTcircuit *ckt, const GENinstance *gen_inst, void *model,
           ckt->CKTstate1[state] = residual_react;
         }
 
+        /* A node with a reference r: s = q - r is stored where q is. r is
+         * the one that the eval() which gave this q wrote, so it is read
+         * here, in every iteration (osdi.h, "When r changes"). */
+        if (osdi_node_has_ref(ref_off, i)) {
+          double ref = *((double *)(((char *)inst) + ref_off[i]));
+
+          ckt->CKTstate0[state + OSDI_STATE_REF] = residual_react - ref;
+          if (is_init_tran) {
+            ckt->CKTstate1[state + OSDI_STATE_REF] = residual_react - ref;
+          }
+        }
+
         /* we only care about the numeric integration itself not ceq/geq
         because those are already calculated by load_jacobian_tran and
         load_spice_rhs_tran*/
@@ -368,7 +383,7 @@ static void load(CKTcircuit *ckt, const GENinstance *gen_inst, void *model,
           ckt->CKTstate1[state + 1] = ckt->CKTstate0[state + 1];
         }
 
-        state += 2;
+        state += osdi_react_states(ref_off, i);
       }
     }
   } else {
@@ -488,6 +503,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
   OsdiSimInfo sim_info = osdi_sim_info(ckt, entry, ckt->CKTmode);
   uint32_t eval_flags = 0;
   uint32_t num_trans = osdi_num_transitions(entry);
+  const uint32_t *ref_off = osdi_react_ref(entry);
 
   /* In a DC sweep @(initial_step) is for the first point (Verilog-AMS LRM,
    * table of initial_step and final_step). An instance that has had a point
@@ -539,7 +555,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
       OsdiExtraInstData *extra_inst_data =
           osdi_extra_instance_data(entry, gen_inst);
       load(ckt, gen_inst, model, inst, extra_inst_data, is_tran, is_init_tran,
-           descr);
+           descr, ref_off);
       if (is_tran) {
         if (entry->experimental)
           absdelay_stamp_tran(ckt, gen_inst, inst, extra_inst_data, entry,
@@ -574,7 +590,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
        * matrix/rhs*/
       if (!is_init_smsig) {
         load(ckt, gen_inst, model, inst, extra_inst_data, is_tran, is_init_tran,
-             descr);
+             descr, ref_off);
         if (is_tran) {
           if (entry->experimental)
             absdelay_stamp_tran(ckt, gen_inst, inst, extra_inst_data, entry,

@@ -1,0 +1,83 @@
+`include "disciplines.vams"
+
+// tests/osdi: time integrals whose unknown is not their result.
+//
+// The compiler keeps the reset of idt(expr, ic, assert) out of what the
+// simulator integrates. The unknown of the call is a running integral that
+// a reset does not set back, and the result is the unknown minus an offset
+// that the module keeps. The unknown of idtmod() is not wrapped either: the
+// result is the unknown minus a whole number of moduli. A module with such
+// a call has MODULEFLAG_REACT_REF set and names, for the node of the
+// unknown, a double r in the instance data, the reference: q - r is the
+// result of the call, q being what the module stores for the node
+// (src/osdi/osdi.h, "Reference of a stored quantity").
+//
+// The unknown of the first call of an instance n1 is the node
+// n1#implicit_equation_0.
+//
+// Build (see README), with hidden state and without:
+//   openvaf-r --target_cpu generic -s -o idtref_hs.osdi idtref.va
+//   openvaf-r --target_cpu generic -o idtref_compact.osdi idtref.va
+//
+// leakyr has to stay the first module of the file: the libraries that
+// README makes of idtref_hs.osdi by overwriting bytes are made of the first
+// descriptor.
+
+// A leaky integrator: out is the low pass of in with the time constant tau,
+// started again from 0 by a reset. While the reset is held the result is 0
+// and the unknown stands still; when the reset ends the unknown goes on
+// from where it stood, so a reset at a high output leaves it high.
+module leakyr(in, rst, out);
+    inout in, rst, out;
+    electrical in, rst, out;
+    parameter real tau = 1e-7 from (0:inf);
+    analog V(out) <+ idt((V(in) - V(out)) / tau, 0, V(rst) > 0.5);
+endmodule
+
+// Its twin without a reset: the unknown is the output, and the node has no
+// reference.
+module leakyp(in, out);
+    inout in, out;
+    electrical in, out;
+    parameter real tau = 1e-7 from (0:inf);
+    analog V(out) <+ idt((V(in) - V(out)) / tau, 0);
+endmodule
+
+// A hold with ic = 0: with the input at zero behind a reset the result
+// sits at 0, whatever the unknown has gathered.
+module hold0(in, rst, out);
+    inout in, rst, out;
+    electrical in, rst, out;
+    analog V(out) <+ idt(V(in), 0, V(rst) > 0.5);
+endmodule
+
+// A reset that never ends: the result is 0 and the reference is the unknown
+// itself, so the entry of the node is the offset of its reactive residual.
+module zero0(in, out);
+    inout in, out;
+    electrical in, out;
+    analog V(out) <+ idt(V(in), 0, 1);
+endmodule
+
+// A phase accumulator: idtmod of a frequency f0 V(in), in cycles. Its
+// unknown grows by the modulus, 1, with every cycle.
+module phacc(in, ph);
+    inout in, ph;
+    electrical in, ph;
+    parameter real f0 = 1e6;
+    analog V(ph) <+ idtmod(f0 * V(in), 0.0, 1.0);
+endmodule
+
+// A fast cubic follower, tau y' = u - y^3, started again from 1 by a reset.
+// The equation of the unknown is not linear in the unknown, so its solution
+// takes several iterations where the input moves. The feedback goes through
+// a node that holds the result in units of sc V, below the absolute
+// tolerance of a voltage, so that this node does not test the convergence
+// of the result: only the unknown of the integral does.
+module cubic(in, rst, y);
+    inout in, rst, y;
+    electrical in, rst, y;
+    parameter real tau = 1e-9 from (0:inf);
+    parameter real sc = 1e-7 from (0:inf);
+    analog V(y) <+ sc * idt((V(in) - pow(V(y) / sc, 3)) / tau, 1.0, V(rst) > 0.5);
+endmodule
