@@ -84,6 +84,7 @@ static struct variable *parmtovar(IFvalue *pv, IFparm *opt,
                                   int use_description);
 static IFparm *parmlookup(IFdevice *dev, GENinstance **inptr, char *param,
                            int do_model, int inout);
+static bool instance_value_exists(CKTcircuit *ckt, IFparm *opt);
 static IFvalue *doask(CKTcircuit *ckt, int typecode, GENinstance *dev, GENmodel *mod,
                        IFparm *opt, int ind);
 static int doset(CKTcircuit *ckt, int typecode, GENinstance *dev, GENmodel *mod,
@@ -729,6 +730,10 @@ spif_getparam_special(CKTcircuit *ckt, char **name, char *param, int ind, int do
                     continue;
                 if (!(opt->dataType & IF_ASK))
                     continue;
+                /* all values at once: without those that do not exist
+                   yet, as 'show' lists them */
+                if (!instance_value_exists(ckt, opt))
+                    continue;
                 pv = doask(ckt, typecode, dev, mod, opt, ind);
                 if (pv) {
                     tv = parmtovar(pv, opt, 0);
@@ -1193,8 +1198,28 @@ parmlookup(IFdevice *dev, GENinstance **inptr, char *param, int do_model, int in
 }
 
 
+/* Does this value of a device exist yet?  A value that can only be read is
+ * as a rule a result: the device keeps it in the state vectors and in the
+ * solution of the circuit, which the setup of an analysis makes.  Before
+ * the first analysis, after 'reset' and after a setup that failed there are
+ * none, and a device that is asked for such a value reads through a null
+ * pointer.  The table of a device does not say which of its read-only
+ * values are results, so all of them wait for the setup, also the few that
+ * are not (the coefficients of a source, the number of a node).  A value
+ * that can be set is there as soon as the circuit is loaded.  This is the
+ * rule 'show' has for the values it lists (device.c).
+ */
+
+static bool
+instance_value_exists(CKTcircuit *ckt, IFparm *opt)
+{
+    return (opt->dataType & IF_SET) || ckt->CKTrhsOld;
+}
+
+
 /* Perform the CKTask call. We have both 'fast' and 'modfast', so the other
- * parameters aren't necessary.
+ * parameters aren't necessary.  A value of a device that does not exist yet
+ * is an error here and the device is not asked.
  */
 
 static IFvalue *
@@ -1206,6 +1231,14 @@ doask(CKTcircuit *ckt, int typecode, GENinstance *dev, GENmodel *mod, IFparm *op
     NG_IGNORE(typecode);
 
     pv.iValue = ind;    /* Sometimes this will be junk and ignored... */
+
+    if (dev && !instance_value_exists(ckt, opt)) {
+        fprintf(cp_err,
+                "Error: @%s[%s] is not available yet: it can only be read, "
+                "and no analysis has set the circuit up.\n",
+                dev->GENname, opt->keyword);
+        return (NULL);
+    }
 
     /* fprintf(cp_err, "Calling doask(%d, %x, %x, %x)\n",
        typecode, dev, mod, opt); */

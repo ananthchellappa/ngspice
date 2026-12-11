@@ -142,6 +142,19 @@ Ngspice-47, June ??, 2026
       rawfiles of .sens ac, .disto and .sp had the same.
     + examples/osdi/absdelay: absdelay.osdi is built for a generic CPU.
       It ended with an illegal instruction on a CPU without AVX-512.
+    + A value of a device that can only be read, such as @m1[vgs],
+      @d1[vd], @q1[vbe] or @m1[id], is an error while no analysis has
+      set the circuit up: before the first analysis, after reset and
+      after an analysis that failed in its setup. The error names the
+      value, and ngspice goes on with the circuit loaded. print, let
+      and $& of such a value ended ngspice with a segmentation fault.
+      A value that was read as 0 there, such as @m1[gm] or the region
+      of a BSIM4 transistor, is an error as well, and so are the few
+      read-only values that are not results and were read before, such
+      as @v1[coeffs], @v1[function] and the node numbers (@m1[dnode]).
+      @m1[all] and show -v list a device without these values, as show
+      does. Values that can be set (w, l, @v1[pulse]) and the values of
+      a model are read as before.
 
 
 Ngspice-46, March 29th, 2026

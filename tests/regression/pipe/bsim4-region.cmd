@@ -24,7 +24,7 @@
 *
 * On a simulator without the value every reading below stays at the -1 it
 * was seeded with, 'show' prints question marks in its place and a sweep
-* saves a vector without a point, so each part fails.
+* saves a vector without a point, so each part after the first fails.
 *
 * The checks are counted and not fail-fast, so that a simulator in which
 * one variant is wrong names the transistors of that variant and no others.
@@ -39,12 +39,13 @@ set fwd = ( mn48 mp48 mn45 mp45 mn46 mp46 mn47 mp47 m.x1.m1 m.x1.m2 )
 set rev = ( mnr48 mpr48 mnr45 mpr45 mnr46 mpr46 mnr47 mpr47 )
 set devs = ( $fwd $rev )
 
-* --- before an analysis there is no bias to judge: 0, in every variant ------
+* --- before an analysis there is no bias to judge and no value: the read is
+* --- an error, as of every result of a device, in every variant
 foreach dev mn48 mn45 mn46 mn47
   let r = -1
   let r = @{$dev}[region]
-  if abs(r) > 0.1
-    echo "ERROR: $dev before an analysis: region $&r, expected 0"
+  if abs(r + 1) > 0.1
+    echo "ERROR: $dev before an analysis: region $&r, expected an error and no value"
     let const.fail_count = const.fail_count + 1
   end
 end

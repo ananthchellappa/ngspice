@@ -19,7 +19,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	rawfile-casemode-batch.cmd bsim4-region.cmd \
 	interp-integer.cmd \
 	interp-integer-tie.cmd \
-	rawfile-ac-reference.cmd
+	rawfile-ac-reference.cmd \
+	device-value-before-analysis.cmd
 
 # -n: the user's own .spiceinit is not read. It may select a compatibility
 # mode or switch output off, and a test has to mean the same on every account.
@@ -34,7 +35,8 @@ EXTRA_DIST = \
     bsim4-region.cir \
     interp-integer.cir \
     interp-integer-tie.cir \
-    rawfile-ac-reference.cir
+    rawfile-ac-reference.cir \
+    device-value-before-analysis.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.
@@ -65,6 +67,7 @@ CLEANFILES = \
 	b4region_show.txt \
 	ii_grid.raw \
 	iit_grid.raw \
-	rar_ascii.raw rar_binary.raw
+	rar_ascii.raw rar_binary.raw \
+	dvba_*.txt dvba_*.cir
 
 MAINTAINERCLEANFILES = Makefile.in

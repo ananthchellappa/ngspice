@@ -107,8 +107,10 @@ the value does not exist `print @m1[region]` answers
   the limiting of a Newton step held back (a stored `vds` of -0.5 V was
   seen where the nodes give -0.6 V). The region is that of the stored
   numbers.
-- Before the first analysis of a circuit there is no bias, and the value
-  is 0.
+- Before the first analysis of a circuit there is no bias and no value:
+  `print @m1[region]` is an error, as for every value of a device that can
+  only be read (`vgs`, `vdsat`, `gm`). `show m1` leaves it out, and
+  `show m1 : region` prints dashes in its place.
 - In an ac analysis it is the value of the operating point, at every
   frequency.
 
@@ -120,7 +122,8 @@ each variant with model cards of defaults, each once more with drain and
 source exchanged, and two transistors inside a subcircuit, one of them of a
 model card without a version. It asserts:
 
-- before an analysis the value is 0, in each variant;
+- before an analysis the read is an error and gives no value, in each
+  variant;
 - at four operating points, one in each region and 0.1 V or more from its
   boundaries, every transistor reports that region, the ones with drain and
   source exchanged (`vds` of -1.8 V) as the others;

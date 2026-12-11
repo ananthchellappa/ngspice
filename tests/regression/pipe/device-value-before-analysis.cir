@@ -1,0 +1,24 @@
+* tests/regression/pipe: the values of a device before an analysis
+*
+* The circuit of device-value-before-analysis.cmd: a BSIM4 transistor, a MOS
+* transistor of level 1, a diode and a bipolar transistor. A voltage source
+* sets the bias each of them reports (vgs of m1 and m2, vd of d1, vbe of
+* q1), so an operating point gives each a value of its own that is known
+* beforehand. The model cards hold what the test reads back and no more.
+vdd dd 0 1.8
+vg1 g1 0 1.2
+vg2 g2 0 1
+vf a 0 0.6
+vb b 0 0.65
+r1 dd d1 1k
+m1 d1 g1 0 0 nb4 l=0.18u w=1u
+r2 dd d2 1k
+m2 d2 g2 0 0 nm1 l=1u w=10u
+d1 a 0 dmod area=2
+r3 dd c 1k
+q1 c b 0 qmod area=2
+.model nb4 nmos level=54 version=4.8 vth0=0.5
+.model nm1 nmos level=1 vto=0.7 kp=100u
+.model dmod d is=1e-14
+.model qmod npn bf=100 is=1e-15
+.end
