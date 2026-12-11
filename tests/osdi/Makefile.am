@@ -116,9 +116,12 @@
 ## they assert on the message, through their .expect files.
 ## idtref-load-entry.cmd and idtref-load-noflag.cmd pass on a loader that
 ## does not know the member. The first fails on one that does not ignore
-## the entry of a node that stores nothing, the second on one that reads
-## the member of a module without the flag. The libraries of these five
-## are idtref_hs.osdi with bytes overwritten; README has the bytes.
+## the entry of a node that stores nothing, the second on one that looks
+## at the member of a module without the flag when it loads the file, or
+## in the truncation error alone; one that uses the member throughout
+## passes it (README, "The numbers that two tests hold"). The libraries
+## of these five are idtref_hs.osdi with bytes overwritten; README has
+## the bytes.
 ##
 ## idtref-conv-cubic.cmd, the convergence test. It fails on a loader that
 ## tests the convergence of the unknown at its own size, which accepts an

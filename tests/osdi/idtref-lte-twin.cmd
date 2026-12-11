@@ -28,6 +28,18 @@
 * the step control of the transient or the arithmetic of the build; a
 * change that is meant to move them has to say so.
 *
+* The arithmetic of a build does move them, and by more than is allowed:
+* a difference of the step sequence is not forgotten in this run, it
+* grows from timepoint to timepoint. With the other linear solver of the
+* same build ('.options klu' in the circuit), which rounds differently,
+* there are 1163 timepoints, the timepoints 100, 500 and 1000 are
+* 1.6e-13, 4.4e-10 and 7.7e-7 of their times away, and the output at the
+* timepoint 1000 is 1.5e-5 V away: this test fails there although the
+* loader is as it was, and with the 1e-9 that idtref-load-noflag.cmd
+* allows it would fail there as well. It failed on a build with fused
+* multiply-add (-march=x86-64-v3) too. README, "The numbers that two
+* tests hold".
+*
 * See transition-ramp.cmd for how this directory asserts.
 
 set prompt = ""

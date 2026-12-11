@@ -26,12 +26,27 @@
 *   the time, the output and the unknown at the timepoint 300, which is
 *   in the first of these windows, and at the timepoint 650, which is in
 *   the second, and the mean of the output over all timepoints
-* A step sequence that differs anywhere moves them by far more than the
-* 1e-12 that is allowed (of the value, but for the output, which passes
-* through 0: 1e-12 V); they were measured with 17 digits.
+* The numbers of timepoints are held as they are, the others to 1e-9 (of
+* the value, but for the output, which passes through 0: 1e-9 V); they
+* were measured with 17 digits.
 *
 * The numbers are those of this .osdi file in an ngspice built with gcc for
-* x86-64, see idtref-lte-twin.cmd.
+* x86-64, see idtref-lte-twin.cmd. Why 1e-9: the arithmetic of another
+* build moves them. A build with fused multiply-add (-march=x86-64-v3)
+* failed this test while it allowed 1e-12. With the other linear solver
+* of the same build ('.options klu' in the circuit), which rounds
+* differently as well, the numbers of timepoints are these and the
+* largest difference is 1.8e-11 V, of the output at the timepoint 650. A
+* loader whose tolerance of the truncation error is larger by 1e-6 of
+* itself keeps the numbers of timepoints too, and moves the timepoint
+* 300 by 5.3e-7 of its time. README, "The numbers that two tests hold".
+*
+* What this file does not show is a loader that uses the member while it
+* runs and does not look at it when the file is loaded. The double at
+* offset 228 has the lower half of the instance's dt, which is 0, for its
+* upper half: the reference that such a loader reads is 0, or below
+* 1e-313, and the tolerance it takes from the result is the one of the
+* unknown. README, "The numbers that two tests hold".
 *
 * See transition-ramp.cmd for how this directory asserts.
 
@@ -84,8 +99,8 @@ end
 * --- the timepoints 300 and 650, the output and the unknown at them --------
 let dt300 = time[300] / 3.16547885640751599e-06 - 1
 let dt650 = time[650] / 7.57360999999998355e-06 - 1
-echo "INFO: the timepoints 300 and 650 are off by $&dt300 and $&dt650 of their times (allowed: 1e-12)"
-if abs(dt300) > 1e-12 or abs(dt650) > 1e-12
+echo "INFO: the timepoints 300 and 650 are off by $&dt300 and $&dt650 of their times (allowed: 1e-9)"
+if abs(dt300) > 1e-9 or abs(dt650) > 1e-9
   echo "ERROR: the timepoints 300 and 650 are not where they were: off by $&dt300 and $&dt650 of their times"
   quit 1
 end
@@ -93,14 +108,14 @@ let dv300 = v(out)[300] - 1.28752212895756224e+00
 let dv650 = v(out)[650] - 6.38272297319442461e-01
 let du300 = unk[300] / 2.02714750960336243e+00 - 1
 let du650 = unk[650] / 1.60025889388222968e+04 - 1
-echo "INFO: at the timepoints 300 and 650 the output is off by $&dv300 V and $&dv650 V (allowed: 1e-12 V), the unknown by $&du300 and $&du650 of its value (allowed: 1e-12)"
-if abs(dv300) > 1e-12 or abs(dv650) > 1e-12 or abs(du300) > 1e-12 or abs(du650) > 1e-12
+echo "INFO: at the timepoints 300 and 650 the output is off by $&dv300 V and $&dv650 V (allowed: 1e-9 V), the unknown by $&du300 and $&du650 of its value (allowed: 1e-9)"
+if abs(dv300) > 1e-9 or abs(dv650) > 1e-9 or abs(du300) > 1e-9 or abs(du650) > 1e-9
   echo "ERROR: the output is off by $&dv300 V and $&dv650 V at the timepoints 300 and 650, the unknown by $&du300 and $&du650 of its value"
   quit 1
 end
 let dmean = mean(v(out)) / 9.17907179907088675e+02 - 1
-echo "INFO: the mean of the output over the timepoints is off by $&dmean of its value (allowed: 1e-12)"
-if abs(dmean) > 1e-12
+echo "INFO: the mean of the output over the timepoints is off by $&dmean of its value (allowed: 1e-9)"
+if abs(dmean) > 1e-9
   echo "ERROR: the mean of the output over the timepoints is off by $&dmean of what it was"
   quit 1
 end

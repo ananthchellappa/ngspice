@@ -269,11 +269,111 @@ implicit_equation_0. Those of mixo1 and mixo3 have a reference (flags 34,
 entry 168), the other two have none (flags 0, react_ref_off NULL).
 
 The numbers that two tests hold. idtref-lte-twin.cmd and
-idtref-load-noflag.cmd assert on timepoints and values with 17 digits,
-those of the loader at e217e5287, before it knew the reference, in a
-build with gcc for x86-64. They are there to show that a module without
-a reference is solved as it was. A change of the step control of the
-transient moves them, and has to say that it does.
+idtref-load-noflag.cmd assert on timepoints and values that were measured
+with 17 digits, those of the loader at e217e5287, before it knew the
+reference, in a build with gcc for x86-64. They are there to show that a
+module without a reference is solved as it was. A change of the step
+control of the transient moves them, and has to say that it does.
+
+The numbers of timepoints are held as they are. The times and the values
+are held to 1e-9 in idtref-load-noflag.cmd (of the value, and of a volt
+for the output at a timepoint) and to 1e-12 in idtref-lte-twin.cmd (of
+the time, and of a volt for the output and for its mean).
+
+The numbers are those of one build, and the arithmetic of another moves
+them. A build with fused multiply-add (-march=x86-64-v3, or -march=native
+where the processor has it) rounds differently: on the two that were
+tried both tests failed while both allowed 1e-12, and the other 56 of the
+directory passed. Of those runs only the first number of each message is
+kept: the timepoint 100 of idtref-lte-twin.cmd was 1.0e-13 of its time
+away, and the output at the timepoint 300 of idtref-load-noflag.cmd
+9.6e-13 V. What was measured instead is the other linear solver of the
+same build ('.options klu' in the circuit of the test), which solves the
+same equations and rounds differently. With it both tests have their
+numbers of timepoints, and
+
+    idtref-load-noflag.cmd  the timepoint 300 is 4.3e-13 of its time
+                            away and the timepoint 650 not at all, the
+                            output at them 2.0e-12 V and 1.8e-11 V, the
+                            unknown 1.0e-12 and 1.3e-15 of its value, the
+                            mean of the output 6.5e-12 of its value
+    idtref-lte-twin.cmd     the timepoints 100, 500 and 1000 are 1.6e-13,
+                            4.4e-10 and 7.7e-7 of their times away, the
+                            output at them 2.0e-13 V, 4.1e-9 V and
+                            1.5e-5 V, the output at the last timepoint
+                            9.5e-7 V and its mean 8.3e-6 V
+
+In idtref-load-noflag.cmd the largest of these is a 55th of the bound.
+That a build with fused multiply-add passes with it has not been run. In
+idtref-lte-twin.cmd a difference grows along the run, 4.7 million times
+between the timepoints 100 and 1000, and five of the eight numbers are
+further away than 1e-9. With that bound the test would fail with the
+other solver as it does with 1e-12, so it allows what it allowed, and it
+fails on a build that rounds differently with nothing wrong in the
+loader.
+
+The bound of idtref-load-noflag.cmd is not wider than 1e-9 because of
+what the tests are for. Below are loaders with one small change in
+src/osdi each, and what the two tests print on them (2026-12-11, changes
+of the loader of e36b0c38b). "same" is a test that passes, with every
+number that it prints on the loader as it is.
+
+    OSDItrunc() sends every node with a reactive residual through
+    osdi_terr_ref(), the truncation error of a node with a reference,
+    which reads a third state that a node without an entry does not have
+        twin    6655 timepoints, not 1163
+        noflag  5568, 2488 and 1598 timepoints, not 658, 371 and 18
+    the same with q for s where a node has no entry, so that nothing is
+    read that is not there
+        twin    same
+        noflag  same
+    the same, and the floor KAPPA |q| is added to the tolerance instead
+    of being its lower bound: with the reltol of the two decks, 1e-6, the
+    tolerance is larger by 1e-6 of itself
+        twin    1161 timepoints
+        noflag  658, 371 and 18 timepoints, and the timepoint 300 is
+                5.3e-7 of its time early
+    OSDItrunc() lets no step be longer than 10 ns
+        twin    1248 timepoints
+        noflag  1320, 463 and 458 timepoints
+    load() writes s = q behind the two states of a node without an entry
+        twin    same
+        noflag  same
+    OSDIconvTest() also tests a node without an entry, with r = 0
+        twin    same
+        noflag  same
+    osdi_react_ref() does not ask for the flag, so that the setup, the
+    load, the truncation error and the convergence test use the member of
+    a module without it
+        twin    same
+        noflag  same
+    react_ref_refused() takes a member that is not NULL for the flag
+        twin    same
+        noflag  the file is refused and the transient does not run
+    OSDItrunc() alone takes the member without asking for the flag
+        twin    same
+        noflag  5568, 2488 and 1598 timepoints
+
+A loader that fails has other numbers of timepoints or no run, and in one
+case, in idtref-load-noflag.cmd, a timepoint that is 5.3e-7 of its time
+away, more than 500 times the bound of that test.
+
+Four of these loaders pass both tests, with 1e-12 as with 1e-9. Two of
+them compute what the loader computes: with r = 0 the tolerance of a
+node with a reference is that of CKTterr(), the floor being below
+reltol |q|, and the test of OSDIconvTest() is the one that NIconvTest()
+has made of the node. The other two are defects that these tests do not
+show; why is read from the source and was not looked at in memory. The s
+that load() writes for a node without an entry lies one double behind
+the state vector: the instance is the only device with states in both
+decks, and the node is its last. And the member of idtref_noflag.osdi,
+used while the circuit runs, changes nothing: its entry is 228, and the
+upper half of the double there is the lower half of dt, the first member
+of the loader's own data behind the instance data, which is 0 unless the
+instance is given a temperature offset. So the reference is 0, or below
+1e-313, and q - r is q. idtref-load-noflag.cmd fails on a loader that
+looks at the member when the file is loaded, or in the truncation error
+alone, and not on one that uses it throughout.
 
 What the tests hold
 -------------------
@@ -493,8 +593,9 @@ What the tests hold
     idtref-load-noflag.cmd    without the flag react_ref_off is not read,
                               not even an entry outside the instance
                               data: the module is solved with the
-                              tolerance taken from the unknown, number
-                              for number
+                              tolerance taken from the unknown, with the
+                              numbers of timepoints it had and its times
+                              and values to 1e-9
     idtref-conv-cubic.cmd     a stiff cubic follower whose result reaches
                               the circuit below the absolute tolerance of
                               a voltage: with its unknown at 1e4 it is
