@@ -1,0 +1,21 @@
+* tests/osdi: a fast cubic follower, measured early and late
+* tau y' = u - y^3 with tau = 1 ns: y follows the cube root of the input u,
+* which goes from 1 to 8 and back every 2 us with edges of 0.1 us. y is the
+* result of an integral with a reset, and the node y holds it in units of
+* 0.1 uV, below the absolute tolerance of a voltage.
+*   0 .. 10 us   the early window. The unknown of the integral is y, 1 to 2.
+*   10.5 us      1e12 is added to the input: y, and the unknown, go to 1e4.
+*   11 us        a reset, while y is at 1e4: the unknown stays there. The
+*                1e12 are taken away while the reset lasts.
+*   11.6 us      the reset ends, y starts again from 1.
+*   12 .. 22 us  the late window: the input of the early window, 12 us
+*                later. The unknown is 10000 to 10001.
+* Gear's method, because the follower is stiff.
+vin in mid pulse(1 8 1u 100n 100n 0.9u 2u)
+vboost mid 0 pwl(0 0 10.5u 0 10.6u 1e12 11.2u 1e12 11.3u 0)
+vrst rst 0 pwl(0 0 11u 0 11.001u 1 11.6u 1 11.601u 0)
+.model mc cubic tau=1e-9 sc=1e-7
+n1 in rst y mc
+.options method=gear
+.save v(y) v(rst) v(in) v(n1#implicit_equation_0)
+.end

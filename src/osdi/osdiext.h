@@ -28,6 +28,7 @@ extern int OSDIload(GENmodel *, CKTcircuit *);
 extern int OSDItemp(GENmodel *, CKTcircuit *);
 extern int OSDIacLoad(GENmodel *, CKTcircuit *);
 extern int OSDItrunc(GENmodel *, CKTcircuit *, double *);
+extern int OSDIconvTest(GENmodel *, CKTcircuit *);
 extern int OSDIaccept(CKTcircuit *, GENmodel *);
 extern int OSDIpzLoad(GENmodel *, CKTcircuit *, SPcomplex *);
 extern int OSDInoise(int, int, GENmodel *, CKTcircuit *, Ndata *, double *);
@@ -39,7 +40,6 @@ extern int OSDIbindCSCComplexToReal(GENmodel *inModel, CKTcircuit *ckt);
 extern int OSDIbindCSCComplex(GENmodel *inModel, CKTcircuit *ckt);
 #endif
 
-/* extern int OSDIconvTest(GENmodel*,CKTcircuit*); */
 /* extern int OSDImDelete(GENmodel*); */
 /* extern int OSDIgetic(GENmodel*,CKTcircuit*); */
 /* extern int OSDIsoaCheck(CKTcircuit *, GENmodel *); */

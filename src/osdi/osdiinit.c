@@ -198,6 +198,7 @@ extern SPICEdev *osdi_create_spicedev(const OsdiRegistryEntry *entry) {
   OSDIinfo->DEVacLoad = OSDIacLoad;
   OSDIinfo->DEVpzLoad = OSDIpzLoad;
   OSDIinfo->DEVtrunc = OSDItrunc;
+  OSDIinfo->DEVconvTest = OSDIconvTest;
   OSDIinfo->DEVaccept = OSDIaccept;
   OSDIinfo->DEVnoise = OSDInoise;
 

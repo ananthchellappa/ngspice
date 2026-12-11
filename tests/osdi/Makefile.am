@@ -119,6 +119,12 @@
 ## the entry of a node that stores nothing, the second on one that reads
 ## the member of a module without the flag. The libraries of these five
 ## are idtref_hs.osdi with bytes overwritten; README has the bytes.
+##
+## idtref-conv-cubic.cmd, the convergence test. It fails on a loader that
+## tests the convergence of the unknown at its own size, which accepts an
+## iteration that has not solved the equation of a result that is much
+## smaller. A loader that has the tolerance of the truncation error right
+## and the convergence test not fails it as well.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -141,7 +147,8 @@ TESTS = \
 	idtref-lte-floor.cmd idtref-lte-twin.cmd idtref-lte-rerun.cmd \
 	idtref-lte-self.cmd idtref-lte-mixed.cmd \
 	idtref-load-short.cmd idtref-load-null.cmd idtref-load-outside.cmd \
-	idtref-load-entry.cmd idtref-load-noflag.cmd
+	idtref-load-entry.cmd idtref-load-noflag.cmd \
+	idtref-conv-cubic.cmd
 
 TESTS_ENVIRONMENT = \
 	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
@@ -197,7 +204,8 @@ EXTRA_DIST = \
 	idtref_short.osdi idtref_null.osdi idtref_outside.osdi \
 	idtref_entry.osdi idtref_noflag.osdi \
 	idtref-load-short.expect idtref-load-null.expect \
-	idtref-load-outside.expect idtref-entry.cir
+	idtref-load-outside.expect idtref-entry.cir \
+	idtref-cubic.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file.

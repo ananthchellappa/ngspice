@@ -625,3 +625,99 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
 
   return OK;
 }
+
+/* Does node `node` of the module have an unknown of its own in the circuit,
+ * the one that OSDIsetup() made for it? Not if it was collapsed: into
+ * ground, where nothing is solved, or into a node before it (the smaller
+ * index stands for both), which can be a terminal. */
+static bool has_own_unknown(const uint32_t *node_mapping, uint32_t node) {
+  if (node_mapping[node] == 0) {
+    return false;
+  }
+  for (uint32_t i = 0; i < node; i++) {
+    if (node_mapping[i] == node_mapping[node]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/* The convergence test of the unknowns that have a reference (osdi.h,
+ * "Reference of a stored quantity").
+ *
+ * NIconvTest() accepts an unknown x that has moved by no more than
+ * reltol * MAX(|old|, |new|) plus its absolute tolerance. For the unknown
+ * of an idt() with a reset, or of an idtmod(), only x - r is meaningful as
+ * a size: where x has grown to thousands of times the result of the call,
+ * that tolerance is larger than the result, and an iteration is accepted
+ * that has not solved its equation. Such a node is tested once more here,
+ * with |old - r| and |new - r| in the place of |old| and |new| and the
+ * absolute tolerance of NIconvTest() for a node of its kind, which
+ * OSDIsetup() made a voltage or a current by is_flow.
+ *
+ * This only adds to the node test: NIconvTest() calls it, through
+ * CKTconvTest(), when every node has passed, and all it can say is "not
+ * converged", the way the other devices do.
+ *
+ * Which nodes. Those with a reactive residual and an entry that are not
+ * terminals: the unknown of a terminal is shared with other devices, and
+ * its entry is for the stored quantity only. That holds for an unknown
+ * that was collapsed into a terminal as well. A module without
+ * MODULEFLAG_REACT_REF is not looked at.
+ *
+ * Which iterations. Those of a transient step, MODETRAN, and no other.
+ * eval() writes r when it is asked for the reactive residual, which is
+ * what osdi_sim_info() asks of it in exactly that mode. In an operating
+ * point or a DC sweep the double holds what the last transient step, or
+ * the setup, left in it. In a transient step OSDIload() has evaluated the
+ * instance at CKTrhsOld before the matrix was solved for CKTrhs, so r is
+ * that of the iterate `old`, of this iteration: |old - r| is the result of
+ * the call as eval() has just returned it.
+ *
+ * An r that is the stored quantity itself (the entry is the offset of the
+ * reactive residual: idt(expr, 0, 1), whose result is always 0) is the
+ * unknown as eval() read it, `old`. The tolerance is then
+ * reltol * |new - old| plus the absolute one: the unknown has to stand
+ * still to the absolute tolerance, as a result that is 0 has to. */
+extern int OSDIconvTest(GENmodel *inModel, CKTcircuit *ckt) {
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  const OsdiDescriptor *descr = entry->descriptor;
+  const uint32_t *ref_off = osdi_react_ref(entry);
+
+  if (!ref_off || !(ckt->CKTmode & MODETRAN)) {
+    return OK;
+  }
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      void *inst = osdi_instance_data(entry, gen_inst);
+      uint32_t *node_mapping =
+          (uint32_t *)(((char *)inst) + descr->node_mapping_offset);
+
+      for (uint32_t i = descr->num_terminals; i < descr->num_nodes; i++) {
+        if (descr->nodes[i].react_residual_off == UINT32_MAX ||
+            !osdi_node_has_ref(ref_off, i) ||
+            !has_own_unknown(node_mapping, i)) {
+          continue;
+        }
+
+        double ref = *((double *)(((char *)inst) + ref_off[i]));
+        double old = ckt->CKTrhsOld[node_mapping[i]];
+        double new = ckt->CKTrhs[node_mapping[i]];
+        double tol = ckt->CKTreltol * MAX(fabs(old - ref), fabs(new - ref)) +
+                     (descr->nodes[i].is_flow ? ckt->CKTabstol
+                                              : ckt->CKTvoltTol);
+
+        if (fabs(new - old) > tol) {
+          ckt->CKTnoncon++;
+          ckt->CKTtroubleElt = gen_inst;
+          return OK; /* no reason to continue - we've failed... */
+        }
+      }
+    }
+  }
+
+  return OK;
+}

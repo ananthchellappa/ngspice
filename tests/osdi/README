@@ -495,6 +495,12 @@ What the tests hold
                               data: the module is solved with the
                               tolerance taken from the unknown, number
                               for number
+    idtref-conv-cubic.cmd     a stiff cubic follower whose result reaches
+                              the circuit below the absolute tolerance of
+                              a voltage: with its unknown at 1e4 it is
+                              solved as with its unknown at 1, at most 2
+                              times the rms error and the largest error
+                              against the cube root of the input
 
 A message that is not freed
 ---------------------------
