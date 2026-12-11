@@ -26,13 +26,14 @@
 *           is 64 kB: 3.8 MB without the free, less than 0.1 MB with it.
 *           Limit 1 MB.
 *   part 3  teardown-events.cir, 40 times "source, op, remcirc". Three
-*           events in each of 1000 instances are 216 kB of state: 12.3 MB
-*           without the free. With it the size still grows by 3.7 MB,
-*           because ngspice itself loses about 90 bytes per instance when
-*           a circuit is removed (two words of each instance line in
-*           INP2N(), one vector of the solution in NIreinit()). Limit 7 MB:
-*           the event state alone is 8.6 MB, so the limit also holds when
-*           ngspice no longer loses what it loses now.
+*           events in each of 1000 instances are 216 kB of state, 8.6 MB
+*           in 40 cycles. This part also holds what ngspice itself
+*           allocates for 1000 instance lines and about 4000 unknowns:
+*           the two words in front of the name of the model, which
+*           INP2N() reads (2.5 MB when they are not freed), and the
+*           vector CKTrhsAccepted, which NIreinit() allocates and
+*           CKTdestroy() frees (1.2 MB when it does not). With all three
+*           freed the size grows by less than 0.1 MB. Limit 0.5 MB.
 *   part 4  absdelay.cir, loaded once, 200 times "tran" with no 'reset'
 *           between. Every run but the first begins with an unsetup, which
 *           is the other place the state is freed in (OSDIunsetup): 5.2 MB
@@ -81,7 +82,7 @@ while part < 5
   if part eq 3
     let warm = 10
     let count = 40
-    let limit = 7
+    let limit = 0.5
   end
   if part eq 4
     let warm = 20
@@ -150,7 +151,7 @@ while part < 5
     quit 1
   end
   if grown > limit
-    echo "ERROR: part $&part: the resident size grew by $&grown MB in $&count cycles of load, run and remove; the limit is $&limit MB. What a setup allocated for an instance is not freed with the circuit (parts 0 to 3) or before the next setup (part 4)."
+    echo "ERROR: part $&part: the resident size grew by $&grown MB in $&count cycles of load, run and remove; the limit is $&limit MB. What a setup allocated for an instance is not freed with the circuit (parts 0 to 3) or before the next setup (part 4), or ngspice itself loses a block for each instance line or each unknown of a circuit (part 3)."
     quit 1
   end
   let part = part + 1

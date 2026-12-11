@@ -557,7 +557,9 @@ What the tests hold
                               changes that wait in a transition(), the
                               state of the events; the resident size of
                               the process stays inside a limit over many
-                              cycles of load, run and remove. The blocks
+                              cycles of load, run and remove. Its part
+                              with 1000 instances holds two blocks of
+                              ngspice itself as well. The blocks
                               themselves are looked for by hand, see below
     idtref-lte-late.cmd       idt(expr, ic, assert) behind a reset at
                               which the unknown of the integral is 1e4
@@ -667,22 +669,26 @@ command file that loads a model and does a few cycles of "source, tran,
 remcirc" (or of "tran, reset"), then 'quit 0'. The numbers below are those
 of cross-sine.cir with cross_hs.osdi and "tran 10n 2.1u 0 200n".
 
-A loader that frees loses 316 bytes in 9 blocks with each cycle, all of
-them definitely and none indirectly, and none of them is the loader's.
-ngspice loses them: the vector CKTrhsAccepted, which NIreinit() allocates
-and CKTdestroy() does not free (280 bytes here, 8 for each unknown; a
-circuit without an OSDI model loses it as well), and for each N line
-without a parameter the two words in front of the name of the model, which
-INP2N() reads and does not free (36 bytes in 8 blocks here). A loader that
-does not free loses 512 bytes in 8 blocks more with each cycle, and 256
-bytes indirectly: for each of the four instances the state of its
-transition() and of its cross() event, and the queues of two of the
-transitions. In absdelay.cir it is 64 bytes in 8 blocks and 26920 bytes
-indirectly: the arrays of one absdelay(), and its history over a transient
-of about 3200 timepoints. The loss records of the loader have OSDIsetup or
-OSDIaccept in their stack, in a binary that has its symbols (CFLAGS with
--g and without -s); valgrind reports no invalid free and no invalid read
-with the free.
+With a loader that frees nothing is lost in such a cycle, definitely or
+indirectly. A loader that does not free loses 512 bytes in 8 blocks with
+each cycle, and 256 bytes indirectly: for each of the four instances the
+state of its transition() and of its cross() event, and the queues of two
+of the transitions. In absdelay.cir it is 64 bytes in 8 blocks and 26920
+bytes indirectly: the arrays of one absdelay(), and its history over a
+transient of about 3200 timepoints. The loss records of the loader have
+OSDIsetup or OSDIaccept in their stack, in a binary that has its symbols
+(CFLAGS with -g and without -s); valgrind reports no invalid free and no
+invalid read with the free.
+
+Two kinds of block in such a cycle are ngspice's own and not the loader's:
+the vector CKTrhsAccepted, which NIreinit() allocates and CKTdestroy()
+frees (280 bytes here, 8 for each unknown, and a circuit without an OSDI
+model has it as well), and for each N line without a parameter the two
+words in front of the name of the model, which INP2N() reads and frees (36
+bytes in 8 blocks here). A ngspice that does not free them has NIreinit
+under CKTsetup, or gettok_instance under INP2N, in the stack of a loss
+record. With a thousand instances they are megabytes over the 40 cycles
+of part 3 of teardown-memory.cmd, which holds them.
 
 A run whose setup the module refuses, a parameter out of its range, is
 looked at in the same way: "source, tran, remcirc" with such a model. The

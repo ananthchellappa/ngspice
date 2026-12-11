@@ -77,8 +77,10 @@
 ## allocated for an instance when its circuit is removed or parsed again
 ## ('remcirc', 'reset'), or before the next run of a circuit that stays: the
 ## history of an absdelay(), the waveform of a transition() with the changes
-## that wait, the state of the events. It asserts on the resident size of
-## the process over many cycles of load, run and remove, which 'rusage
+## that wait, the state of the events. Its part with 1000 instances also
+## fails on a ngspice that loses the node words of an instance line or the
+## vector CKTrhsAccepted with each circuit. It asserts on the resident size
+## of the process over many cycles of load, run and remove, which 'rusage
 ## space' reports; its header gives the sizes.
 ##
 ## The idtref-*.cmd tests are for the reference of a stored quantity. The
