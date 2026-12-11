@@ -14,6 +14,10 @@
 * holds in a loader that does not know the reference, too: the test is
 * there for the one that does.
 *
+* Each run is named by its plot, tran1, tran2 and tran3: were a later
+* analysis not run, the vectors of the current plot would be those of the
+* run before it, which would be compared with itself.
+*
 * See transition-ramp.cmd for how this directory asserts.
 
 set prompt = ""
@@ -42,12 +46,12 @@ end
 
 * --- the same analysis once more -------------------------------------------
 tran 10u 12.1u 0 10u
-let n2 = length(time)
+let n2 = length(tran2.time)
 if n2 ne n1
   echo "ERROR: the second run has $&n2 timepoints and the first $&n1"
   quit 1
 end
-let dmax = vecmax(abs(time - tran1.time) + abs(v(out) - tran1.v(out)) + abs(v(n1#implicit_equation_0) - tran1.v(n1#implicit_equation_0)))
+let dmax = vecmax(abs(tran2.time - tran1.time) + abs(tran2.v(out) - tran1.v(out)) + abs(tran2.v(n1#implicit_equation_0) - tran1.v(n1#implicit_equation_0)))
 echo "INFO: the second run: $&n2 timepoints, as the first; largest difference of time, output and unknown $&dmax"
 if dmax ne 0
   echo "ERROR: the second run differs from the first by up to $&dmax (time, output and unknown, summed); expected 0"
@@ -58,12 +62,12 @@ end
 let dmax = -1
 reset
 tran 10u 12.1u 0 10u
-let n3 = length(time)
+let n3 = length(tran3.time)
 if n3 ne n1
   echo "ERROR: the run after 'reset' has $&n3 timepoints and the first $&n1"
   quit 1
 end
-let dmax = vecmax(abs(time - tran1.time) + abs(v(out) - tran1.v(out)) + abs(v(n1#implicit_equation_0) - tran1.v(n1#implicit_equation_0)))
+let dmax = vecmax(abs(tran3.time - tran1.time) + abs(tran3.v(out) - tran1.v(out)) + abs(tran3.v(n1#implicit_equation_0) - tran1.v(n1#implicit_equation_0)))
 echo "INFO: the run after 'reset': $&n3 timepoints, as the first; largest difference $&dmax"
 if dmax ne 0
   echo "ERROR: the run after 'reset' differs from the first by up to $&dmax (time, output and unknown, summed); expected 0"
