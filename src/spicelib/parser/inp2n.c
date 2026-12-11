@@ -65,6 +65,11 @@ void INP2N(CKTcircuit *ckt, INPtables *tab, struct card *current) {
           token = prev;
           tfree(pprev);
       }
+  } else {
+      /* No parameter: token is the model, and the words in front of it
+       * are nodes, which the rescan below reads again. */
+      tfree(prev);
+      tfree(pprev);
   }
 
   /* We have single terminal Verilog-A modules */
