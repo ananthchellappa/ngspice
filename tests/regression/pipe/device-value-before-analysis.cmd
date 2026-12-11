@@ -26,8 +26,11 @@ set num_threads = 1
 source device-value-before-analysis.cir
 let fail_count = 0
 
-* results, one of each type of device, and gm, which read as 0
-set results = ( @m1[vgs] @m2[vgs] @d1[vd] @q1[vbe] @m1[gm] )
+* results, one of each type of device, and gm, which read as 0. The last
+* is the transfer current of a HICUM transistor: a result like the others,
+* which the table of that device named as a value that can be set, so that
+* the rule let it through and the read ended ngspice all the same.
+set results = ( @m1[vgs] @m2[vgs] @d1[vd] @q1[vbe] @m1[gm] @q2[it] )
 * the same bias values, each over what its voltage source sets: 1
 set biased = ( @m1[vgs]/1.2 @m2[vgs]/1 @d1[vd]/0.6 @q1[vbe]/0.65 )
 * values that can be set and values of the model cards, each over what the
@@ -129,6 +132,12 @@ let x = -1
 let x = @m1[gm]
 if x < 1e-5
   echo "ERROR: @m1[gm] after an operating point: $&x, expected the transconductance of a transistor that is on"
+  let const.fail_count = const.fail_count + 1
+end
+let x = -1
+let x = @q2[it]
+if x < 1e-9
+  echo "ERROR: @q2[it] after an operating point: $&x, expected the transfer current of a transistor that is on"
   let const.fail_count = const.fail_count + 1
 end
 

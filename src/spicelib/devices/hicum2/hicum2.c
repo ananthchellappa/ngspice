@@ -34,7 +34,7 @@ IFparm HICUMpTable[] = { /* parameters */
  IP("dt",        HICUM_DTEMP,  IF_REAL,    "Instance delta temperature"),
  IOPU("tk",     HICUM_QUEST_TK,     IF_REAL,    "Actual device temperature"),
  IOPU("dtsh",    HICUM_QUEST_DTSH,   IF_REAL,    "Temperature increase due to self-heating"),
- IOPU("it",    HICUM_QUEST_IT,   IF_REAL,    "transfer current"),
+ OPU("it",     HICUM_QUEST_IT,   IF_REAL,    "transfer current"),
 
  OPU("collnode", HICUM_QUEST_COLLNODE, IF_INTEGER, "Number of collector node"),
  OPU("basenode", HICUM_QUEST_BASENODE, IF_INTEGER, "Number of base node"),

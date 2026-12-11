@@ -5,6 +5,8 @@
 * sets the bias each of them reports (vgs of m1 and m2, vd of d1, vbe of
 * q1), so an operating point gives each a value of its own that is known
 * beforehand. The model cards hold what the test reads back and no more.
+* q2 is a HICUM transistor, for its transfer current 'it': the table of
+* that device once named it as a value that can be set, which it is not.
 vdd dd 0 1.8
 vg1 g1 0 1.2
 vg2 g2 0 1
@@ -17,8 +19,12 @@ m2 d2 g2 0 0 nm1 l=1u w=10u
 d1 a 0 dmod area=2
 r3 dd c 1k
 q1 c b 0 qmod area=2
+vc2 c2 0 1.5
+vb2 b2 0 0.8
+q2 c2 b2 0 0 hic
 .model nb4 nmos level=54 version=4.8 vth0=0.5
 .model nm1 nmos level=1 vto=0.7 kp=100u
 .model dmod d is=1e-14
 .model qmod npn bf=100 is=1e-15
+.model hic npn level=8
 .end
