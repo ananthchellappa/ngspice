@@ -11,7 +11,7 @@ TESTS = \
 	save-event-node.cir \
 	stb-term-digital.cir
 
-TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) SPICE_SCRIPTS=. $(SHELL) $(top_srcdir)/tests/bin/check.sh "$(top_builddir)/src/ngspice -r foobaz"
+TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) ngspice_scripts=. $(SHELL) $(top_srcdir)/tests/bin/check.sh "$(top_builddir)/src/ngspice -r foobaz"
 
 # save-event-node.cir asserts on a diagnostic that goes to cp_err, which
 # check.sh neither captures nor would let through its filter, so it writes the

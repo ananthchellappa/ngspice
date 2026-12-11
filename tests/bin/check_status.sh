@@ -85,13 +85,14 @@
 # Exit 0 if every check passed (or, under .mustfail, if exactly the named
 # checks failed), 77 if a .requires line is not met, 1 otherwise.
 
-if [ -z "$SPICE_SCRIPTS" ] ; then
-    SPICE_SCRIPTS=`dirname $0`
-    export SPICE_SCRIPTS
-    if [ -z "$ngspice_vpath" ] ; then
-        ngspice_vpath=.
-        export ngspice_vpath
-    fi
+# The system init file, spinit, is the one beside this script. SPICE_SCRIPTS
+# of the environment is not looked at: the user who runs 'make check' may
+# have exported it, and a test has to mean the same on every account.
+SPICE_SCRIPTS=`dirname $0`
+export SPICE_SCRIPTS
+if [ -z "$ngspice_vpath" ] ; then
+    ngspice_vpath=.
+    export ngspice_vpath
 fi
 
 if [ $# -lt 2 ] ; then

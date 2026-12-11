@@ -2,7 +2,7 @@
 
 ## Case-mode decks whose rewrites emit an XSPICE A device, so they need code
 ## models loaded.  tests/bin/spinit loads none, which is why this directory
-## carries its own spinit and sets SPICE_SCRIPTS=. the way
+## carries its own spinit and sets ngspice_scripts=. the way
 ## tests/xspice/digital does.  Every deck is run with the identifier case
 ## mode set to 'preserve'; the flag rides on check.sh's unquoted $1.
 ##
@@ -23,7 +23,7 @@ TESTS = freq-e-source-case.cir freq-e-source-case-lower.cir \
 	auto-bridge-family-file-case.cir auto-bridge-family-file-case-lower.cir \
 	auto-bridge-family-file-upper.cir
 
-TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) SPICE_SCRIPTS=. $(SHELL) $(top_srcdir)/tests/bin/check.sh "$(top_builddir)/src/ngspice -D casemode=preserve"
+TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) ngspice_scripts=. $(SHELL) $(top_srcdir)/tests/bin/check.sh "$(top_builddir)/src/ngspice -D casemode=preserve"
 
 ## bridge_74hct_d_out.subcir is not a deck; it is the family bridge file that
 ## auto-bridge-family-file-case*.cir make the auto-bridge resolve, so it has

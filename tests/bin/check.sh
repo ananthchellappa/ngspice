@@ -2,14 +2,22 @@
 
 # set -x
 
-if [ -z "$SPICE_SCRIPTS" ] ; then
+# The system init file, spinit, is the one beside this script, unless the
+# Makefile.am of the directory names the directory of another one in
+# ngspice_scripts (tests/xspice: the spinit that configure writes there
+# loads the code models of the build). SPICE_SCRIPTS of the environment is
+# not looked at: the user who runs 'make check' may have exported it, and a
+# test has to mean the same on every account.
+if [ -n "$ngspice_scripts" ] ; then
+    SPICE_SCRIPTS=$ngspice_scripts
+else
     SPICE_SCRIPTS=`dirname $0`
-    export SPICE_SCRIPTS
     if [ -z "$ngspice_vpath" ] ; then
         ngspice_vpath=.
         export ngspice_vpath
     fi
 fi
+export SPICE_SCRIPTS
 
 # ls -ld $(realpath $SPICE_SCRIPTS) $SPICE_SCRIPTS/spinit
 # echo "---ngspice_vpath = $ngspice_vpath"

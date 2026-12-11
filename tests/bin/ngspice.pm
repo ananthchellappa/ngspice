@@ -20,6 +20,9 @@ if (defined($main::simulatorCommand)) {
 # -n: the user's own .spiceinit is not read. It may select a compatibility
 # mode, and a test has to mean the same on every account.
 $simulatorCommand.=" -n";
+# Nor is the system init file of another ngspice: the user may have exported
+# SPICE_SCRIPTS, the directory it is looked for in.
+delete($ENV{SPICE_SCRIPTS});
 $netlistFile="ngspiceCkt";
 use strict;
 

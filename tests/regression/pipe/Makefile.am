@@ -22,12 +22,7 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	rawfile-ac-reference.cmd \
 	device-value-before-analysis.cmd
 
-# -n: the user's own .spiceinit is not read. It may select a compatibility
-# mode or switch output off, and a test has to mean the same on every account.
-TESTS_ENVIRONMENT = \
-	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
-	ngspice_vpath=$(srcdir) \
-	$(SHELL) -c '$(top_builddir)/src/ngspice -p -n < $$1' --
+TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_pipe.sh $(top_builddir)/src/ngspice
 
 EXTRA_DIST = \
 	$(TESTS) \
@@ -69,5 +64,9 @@ CLEANFILES = \
 	iit_grid.raw \
 	rar_ascii.raw rar_binary.raw \
 	dvba_*.txt dvba_*.cir
+
+# the HOME of a run that was stopped before the driver had removed it
+clean-local:
+	rm -rf *.home
 
 MAINTAINERCLEANFILES = Makefile.in

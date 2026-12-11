@@ -167,7 +167,6 @@ TESTS = \
 	idtref-conv-cubic.cmd idtref-conv-floor.cmd
 
 TESTS_ENVIRONMENT = \
-	SPICE_SCRIPTS=$(top_srcdir)/tests/bin \
 	ngspice_vpath=$(srcdir) \
 	NGSPICE_OSDI_DIR=$(srcdir) \
 	$(SHELL) $(top_srcdir)/tests/bin/check_osdi.sh $(top_builddir)/src/ngspice
@@ -227,5 +226,9 @@ EXTRA_DIST = \
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
 # idtref-conv-floor.cmd that of 'rusage rejected' and 'rusage traniter'.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp
+
+# the HOME of a run that was stopped before the driver had removed it
+clean-local:
+	rm -rf *.home
 
 MAINTAINERCLEANFILES = Makefile.in

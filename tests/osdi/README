@@ -644,10 +644,12 @@ malloc() for the simulator. A loader that leaves it leaks one block per
 message, and nothing that is printed shows it, so log-messages.cmd passes
 on such a loader and 'make check', which does not run valgrind, cannot
 tell. The leak is looked for by hand, in the build directory, with the
-environment that Makefile.am gives a test (<src> is the source tree):
+environment that the driver and Makefile.am give a test (<src> is the
+source tree, <dir> an empty directory: an 'ngspice -p' run writes its
+command history into HOME):
 
-    SPICE_SCRIPTS=<src>/tests/bin ngspice_vpath=<src>/tests/osdi \
-    NGSPICE_OSDI_DIR=<src>/tests/osdi \
+    HOME=<dir> SPICE_SCRIPTS=<src>/tests/bin \
+    ngspice_vpath=<src>/tests/osdi NGSPICE_OSDI_DIR=<src>/tests/osdi \
     valgrind --leak-check=full --show-leak-kinds=definite \
         src/ngspice -p -n < <src>/tests/osdi/log-messages.cmd
 

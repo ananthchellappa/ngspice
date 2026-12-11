@@ -1,0 +1,4 @@
+set num_threads=1
+echo userinit 2 the server answered
+endreply T1
+quit

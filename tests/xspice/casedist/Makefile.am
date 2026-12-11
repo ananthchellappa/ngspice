@@ -9,7 +9,7 @@
 ##
 ## It cannot live in tests/regression/casedist either, because these decks
 ## instantiate XSPICE A devices and tests/bin/spinit loads no code models.
-## Hence the local spinit.in and SPICE_SCRIPTS=., copied from
+## Hence the local spinit.in and ngspice_scripts=., copied from
 ## tests/xspice/case.  check.sh takes the binary as an unquoted $1, so the
 ## extra flag rides on that argument.
 
@@ -26,7 +26,7 @@ TESTS = harness-alive.cir event-node-lookup-case-split.cir \
 	auto-bridge-node-case-report.cir event-node-case-report.cir \
 	save-event-node-case-split.cir
 
-TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) SPICE_SCRIPTS=. $(SHELL) $(top_srcdir)/tests/bin/check.sh "$(top_builddir)/src/ngspice -D casemode=distinguish"
+TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) ngspice_scripts=. $(SHELL) $(top_srcdir)/tests/bin/check.sh "$(top_builddir)/src/ngspice -D casemode=distinguish"
 
 # auto-bridge-node-case-report.cir and event-node-case-report.cir assert on a
 # diagnostic.  Both are written during the parse, before any .control block

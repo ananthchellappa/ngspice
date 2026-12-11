@@ -43,9 +43,17 @@
 #   one away, which a run under valgrind or an address sanitizer needs for
 #   the second. Without a 'timeout' program there is no time limit.
 #
-# The Makefile.am sets SPICE_SCRIPTS (the 'spinit' that puts the source
-# directory on 'sourcepath'), ngspice_vpath and NGSPICE_OSDI_DIR (where the
-# 'osdi' command looks for a file that is named without a directory).
+#   A HOME of the run's own. 'ngspice -p' keeps the commands it is given
+#   and writes them to .ngspice_history in HOME when it ends. The run gets
+#   <test>.home in the build directory, which is removed after it, so the
+#   history of the user who runs 'make check' is left as it was.
+#
+# The system init file is the 'spinit' beside this script, which puts the
+# source directory on 'sourcepath'. SPICE_SCRIPTS of the environment is not
+# looked at: the user who runs 'make check' may have exported it, and a test
+# has to mean the same on every account. The Makefile.am sets ngspice_vpath
+# and NGSPICE_OSDI_DIR (where the 'osdi' command looks for a file that is
+# named without a directory).
 
 SPICE=$1
 TEST=$2
@@ -54,6 +62,9 @@ if [ -z "$SPICE" ] || [ -z "$TEST" ] ; then
     echo "usage: check_osdi.sh <ngspice> <test.cmd>" >&2
     exit 1
 fi
+
+SPICE_SCRIPTS=`dirname $0`
+export SPICE_SCRIPTS
 
 case "`uname -s` `uname -m`" in
     "Linux x86_64")
@@ -69,6 +80,7 @@ testdir=`dirname "$TEST"`
 expect="$testdir/$testname.expect"
 absent="$testdir/$testname.absent"
 once="$testdir/$testname.once"
+home=`pwd`/$testname.home
 
 seconds=${NGSPICE_OSDI_TIMEOUT-300}
 vmem=${NGSPICE_OSDI_VMEM-4000000}
@@ -76,11 +88,15 @@ if [ "$vmem" != none ] ; then
     ulimit -v "$vmem" 2>/dev/null
 fi
 
+rm -rf "$home"
+mkdir "$home" || exit 1
+
 # -n: the user's own .spiceinit is not read. It may select a compatibility
 # mode or switch output off, and a test has to mean the same on every account.
 if [ "$seconds" != none ] && command -v timeout > /dev/null 2>&1 ; then
-    timeout -k 5 "$seconds" $SPICE -p -n < "$TEST" > "$testname.log" 2>&1
+    HOME="$home" timeout -k 5 "$seconds" $SPICE -p -n < "$TEST" > "$testname.log" 2>&1
     status=$?
+    rm -rf "$home"
     if [ $status -eq 124 ] || [ $status -eq 137 ] ; then
         tail -n 20 "$testname.log"
         # what the run printed last may have no end of line
@@ -89,8 +105,9 @@ if [ "$seconds" != none ] && command -v timeout > /dev/null 2>&1 ; then
         exit 1
     fi
 else
-    $SPICE -p -n < "$TEST" > "$testname.log" 2>&1
+    HOME="$home" $SPICE -p -n < "$TEST" > "$testname.log" 2>&1
     status=$?
+    rm -rf "$home"
 fi
 cat "$testname.log"
 

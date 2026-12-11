@@ -1,0 +1,23 @@
+
+//
+// A test specification for tests/bin/check_userinit.sh, which runs the
+// driver of the model QA, check_cmc.sh, on it: one DC sweep of a diode,
+// one variant, two simulations.
+//
+
+`ifdef ngspice
+nTypeSelectionArguments     d
+`endif
+
+keyLetter                   d
+pins                        a c
+temperature                 27
+checkPolarity               no
+
+test                        dcSweep
+biases                      V(c)=0
+biasList                    V(c)=0,-0.1
+biasSweep                   V(a)=0.5,0.7,0.1
+outputs                     I(a)
+instanceParameters          area=1
+modelParameters             is=1e-14
