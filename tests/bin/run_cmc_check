@@ -46,6 +46,7 @@ EOF
 run_test() {
 
     simname="$1"
+    simulationFailed=0
 
     for i in $(${testProgramName} ${testProgramFlags} -s ${simname} --tuple) ; do
         case "${i%%=*}" in
@@ -67,7 +68,7 @@ run_test() {
         echo "****** Checking test (${simname}): ${test}"
 
         for variant in `${testProgramName} -lv -s ${simname} ${qaSpecFile}` ; do
-            ${testProgramName} \
+            result=`${testProgramName} \
                 ${testProgramFlags} \
                 -s ${simname} \
                 -r -t ${test} \
@@ -76,7 +77,15 @@ run_test() {
                 --vaVersion=${localVaVersion} \
                 --platform=${platform} \
                 --results=${qaResultsDirectory} \
-                ${qaSpecFile}
+                ${qaSpecFile}`
+            if [ -n "${result}" ] ; then
+                printf '%s\n' "${result}"
+            fi
+            # FAIL: the simulation gave no result that could be compared.
+            # DIFFER, a number outside the tolerance, is only reported.
+            case "${result}" in
+                *" FAIL "*) simulationFailed=1 ;;
+            esac
         done
     done
 
@@ -114,6 +123,8 @@ run_test() {
             done
         done
     done
+
+    return ${simulationFailed}
 }
 
 

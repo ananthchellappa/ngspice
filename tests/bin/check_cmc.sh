@@ -19,9 +19,15 @@ echo "kind = $kind"
 
 mkdir -p "$kind"
 
+# clean_ngspice: the results of an earlier run are thrown away, so that every
+# run simulates. Left in place they are taken for the results of this run
+# as long as the version of the simulator is the same.
+#
+# The exit status is that of run_cmc_check: 1 if a comparison ended in FAIL.
+
 exec "$(dirname $0)/run_cmc_check" \
     --executable="${executable}" \
     --srcdir="${subdir}/" \
     --results "$kind/results" \
     -qa "${qaspec}" \
-    ngspice
+    clean_ngspice ngspice
