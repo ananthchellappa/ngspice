@@ -43,6 +43,15 @@ module keeps its value (MODULEFLAG_HIDDEN_STATE) has no part in that; a
 module compiled with '-s' in which none does waits for INITIAL_STEP like
 any other (initstep-nostate.cmd). A compact model is not told.
 
+No module is told FINAL_STEP: ngspice does not tell a device that an
+analysis has reached its last point. The statement under @(final_step) of
+a module that waits for it therefore never runs, and the loader warns of
+every such module when it loads the file. It asks what it asks for
+@(initial_step): MODULEFLAG_FINAL_STEP without MODULEFLAG_COMPACT, with
+hidden state or without (finalstep-warn.cmd). A compact model runs the
+statement in every evaluation and is not warned of, also one that has
+hidden state (finalstep-compact.cmd).
+
 A .va that changes has to be compiled again, with the commands above, and
 the .osdi committed with it. absdelay.va is a copy of
 examples/osdi/absdelay/absdelay.va.
@@ -181,6 +190,41 @@ istep or istepev builds a file with which the tests hold nothing, and
 they pass: the flags have to be read again when the files are built
 again. One that finds none in the twin fails initstep-nostate.cmd, which
 reads the peak that the twin keeps.
+
+finalstep.va, with the same compiler binary, with '-s' and without:
+
+    openvaf-r --target_cpu generic -s -o finalstep_hs.osdi finalstep.va
+    openvaf-r --target_cpu generic -o finalstep_compact.osdi finalstep.va
+
+That binary builds both to the same bytes again, 34360 each (sha256
+47030c01ee4eb8da... and 03f6b1353a548fd0...); the name of the output
+file is part of them. Without '-s' the compiler warns that seen of fstepk
+does not keep the value that the statement of an event assigns
+(event_value_not_kept), which is what a compact model is.
+
+What the finalstep-*.cmd tests need of these files is in the module_flags
+of their three modules, read as above. 'nm -D' has OSDI_DESCRIPTORS at
+0x5ca0 in both. Here 'readelf -S' shows the section it is in,
+.data.rel.ro, at the address 0x5a80 and the file offset 0x4a80, so the
+descriptors start at byte 0x4ca0 of the file:
+
+    for k in 0 1 2; do
+        od -A n -t u4 -j $((0x4ca0 + 416 * k + 344)) -N 4 finalstep_hs.osdi
+    done
+
+prints 9, 11 and 43. fstep, fstepk and fstepi all have
+MODULEFLAG_FINAL_STEP (8) and MODULEFLAG_ABSTIME (1), and none has
+MODULEFLAG_COMPACT (16). fstep has no MODULEFLAG_HIDDEN_STATE (2): it is
+compiled with '-s' and keeps nothing. The other two have it, fstepi with
+MODULEFLAG_REACT_REF (32) for its integral. For finalstep_compact.osdi
+the loop prints 25, 25 and 59: MODULEFLAG_COMPACT in all three, and in
+fstepi MODULEFLAG_HIDDEN_STATE beside it, for the offset that an integral
+with a reset keeps in a compact model as well. Only with these numbers
+do the two tests tell a loader that asks for these flags from one that
+asks for hidden state. With hidden state in fstep under '-s',
+finalstep-warn.cmd passes on either loader; with none in fstepi without
+'-s', finalstep-compact.cmd does. The flags have to be read again when
+the files are built again.
 
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
@@ -700,6 +744,15 @@ What the tests hold
                               @(initial_step) runs at every point of a
                               transient, an op, a DC sweep and an ac
                               analysis
+    finalstep-warn.cmd        @(final_step) in modules that are compiled
+                              with -s: the statement never runs, and a
+                              warning names each module once when the
+                              file is loaded, the one without hidden
+                              state like the two that have it
+    finalstep-compact.cmd     the same modules as compact models: the
+                              statement runs in every evaluation and
+                              there is no warning, also for the one
+                              that has hidden state as a compact model
 
 A message that is not freed
 ---------------------------

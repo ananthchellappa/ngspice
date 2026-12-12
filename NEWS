@@ -138,6 +138,13 @@ Ngspice-47, June ??, 2026
       solved. It runs there and at no later point, in a DC sweep at the
       first point only. A compact model runs it in every evaluation, as
       before.
+    + OSDI: the warning that @(final_step) never runs names every model
+      whose statement waits for the simulator: a model that
+      OpenVAF-Reloaded compiles with hidden state (-s) is named also
+      if no variable of it keeps its value. Such a model was loaded
+      without the warning. A compact model with a time integral that
+      has a reset is no longer named: it runs the statement in every
+      evaluation.
     + option interp: a saved device value that is an integer, such as
       @m1[rgeomod] or the new @m1[region], has the value of the nearer
       computed timepoint on the grid of the print step, in the plot and

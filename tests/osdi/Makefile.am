@@ -152,6 +152,15 @@
 ## transient, in which a named event occurs. initstep-compact.cmd is the
 ## control: the same modules as compact models, which run the statement
 ## in every evaluation.
+##
+## The finalstep-*.cmd tests are for the warning that the statement under
+## @(final_step) never runs. finalstep-warn.cmd fails on a loader that
+## warns only of a module with hidden state: a module that is compiled
+## with -s and has none waits for FINAL_STEP as well, and is not named.
+## finalstep-compact.cmd fails on that loader too: it warns of a compact
+## model with hidden state, which runs the statement in every evaluation.
+## Both also hold what the warning says, through their .absent and
+## .expect files: no line of the statement with -s, lines without.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -176,7 +185,8 @@ TESTS = \
 	idtref-load-short.cmd idtref-load-null.cmd idtref-load-outside.cmd \
 	idtref-load-entry.cmd idtref-load-noflag.cmd idtref-load-flagoff.cmd \
 	idtref-conv-cubic.cmd idtref-conv-floor.cmd \
-	initstep-nostate.cmd initstep-named.cmd initstep-compact.cmd
+	initstep-nostate.cmd initstep-named.cmd initstep-compact.cmd \
+	finalstep-warn.cmd finalstep-compact.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -235,7 +245,10 @@ EXTRA_DIST = \
 	idtref-cubic.cir idtref-ladder.cir \
 	initstep.va initstep_hs.osdi initstep_compact.osdi \
 	initstep.cir initstep-named.cir \
-	initstep-nostate.expect initstep-nostate.absent initstep-named.once
+	initstep-nostate.expect initstep-nostate.absent initstep-named.once \
+	finalstep.va finalstep_hs.osdi finalstep_compact.osdi finalstep.cir \
+	finalstep-warn.once finalstep-warn.absent \
+	finalstep-compact.expect finalstep-compact.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

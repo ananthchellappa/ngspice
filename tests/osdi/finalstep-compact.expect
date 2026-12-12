@@ -1,0 +1,9 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# What the statement under @(final_step) of each instance prints in an
+# evaluation of the last timepoint, 1 us, where V(in) is 1 V: a compact
+# model runs it in every evaluation.
+^OSDI n1: t=1e-06 v=1$
+^OSDI n2: t=1e-06 seen=
+^OSDI n3: t=1e-06 v=1$

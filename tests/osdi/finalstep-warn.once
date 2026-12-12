@@ -1,0 +1,9 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The warning of the loader for a module whose statement under
+# @(final_step) never runs, once for each module of finalstep_hs.osdi:
+# fstep has no hidden state, fstepk and fstepi have it.
+^Warning: OSDI module "fstep" in ".*finalstep_hs\.osdi" uses @(final_step), which never runs here:$
+^Warning: OSDI module "fstepk" in ".*finalstep_hs\.osdi" uses @(final_step), which never runs here:$
+^Warning: OSDI module "fstepi" in ".*finalstep_hs\.osdi" uses @(final_step), which never runs here:$

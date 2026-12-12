@@ -1,0 +1,65 @@
+`include "disciplines.vams"
+
+// tests/osdi: @(final_step), whose statement never runs in a module that
+// waits for the simulator
+//
+// A module that is compiled with -s runs the statement under
+// @(final_step) only in an evaluation that the simulator tells FINAL_STEP,
+// and ngspice tells no evaluation that. The loader warns of such a module
+// when it loads the file. It knows one by its module_flags
+// (src/osdi/osdi.h): MODULEFLAG_FINAL_STEP and not MODULEFLAG_COMPACT.
+// Whether the module has hidden state (MODULEFLAG_HIDDEN_STATE) has no
+// part in that. Compiled without -s the module is a compact model, runs
+// the statement in every evaluation and is not warned of.
+//
+// Each statement prints the time and a voltage, which are not known before
+// the evaluation (a task whose arguments are known at the setup is moved
+// there by the compiler): a line is printed wherever the statement runs.
+//
+// Build (see README), with -s and without:
+//   openvaf-r --target_cpu generic -s -o finalstep_hs.osdi finalstep.va
+//   openvaf-r --target_cpu generic -o finalstep_compact.osdi finalstep.va
+// Without -s the compiler warns that seen of fstepk does not keep the
+// value that the statement of the crossing assigns (event_value_not_kept).
+// That is what a compact model is; the test of that build does not read
+// the output of fstepk.
+
+// No hidden state: a conductance of 1 mS to ground.
+module fstep(in);
+    inout in;
+    electrical in;
+    analog begin
+        @(final_step)
+            $strobe("t=%g v=%g", $abstime, V(in));
+        I(in) <+ 1e-3 * V(in);
+    end
+endmodule
+
+// A variable that keeps its value: with -s seen, and out, are 1 from the
+// rising crossing of 0.5 V on.
+module fstepk(in, out);
+    inout in, out;
+    electrical in, out;
+    real seen;
+    analog begin
+        @(cross(V(in) - 0.5, +1))
+            seen = 1;
+        @(final_step)
+            $strobe("t=%g seen=%g", $abstime, seen);
+        V(out) <+ seen;
+    end
+endmodule
+
+// Hidden state in a compact model as well: the time integral with a reset
+// keeps its offset, so without -s this module has MODULEFLAG_HIDDEN_STATE
+// beside MODULEFLAG_COMPACT. out is the integral of V(in) per microsecond,
+// and 0 while V(in) is above 0.75 V.
+module fstepi(in, out);
+    inout in, out;
+    electrical in, out;
+    analog begin
+        @(final_step)
+            $strobe("t=%g v=%g", $abstime, V(in));
+        V(out) <+ idt(1e6 * V(in), 0.0, V(in) > 0.75);
+    end
+endmodule

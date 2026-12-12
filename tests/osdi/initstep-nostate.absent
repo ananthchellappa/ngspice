@@ -16,3 +16,8 @@ OSDI n1: flat t=[^ ]* in=[^ ]* OSDI n1:
 # @(initial_step) at a time other than 0
 OSDI n[12]: [a-z]* t=[^0]
 OSDI n[12]: [a-z]* t=0[^ ]
+
+# None of the four modules of initstep_hs.osdi has a statement under
+# @(final_step): the warning of the loader is for a module that has one
+# (finalstep-warn.cmd), not for every module compiled with -s.
+^Warning: OSDI module .* uses @(final_step)

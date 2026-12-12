@@ -1,0 +1,16 @@
+* tests/osdi: @(final_step) in three modules of finalstep.va
+*   n1  fstep   no hidden state; a conductance of 1 mS on in
+*   n2  fstepk  a variable that keeps its value; with -s V(o2) is 1 from
+*               the crossing of 0.5 V on
+*   n3  fstepi  an integral with a reset; V(o3) is the integral of V(in)
+*               per microsecond, and 0 while V(in) is above 0.75 V
+.model m1 fstep
+.model m2 fstepk
+.model m3 fstepi
+vin in 0 pwl(0 0 1u 1)
+n1 in m1
+n2 in o2 m2
+n3 in o3 m3
+r2 o2 0 1k
+r3 o3 0 1k
+.end

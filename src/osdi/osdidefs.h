@@ -215,19 +215,35 @@ static inline uint32_t osdi_num_events(const OsdiRegistryEntry *entry) {
   return OSDI_DESCR_HAS(entry, events) ? descr->event_count : 0;
 }
 
-/* Does the statement under @(initial_step) of the module wait until the
- * simulator says INITIAL_STEP? A module that has such a statement says so
- * (MODULEFLAG_INITIAL_STEP), and it waits unless it was compiled as a
- * compact model (MODULEFLAG_COMPACT), which runs the statement in every
- * evaluation. Hidden state has no part in this: a module compiled with -s
- * waits also if none of its variables keeps its value. A module from a
- * compiler that did not have the two flags yet has neither and is never
- * told. */
-static inline bool osdi_waits_initial_step(const OsdiRegistryEntry *entry) {
+/* Does the statement under a global event of the module, @(initial_step)
+ * or @(final_step), wait until the simulator says INITIAL_STEP or
+ * FINAL_STEP? `statement` is MODULEFLAG_INITIAL_STEP or
+ * MODULEFLAG_FINAL_STEP, with which a module that has such a statement
+ * says so. It waits unless it was compiled as a compact model
+ * (MODULEFLAG_COMPACT), which runs the statement in every evaluation.
+ * Hidden state has no part in this: a module compiled with -s waits also
+ * if none of its variables keeps its value, and a compact model with
+ * hidden state (the offset of an idt() with a reset) does not wait. The
+ * three flags came with one version of the compiler: a module from an
+ * earlier one has none of them and is never said to wait. */
+static inline bool osdi_waits_global_event(const OsdiRegistryEntry *entry,
+                                           uint32_t statement) {
   const OsdiDescriptor *descr = (const OsdiDescriptor *)entry->descriptor;
   return OSDI_DESCR_HAS(entry, module_flags) &&
-         (descr->module_flags & MODULEFLAG_INITIAL_STEP) &&
+         (descr->module_flags & statement) &&
          !(descr->module_flags & MODULEFLAG_COMPACT);
+}
+
+/* @(initial_step): the loader tells such a module INITIAL_STEP while the
+ * first point of an analysis is solved. */
+static inline bool osdi_waits_initial_step(const OsdiRegistryEntry *entry) {
+  return osdi_waits_global_event(entry, MODULEFLAG_INITIAL_STEP);
+}
+
+/* @(final_step): ngspice tells no evaluation FINAL_STEP, so the statement
+ * of such a module never runs. */
+static inline bool osdi_waits_final_step(const OsdiRegistryEntry *entry) {
+  return osdi_waits_global_event(entry, MODULEFLAG_FINAL_STEP);
 }
 
 /* The references of the stored quantities of a module (osdi.h, "Reference

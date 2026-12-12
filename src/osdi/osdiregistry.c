@@ -651,8 +651,10 @@ extern OsdiObjectFile load_object_file(const char *input) {
       if (react_ref_refused(&dst[i], path)) {
         refused = true;
       }
-      if (osdi_has_hidden_state(&dst[i]) &&
-          (descr->module_flags & MODULEFLAG_FINAL_STEP)) {
+      /* Every module whose statement under @(final_step) waits for
+       * FINAL_STEP, with hidden state or without; a compact model runs it
+       * in every evaluation. */
+      if (osdi_waits_final_step(&dst[i])) {
         fprintf(stderr,
                 "Warning: OSDI module \"%s\" in \"%s\" uses @(final_step), "
                 "which never runs here:\n"

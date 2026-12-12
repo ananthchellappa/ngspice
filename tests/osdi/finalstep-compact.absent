@@ -1,0 +1,7 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# The warning of the loader for a module whose statement under
+# @(final_step) never runs. The modules of finalstep_compact.osdi run it in
+# every evaluation, fstepi with its hidden state as well.
+^Warning: OSDI module .* uses @(final_step)
