@@ -657,7 +657,7 @@ extern OsdiObjectFile load_object_file(const char *input) {
       if (osdi_waits_final_step(&dst[i])) {
         fprintf(stderr,
                 "Warning: OSDI module \"%s\" in \"%s\" uses @(final_step), "
-                "which never runs here:\n"
+                "which never occurs here:\n"
                 "    ngspice does not tell a device that an analysis has "
                 "reached its last point.\n",
                 descr->name, path);
