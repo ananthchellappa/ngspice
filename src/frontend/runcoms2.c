@@ -231,9 +231,14 @@ com_remcirc(wordlist *wl)
         EVTunsetup(ft_curckt->ci_ckt);
 #endif
 
-    /* remove remnants of run after incomplete transient sim with 'step' */
-    if (ft_curckt->ci_ckt)
+    /* remove remnants of run after incomplete transient sim with 'step'.
+       The run is stopped, and it is ended here from outside, not by the
+       simulator: the output writer is told, see OUTendPlot() */
+    if (ft_curckt->ci_ckt) {
+        OUTendFromOutside(TRUE);
         DCtran_step_quit(ft_curckt->ci_ckt);
+        OUTendFromOutside(FALSE);
+    }
 
     if_cktfree(ft_curckt->ci_ckt, ft_curckt->ci_symtab);
     for (v = ft_curckt->ci_vars; v; v = next) {

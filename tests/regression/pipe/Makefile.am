@@ -29,6 +29,11 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	interp-longstep.cmd \
 	interp-longstep-device.cmd \
 	interp-tinystep.cmd \
+	interp-stop-time.cmd \
+	interp-stop-after.cmd \
+	interp-stop-kept.cmd \
+	interp-stop-oneline.cmd \
+	interp-stop-twockt.cmd \
 	rawfile-ac-device.cmd \
 	showmod-cpl.cmd \
 	snsave-no-analysis.cmd \
@@ -59,6 +64,8 @@ EXTRA_DIST = \
     interp-longstep.cir \
     interp-longstep-start.cir \
     interp-tinystep.cir \
+    interp-stop-op.cir \
+    interp-stop-op-longstep.cir \
     rawfile-ac-device.cir \
     rawfile-device-kinds.cir \
     showmod-cpl.cir \
@@ -105,6 +112,7 @@ CLEANFILES = \
 	il_*.raw \
 	ild_*.raw \
 	itiny_*.raw \
+	isa_*.raw \
 	rad_*.raw \
 	radc_*.raw \
 	rdk_*.raw

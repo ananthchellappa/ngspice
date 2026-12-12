@@ -81,6 +81,8 @@ static bool getSpecial(dataDesc *desc, runDesc *run, IFvalue *val);
 static void freeRun(runDesc *run);
 static bool InterpFileAdd(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr);
 static bool InterpPlotAdd(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr);
+static void InterpPlotValue(runDesc *run, int i, double value, bool hold);
+static void InterpPlotRelease(runDesc *run, bool all);
 static double InterpInteger(double gridtime, double timeold, double timenew, double older, double newer);
 static bool InterpGridStuck(CKTcircuit *ckt, double gridtime);
 static double InterpGridBegin(CKTcircuit *ckt, double reftime);
@@ -116,7 +118,8 @@ static size_t column, rowbuflen;
 static bool shouldstop = FALSE; /* Tell simulator to stop next time it asks. */
 
 static bool interpolated = FALSE;
-static double *valueold, *valuenew;
+/* The front end is ending a run that is stopped, see OUTendFromOutside(). */
+static bool endfromoutside = FALSE;
 
 static bool savenone = FALSE;
 
@@ -198,12 +201,20 @@ beginPlot(JOB *analysisPtr, CKTcircuit *circuitPtr, char *cktName, char *analNam
     char *an_name;
     int initmem;
 
+    /* A run that begins or goes on is not being ended from outside. The
+       mark is still set if a signal's jump has left com_remcirc() between
+       its two calls of OUTendFromOutside(). */
+    endfromoutside = FALSE;
+
     /*to resume a run, Reassign the file pointer and return
       (requires *runp to be NULL if this is not needed)*/
     if (dataType == 666 && numNames == 666) {
         run = *runp;
         run->writeOut = ft_getOutReq(&run->fp, &run->runPlot, &run->binary,
                                      run->type, run->name);
+        /* option interp: rows that this run keeps back are from before
+           its stop, see OUTendPlot() */
+        run->interpHeldFresh = FALSE;
 
     } else {
         /*end saj*/
@@ -551,12 +562,17 @@ beginPlot(JOB *analysisPtr, CKTcircuit *circuitPtr, char *cktName, char *analNam
         }
     }
 
-    /* define storage for old and new data, to allow interpolation */
-    if (interpolated && run->circuit->CKTcurJob->JOBtype == 4) {
-        valueold = TMALLOC(double, run->numData);
+    /* define storage for old and new data, to allow interpolation. It is
+       that of the run, and freeRun() frees it with the run. A run that is
+       resumed keeps the storage it has: it holds the values of the
+       computed point before the stop, from which the rows behind the stop
+       are interpolated. */
+    if (interpolated && run->circuit->CKTcurJob->JOBtype == 4 &&
+        !run->interpValueOld) {
+        run->interpValueOld = TMALLOC(double, run->numData);
         for (i = 0; i < run->numData; i++)
-            valueold[i] = 0.0;
-        valuenew = TMALLOC(double, run->numData);
+            run->interpValueOld[i] = 0.0;
+        run->interpValueNew = TMALLOC(double, run->numData);
     }
 
     /*Start BLT, initilises the blt vectors saj*/
@@ -743,8 +759,19 @@ OUTpData(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr)
                 run->pointCount++;
         }
         else { /* To plot */
+            /* The rows that a stop has kept back come first. The count is
+               that of the rows in the plot, and they are counted as they
+               are added. */
+            if (run->interpHeldRows) {
+                run->pointCount--;
+                InterpPlotRelease(run, FALSE);
+                run->pointCount++;
+            }
             while (InterpPlotAdd(run, refValue, valuePtr))
                 run->pointCount++;
+            /* rows that wait now have been made or met by this computed
+               point, see OUTendPlot() */
+            run->interpHeldFresh = TRUE;
         }
         return OK;
     } else if (run->writeOut) {
@@ -885,6 +912,16 @@ OUTpData(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr)
 
     }
     else {
+        /* option interp: this run was stopped with rows kept back, and it
+           goes on without the option: the variable was unset while the
+           run was stopped, and an analysis that began since has read it,
+           the operating point that 'resume' computes again in front of
+           the transient. The rows that wait are older than this computed
+           point and come first, all of them; the stops are not asked for
+           them. */
+        if (run->interpHeldRows)
+            InterpPlotRelease(run, TRUE);
+
         OUTpD_memory(run, refValue, valuePtr);
 
         /*  This is interactive mode. Update the screen with the reference
@@ -929,6 +966,21 @@ OUTendPlot(runDesc *plotPtr)
     if (plotPtr->writeOut) {
         fileEnd(plotPtr);
     } else {
+        /* option interp: the run ends with rows that a stop has kept
+           back. They are added if the simulator itself ends the run,
+           behind the computed point that made them: a stop in the rows of
+           its last computed point. It is not so in two cases. The run was
+           stopped and the front end ends it from outside: it removes the
+           circuit, for 'remcirc', 'reset' or 'quit', behind a 'step', and
+           says so (OUTendFromOutside()). Or the run was resumed and has
+           failed before its next computed point (interpHeldFresh). In
+           both, commands have been run since the stop was met, on the
+           same command line or on later ones, and the plot and its
+           vectors may have been destroyed: nothing is added, and the rows
+           that wait are given up. */
+        if (plotPtr->interpHeldRows && plotPtr->interpHeldFresh &&
+            !endfromoutside)
+            InterpPlotRelease(plotPtr, TRUE);
         gr_end_iplot();
         plotEnd(plotPtr);
         /* The margins of a loop-gain analysis are complete: the loop-gain
@@ -940,12 +992,20 @@ OUTendPlot(runDesc *plotPtr)
             plot_setcur(plotPtr->runPlot->pl_next->pl_typename);
     }
 
-    tfree(valueold);
-    tfree(valuenew);
-
     freeRun(plotPtr);
 
     return (OK);
+}
+
+
+/* The front end says that it ends a run that is stopped, in place of the
+   simulator: with yes in front of the call that ends the run of a circuit
+   it removes, and without it behind that call. Between the two
+   OUTendPlot() adds no row to the plot of the run that ends, see there. */
+void
+OUTendFromOutside(bool yes)
+{
+    endfromoutside = yes;
 }
 
 
@@ -1870,6 +1930,10 @@ freeRun(runDesc *run)
     tfree(run->data);
     tfree(run->type);
     tfree(run->name);
+    tfree(run->interpValueOld);
+    tfree(run->interpValueNew);
+    tfree(run->interpHeld);
+    tfree(run->interpHeldSet);
 
     tfree(run);
 }
@@ -2034,7 +2098,14 @@ static bool
 InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 {
     int i;
-    static double timeold = 0.0, timenew = 0.0, timestep = 0.0;
+    /* What is kept from one computed point to the next is that of the
+       run (runDesc): the times of the two computed points between which a
+       row is interpolated and the next point of the grid, which go back
+       into the run below, and the values of the two points. The first
+       computed point of a run sets what it reads of the times. */
+    double timeold = run->interpTimeOld, timenew = run->interpTimeNew;
+    double timestep = run->interpTimeStep;
+    double *valueold = run->interpValueOld, *valuenew = run->interpValueNew;
     bool nodata = FALSE;
     bool interpolatenow = FALSE;
     bool more = FALSE;
@@ -2197,6 +2268,10 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
         once it has no further row  */
     if (!more)
         timeold = refValue->rValue;
+    /*  The times are kept in the run  */
+    run->interpTimeOld = timeold;
+    run->interpTimeNew = timenew;
+    run->interpTimeStep = timestep;
     /*  The row is complete. A computed point that is left out has no row,
         and the buffer of a binary file still holds the row before it  */
     if (!nodata)
@@ -2208,7 +2283,10 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
         shouldstop = TRUE;
     }
 
-    if (ft_bpcheck(run->runPlot, run->pointCount) == FALSE)
+    /*  The stops are asked for a row. A computed point that is left out
+        has none: the count of the rows is that of the row before, for
+        which they have been asked, and 'stop after' would be met again  */
+    if (!nodata && ft_bpcheck(run->runPlot, run->pointCount) == FALSE)
         shouldstop = TRUE;
 
 #ifdef TCL_MODULE
@@ -2219,21 +2297,125 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
     return more;
 }
 
+/* With "option interp": one value of the row that InterpPlotAdd() is
+   making, for the vector i of the run. It is added to the plot, or, with
+   hold, kept with the row that a stop keeps back. */
+static void
+InterpPlotValue(runDesc *run, int i, double value, bool hold)
+{
+    if (hold) {
+        size_t at = (size_t) run->interpHeldRows * (size_t) run->numData + (size_t) i;
+
+        run->interpHeld[at] = value;
+        run->interpHeldSet[at] = TRUE;
+    } else {
+        plotAddRealValue(&run->data[i], value);
+    }
+}
+
+
+/* With "option interp": adds to the plot the rows that a stop has kept
+   back, the oldest first. Each is a row like any other: it is counted,
+   and the stops are asked for it. A stop that is met keeps the rows
+   behind it back once more. With all, at the end of the run or when the
+   run goes on without the option, every row is added and no stop is
+   asked.
+
+   A computed step that is longer than the print step has several rows.
+   A stop is met at one of them, and the run has to stop with that row as
+   its last one: 'stop after 30' with 30 rows, 'stop when time = 30n' with
+   the row of 30 ns. The simulator stops behind the computed point, so the
+   other rows of the point are made while its values are at hand, by the
+   code that makes them in a run that is not stopped, and wait here. The
+   run that goes on computes its next point first; its rows come behind
+   those that wait, and wait with them if a stop is met among those. */
+static void
+InterpPlotRelease(runDesc *run, bool all)
+{
+    int i, row = 0;
+    size_t width = (size_t) run->numData;
+
+    while (row < run->interpHeldRows && (all || !shouldstop)) {
+        double *value = run->interpHeld + (size_t) row * width;
+        bool *set = run->interpHeldSet + (size_t) row * width;
+
+        for (i = 0; i < run->numData; i++) {
+            if (!set[i])
+                continue;
+#ifdef TCL_MODULE
+            /*Locks the blt vector to stop access*/
+            blt_lockvec(i);
+#endif
+            plotAddRealValue(&run->data[i], value[i]);
+#ifdef TCL_MODULE
+            /*relinks and unlocks vector*/
+            blt_relink(i, (run->data[i]).vec);
+#endif
+        }
+        row++;
+        run->pointCount++;
+
+        gr_iplot(run->runPlot);
+
+        if (!all && ft_bpcheck(run->runPlot, run->pointCount) == FALSE)
+            shouldstop = TRUE;
+
+#ifdef TCL_MODULE
+        Tcl_ExecutePerLoop();
+#elif defined SHARED_MODULE
+        sh_ExecutePerLoop();
+#endif
+    }
+
+    /* the rows that go on waiting are the first ones again */
+    run->interpHeldRows -= row;
+    if (row > 0 && run->interpHeldRows > 0) {
+        size_t cells = (size_t) run->interpHeldRows * width;
+
+        memmove(run->interpHeld, run->interpHeld + (size_t) row * width,
+                cells * sizeof(double));
+        memmove(run->interpHeldSet, run->interpHeldSet + (size_t) row * width,
+                cells * sizeof(bool));
+    }
+}
+
+
 /* The same for the plot in memory: one computed point, one row at most,
    TRUE if the computed point has another row. */
 static bool
 InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 {
     int i, iscale = -1;
-    static double timeold = 0.0, timenew = 0.0, timestep = 0.0;
+    /* The times and the values that the run keeps, as in InterpFileAdd() */
+    double timeold = run->interpTimeOld, timenew = run->interpTimeNew;
+    double timestep = run->interpTimeStep;
+    double *valueold = run->interpValueOld, *valuenew = run->interpValueNew;
     bool nodata = FALSE;
     bool interpolatenow = FALSE;
     bool more = FALSE;
+    /* A stop has been met, at a row of this computed point or at one of
+       the rows that were kept back before it, and the run stops with that
+       row as its last one. The row that is made now is not for the plot
+       yet: it is kept back, and InterpPlotRelease() adds it when the run
+       goes on. What is kept of the computed point for the interpolation
+       is the same either way. */
+    bool hold = shouldstop;
 
     /* The first computed point of this run, as in InterpFileAdd() */
     if (!run->interpBegun) {
         timestep = InterpGridBegin(run->circuit, refValue->rValue);
         run->interpBegun = TRUE;
+    }
+
+    /* room for one more row behind those that are kept back, with none
+       of its values there yet */
+    if (hold) {
+        size_t cells = (size_t) (run->interpHeldRows + 1) * (size_t) run->numData;
+
+        run->interpHeld = TREALLOC(double, run->interpHeld, cells);
+        run->interpHeldSet = TREALLOC(bool, run->interpHeldSet, cells);
+        for (i = 0; i < run->numData; i++)
+            run->interpHeldSet[cells - (size_t) run->numData + (size_t) i] = FALSE;
     }
 
     /* find the scale vector */
@@ -2258,26 +2440,26 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 
     /*  Save first time step  */
     if (refValue->rValue == run->circuit->CKTinitTime) {
-        plotAddRealValue(&run->data[iscale], refValue->rValue);
+        InterpPlotValue(run, iscale, refValue->rValue, hold);
         interpolatenow = nodata = FALSE;
     }
     /*  Save last time step, behind the points of the grid that the step
         to it has passed  */
     else if (refValue->rValue == run->circuit->CKTfinalTime &&
              !InterpBeforeStop(run->circuit, timestep)) {
-        plotAddRealValue(&run->data[iscale], run->circuit->CKTfinalTime);
+        InterpPlotValue(run, iscale, run->circuit->CKTfinalTime, hold);
         interpolatenow = nodata = FALSE;
     }
     /*  Save exact point  */
     else if (refValue->rValue == timestep) {
-        plotAddRealValue(&run->data[iscale], timestep);
+        InterpPlotValue(run, iscale, timestep, hold);
         timestep += run->circuit->CKTstep;
         interpolatenow = nodata = FALSE;
     }
     else if (refValue->rValue > timestep) {
         /* add the next time step value to the vector */
         timenew = refValue->rValue;
-        plotAddRealValue(&run->data[iscale], timestep);
+        InterpPlotValue(run, iscale, timestep, hold);
         timestep += run->circuit->CKTstep;
         nodata = FALSE;
         interpolatenow = TRUE;
@@ -2325,14 +2507,14 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
             if (!interpolatenow && !nodata) {
                 /* store the first or last value */
                 valueold[i] = valuePtr->v.vec.rVec [run->data[i].outIndex];
-                plotAddRealValue(&run->data[i], valueold[i]);
+                InterpPlotValue(run, i, valueold[i], hold);
             }
             else if (interpolatenow) {
             /*  Interpolate time if actual time is greater than proposed next time step  */
                 double newval;
                 valuenew[i] = valuePtr->v.vec.rVec [run->data[i].outIndex];
                 newval = (timestep -  run->circuit->CKTstep - timeold)/(timenew - timeold) * (valuenew[i] - valueold[i]) + valueold[i];
-                plotAddRealValue(&run->data[i], newval);
+                InterpPlotValue(run, i, newval, hold);
                 if (!more)
                     valueold[i] = valuenew[i];
             }
@@ -2352,7 +2534,7 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
             if (!interpolatenow && !nodata) {
                 /* store the first or last value */
                 valueold[i] = val.rValue;
-                plotAddRealValue(&run->data[i], valueold[i]);
+                InterpPlotValue(run, i, valueold[i], hold);
             }
             else if (interpolatenow) {
             /*  Interpolate time if actual time is greater than proposed next time step  */
@@ -2362,7 +2544,7 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
                     newval = InterpInteger(timestep - run->circuit->CKTstep, timeold, timenew, valueold[i], valuenew[i]);
                 else
                     newval = (timestep -  run->circuit->CKTstep - timeold)/(timenew - timeold) * (valuenew[i] - valueold[i]) + valueold[i];
-                plotAddRealValue(&run->data[i], newval);
+                InterpPlotValue(run, i, newval, hold);
                 if (!more)
                     valueold[i] = valuenew[i];
             }
@@ -2382,9 +2564,25 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
         once it has no further row  */
     if (!more)
         timeold = refValue->rValue;
+    /*  The times are kept in the run  */
+    run->interpTimeOld = timeold;
+    run->interpTimeNew = timenew;
+    run->interpTimeStep = timestep;
+
+    /*  A row that is kept back is counted, shown and asked for a stop
+        when it is added to the plot  */
+    if (hold) {
+        if (!nodata) {
+            run->interpHeldRows++;
+            run->pointCount--;
+        }
+        return more;
+    }
+
     gr_iplot(run->runPlot);
 
-    if (ft_bpcheck(run->runPlot, run->pointCount) == FALSE)
+    /*  The stops are asked for a row, as in InterpFileAdd()  */
+    if (!nodata && ft_bpcheck(run->runPlot, run->pointCount) == FALSE)
         shouldstop = TRUE;
 
 #ifdef TCL_MODULE

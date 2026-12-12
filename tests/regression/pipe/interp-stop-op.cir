@@ -1,0 +1,12 @@
+* tests/regression/pipe: "option interp", a stop, and an operating point in the deck
+*
+* The circuit of interp-stop-after.cmd, part 4: the low pass of
+* interp-unset.cir with an operating point in front of the transient.
+* 'resume' goes through the analyses of the deck again: the operating
+* point is computed anew, and the transient goes on where it stopped.
+v1 in 0 pwl(0 0 10n 1 20n 0)
+r1 in out 1k
+c1 out 0 1p
+.op
+.tran 1n 20n
+.end

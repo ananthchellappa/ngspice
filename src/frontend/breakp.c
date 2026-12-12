@@ -21,6 +21,7 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #include "completion.h"
 
 
+static bool interp_row_time_is(double rowtime, double stoptime);
 static bool satisfied(struct dbcomm *d, struct plot *plot);
 static void printcond(struct dbcomm *d, FILE *fp);
 
@@ -567,6 +568,43 @@ ft_bpcheck(struct plot *runplot, int iteration)
 }
 
 
+/* With "option interp": whether the row at rowtime is the row of the time
+ * that a stop names, "stop when time = 96n".
+ *
+ * The rows of a transient with the option lie on the grid of the print
+ * step, and the output writer makes the time of a row by adding the print
+ * step again and again (InterpPlotAdd() in outitf.c). Each addition is
+ * rounded, so the time of a row may differ from the number that names it
+ * by more than the three units in the last place that satisfied() allows:
+ * on a grid of 1 ns from 0 to 100 ns a third of the rows do, the one of
+ * 96 ns by eight units, and a stop there would never be met. The row is
+ * the one of the stop if it is no further from it than the additions can
+ * have put it, one unit in the last place for each print step up to it,
+ * which is the tolerance of InterpBeforeStop() in outitf.c. A quarter of
+ * a print step is the most: a time between two points of the grid is the
+ * time of no row. */
+
+static bool
+interp_row_time_is(double rowtime, double stoptime)
+{
+    CKTcircuit *ckt = ft_curckt ? ft_curckt->ci_ckt : NULL;
+    double steps, tolerance;
+
+    if (!ckt || !(ckt->CKTstep > 0.0))
+        return (FALSE);
+
+    steps = (stoptime - ckt->CKTinitTime) / ckt->CKTstep;
+    if (!(steps > 0.0))
+        return (FALSE);
+
+    tolerance = (steps + 1.0) * DBL_EPSILON * fabs(stoptime);
+    if (tolerance > 0.25 * ckt->CKTstep)
+        tolerance = 0.25 * ckt->CKTstep;
+
+    return ((fabs(rowtime - stoptime) <= tolerance) ? TRUE : FALSE);
+}
+
+
 /* This is called to determine whether a STOPWHEN is TRUE. */
 
 static bool
@@ -574,7 +612,6 @@ satisfied(struct dbcomm *d, struct plot *plot)
 {
     struct dvec *v1 = NULL, *v2 = NULL;
     double d1, d2;
-    static double laststoptime = 0.;
 
     if (d->db_nodename1) {
         if ((v1 = vec_fromplot(d->db_nodename1, plot)) == NULL) {
@@ -602,22 +639,17 @@ satisfied(struct dbcomm *d, struct plot *plot)
             d2 = v2->v_realdata[v2->v_length - 1];
         else
             d2 = realpart((v2->v_compdata[v2->v_length - 1]));
-    /* option interp: no new time step since last stop */
-    } else if (interpolated && AlmostEqualUlps(d1, laststoptime, 3)){    
-        d2 = 0.;
     } else {
         d2 = d->db_value2;
     }
 
     switch (d->db_op) {
     case DBC_EQU:
-    {
-        bool hit = AlmostEqualUlps(d1, d2, 3) ? TRUE : FALSE;
-        /* option interp: save the last stop time */
-        if (interpolated && hit)
-            laststoptime = d1;
-        return hit;
-    }
+        /* option interp: the time of a row against the number of a stop */
+        if (interpolated && v1 && v1 == plot->pl_scale && !v2 &&
+            interp_row_time_is(d1, d2))
+            return (TRUE);
+        return (AlmostEqualUlps(d1, d2, 3) ? TRUE : FALSE);
         // return ((d1 == d2) ? TRUE : FALSE);
     case DBC_NEQ:
         return ((d1 != d2) ? TRUE : FALSE);

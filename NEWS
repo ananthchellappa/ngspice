@@ -333,6 +333,24 @@ Ngspice-47, June ??, 2026
       makes was left behind at every point. A complex value that the
       device does not set, such as @r1[sens_cplx] in an ac analysis, is
       0 where it was uninitialised memory.
+    + option interp and the commands stop and resume: a transient that
+      stop has stopped goes on with resume and ends with the rows of a
+      run that was not stopped. "stop when time = 10n" was met at the
+      first row, at time 0, and "stop after 10" was met again at every
+      resume, so neither run could be taken past its stop; where a
+      resumed run did go on, its first rows behind the stop were
+      interpolated from zeros. In a plot the row of the stop is now the
+      last one, also in a computed step that is longer than the print
+      step and has several rows: the rows of that step behind the stop
+      are added when the run goes on, and a run that is ended where it
+      stopped, by remcirc or reset, keeps the rows it was stopped
+      with. A stop on a time of the grid is met at every point of the
+      grid: the time of a row is a sum of print steps, and at a third
+      of the points of a grid of 100 steps it was too far from the
+      number typed. With the option, stop after and step count rows. A
+      run into a rawfile (run <file>) goes on as well; the header of a
+      resumed file is not brought up to date, with the option and
+      without it.
 
 
 Ngspice-46, March 29th, 2026

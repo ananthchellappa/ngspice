@@ -1,0 +1,14 @@
+* tests/regression/pipe: "option interp", a stop, long steps, and an operating point in the deck
+*
+* The circuit of interp-stop-kept.cmd, part 2: the low pass of
+* interp-longstep.cir with an operating point in front of the transient.
+* A computed step passes five points of the grid, so a stop keeps rows
+* back. 'resume' goes through the analyses of the deck again: the
+* operating point is computed anew, which reads the variable interp, and
+* the transient goes on where it stopped.
+v1 in 0 sin(0 1 2meg)
+r1 in out 1k
+c1 out 0 1p
+.op
+.tran 1n 100n 0 5n
+.end

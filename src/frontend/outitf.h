@@ -48,6 +48,24 @@ struct runDesc {
     int maxData;
     bool interpBegun;           /* option interp: the first computed point
                                    has been handed over */
+    double *interpValueOld;     /* option interp: what the run keeps for the
+                                   interpolation from one computed point to
+                                   the next. The values of the computed
+                                   point before, numData of them, */
+    double *interpValueNew;     /* those of the computed point that is
+                                   being written, */
+    double interpTimeOld;       /* the times of these two points, */
+    double interpTimeNew;
+    double interpTimeStep;      /* and the next point of the grid */
+    int interpHeldRows;         /* option interp: the rows behind a stop
+                                   that are not in the plot yet, */
+    double *interpHeld;         /* their values, numData for each row, */
+    bool *interpHeldSet;        /* and which of these values there are */
+    bool interpHeldFresh;       /* option interp: the simulator has handed
+                                   over a computed point since it began or
+                                   resumed this run. If not, the rows that
+                                   wait are from before a stop, and commands
+                                   have been typed since (OUTendPlot()) */
 };
 
 
@@ -57,6 +75,7 @@ int OUTpBeginPlot(CKTcircuit *circuitPtr, JOB *analysisPtr,
                   int numNames, IFuid *dataNames, int dataType, runDesc **plotPtr);
 int OUTpData(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr);
 int OUTendPlot(runDesc *plotPtr);
+void OUTendFromOutside(bool yes);
 int OUTattributes(runDesc *plotPtr, IFuid varName, int param, IFvalue *value);
 int OUTstopnow(void);
 void OUTsaveMissClear(void);
