@@ -53,6 +53,8 @@ foreach round 1 2 3
     print kk
     quit 1
   end
+  * a question that fails must not find the vector of the one before it
+  unlet kk
 end
 
 * --- the arrays of the model -----------------------------------------------------
@@ -83,6 +85,7 @@ foreach round 1 2 3
     print nn
     quit 1
   end
+  unlet cc nn
 end
 
 * --- a parameter that is no array, beside them -----------------------------------
