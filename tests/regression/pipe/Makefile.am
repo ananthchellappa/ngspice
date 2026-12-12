@@ -28,7 +28,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	interp-longstep.cmd \
 	interp-longstep-device.cmd \
 	interp-tinystep.cmd \
-	rawfile-ac-device.cmd
+	rawfile-ac-device.cmd \
+	showmod-cpl.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances.
@@ -54,6 +55,7 @@ EXTRA_DIST = \
     interp-longstep-start.cir \
     interp-tinystep.cir \
     rawfile-ac-device.cir \
+    showmod-cpl.cir \
     rawfile-ac-device-cider.cmd \
     rawfile-ac-device-cider.cir
 

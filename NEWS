@@ -200,6 +200,12 @@ Ngspice-47, June ??, 2026
       line of its own. Each of them ended ngspice with a segmentation
       fault, also a plain "show n1" or "show all" on a circuit with
       such a model.
+    + The arrays R, L, G and C of a coupled-line model (CPL) can be
+      read back: "showmod all" on a circuit with such a model, and
+      @model[r] in an expression, ended ngspice with "double free
+      detected", or left the model without the array that was asked
+      for. R is listed as the model has it after its setup, every
+      element at least 1e-4.
     + option interp: a saved device value that is an integer, such as
       @m1[rgeomod] or the new @m1[region], has the value of the nearer
       computed timepoint on the grid of the print step, in the plot and

@@ -14,6 +14,20 @@ Author: 2004 Paolo Nenzi
 #include "ngspice/sperror.h"
 #include "ngspice/suffix.h"
 
+/* An array of the model for the one who asks: a vector of its own, which
+ * the one who asked frees (parmtolist() in spiceif.c, free_if_vec() in
+ * device.c). The array itself is the model's. */
+static void
+ask_vector(IFvalue *value, const double *vec, int n)
+{
+    if (!vec || n < 0)
+        n = 0;
+    value->v.numValue = n;
+    value->v.vec.rVec = n ? TMALLOC(double, n) : NULL;
+    if (n)
+        memcpy(value->v.vec.rVec, vec, (size_t) n * sizeof(double));
+}
+
 /*ARGSUSED*/
 int
 CPLmAsk(CKTcircuit *ckt, GENmodel *inModel, int which, IFvalue *value)
@@ -24,20 +38,16 @@ CPLmAsk(CKTcircuit *ckt, GENmodel *inModel, int which, IFvalue *value)
 
     switch(which) {
         case CPL_R:
-            value->v.vec.rVec = model->Rm;
-            value->v.numValue = model->Rm_counter;
+            ask_vector(value, model->Rm, model->Rm_counter);
             return(OK);
         case CPL_L:
-            value->v.vec.rVec = model->Lm;
-            value->v.numValue = model->Lm_counter;
+            ask_vector(value, model->Lm, model->Lm_counter);
             return(OK);
         case CPL_G:
-            value->v.vec.rVec = model->Gm;
-            value->v.numValue = model->Gm_counter;
+            ask_vector(value, model->Gm, model->Gm_counter);
             return(OK);
         case CPL_C:
-            value->v.vec.rVec = model->Cm;
-            value->v.numValue = model->Cm_counter;
+            ask_vector(value, model->Cm, model->Cm_counter);
             return(OK);
         case CPL_length:
             value->rValue = model->length;
