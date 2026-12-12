@@ -912,6 +912,12 @@ What the tests hold
                               of an array of the model without brackets,
                               says "1 value"; three decks sent line by
                               line, and the deck behind them runs
+    intparam-round.cmd        a number with a fraction for an integer
+                              parameter is the nearest integer, an exact
+                              half away from zero (-2.5 is -3): on a
+                              model card, on an instance line, from a
+                              .param, in an array, and with alter and
+                              altermod; the module is vecparam.va
 
 A message that is not freed
 ---------------------------

@@ -1,0 +1,14 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+
+# A negative exact half rounded towards zero.
+^OSDI nra: im <-2> ii <-3>$
+^OSDI nrc: n <-2 3 0>$
+^OSDI nrd: im <-2> ii <-2>$
+^OSDI nrg: im <1> ii <0>$
+^OSDI nrh: im <-4> ii <-2>$
+^OSDI nrc: n <-1 2 3>$
+
+# A word of a card taken for the name of a parameter.
+unknown parameter
+unrecognized parameter

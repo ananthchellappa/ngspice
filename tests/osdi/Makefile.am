@@ -220,6 +220,13 @@
 ## card: in brackets, a=[5], which is new, or without them, a=5, where it
 ## was always read as the one word behind the name. It fails too on one
 ## whose message says that the array takes "1 values".
+##
+## intparam-round.cmd is for a number with a fraction that a card or the
+## alter and altermod commands give for an integer parameter. It fails on
+## a ngspice that takes the integer below the value plus one half, so that
+## -2.5 is -2: Verilog-AMS rounds an exact half away from zero, to -3.
+## The rule is that of the parser for every device; a Verilog-A module
+## prints what arrived.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -250,7 +257,8 @@ TESTS = \
 	strparam-quoted.cmd strparam-list.cmd strparam-instance.cmd \
 	strparam-number.cmd strparam-routes.cmd strparam-blanks.cmd \
 	strparam-comment.cmd \
-	vecparam-brackets.cmd vecparam-refused.cmd vecparam-one.cmd
+	vecparam-brackets.cmd vecparam-refused.cmd vecparam-one.cmd \
+	intparam-round.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -332,7 +340,8 @@ EXTRA_DIST = \
 	vecparam-brackets.once vecparam-brackets.absent \
 	vecparam-refused.once vecparam-refused.expect vecparam-refused.absent \
 	vecone.va vecone_hs.osdi vecparam-one.cir \
-	vecparam-one.once vecparam-one.absent
+	vecparam-one.once vecparam-one.absent \
+	intparam-round.cir intparam-round.expect intparam-round.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

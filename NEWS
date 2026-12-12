@@ -101,6 +101,13 @@ Ngspice-47, June ??, 2026
       and the last one. An array of the model whose last value is a
       parameter in braces no longer has the warning "unrecognized
       parameter (])".
+    + An integer parameter that is given a number with a fraction
+      takes the nearest integer, and an exact half away from zero:
+      -2.5 is -3, as Verilog-AMS converts a real to an integer. It
+      was -2, the integer below the value plus one half. No other
+      value is rounded differently than before. The rule is that of
+      every device, on a card and with the alter and altermod
+      commands.
     + BSIM4 (bsim4, bsim4v5, bsim4v6, bsim4v7): new output value region
       of an instance, its region of operation: 0 off, 1 triode,
       2 saturation, 3 subthreshold. It is read as vth and vdsat are:

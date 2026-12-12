@@ -1,0 +1,32 @@
+* tests/osdi: a number with a fraction for an integer parameter
+* vecparam.va has integer parameters of each kind: im of the model, ii of
+* the instance and the array n of three of the model. Its output si is
+* im + 10 ii and its output sn is n[0] + 10 n[1] + 100 n[2], in volts.
+*   nra  -2.5 for im and -3.5 for ii: -3 and -4
+*   nrb   2.5 for im and  3.5 for ii:  3 and  4
+*   nrc  -2.5, 2.5 and -0.5 for n: -3, 3 and -1
+*   nrd  -2.5 from a .param for im and for ii: -3 and -3
+*   nre  -2.4 for ii: -2
+*   nrf  -2.6 for ii: -3
+*   nrg  -0.5 for ii: -1
+*   nrh   0.5 for ii:  1
+*   nri  -7 for ii, which has no fraction: -7
+* The models re and rf give 1 for im. The nodes of an instance are sc, sn,
+* sk and si of vecparam.va, with the letter of the instance behind them.
+.param half=-2.5
+.model ra vecparam c=[1 2 3 4] n=[1 2 3] im=-2.5
+.model rb vecparam c=[1 2 3 4] n=[1 2 3] im=2.5
+.model rc vecparam c=[1 2 3 4] n=[-2.5 2.5 -0.5] im=1
+.model rd vecparam c=[1 2 3 4] n=[1 2 3] im={half}
+.model re vecparam c=[1 2 3 4] n=[1 2 3] im=1
+.model rf vecparam c=[1 2 3 4] n=[1 2 3] im=1
+nra sca sna ska sia ra k=[1 2] ii=-3.5
+nrb scb snb skb sib rb k=[1 2] ii=3.5
+nrc scc snc skc sic rc k=[1 2] ii=1
+nrd scd snd skd sid rd k=[1 2] ii={half}
+nre sce sne ske sie re k=[1 2] ii=-2.4
+nrf scf snf skf sif re k=[1 2] ii=-2.6
+nrg scg sng skg sig re k=[1 2] ii=-0.5
+nrh sch snh skh sih re k=[1 2] ii=0.5
+nri sci sni ski sii rf k=[1 2] ii=-7
+.end

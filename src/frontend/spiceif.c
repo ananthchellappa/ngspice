@@ -1284,8 +1284,10 @@ doset(CKTcircuit *ckt, int typecode, GENinstance *dev, GENmodel *mod, IFparm *op
         case IF_INTEGER:
             iptr = nval.v.vec.iVec = TMALLOC(int, n);
 
+            /* the nearest integer, an exact half away from zero, as a
+               card gives it (INPgetValue()) */
             for (i = 0; i < n; i++)
-                *iptr++ = (int)floor(*dptr++ + 0.5);
+                *iptr++ = (int)round(*dptr++);
             break;
 
         case IF_REAL:
@@ -1302,7 +1304,7 @@ doset(CKTcircuit *ckt, int typecode, GENinstance *dev, GENmodel *mod, IFparm *op
         switch (opt->dataType & IF_VARTYPES) {
         case IF_FLAG:
         case IF_INTEGER:
-            nval.iValue = (int)floor(*val->v_realdata + 0.5);
+            nval.iValue = (int)round(*val->v_realdata);
             break;
 
         case IF_REAL:

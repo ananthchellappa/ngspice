@@ -44,7 +44,9 @@ INPgetValue(CKTcircuit *ckt, char **line, int type, INPtables *tab)
     if (type == IF_INTEGER) {
         blank_quotes(*line);
         tmp = INPevaluate(line, &error, 1);
-        temp.iValue = (int) floor(0.5 + tmp);
+        /* the nearest integer, an exact half away from zero: -2.5 is -3,
+           as Verilog-AMS converts a real to an integer */
+        temp.iValue = (int) round(tmp);
         /* printf(" returning integer value %d\n",temp.iValue); */
     } else if (type == IF_REAL) {
         blank_quotes(*line);
@@ -91,7 +93,7 @@ INPgetValue(CKTcircuit *ckt, char **line, int type, INPtables *tab)
             /* printf(" returning vector value %g\n",tmp); */
             temp.v.numValue++;
             ilist = TREALLOC(int, ilist, temp.v.numValue);
-            ilist[temp.v.numValue - 1] = (int) floor(0.5 + tmp);
+            ilist[temp.v.numValue - 1] = (int) round(tmp);
             tmp = INPevaluate(line, &error, 1);
         }
         if (error && ft_ngdebug && !eq(*line, "") && !prefix(")", *line) &&

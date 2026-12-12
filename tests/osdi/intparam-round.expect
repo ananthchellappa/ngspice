@@ -1,0 +1,18 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+
+# What the module printed for the integers that a card gave with a
+# fraction: the nearest integer, an exact half away from zero.
+^OSDI nra: im <-3> ii <-4>$
+^OSDI nrb: im <3> ii <4>$
+^OSDI nrc: n <-3 3 -1>$
+^OSDI nrd: im <-3> ii <-3>$
+^OSDI nre: im <1> ii <-2>$
+^OSDI nrf: im <1> ii <-3>$
+^OSDI nrg: im <1> ii <-1>$
+^OSDI nrh: im <1> ii <1>$
+^OSDI nri: im <1> ii <-7>$
+
+# And behind alter and altermod.
+^OSDI nrh: im <-5> ii <-3>$
+^OSDI nrc: n <-2 2 3>$
