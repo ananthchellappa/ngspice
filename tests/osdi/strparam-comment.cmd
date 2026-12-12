@@ -197,13 +197,15 @@ end
 * ends in. The lines of a card have to stay apart all the same: a comment
 * ends where its line ends, and what the next line of the card gives is no
 * part of it. Nq has a comment without quotes ahead of its value, Nr one
-* that quotes the value in small letters.
+* that quotes the value in small letters. Both are comments that start
+* with // or with $: a semicolon ends a command of this file, so a comment
+* that starts with one never reaches the deck from here.
 let ran = 0
 let c = 1
 circbyline * tests/osdi: a deck sent line by line
 circbyline .model Mq strparam   // the kind follows on the next line
 circbyline + kind="PMOS"
-circbyline .model Mr strparam   ; "mixedcase pmos" in small letters
+circbyline .model Mr strparam   $ "mixedcase pmos" in small letters
 circbyline + label="MixedCase PMOS"
 circbyline Nq selq labq tgq Mq
 circbyline Nr selr labr tgr Mr
