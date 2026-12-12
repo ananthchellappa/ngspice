@@ -18,6 +18,12 @@ C1 out 0 1n
 .tran 2n 0.001002 0.000999 4n
 
 .control
+* No progress line (' Reference value : ...'): a transient prints one once a
+* quarter of a second of processor time has passed since the last, so which
+* of the three does depends on the machine.  It stands where a blank line
+* would, and with the blank lines in other places between three equal 'last'
+* lines the comparison reports one of those as moved.
+set norefvalue
 run
 let last = vecmax(time)
 print last
