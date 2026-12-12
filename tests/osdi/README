@@ -503,8 +503,11 @@ control of the transient moves them, and has to say that it does.
 
 The numbers of timepoints are held as they are. The times and the values
 are held to 1e-9 in idtref-load-noflag.cmd (of the value, and of a volt
-for the output at a timepoint) and to 1e-12 in idtref-lte-twin.cmd (of
-the time, and of a volt for the output and for its mean).
+for the output at a timepoint). In idtref-lte-twin.cmd each has a bound
+of its own, the closer the earlier it is in the run: the timepoints 100,
+500 and 1000 to 1e-9, 1e-6 and 1e-4 of their times, the output at them
+to 1e-9 V, 1e-5 V and 1e-3 V, the output at the last timepoint to 1e-5 V
+and its mean to 1e-4 V.
 
 The numbers are those of one build, and the arithmetic of another moves
 them. A build with fused multiply-add (-march=x86-64-v3, or -march=native
@@ -530,13 +533,19 @@ numbers of timepoints, and
                             9.5e-7 V and its mean 8.3e-6 V
 
 In idtref-load-noflag.cmd the largest of these is a 55th of the bound.
-That a build with fused multiply-add passes with it has not been run. In
-idtref-lte-twin.cmd a difference grows along the run, 4.7 million times
-between the timepoints 100 and 1000, and five of the eight numbers are
-further away than 1e-9. With that bound the test would fail with the
-other solver as it does with 1e-12, so it allows what it allowed, and it
-fails on a build that rounds differently with nothing wrong in the
-loader.
+In idtref-lte-twin.cmd a difference grows along the run, 4.7 million
+times between the timepoints 100 and 1000, and five of the eight numbers
+are further away than 1e-9. One bound for all of them would be too wide
+for the early numbers or too narrow for the late ones, and with 1e-12,
+as with 1e-9, the test failed with the other solver with nothing wrong
+in the loader. So each number has its own bound, and the other solver
+stays inside each by a factor of 10 or more (the output at the last
+timepoint is the closest). What the test is for is not lost: a reltol
+that is larger by 1e-9 of itself leaves the 1163 timepoints and moves
+the timepoint 1000 by 7.2e-4 of its time, seven times its bound, and the
+test fails on it; one larger by 1e-6 of itself gives 1161 timepoints
+(2026-12-12). That a build with fused multiply-add passes the two tests
+with these bounds has not been run.
 
 The bound of idtref-load-noflag.cmd is not wider than 1e-9 because of
 what the tests are for. Below are loaders with one small change in

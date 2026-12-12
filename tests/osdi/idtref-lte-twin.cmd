@@ -18,27 +18,26 @@
 *   1163 timepoints in 12.1 us (303 more were rejected)
 *   the time and the output at the timepoints 100, 500 and 1000, the
 *   output at the last one, and the mean of the output over all of them
-* A step sequence that differs anywhere moves them by far more than the
-* 1e-12 that is allowed (relative, for the times); they were measured with
-* 17 digits. The rms error against the closed form is printed for the
-* reader and not judged: 2.2e-4 V.
+* The number of timepoints is held as it is. The others were measured with
+* 17 digits and are held the closer the earlier they are in the run: the
+* timepoints 100, 500 and 1000 to 1e-9, 1e-6 and 1e-4 of their times, the
+* output at them to 1e-9 V, 1e-5 V and 1e-3 V, the output at the last
+* timepoint to 1e-5 V and its mean to 1e-4 V. The rms error against the
+* closed form is printed for the reader and not judged: 2.2e-4 V.
 *
 * The numbers are those of this .osdi file in an ngspice built with gcc for
 * x86-64. They do not depend on the reference, so they change only with
 * the step control of the transient or the arithmetic of the build; a
 * change that is meant to move them has to say so.
 *
-* The arithmetic of a build does move them, and by more than is allowed:
+* Why a bound for each. The arithmetic of a build moves the numbers, and
 * a difference of the step sequence is not forgotten in this run, it
 * grows from timepoint to timepoint. With the other linear solver of the
 * same build ('.options klu' in the circuit), which rounds differently,
 * there are 1163 timepoints, the timepoints 100, 500 and 1000 are
-* 1.6e-13, 4.4e-10 and 7.7e-7 of their times away, and the output at the
-* timepoint 1000 is 1.5e-5 V away: this test fails there although the
-* loader is as it was, and with the 1e-9 that idtref-load-noflag.cmd
-* allows it would fail there as well. It failed on a build with fused
-* multiply-add (-march=x86-64-v3) too. README, "The numbers that two
-* tests hold".
+* 1.6e-13, 4.4e-10 and 7.7e-7 of their times away, the output at them
+* 2.0e-13 V, 4.1e-9 V and 1.5e-5 V, the last output 9.5e-7 V and the mean
+* 8.3e-6 V. README, "The numbers that two tests hold".
 *
 * See transition-ramp.cmd for how this directory asserts.
 
@@ -93,8 +92,8 @@ end
 let dt100 = time[100] / 9.73507047561494880e-07 - 1
 let dt500 = time[500] / 5.15772804873710572e-06 - 1
 let dt1000 = time[1000] / 1.04062252791455426e-05 - 1
-echo "INFO: the timepoints 100, 500 and 1000 are off by $&dt100, $&dt500 and $&dt1000 of their times (allowed: 1e-12)"
-if abs(dt100) > 1e-12 or abs(dt500) > 1e-12 or abs(dt1000) > 1e-12
+echo "INFO: the timepoints 100, 500 and 1000 are off by $&dt100, $&dt500 and $&dt1000 of their times (allowed: 1e-9, 1e-6 and 1e-4)"
+if abs(dt100) > 1e-9 or abs(dt500) > 1e-6 or abs(dt1000) > 1e-4
   echo "ERROR: the timepoints 100, 500 and 1000 are not where they were: off by $&dt100, $&dt500 and $&dt1000 of their times"
   quit 1
 end
@@ -102,14 +101,14 @@ let dv100 = v(out)[100] - 7.06505104123503647e-01
 let dv500 = v(out)[500] - 1.27476821264030260e+00
 let dv1000 = v(out)[1000] - 7.28005333145408273e-01
 let dvend = v(out)[n - 1] - 1.10887484915263368e+00
-echo "INFO: the output at the timepoints 100, 500, 1000 and at the last one is off by $&dv100 V, $&dv500 V, $&dv1000 V and $&dvend V (allowed: 1e-12 V)"
-if abs(dv100) > 1e-12 or abs(dv500) > 1e-12 or abs(dv1000) > 1e-12 or abs(dvend) > 1e-12
+echo "INFO: the output at the timepoints 100, 500, 1000 and at the last one is off by $&dv100 V, $&dv500 V, $&dv1000 V and $&dvend V (allowed: 1e-9 V, 1e-5 V, 1e-3 V and 1e-5 V)"
+if abs(dv100) > 1e-9 or abs(dv500) > 1e-5 or abs(dv1000) > 1e-3 or abs(dvend) > 1e-5
   echo "ERROR: the output is not what it was: off by $&dv100 V, $&dv500 V, $&dv1000 V at the timepoints 100, 500 and 1000 and by $&dvend V at the last one"
   quit 1
 end
 let dmean = mean(v(out)) - 9.72137041464697815e-01
-echo "INFO: the mean of the output over the timepoints is off by $&dmean V (allowed: 1e-12 V)"
-if abs(dmean) > 1e-12
+echo "INFO: the mean of the output over the timepoints is off by $&dmean V (allowed: 1e-4 V)"
+if abs(dmean) > 1e-4
   echo "ERROR: the mean of the output over the timepoints is off by $&dmean V from what it was"
   quit 1
 end
