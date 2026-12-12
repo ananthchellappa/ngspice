@@ -1,0 +1,19 @@
+* tests/osdi: what analysis() returns in each analysis
+*   n1  anawait   has a statement under @(initial_step("ac")): it waits for
+*                 INITIAL_STEP and is told the analysis of the job with it
+*   n2  anaplain  the twin without @(initial_step): it is told the flags of
+*                 the mode of the load
+* o1 and o2 are, in volts, analysis("dc") + 2 analysis("ac")
+* + 4 analysis("noise") + 8 analysis("tran") + 16 analysis("static") of the
+* evaluation that solved the point. @n1[asum] and @n2[asum] are the same sum
+* as the last evaluation left it.
+* rs gives the input a noise of its own; no current flows in it.
+.model m1 anawait
+.model m2 anaplain
+vin src 0 dc 0.1 ac 1 pwl(0 0.3 1u 0.6)
+rs src in 1k
+n1 in o1 m1
+n2 in o2 m2
+r1 o1 0 1k
+r2 o2 0 1k
+.end

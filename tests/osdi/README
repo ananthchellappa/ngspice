@@ -53,9 +53,11 @@ small-signal analysis. The statement under @(initial_step("ac")) runs in
 an evaluation that is told both, and analysis() of the module reads the
 same flags: in such a module analysis("dc") is 0 and analysis("ac") is 1
 through the operating point of an ac analysis (initstep-list.cmd holds
-the statements; what analysis() returns was measured by hand,
-doc/codex/issues/0087). Another analysis, a pz, tf or sens, has the
-flags of the mode, and so has a compact model in every analysis.
+the statements, analysis-values.cmd what analysis() returns). Another
+analysis, a pz, tf or sens, has the flags of the mode, and so has, in
+every analysis, a compact model and a module that is compiled with '-s'
+and has no @(initial_step), which does not wait (the twin of
+analysis-values.cmd).
 
 No module is told FINAL_STEP: ngspice does not tell a device that an
 analysis has reached its last point. The statement under @(final_step) of
@@ -318,6 +320,38 @@ read, and the 5 of ilist says that the compiler found no hidden state in
 them. With hidden state in ilist the test would hold nothing for a module
 without it, and pass: the flags have to be read again when the file is
 built again.
+
+anavals.va, at the same commit and with the same compiler binary (sha256
+a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba), with
+'-s':
+
+    openvaf-r --target_cpu generic -s -o anavals_hs.osdi anavals.va
+
+That binary builds it to the same bytes again, also in another
+directory, 32928 (sha256
+8399dd24967e4a5cba940c63e3cb48d7ee9be6b91f6758fa19828cd12532ef7b), and
+has no warning for it. The file has the mode 755, as every .osdi here.
+What analysis-values.cmd needs of it is in the module_flags of its two
+modules, read as for finalstep_hs.osdi: 'nm -D' has OSDI_DESCRIPTORS at
+0x5e40, 'readelf -S' shows the section it is in, .data.rel.ro, at the
+address 0x5c60 and the file offset 0x4c60, so the descriptors start at
+byte 0x4e40 of the file, and
+
+    for k in 0 1; do
+        od -A n -t u4 -j $((0x4e40 + 416 * k + 344)) -N 4 anavals_hs.osdi
+    done
+
+prints 5 and 1. anawait has MODULEFLAG_INITIAL_STEP (4) and
+MODULEFLAG_ABSTIME (1) and no MODULEFLAG_COMPACT (16): it waits for
+INITIAL_STEP, for a statement under @(initial_step("ac")) that assigns a
+variable which nothing reads. anaplain, the same module without that
+statement, has MODULEFLAG_ABSTIME alone: it does not wait, and is told
+the flags of the mode of the load. Neither has MODULEFLAG_HIDDEN_STATE
+(2). The sum that a module drives its output to, asum, is an output
+variable as the gains of isteplist.va are, and @n1[asum] reads it as the
+last evaluation left it. A file in which both modules wait, or neither,
+fails the test: the two are then told the same, and the test holds that
+they are not.
 
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
@@ -847,6 +881,18 @@ What the tests hold
                               in an op and at the first point of a sweep,
                               ("tran") in the operating point of a
                               transient, and the plain form in all five
+    analysis-values.cmd       what analysis() returns, as the sum of
+                              "dc", 2 "ac", 4 "noise", 8 "tran" and 16
+                              "static", in a module that waits for
+                              INITIAL_STEP and in its twin without
+                              @(initial_step), in an op, a DC sweep, a
+                              transient, an ac and a noise analysis: in
+                              the loads that solve a point, in the load
+                              that linearizes an operating point and in
+                              the first load of the first timepoint; the
+                              two differ in the operating point of an ac
+                              and of a noise analysis and in every load
+                              that linearizes one
     finalstep-warn.cmd        @(final_step) in modules that are compiled
                               with -s: the statement never runs, and a
                               warning names each module once when the

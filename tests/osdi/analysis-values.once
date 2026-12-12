@@ -1,0 +1,38 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The lines of a load that is the only one of its kind in the run. See
+# analysis-values.expect for what a line is; n1 is the module that waits
+# for INITIAL_STEP, n2 its twin that does not.
+
+# The load that linearizes an operating point, in n2, which is told the
+# flags of its mode: "ac" beside "dc" and "static" in the op, 0.1 V, and
+# in the ac analysis, 0.4 V, and "noise" beside the three in the noise
+# analysis, 0.5 V. No such line: the load had the sum of the solve. Two:
+# a load of the solve had this sum as well.
+^OSDI n2: sum=19 ic=0 t=0 in=0\.1$
+^OSDI n2: sum=19 ic=0 t=0 in=0\.4$
+^OSDI n2: sum=23 ic=0 t=0 in=0\.5$
+
+# The first load of the first timepoint of the transient: "static" beside
+# "tran", and "ic". It is the one evaluation of each instance with "ic",
+# and the one with this sum.
+^OSDI n1: sum=24 ic=1 t=[1-9]
+^OSDI n2: sum=24 ic=1 t=[1-9]
+^OSDI n1: sum=[0-9]* ic=1 t=
+^OSDI n2: sum=[0-9]* ic=1 t=
+^OSDI n1: sum=24 ic=
+^OSDI n2: sum=24 ic=
+
+# The first iteration of a solve has an input of 0 V, whichever analysis
+# it belongs to, so its line does not say which analysis printed it. n1
+# prints one such line with "ac" in the whole run, in the operating point
+# of the ac analysis, and one with "noise", in that of the noise analysis.
+^OSDI n1: sum=18 ic=0 t=0 in=0$
+^OSDI n1: sum=20 ic=0 t=0 in=0$
+
+# "tran" alone at an input of 0 V is the first iteration of the operating
+# point of the transient, once in each module. None: that iteration had
+# another sum. Two: the first iteration of another solve had this one.
+^OSDI n1: sum=8 ic=0 t=0 in=0$
+^OSDI n2: sum=8 ic=0 t=0 in=0$

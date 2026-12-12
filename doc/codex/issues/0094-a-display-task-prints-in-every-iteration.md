@@ -37,11 +37,15 @@ of one voltage source, the module and one resistor:
   points were solved.
 - Tests in `tests/osdi` match lines that a module prints: twenty of them
   have a pattern for a line that begins with `OSDI `, and seven test
-  models have a display task (counted with grep on 2026-12-12). At least
-  `initstep-list.cmd` tells the loads of an analysis apart by such lines.
-  Which of the others would change was not looked at. A fix has to give
-  such a test another way to see an evaluation, and the standard has
-  one: `$debug` prints in every iteration.
+  models have a display task (counted with grep on 2026-12-12, before
+  `analysis-values.cmd` was added). At least `initstep-list.cmd` and
+  `analysis-values.cmd` tell the loads of an analysis apart by such
+  lines. Which of the others would change was not looked at. A fix has
+  to give such a test another way to see an evaluation, and the standard
+  has one: `$debug` prints in every iteration. Tried by the checker of
+  `analysis-values.cmd`: its model with `$debug` in place of `$strobe`
+  compiles with OpenVAF-Reloaded `8ea6a5ae` and prints as many lines,
+  with the prefix `OSDI(debug) n1:` in place of `OSDI n1:`.
 
 ## Root Cause
 

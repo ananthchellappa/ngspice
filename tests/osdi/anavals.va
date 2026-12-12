@@ -1,0 +1,69 @@
+`include "disciplines.vams"
+
+// tests/osdi: what analysis() returns in each analysis
+//
+// Both modules drive their output to
+//
+//   analysis("dc") + 2 analysis("ac") + 4 analysis("noise")
+//     + 8 analysis("tran") + 16 analysis("static")
+//
+// so the volts of a point that was solved name the analyses its evaluation
+// was told: 17 V is "dc" and "static", 18 V "ac" and "static", 8 V "tran"
+// alone.
+//
+// analysis() reads the flags ANALYSIS_DC, _AC, _NOISE, _TRAN and _STATIC
+// that the simulator gives an evaluation. ngspice takes them from the mode
+// of the load, but for a module that waits for INITIAL_STEP: with that flag
+// such a module is told the analysis of the job that runs, so that a
+// statement under @(initial_step("ac")) runs in an ac analysis and in no
+// other (src/osdi/osdiload.c, osdi_sim_info()). The two modules differ in
+// that alone: anawait has such a statement and waits, anaplain has none and
+// does not. The same expression then has another value in the two wherever
+// the job and the mode of the load disagree: while the operating point of
+// an ac or a noise analysis is solved, and in the load that linearizes an
+// operating point.
+//
+// That load leaves nothing in a vector. So the sum is an output variable of
+// the instance as well (it has a description): @n1[asum] reads it as the
+// last evaluation of an analysis left it, and after an op, an ac and a noise
+// analysis that is the load which linearizes the operating point. And every
+// evaluation prints the sum, analysis("ic"), the time and the input. The
+// test gives every analysis another input, so a line says which analysis
+// printed it.
+//
+// asum is assigned in every evaluation before it is read, and what the
+// statement of anawait assigns is never read: neither module has hidden
+// state.
+//
+// Build (see README), with -s:
+//   openvaf-r --target_cpu generic -s -o anavals_hs.osdi anavals.va
+
+// Waits for INITIAL_STEP.
+module anawait(in, out);
+    inout in, out;
+    electrical in, out;
+    (* desc = "the sum of analysis() in the last evaluation" *) real asum;
+    real seen;
+    analog begin
+        // the statement only has to be there: the module waits for it
+        @(initial_step("ac"))
+            seen = 1.0;
+        asum = analysis("dc") + 2 * analysis("ac") + 4 * analysis("noise")
+             + 8 * analysis("tran") + 16 * analysis("static");
+        $strobe("sum=%g ic=%d t=%g in=%g", asum, analysis("ic"), $abstime, V(in));
+        V(out) <+ asum;
+    end
+endmodule
+
+// The twin without @(initial_step): it does not wait.
+module anaplain(in, out);
+    inout in, out;
+    electrical in, out;
+    (* desc = "the sum of analysis() in the last evaluation" *) real asum;
+    analog begin
+        asum = analysis("dc") + 2 * analysis("ac") + 4 * analysis("noise")
+             + 8 * analysis("tran") + 16 * analysis("static");
+        $strobe("sum=%g ic=%d t=%g in=%g", asum, analysis("ic"), $abstime, V(in));
+        V(out) <+ asum;
+    end
+endmodule

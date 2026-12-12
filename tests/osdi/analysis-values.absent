@@ -1,0 +1,61 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# See analysis-values.expect for what a line is; n1 is the module that
+# waits for INITIAL_STEP, n2 its twin that does not.
+
+# n1 with the flags of the mode of the load, which are what n2 has. A
+# loader that does not tell a module that waits the analysis of the job
+# prints these five.
+# op, 0.1 V, the load that linearizes the operating point: "ac" beside "dc"
+^OSDI n1: sum=19 ic=0 t=0 in=0\.1$
+# ac, 0.4 V, the solve of the operating point: "dc" and no "ac"
+^OSDI n1: sum=17 ic=0 t=0 in=0\.4$
+# ac, the load that linearizes it: "dc" beside "ac"
+^OSDI n1: sum=19 ic=0 t=0 in=0\.4$
+# noise, 0.5 V, the solve of the operating point: "dc" and no "noise"
+^OSDI n1: sum=17 ic=0 t=0 in=0\.5$
+# noise, the load that linearizes it: "dc" and "ac" beside "noise"
+^OSDI n1: sum=23 ic=0 t=0 in=0\.5$
+
+# n2 with the analysis of the job, which is what n1 has: "ac" or "noise"
+# without "dc"
+^OSDI n2: sum=18 ic=
+^OSDI n2: sum=20 ic=
+
+# n1 with "ac" beside "dc", or with "noise" beside the two, in any load
+# and at any input: it is told one analysis, that of the job, and never
+# has these sums
+^OSDI n1: sum=19 ic=
+^OSDI n1: sum=23 ic=
+
+# A sum at the input of an analysis that does not have it. The first
+# iteration of a solve has an input of 0 V, whichever analysis it belongs
+# to; what may be printed there is at the end of this block and in
+# analysis-values.once.
+# "ac" without "dc" outside the ac analysis, "noise" outside the noise
+# analysis
+^OSDI n1: sum=18 ic=0 t=0 in=0\.[^4]
+^OSDI n1: sum=20 ic=0 t=0 in=0\.[^5]
+# two analyses at once in a load that solves, or in the linearization of
+# another analysis than the one that has this sum
+^OSDI n2: sum=19 ic=0 t=0 in=0\.[^14]
+^OSDI n2: sum=23 ic=0 t=0 in=0\.[^5]
+# "dc" or "static" in the operating point of the transient, 0.3 V at time
+# 0, and "tran" outside the transient
+^OSDI n[12]: sum=[12][0-9] ic=[01] t=0 in=0\.3
+^OSDI n[12]: sum=8 ic=[01] t=0 in=0\.[^3]
+# anything but "tran" alone at a timepoint behind the first load, which is
+# in analysis-values.once
+^OSDI n[12]: sum=[12][0-9] ic=0 t=[1-9]
+# n2 with the sum of a load that linearizes in the first iteration of a
+# solve
+^OSDI n2: sum=19 ic=0 t=0 in=0$
+^OSDI n2: sum=23 ic=0 t=0 in=0$
+
+# A sum that no evaluation of these analyses has in either module: none
+# but 8, 17, 18, 19, 20, 23 and 24
+^OSDI n[12]: sum=[0-79] ic=
+^OSDI n[12]: sum=1[0-6] ic=
+^OSDI n[12]: sum=2[125-9] ic=
+^OSDI n[12]: sum=[3-9][0-9]

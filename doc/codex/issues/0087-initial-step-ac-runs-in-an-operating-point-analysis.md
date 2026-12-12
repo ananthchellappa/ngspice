@@ -247,6 +247,8 @@ ERROR: noise: @(initial_step("ac")) ran in the load that linearizes the operatin
 ERROR: noise: @(initial_step("dc")) ran in the load that linearizes the operating point (gains off 1 by 2)
 ```
 
+The record of what `analysis()` returns is `tests/osdi/analysis-values.cmd`.
+
 ## Still open
 
 - `@(final_step)` never runs, with a list or without. Table 5-1 has a 1
@@ -292,13 +294,15 @@ ERROR: noise: @(initial_step("dc")) ran in the load that linearizes the operatin
   with a scratch module that prints `analysis()` and has no event: the
   same lines before and after the change, `"dc"` 1 while the operating
   point of an AC analysis is solved and `"ac"` 1 in the last load of an
-  `op`.
+  `op`. The twin module of `tests/osdi/analysis-values.cmd` holds this
+  for the five analyses of the table.
 - What the test cannot see. A statement under `@(initial_step("dc"))`
   that runs in the first iteration of the operating point of a transient,
   an AC or a noise analysis and in no later one: that iteration has an
   input of 0 V in every analysis, `("dc")` prints two such lines where it
   has to run, and the driver can only ask for one line or for none. The
-  values of `analysis()` themselves, which the test does not print. And
+  values of `analysis()` themselves, which `initstep-list.cmd` does not
+  print; `analysis-values.cmd` holds them, for the five analyses. And
   what was measured by hand on 2026-12-12 and is in no test: the
   analyses outside the table, a transient with `uic` (one evaluation at
   time 0, in which the plain form and `("tran")` run), a circuit that

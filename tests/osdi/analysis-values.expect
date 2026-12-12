@@ -1,0 +1,36 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# A line is "sum=<n> ic=<analysis("ic")> t=<time> in=<input>", and n is
+# analysis("dc") + 2 "ac" + 4 "noise" + 8 "tran" + 16 "static" of the
+# evaluation that printed it. The input says which analysis that was. n1
+# is the module that waits for INITIAL_STEP, n2 its twin that does not.
+# These are the lines of the loads that solve a point, of which an
+# analysis has several; analysis-values.once has those of a load that is
+# the only one of its kind.
+
+# op, 0.1 V: "dc" and "static". For n1 this is the load that linearizes
+# the operating point as well, see analysis-values.absent.
+^OSDI n1: sum=17 ic=0 t=0 in=0\.1$
+^OSDI n2: sum=17 ic=0 t=0 in=0\.1$
+# the three points of the sweep, 0.2 V to 0.22 V: the same
+^OSDI n1: sum=17 ic=0 t=0 in=0\.2$
+^OSDI n2: sum=17 ic=0 t=0 in=0\.2$
+^OSDI n1: sum=17 ic=0 t=0 in=0\.21$
+^OSDI n2: sum=17 ic=0 t=0 in=0\.21$
+^OSDI n1: sum=17 ic=0 t=0 in=0\.22$
+^OSDI n2: sum=17 ic=0 t=0 in=0\.22$
+# the operating point of the transient, 0.3 V at time 0: "tran" alone
+^OSDI n1: sum=8 ic=0 t=0 in=0\.3$
+^OSDI n2: sum=8 ic=0 t=0 in=0\.3$
+# a timepoint behind it
+^OSDI n1: sum=8 ic=0 t=[1-9]
+^OSDI n2: sum=8 ic=0 t=[1-9]
+# ac, 0.4 V: "ac" and "static" in n1, also in the load that linearizes
+# the operating point; "dc" and "static" in n2 while it is solved
+^OSDI n1: sum=18 ic=0 t=0 in=0\.4$
+^OSDI n2: sum=17 ic=0 t=0 in=0\.4$
+# noise, 0.5 V: "noise" and "static" in n1, likewise; "dc" and "static"
+# in n2 while the operating point is solved
+^OSDI n1: sum=20 ic=0 t=0 in=0\.5$
+^OSDI n2: sum=17 ic=0 t=0 in=0\.5$
