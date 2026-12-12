@@ -2,9 +2,10 @@
 
 ## Status
 
-Open. Found on 2026-12-11 by the check of the change that frees the node
+Fixed 2026-12-12 on branch `ver_55`, with the limit listed under "Still
+open". Found on 2026-12-11 by the check of the change that frees the node
 words of an `N` line (`43664895a`). Older than that change and not touched
-by it: the build before it hangs in the same way.
+by it: the build before it hangs in the same way. See Resolution.
 
 ## Summary
 
@@ -57,4 +58,94 @@ build of `58f23e985` and with the one before `43664895a`.
 
 ## Resolution
 
-None yet. Writing the line without parentheses avoids it.
+The loop of `INP2N()` was not the first one to meet the parenthesis. The
+deck of the Summary never reached the parser: a backtrace of the hanging
+run (2026-12-12, the build of `f541702ef`) has it in the same loop of
+`get_number_terminals()`, case `'n'` (`src/frontend/inpcom.c`), called by
+`comment_out_unused_subckt_models()` while the deck is prepared. With that
+loop alone repaired, a line whose parenthesis is still there when it is
+parsed (`nc a b c d) mod`) did not return either, now behind the
+`Circuit:` line of the deck, which is where `INP2N()` has its loop.
+
+- Both loops step over a parenthesis behind a word, and `INP2N()` over one
+  in front of the first node and where it reads the nodes again. A
+  parenthesis separates two words as a blank does, which is how the lines
+  of the other devices are parsed (`INPgetNetTok()`). `gettok_instance()`
+  is as it was: the other cases of `get_number_terminals()` and
+  `inpc_probe.c` use it, with a limit on the number of words.
+- The nodes in parentheses are read as the nodes of the line: the pair
+  behind the name of the instance is made blanks before the line is
+  parsed (`inp_subcktexpand()`, as for every device), and the model of the
+  line is found before that, since the words are now counted. One
+  parenthesis without the other, a pair or a single one behind the name
+  of the model, and a second pair are read as well.
+- `np () mod`, a pair and no node, is refused as `np mod` is: `could not
+  find a valid modelname`, under the line.
+- The name of the instance ends at an opening parenthesis: `n1(a b c d)
+  mod` is the instance `n1` on four nodes. `INP2N()` takes the name with
+  `INPgetNetTok()`, which does not end a word there, while
+  `get_number_terminals()` and the expansion of a subcircuit do
+  (`gettok_instance()`, `gettok_node()`). With the two loops repaired and
+  nothing else, such a line at the top level was read without a message
+  as an instance `n1(a` on the nodes `b c d`, each of them one terminal
+  early, when another line of the deck kept the card of the model (found
+  by the check of this change, 2026-12-12; on a line of a subcircuit the
+  nodes were read as written). `INP2N()` now cuts the name at the
+  parenthesis.
+
+Test: `tests/osdi/nline-parens.cmd`. A ngspice without the change does not
+return from its first deck, and the time limit of `tests/bin/check_osdi.sh`
+ends the run: 300 s, on a host that has the `timeout` program. Without
+that program the driver has no limit. A ngspice with the two loops
+repaired and the name not cut returns from the deck and fails by a wrong
+result: `Ni(sci sni ski sii) mi` has no node `sci`.
+
+## Still open
+
+A parenthesis that stands as a word of its own, with a blank on either
+side, is refused, and so is an empty pair in front of the nodes:
+
+```
+np ( in op tp vp cp ) dup
+np () in op tp vp cp dup
+```
+
+```
+warning, can't find model 'cp' from line
+    np ( in op tp vp cp ) dup
+Error on line 4 or its substitute:
+  np   in op tp vp cp   dup
+Unable to find definition of model dup
+```
+
+ngspice goes on, and the messages name the line, but not the reason.
+`get_model_name()` (`inpcom.c`) finds the model of a line by counting the
+words that blanks separate, takes the parenthesis for one of them, and
+`inp_rem_unused_models()` then drops the card of the model as unused. It
+is no better for the other devices with a model: `m1 (d g 0 0) nch`,
+`q1 (d g 0) qn` and `d1 (a 0) dm` are refused with `could not find a valid
+modelname` (run on 2026-12-12 before the change, which does not touch
+them; as the code reads, their cases of `get_number_terminals()` count
+empty words at a parenthesis up to a limit). The other side of it: the
+first line above is read when another line of the deck names `dup` and
+so keeps the card.
+
+The same for a line with no blank in front of the parenthesis:
+
+```
+np(in op tp vp cp) dup
+```
+
+Its model is not among the words that `get_model_name()` counts either.
+As the only line that names `dup` it is refused, with `Unable to find
+definition of model dup` under the line; with another line that names
+`dup` it is read with the nodes it names (run on 2026-12-12 with
+`vecparam.va` of `tests/osdi`, and `tests/osdi/nline-parens.cmd` holds
+the second). It is also read as the only line that names its model in a
+deck with an `.if` clause, where the scan for unused models is skipped
+(the second checker's probe of 2026-12-12; the same must hold for the
+form with a blank on either side, which was not tried). `.probe alli` leaves out the currents of such an instance
+and says so, `probe: I(np) not inserted: no instance named np`: the
+card of a probed instance is looked up by a name that `INPgetNetTok()`
+cuts (`stb_first_token()` in `inpc_stb.c`), which does not end at the
+parenthesis.

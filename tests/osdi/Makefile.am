@@ -232,6 +232,11 @@
 ## values of an array parameter that it is asked for: such a ngspice ends
 ## with a segmentation fault at 'print @nsa[k]', at 'show nsa : k' and at
 ## a plain 'show nsa' of an instance whose module has an array parameter.
+##
+## nline-parens.cmd is for an instance line whose nodes stand in
+## parentheses. It fails on a ngspice that does not step over a
+## parenthesis when it counts the words of such a line: that one does not
+## return from the deck, and the time limit of the driver ends the test.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -263,7 +268,8 @@ TESTS = \
 	strparam-number.cmd strparam-routes.cmd strparam-blanks.cmd \
 	strparam-comment.cmd \
 	vecparam-brackets.cmd vecparam-refused.cmd vecparam-one.cmd \
-	intparam-round.cmd vecparam-readback.cmd
+	intparam-round.cmd vecparam-readback.cmd \
+	nline-parens.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -347,7 +353,8 @@ EXTRA_DIST = \
 	vecone.va vecone_hs.osdi vecparam-one.cir \
 	vecparam-one.once vecparam-one.absent \
 	intparam-round.cir intparam-round.expect intparam-round.absent \
-	vecparam-readback.cir vecparam-readback.expect vecparam-readback.absent
+	vecparam-readback.cir vecparam-readback.expect vecparam-readback.absent \
+	nline-parens.cir nline-parens.expect
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

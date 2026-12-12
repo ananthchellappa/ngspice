@@ -1,0 +1,41 @@
+* tests/osdi: the nodes of an N line in parentheses
+* Every instance is one of vecparam.va, whose four nodes carry four
+* voltages: 277.75 V at sc, 777 V at sn and 77 V at si as the module is
+* written, and at sk 40.5 V with k=[0.5 4] and 2.75 V without. The nodes
+* of an instance have its letter behind them.
+*   Na  the nodes in parentheses
+*   Nb  an opening parenthesis and no closing one
+*   Nc  a closing parenthesis and no opening one
+*   Nd  a pair behind the name of the model, parameters behind it
+*   Ne  an opening parenthesis behind the name of the model, at the end
+*       of the line
+*   Nf  the nodes in parentheses, on a line of a subcircuit
+*   Ni  the nodes in parentheses, and no blank between the name of the
+*       instance and the parenthesis
+*   Nj  no parenthesis: the line that keeps the model card of Ni
+* Each instance has a model card of its own: a card that no line is found
+* to name is dropped, and a line that is read only because another one
+* kept its card would show nothing. Ni and Nj share one. The model of a
+* line is looked for among the words that blanks separate, and that of Ni
+* is not found there, so Nj keeps the card. What Ni shows is the nodes it
+* is read with: a name that does not end at the parenthesis takes the
+* first node with it.
+.model ma vecparam
+.model mb vecparam
+.model mc vecparam
+.model md vecparam
+.model me vecparam
+.model mf vecparam
+.model mi vecparam
+Na (sca sna ska sia) ma k=[0.5 4]
+Nb (scb snb skb sib mb k=[0.5 4]
+Nc scc snc skc sic) mc k=[0.5 4]
+Nd scd snd skd sid md () k=[0.5 4]
+Ne sce sne ske sie me (
+.subckt cell sc sn sk si
+Nf (sc sn sk si) mf k=[0.5 4]
+.ends
+Xf scf snf skf sif cell
+Ni(sci sni ski sii) mi k=[0.5 4]
+Nj scj snj skj sij mi
+.end

@@ -194,6 +194,14 @@ Ngspice-47, June ??, 2026
       quotes on the .model card of a code model (input_file="my  file")
       is the name as written, where a run of blanks or a tab in it was
       read as one blank.
+    + OSDI: an instance line of a Verilog-A model may have its nodes in
+      parentheses, "n1 (in out) mod". ngspice did not return from a
+      deck with a parenthesis among the nodes of such a line or behind
+      the name of its model, and printed nothing. A parenthesis with a
+      blank on either side, "n1 ( in out ) mod", or with none in front
+      of it, "n1(in out) mod", is refused with a message that names the
+      line when no other line of the deck names the model and the deck
+      has no .if clause.
     + OSDI: the values of a parameter array of a Verilog-A model can
       be read back: @n1[k] and @model[c] in an expression, and the
       listings of show and showmod, which have every element on a

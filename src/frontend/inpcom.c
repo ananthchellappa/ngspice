@@ -6647,6 +6647,11 @@ int get_number_terminals(char *c)
                     break;
                 }
                 tfree(inst);
+                /* gettok_instance() ends a token at a parenthesis and
+                   stays there. A parenthesis separates two tokens as a
+                   blank does: step over it. */
+                while (*c == '(' || *c == ')')
+                    c = skip_ws(c + 1);
             }
             if (*c == '=')
                 --i;    // Counted a parameter name.

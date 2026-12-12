@@ -123,6 +123,16 @@ IFvalue *INPgetOsdiArray(CKTcircuit *ckt, char **line, const IFdevice *device,
   return NULL;
 }
 
+/* The place behind the parentheses that stand at s, and the blanks behind
+ * them. gettok_instance() ends a word at a parenthesis and stays there; on
+ * an instance line a parenthesis separates two words as a blank does. */
+
+static char *skip_parens(char *s) {
+  while (*s == '(' || *s == ')')
+    s = skip_ws(s + 1);
+  return s;
+}
+
 void INP2N(CKTcircuit *ckt, INPtables *tab, struct card *current) {
   /* Mname <node> <node> <node> <node> <model> [L=<val>]
    *       [W=<val>] [AD=<val>] [AS=<val>] [PD=<val>]
@@ -147,11 +157,23 @@ void INP2N(CKTcircuit *ckt, INPtables *tab, struct card *current) {
 
   line = current->line;
   INPgetNetTok(&line, &name, 1);
+
+  /* INPgetNetTok() does not end a word at an opening parenthesis. The name
+   * of 'n1(in out) mod' ends there, as it does where the words of the line
+   * are counted (get_number_terminals()) and where a line of a subcircuit
+   * is expanded: the first node is no part of it. The line begins with
+   * the name, so the parenthesis has the same place in both. */
+
+  c = strchr(name, '(');
+  if (c) {
+      line = current->line + (c - name);
+      *c = '\0';
+  }
   INPinsert(&name, tab);
 
   /* Find the last non-parameter token in the line. */
 
-  c = line;
+  c = line = skip_parens(line);
   for (i = 0, eqp = NULL; *c != '\0'; ++i) {
       tfree(pprev);
       pprev = prev;
@@ -160,6 +182,7 @@ void INP2N(CKTcircuit *ckt, INPtables *tab, struct card *current) {
       eqp = strchr(token, '=');
       if (eqp)
           break;
+      c = skip_parens(c);
   }
   if (eqp) {
       tfree(token); // A parameter or starts with '='.
@@ -221,6 +244,7 @@ void INP2N(CKTcircuit *ckt, INPtables *tab, struct card *current) {
   for (i = 0; i < *dev->terms; i++) {
       if (i < numnodes) {
           token = gettok_instance(&line);
+          line = skip_parens(line);
           INPtermInsert(ckt, &token, tab, &node); // Consumes token
           IFC(bindNode, (ckt, fast, i + 1, node));
       } else {
