@@ -1,0 +1,8 @@
+* tests/osdi: the library of vecparam-routes.cir
+*   Arrays  a model card of vecparam.va that has k in brackets and c with
+*           commas, an instance of it, and one whose line has k
+.lib Arrays
+.model Mla vecparam k=[2 3] c=[1, 2, 3, 4]
+Nla scla snla skla sila Mla
+Nlb sclb snlb sklb silb Mla k=[0.5, 4]
+.endl

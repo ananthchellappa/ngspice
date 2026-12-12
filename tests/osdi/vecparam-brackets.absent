@@ -1,0 +1,13 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# A word of an array taken for the name of a parameter, on an instance
+# line and on a model card: a value behind the first one, or the bracket
+# that closes the array where it stands apart from the last value, as it
+# does behind the number of a .param.
+unknown parameter
+unrecognized parameter
+
+# An array of the instance that did not arrive: every instance of the three
+# decks is given k, and the module has 0.25 and 0.25 for it.
+k <0\.25 0\.25>

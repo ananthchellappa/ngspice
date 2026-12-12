@@ -1,0 +1,5 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# One value on an instance line, which two decks have: k=[0.5] and k=0.5.
+^array parameter k takes 2 values, 1 given$

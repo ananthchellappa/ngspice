@@ -1,0 +1,9 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# The messages that these cards had, each a whole line: the one of any
+# value that cannot be used, and the one of an array of the model without
+# brackets. (The run also prints the lines of its command file, and the
+# comment at the head of that one quotes both.)
+^parameter value out of range or the wrong type$
+^impossible error - can't occur$

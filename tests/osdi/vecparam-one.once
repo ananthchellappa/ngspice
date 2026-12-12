@@ -1,0 +1,35 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+
+# The messages of the three refused decks, each a whole line: the number
+# of values that the array takes is 1, and the word behind it agrees.
+^array parameter a takes 1 value, 2 given$
+^model mtwo: array parameter a takes 1 value, 2 given$
+^model mbone: array parameter b takes 1 value in brackets, b=\[v1\]: 1 given without brackets$
+
+# vecparam-one.cir: a whole line of the module for every instance, behind
+# the prefix of osdi_log with the name of the instance.
+
+# ---- the default mode, in which the instances are noa, nob and so on
+^OSDI noa: a <5> b <0\.25>$
+^OSDI nob: a <5> b <6>$
+^OSDI noc: a <5> b <6>$
+^OSDI nod: a <5> b <0\.25>$
+^OSDI noe: a <5> b <0\.25>$
+^OSDI nof: a <5> b <0\.25>$
+^OSDI nog: a <3> b <0\.25>$
+^OSDI noh: a <3> b <0\.25>$
+^OSDI noi: a <3> b <0\.25>$
+^OSDI noj: a <3> b <0\.25>$
+
+# ---- casemode=distinguish, in which they are Noa, Nob and so on
+^OSDI Noa: a <5> b <0\.25>$
+^OSDI Nob: a <5> b <6>$
+^OSDI Noc: a <5> b <6>$
+^OSDI Nod: a <5> b <0\.25>$
+^OSDI Noe: a <5> b <0\.25>$
+^OSDI Nof: a <5> b <0\.25>$
+^OSDI Nog: a <3> b <0\.25>$
+^OSDI Noh: a <3> b <0\.25>$
+^OSDI Noi: a <3> b <0\.25>$
+^OSDI Noj: a <3> b <0\.25>$

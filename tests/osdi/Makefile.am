@@ -198,6 +198,28 @@
 ## words in other letters: an end-of-line comment ahead of the value, on
 ## the first line of the card or on a line that continues it, and a
 ## comment line between its lines.
+##
+## The vecparam-*.cmd tests are for a parameter array of a module, which is
+## one parameter with as many values as the array has elements.
+## vecparam-brackets.cmd fails on a ngspice that reads the values in
+## brackets, k=[0.5 4], for an array of the model only: one that refuses
+## them for an array of the instance, on the instance line or on the model
+## card that gives it for all the instances of the model. It holds both,
+## with blanks and with commas, beside other parameters, on continued
+## cards, from a library section, with values from .param and in
+## subcircuits, in two case modes, and beside them the forms that were
+## always read. vecparam-refused.cmd fails on one that refuses a wrong
+## number of values with the message of any value that cannot be used, or
+## with "impossible error" for an array of the model without brackets, or
+## that reads too many values in double quotes as the first and the last
+## one: the message names the parameter, the number of values it takes and
+## the number it was given, through the .once, .expect and .absent files,
+## and the deck behind the refused ones runs. vecparam-one.cmd, with the
+## module vecone.va, is for an array of one element. It fails on a ngspice
+## that refuses the one value of such an array of the instance on a model
+## card: in brackets, a=[5], which is new, or without them, a=5, where it
+## was always read as the one word behind the name. It fails too on one
+## whose message says that the array takes "1 values".
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -227,7 +249,8 @@ TESTS = \
 	pz-lowpass.cmd pz-events.cmd sens-divider.cmd \
 	strparam-quoted.cmd strparam-list.cmd strparam-instance.cmd \
 	strparam-number.cmd strparam-routes.cmd strparam-blanks.cmd \
-	strparam-comment.cmd
+	strparam-comment.cmd \
+	vecparam-brackets.cmd vecparam-refused.cmd vecparam-one.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -302,7 +325,14 @@ EXTRA_DIST = \
 	strparam-blanks.cir strparam-blanks-again.cir strparam-blanks.lib \
 	strparam-blanks.once strparam-blanks.absent \
 	strparam-comment.cir strparam-comment-list.cir \
-	strparam-comment.once strparam-comment.absent
+	strparam-comment.once strparam-comment.absent \
+	vecparam.va vecparam_hs.osdi \
+	vecparam-instance.cir vecparam-model.cir \
+	vecparam-routes.cir vecparam-routes.lib \
+	vecparam-brackets.once vecparam-brackets.absent \
+	vecparam-refused.once vecparam-refused.expect vecparam-refused.absent \
+	vecone.va vecone_hs.osdi vecparam-one.cir \
+	vecparam-one.once vecparam-one.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

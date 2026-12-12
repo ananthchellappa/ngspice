@@ -1,0 +1,48 @@
+`include "disciplines.vams"
+
+// tests/osdi: a module that says which values its array parameters were
+// given
+//   sc  c[0] + 10 c[1] + 100 c[2] + 1000 c[3]
+//   sn  n[0] + 10 n[1] + 100 n[2]
+//   sk  k[0] + 10 k[1]
+//   si  im + 10 ii
+//
+// c is an array of four reals and n one of three integers, both of the
+// model. k is an array of two reals of the instance, which an instance
+// line gives, or the model card for all its instances. im is one integer
+// of the model and ii one of the instance.
+//
+// An output weighs the elements by their place: two values in the wrong
+// order show, as a value that is missing does. No deck of the vecparam-*.cmd
+// tests gives a default of this module, so that an array which did not
+// arrive shows as well.
+//
+// The $strobe tasks print every element as it arrived, between angle
+// brackets. They stand in the statement of a timer() event at time 0,
+// which runs once, at the first point of a transient: under
+// @(initial_step) they print in every iteration of that point. An
+// operating point alone prints nothing.
+//
+// Build (see README): openvaf-r --target_cpu generic -s -o vecparam_hs.osdi vecparam.va
+module vecparam(sc, sn, sk, si);
+    inout sc, sn, sk, si;
+    electrical sc, sn, sk, si;
+    parameter real c[0:3] = '{0.25, 0.25, 0.25, 0.25};
+    parameter integer n[0:2] = '{7, 7, 7};
+    parameter integer im = 7;
+    (* type = "instance" *) parameter real k[0:1] = '{0.25, 0.25};
+    (* type = "instance" *) parameter integer ii = 7;
+    analog begin
+        @(timer(0.0)) begin
+            $strobe("c <%g %g %g %g>", c[0], c[1], c[2], c[3]);
+            $strobe("n <%d %d %d>", n[0], n[1], n[2]);
+            $strobe("k <%g %g>", k[0], k[1]);
+            $strobe("im <%d> ii <%d>", im, ii);
+        end
+
+        V(sc) <+ c[0] + 10.0 * c[1] + 100.0 * c[2] + 1000.0 * c[3];
+        V(sn) <+ n[0] + 10.0 * n[1] + 100.0 * n[2];
+        V(sk) <+ k[0] + 10.0 * k[1];
+        V(si) <+ im + 10.0 * ii;
+    end
+endmodule

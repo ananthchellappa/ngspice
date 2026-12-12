@@ -22,6 +22,13 @@ void INP2L(CKTcircuit *ckt, INPtables *tab, struct card *current);
 void INP2M(CKTcircuit *ckt, INPtables *tab, struct card *current);
 #ifdef OSDI
 void INP2N(CKTcircuit *ckt, INPtables *tab, struct card *current);
+/* a parameter array of a Verilog-A module: is p one, how many values it
+   takes, and its values from a card (inp2n.c) */
+bool INPosdiArray(const IFdevice *device, const IFparm *p);
+int INPosdiArrayLen(const IFdevice *device, const IFparm *p);
+IFvalue *INPgetOsdiArray(CKTcircuit *ckt, char **line, const IFdevice *device,
+                         const IFparm *p, INPtables *tab, const char *model,
+                         bool bare_refused, char **errmsg);
 #endif
 void INP2O(CKTcircuit *ckt, INPtables *tab, struct card *current);
 void INP2P(CKTcircuit *ckt, INPtables *tab, struct card *current);

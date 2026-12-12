@@ -1,0 +1,40 @@
+* tests/osdi: a parameter array of one element
+* a of vecone.va is an array of one real of the instance, and a model card
+* gives it for all the instances of the model. b is an array of one real
+* of the model.
+*   Noa  a on the model card without brackets: its one value is the one
+*        word behind the name, as a model card was always read
+*   Nob  that with the array of the model behind it
+*   Noc  and with it before, the card in parentheses
+*   Nod  the value is that of a .param
+*   Noe  in double quotes, as a model card was always read as well
+*   Nof  in brackets
+*   Nog  on the instance line without brackets, as it was always read
+*   Noh  there in double quotes, likewise
+*   Noi  there in brackets
+*   Noj  the model of Noa, and a on its own line, which is the one the
+*        instance has
+* A model card gives 5 for a and an instance line 3; b is 6 where a card
+* has it. The nodes of an instance are sa and sb of vecone.va, with the
+* letters of the instance behind them. The instances are named with a
+* capital so that what they print tells the case mode: the default mode
+* reads Noa as noa.
+.param pa=5
+.model Oa vecone a=5
+.model Ob vecone a=5 b=[6]
+.model Oc vecone (b=[6] a=5)
+.model Od vecone a={pa}
+.model Oe vecone a="5"
+.model Of vecone a=[5]
+.model Og vecone
+Noa saoa sboa Oa
+Nob saob sbob Ob
+Noc saoc sboc Oc
+Nod saod sbod Od
+Noe saoe sboe Oe
+Nof saof sbof Of
+Nog saog sbog Og a=3
+Noh saoh sboh Og a="3"
+Noi saoi sboi Og a=[3]
+Noj saoj sboj Oa a=3
+.end

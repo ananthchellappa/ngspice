@@ -76,6 +76,31 @@ Ngspice-47, June ??, 2026
       before. A file is not loaded, and an error names the module,
       when the flag is set and the descriptor cannot hold
       react_ref_off or an entry points outside the instance data.
+    + OSDI: a parameter array of a Verilog-A model that belongs to the
+      instance takes its values in brackets, k=[0.5 4] or k=[0.5, 4],
+      on the instance line and on the .model card, which gives them to
+      all the instances of the model. Both were refused. The values
+      may be the names of .param values or expressions in braces. The
+      forms that were read are read as before: an instance line
+      without brackets (k=0.5 4), double quotes (k="2 3"), an array
+      of the model in brackets on its .model card (c=[1 2 3 4]), and
+      the one value of an array of one element of the instance
+      without brackets on the .model card (a=5).
+      A card with another number of values than the array has is
+      refused, and the message now names the parameter and both
+      numbers ("array parameter c takes 4 values, 3 given") where it
+      was "parameter value out of range or the wrong type". An array
+      of the model without brackets on its .model card is refused
+      with a message that names the brackets. It was never read as
+      written: the first character of its first value was dropped,
+      so that c=1m 2m -3m 0.5m ended in "impossible error - can't
+      occur", while c=12 2 3 4 was accepted as 2 2 3 4 and
+      c=-1 2 3 4 as 1 2 3 4. A card of that kind that was accepted
+      is refused now. Too many values in double quotes for an array
+      of the instance are refused too: they were read as the first
+      and the last one. An array of the model whose last value is a
+      parameter in braces no longer has the warning "unrecognized
+      parameter (])".
     + BSIM4 (bsim4, bsim4v5, bsim4v6, bsim4v7): new output value region
       of an instance, its region of operation: 0 off, 1 triode,
       2 saturation, 3 subthreshold. It is read as vth and vdsat are:

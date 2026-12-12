@@ -72,9 +72,12 @@ find_instance_parameter(const char *name, IFdevice *device)
 
 /*
  * code moved from INPgetMod
+ *
+ * *errmsg is set where an error has more to say than its code does: the
+ * caller owns the text.
  */
 static int
-create_model(CKTcircuit *ckt, INPmodel *modtmp, INPtables *tab)
+create_model(CKTcircuit *ckt, INPmodel *modtmp, INPtables *tab, char **errmsg)
 {
     char    *err = NULL, *line, *parm, *endptr;
     int     error;
@@ -117,12 +120,12 @@ create_model(CKTcircuit *ckt, INPmodel *modtmp, INPtables *tab)
 
 #ifdef OSDI
     /* osdi models don't accept their device type as an argument */
-    bool is_osdi = false;
     if (device->registry_entry){ 
         INPgetNetTok(&line, &parm, 1); /* throw away osdi */
         tfree(parm);
-        is_osdi = true;
     }
+#else
+    NG_IGNORE(errmsg);
 #endif
 
     while (*line) {
@@ -135,16 +138,23 @@ create_model(CKTcircuit *ckt, INPmodel *modtmp, INPtables *tab)
         IFparm *p = find_model_parameter(parm, device);
 
         if (p) {
+            IFvalue *val;
+
 #ifdef OSDI
-            if (is_osdi && (p->dataType & IF_VECTOR)){  
-                // we need to get rid if the leading [ in order to make sure 
-                // that INPgetValue can parse the value properly
-                // This is because, unlike other SPICEDev, OSDI models receive
-                // array params in the syntax (param_name=[...])
-                ++line;
-            }
+            /* Unlike other devices, the model of a Verilog-A module takes
+               an array in brackets, name=[v1 v2 ...], or in double quotes,
+               and as many values as the module says.  What is refused
+               tells the instance line why. */
+            if (INPosdiArray(device, p)) {
+                val = INPgetOsdiArray(ckt, &line, device, p, tab,
+                                      modtmp->INPmodName, TRUE, errmsg);
+                if (!val) {
+                    FREE(parm);
+                    return E_PARMVAL;
+                }
+            } else
 #endif
-            IFvalue *val = INPgetValue(ckt, &line, p->dataType, tab);
+                val = INPgetValue(ckt, &line, p->dataType, tab);
             error = ft_sim->setModelParm(ckt, modtmp->INPmodfast, p->id, val, NULL);
             if (error)
                 return error;
@@ -167,6 +177,28 @@ create_model(CKTcircuit *ckt, INPmodel *modtmp, INPtables *tab)
                    made.  Only the card of an OSDI model has quotes here. */
                 if (*line == '"' && strchr(line + 1, '"')) {
                     char *end = strchr(line + 1, '"') + 1;
+                    value = copy_substring(line, end);
+                    line = end;
+                } else if (INPosdiArray(device, p) &&
+                           (*line == '[' ||
+                            INPosdiArrayLen(device, p) != 1)) {
+                    /* So are the values of an array in brackets, with the
+                       brackets.  Without them the word behind the first
+                       value would be taken for the next parameter of the
+                       card: refused, and the message names the brackets.
+                       An array of one value has no such word: without
+                       brackets it is the one word behind its name, as
+                       that of any other parameter is. */
+                    char *end = strchr(line, ']');
+
+                    if (*line != '[') {
+                        (void) INPgetOsdiArray(ckt, &line, device, p, tab,
+                                               modtmp->INPmodName, TRUE,
+                                               errmsg);
+                        FREE(parm);
+                        return E_PARMVAL;
+                    }
+                    end = end ? end + 1 : line + strlen(line);
                     value = copy_substring(line, end);
                     line = end;
                 } else
@@ -412,9 +444,12 @@ INPgetModBin(CKTcircuit *ckt, char *name, INPmodel **model, INPtables *tab, char
     if (found) {
         /* create unless model is already defined */
         if (!found->INPmodfast) {
-            int error = create_model(ckt, found, tab);
-            if (error)
+            char *msg = NULL;
+            int error = create_model(ckt, found, tab, &msg);
+            if (error) {
+                tfree(msg);
                 return NULL;
+            }
         }
 
         *model = found;
@@ -453,10 +488,11 @@ INPgetMod(CKTcircuit *ckt, char *name, INPmodel **model, INPtables *tab)
 
             /* create unless model is already defined */
             if (!modtmp->INPmodfast) {
-                int error = create_model(ckt, modtmp, tab);
+                char *msg = NULL;
+                int error = create_model(ckt, modtmp, tab, &msg);
                 if (error) {
                     *model = NULL;
-                    return INPerror(error);
+                    return msg ? msg : INPerror(error);
                 }
             }
 
@@ -486,10 +522,11 @@ INPgetMod(CKTcircuit *ckt, char *name, INPmodel **model, INPtables *tab)
 
             /* create unless model is already defined */
             if (!modtmp->INPmodfast) {
-                int error = create_model(ckt, modtmp, tab);
+                char *msg = NULL;
+                int error = create_model(ckt, modtmp, tab, &msg);
                 if (error) {
                     *model = NULL;
-                    return INPerror(error);
+                    return msg ? msg : INPerror(error);
                 }
             }
 

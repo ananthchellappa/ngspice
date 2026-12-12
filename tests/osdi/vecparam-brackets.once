@@ -1,0 +1,116 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Each expression is a whole line of the module, behind the prefix of
+# osdi_log with the name of the instance: the values of an array as they
+# arrived, between angle brackets.
+
+# ---- the default mode, in which the instances are nia, nma, nra and so on,
+# ---- and those of the subcircuits n.xa.nsa and n.xb.nsb
+
+# vecparam-instance.cir: k of every instance line, with brackets, without
+# and in double quotes
+^OSDI nia: k <0\.5 4>$
+^OSDI nib: k <0\.5 4>$
+^OSDI nic: k <0\.5 4>$
+^OSDI nid: k <0\.5 4>$
+^OSDI nie: k <0\.5 4>$
+^OSDI nif: k <0\.5 4>$
+^OSDI nig: k <0\.5 4>$
+^OSDI nih: k <0\.5 4>$
+^OSDI nii: k <0\.5 4>$
+^OSDI nij: k <0\.5 4>$
+^OSDI nik: k <0\.5 4>$
+
+# vecparam-model.cir: k of the model card, of the instance line where there
+# is one, and the parameters of the model beside it
+^OSDI nma: k <2 3>$
+^OSDI nmb: k <2 3>$
+^OSDI nmc: k <2 3>$
+^OSDI nmd: k <2 3>$
+^OSDI nme: k <2 3>$
+^OSDI nmh: k <2 3>$
+^OSDI nmf: k <0\.5 4>$
+^OSDI nmg: k <0\.5 4>$
+^OSDI nmc: c <1 2 3 4>$
+^OSDI nmc: im <4> ii <7>$
+^OSDI nmd: c <1 2 3 4>$
+^OSDI nmd: n <1 2 3>$
+^OSDI nmh: im <7> ii <3>$
+^OSDI nmi: k <2 3>$
+^OSDI nmi: c <1 2 3 4>$
+^OSDI nmi: n <3 2 1>$
+
+# vecparam-routes.cir: the continued cards, the library section, the
+# values of .param, the two expressions and the two subcircuits
+^OSDI nra: k <2 3>$
+^OSDI nra: c <1 2 3 4>$
+^OSDI nra: n <1 2 3>$
+^OSDI nrb: k <0\.5 4>$
+^OSDI nrb: im <7> ii <3>$
+^OSDI nla: k <2 3>$
+^OSDI nla: c <1 2 3 4>$
+^OSDI nlb: k <0\.5 4>$
+^OSDI nrp: k <2 3>$
+^OSDI nrp: c <0\.5 4 2 3>$
+^OSDI nrq: k <0\.5 4>$
+^OSDI nrr: k <0\.5 4>$
+^OSDI nrs: k <1 3>$
+^OSDI n\.xa\.nsa: k <4 0\.5>$
+^OSDI n\.xb\.nsb: k <0\.5 4>$
+^OSDI n\.xb\.nsb: im <7> ii <3>$
+
+# ---- casemode=distinguish, in which they are Nia, Nma, Nra and so on,
+# ---- N.Xa.Nsa and N.Xb.Nsb
+
+# vecparam-instance.cir: k of every instance line, with brackets, without
+# and in double quotes
+^OSDI Nia: k <0\.5 4>$
+^OSDI Nib: k <0\.5 4>$
+^OSDI Nic: k <0\.5 4>$
+^OSDI Nid: k <0\.5 4>$
+^OSDI Nie: k <0\.5 4>$
+^OSDI Nif: k <0\.5 4>$
+^OSDI Nig: k <0\.5 4>$
+^OSDI Nih: k <0\.5 4>$
+^OSDI Nii: k <0\.5 4>$
+^OSDI Nij: k <0\.5 4>$
+^OSDI Nik: k <0\.5 4>$
+
+# vecparam-model.cir: k of the model card, of the instance line where there
+# is one, and the parameters of the model beside it
+^OSDI Nma: k <2 3>$
+^OSDI Nmb: k <2 3>$
+^OSDI Nmc: k <2 3>$
+^OSDI Nmd: k <2 3>$
+^OSDI Nme: k <2 3>$
+^OSDI Nmh: k <2 3>$
+^OSDI Nmf: k <0\.5 4>$
+^OSDI Nmg: k <0\.5 4>$
+^OSDI Nmc: c <1 2 3 4>$
+^OSDI Nmc: im <4> ii <7>$
+^OSDI Nmd: c <1 2 3 4>$
+^OSDI Nmd: n <1 2 3>$
+^OSDI Nmh: im <7> ii <3>$
+^OSDI Nmi: k <2 3>$
+^OSDI Nmi: c <1 2 3 4>$
+^OSDI Nmi: n <3 2 1>$
+
+# vecparam-routes.cir: the continued cards, the library section, the
+# values of .param, the two expressions and the two subcircuits
+^OSDI Nra: k <2 3>$
+^OSDI Nra: c <1 2 3 4>$
+^OSDI Nra: n <1 2 3>$
+^OSDI Nrb: k <0\.5 4>$
+^OSDI Nrb: im <7> ii <3>$
+^OSDI Nla: k <2 3>$
+^OSDI Nla: c <1 2 3 4>$
+^OSDI Nlb: k <0\.5 4>$
+^OSDI Nrp: k <2 3>$
+^OSDI Nrp: c <0\.5 4 2 3>$
+^OSDI Nrq: k <0\.5 4>$
+^OSDI Nrr: k <0\.5 4>$
+^OSDI Nrs: k <1 3>$
+^OSDI N\.Xa\.Nsa: k <4 0\.5>$
+^OSDI N\.Xb\.Nsb: k <0\.5 4>$
+^OSDI N\.Xb\.Nsb: im <7> ii <3>$

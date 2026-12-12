@@ -1,0 +1,47 @@
+* tests/osdi: an array parameter in brackets on a card that is not one
+* line of the deck file, and with values that are not written as numbers
+* k of vecparam.va is an array of two reals of the instance; c, four reals,
+* and n, three integers, are arrays of the model.
+*   Nra  its model card is written on five lines; each array starts on one
+*        line and ends on the next
+*   Nrb  its own line is written on three lines, likewise
+*   Nla  its model card stands in a section of a library, as its line does
+*   Nlb  its line stands there and has the array
+*   Nrp  the model card has the names of .param values in braces
+*   Nrq  the instance line has them
+*   Nrr  the same without braces
+*   Nrs  two expressions in braces
+*   Xa   a subcircuit whose model card takes the values from the
+*        parameters of the subcircuit, the second one first
+*   Xb   one whose instance line takes them
+* The nodes of an instance are sc, sn, sk and si of vecparam.va, with the
+* letters of the instance behind them. The instances are named with a
+* capital so that what they print tells the case mode: the default mode
+* reads Nra as nra.
+.param p1=0.5 p2=4 q1=2 q2=3
+.model Mra vecparam
++ k=[2
++ 3] c=[1 2
++ 3 4]
++ n=[1,
++ 2, 3]
+Nra scra snra skra sira Mra
+Nrb scrb snrb skrb sirb Mra
++ k=[0.5
++ 4] ii=3
+.lib vecparam-routes.lib Arrays
+.model Mrp vecparam k=[{q1} {q2}] c=[{p1} {p2} {q1} {q2}]
+Nrp scrp snrp skrp sirp Mrp
+Nrq scrq snrq skrq sirq Mra k=[{p1} {p2}]
+Nrr scrr snrr skrr sirr Mra k=[p1 p2]
+Nrs scrs snrs skrs sirs Mra k=[{2*p1} {p2-1}]
+.subckt Cella sc sn sk si pa=1 pb=1
+.model Ms vecparam k=[{pb} {pa}]
+Nsa sc sn sk si Ms
+.ends
+.subckt Cellb sc sn sk si pa=1 pb=1
+Nsb sc sn sk si Mra k=[{pa} {pb}] ii=3
+.ends
+Xa scxa snxa skxa sixa Cella pa=0.5 pb=4
+Xb scxb snxb skxb sixb Cellb pa=0.5 pb=4
+.end

@@ -1,0 +1,35 @@
+* tests/osdi: the values of an array parameter on a model card
+* k of vecparam.va is an array of two reals of the instance, and a model
+* card gives it for all the instances of the model. c, four reals, and n,
+* three integers, are arrays of the model, and im is one integer of it.
+*   Nma  k in brackets, a blank between the values
+*   Nmb  a comma between them
+*   Nmc  between two parameters of the model, the second one an array
+*   Nmd  between two arrays of the model, all in parentheses
+*   Nme  in double quotes, as a model card was always read
+*   Nmi  that between two arrays of the model which are in double quotes
+*        too, one with commas: a model card was always read so as well
+*   Nmf  the model of Nma, and k on its own line, which is the one the
+*        instance has
+*   Nmg  the same with the model of Nme
+*   Nmh  a second instance of the model of Nma: the card serves each
+* A model card gives 2 and 3, an instance line 0.5 and 4. The nodes of an
+* instance are sc, sn, sk and si of vecparam.va, with the letters of the
+* instance behind them. The instances are named with a capital so that
+* what they print tells the case mode: the default mode reads Nma as nma.
+.model Ma vecparam k=[2 3]
+.model Mb vecparam k=[2, 3]
+.model Mc vecparam im=4 k=[2 3] c=[1 2 3 4]
+.model Md vecparam (c=[1, 2, 3, 4] k=[2,3] n=[1 2 3])
+.model Me vecparam k="2 3"
+.model Mf vecparam c="1 2 3 4" k="2 3" n="3, 2, 1"
+Nma scma snma skma sima Ma
+Nmb scmb snmb skmb simb Mb
+Nmc scmc snmc skmc simc Mc
+Nmd scmd snmd skmd simd Md
+Nme scme snme skme sime Me
+Nmf scmf snmf skmf simf Ma k=[0.5 4]
+Nmg scmg snmg skmg simg Me k=[0.5 4]
+Nmh scmh snmh skmh simh Ma ii=3
+Nmi scmi snmi skmi simi Mf
+.end

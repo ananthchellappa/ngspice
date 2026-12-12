@@ -1,0 +1,35 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Each expression is a whole line, the message of one deck: the model
+# where the card is a model card, the parameter, the number of values it
+# takes and the number it was given.
+
+# a model card, an array of the model: too few, too many, one value, too
+# few integers, too few in double quotes
+^model mfew: array parameter c takes 4 values, 3 given$
+^model mmany: array parameter c takes 4 values, 5 given$
+^model msingle: array parameter c takes 4 values, 1 given$
+^model mints: array parameter n takes 3 values, 2 given$
+^model mquote: array parameter c takes 4 values, 3 given$
+
+# the same without brackets: the message names the form that a model card
+# takes
+^model mbare: array parameter c takes 4 values in brackets, c=\[v1 v2 \.\.\.\]: 1 given without brackets$
+^model mlist: array parameter c takes 4 values in brackets, c=\[v1 v2 \.\.\.\]: 4 given without brackets$
+
+# a model card, the array of the instance
+^model mkone: array parameter k takes 2 values, 1 given$
+^model mkmany: array parameter k takes 2 values, 3 given$
+^model mkbare: array parameter k takes 2 values in brackets, k=\[v1 v2 \.\.\.\]: 1 given without brackets$
+^model mklist: array parameter k takes 2 values in brackets, k=\[v1 v2 \.\.\.\]: 2 given without brackets$
+
+# an instance line: too many, with brackets and without, and a text
+^array parameter k takes 2 values, 3 given$
+^array parameter k takes 2 values, 4 given$
+^array parameter k: "x" is no number$
+
+# more values in double quotes than the array of the instance has, on a
+# model card and on an instance line
+^model mkquote: array parameter k takes 2 values, 3 given$
+^array parameter k takes 2 values, 5 given$

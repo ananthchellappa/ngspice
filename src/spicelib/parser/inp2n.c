@@ -11,9 +11,117 @@ Modified: 2001 Paolo Nenzi (Cider Integration)
 #include "ngspice/ifsim.h"
 #include "ngspice/inpdefs.h"
 #include "ngspice/inpmacs.h"
+#include "ngspice/stringskip.h"
 
 #include "inpxx.h"
 #include <stdio.h>
+
+/* For the number of values that a parameter array of a Verilog-A module
+ * takes, which only the descriptor of the module has. */
+#include "ngspice/osdiitf.h"
+#include "../../osdi/osdi.h"
+
+/* Is p a parameter array of a Verilog-A module that a card can give: real
+ * or integer, of the model or of the instance? An array of strings has no
+ * form on a card. */
+
+bool INPosdiArray(const IFdevice *device, const IFparm *p) {
+  int type = p->dataType & IF_VARTYPES;
+
+  return device->registry_entry && (p->dataType & IF_SET) &&
+         (type == IF_REALVEC || type == IF_INTVEC);
+}
+
+/* The number of values that such an array takes. The module says it:
+ * OsdiParamOpvar.len in its descriptor, where p->id is the place of the
+ * parameter. */
+
+int INPosdiArrayLen(const IFdevice *device, const IFparm *p) {
+  const OsdiRegistryEntry *entry = device->registry_entry;
+  const OsdiDescriptor *descr = entry->descriptor;
+
+  return (int)descr->param_opvar[p->id].len;
+}
+
+/* The values of such an array from a card, as INPgetValue() returns a
+ * vector, or NULL and the reason in *errmsg, which the caller frees.
+ *
+ * *line stands behind the name and its '='. The values stand in brackets,
+ * name=[v1 v2 ...], or in double quotes, name="v1 v2 ...": with blanks or
+ * commas between them (the front end has put one blank between the values
+ * in brackets, or the number of a parameter in a field of blanks), and
+ * *line is left behind the closing bracket or quote. Without either they
+ * are read as an instance line always gave them, up to what is no number.
+ * bare_refused is for a model card, where such values are words of the
+ * card like the names of its parameters: they are counted for the message
+ * and refused. model names the model whose card the values are from, for
+ * the message; it is NULL on an instance line.
+ *
+ * The device refuses any other number of values than the array takes
+ * without a word about it (OSDIparam(), OSDImParam()). So the number is
+ * checked here. */
+
+IFvalue *INPgetOsdiArray(CKTcircuit *ckt, char **line, const IFdevice *device,
+                         const IFparm *p, INPtables *tab, const char *model,
+                         bool bare_refused, char **errmsg) {
+  int takes = INPosdiArrayLen(device, p);
+  int given = 0;
+  char close = '\0'; /* what ends the values: a bracket, a quote or nothing */
+  char *word = NULL; /* what stands among the values and is no number */
+  char *where;
+  const char *values = takes == 1 ? "value" : "values"; /* in the message */
+  IFvalue *val;
+
+  *line = skip_ws(*line);
+  if (**line == '[')
+    close = ']';
+  else if (**line == '"' && strchr(*line + 1, '"'))
+    close = '"';
+
+  if (close) {
+    char *end = strchr(*line + 1, close);
+    char *text, *rest;
+
+    if (!end)
+      end = *line + strlen(*line);
+    rest = text = copy_substring(*line + 1, end);
+    val = INPgetValue(ckt, &rest, p->dataType, tab);
+    word = gettok(&rest);
+    tfree(text);
+    *line = *end ? end + 1 : end;
+  } else {
+    val = INPgetValue(ckt, line, p->dataType, tab);
+  }
+
+  if (val)
+    given = val->v.numValue;
+
+  if (!word && given == takes && (close || !bare_refused))
+    return val;
+
+  if (val) {
+    if ((p->dataType & IF_VARTYPES) == IF_REALVEC)
+      tfree(val->v.vec.rVec);
+    else
+      tfree(val->v.vec.iVec);
+  }
+
+  where = model ? tprintf("model %s: ", model) : copy("");
+  if (word)
+    *errmsg = tprintf("%sarray parameter %s: %s is no number\n", where,
+                      p->keyword, word);
+  else if (bare_refused && !close)
+    *errmsg = tprintf("%sarray parameter %s takes %d %s in brackets, "
+                      "%s=[%s]: %d given without brackets\n",
+                      where, p->keyword, takes, values, p->keyword,
+                      takes == 1 ? "v1" : "v1 v2 ...", given);
+  else
+    *errmsg = tprintf("%sarray parameter %s takes %d %s, %d given\n",
+                      where, p->keyword, takes, values, given);
+  tfree(where);
+  tfree(word);
+  return NULL;
+}
 
 void INP2N(CKTcircuit *ckt, INPtables *tab, struct card *current) {
   /* Mname <node> <node> <node> <node> <model> [L=<val>]

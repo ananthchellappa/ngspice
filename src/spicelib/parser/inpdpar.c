@@ -78,9 +78,19 @@ INPdevParse(char **line, CKTcircuit *ckt, int dev, GENinstance *fast,
             goto quit;
         }
 
-        val = INPgetValue(ckt, &value, p->dataType, tab);
+#ifdef OSDI
+        /* An array of a Verilog-A module, in brackets or in quotes as the
+           model card has it, or its one value without either: a refusal
+           names that model. */
+        if (INPosdiArray(device, p))
+            val = INPgetOsdiArray(ckt, &value, device, p, tab,
+                                  fast->GENmodPtr->GENmodName, FALSE, &rtn);
+        else
+#endif
+            val = INPgetValue(ckt, &value, p->dataType, tab);
         if (!val) {
-            rtn = INPerror(E_PARMVAL);
+            if (!rtn)
+                rtn = INPerror(E_PARMVAL);
             goto quit;
         }
 
@@ -133,9 +143,18 @@ INPdevParse(char **line, CKTcircuit *ckt, int dev, GENinstance *fast,
             goto quit;
         }
 
-        val = INPgetValue(ckt, line, p->dataType, tab);
+#ifdef OSDI
+        /* An array of a Verilog-A module: in brackets, in quotes or
+           without either. */
+        if (INPosdiArray(device, p))
+            val = INPgetOsdiArray(ckt, line, device, p, tab, NULL, FALSE,
+                                  &rtn);
+        else
+#endif
+            val = INPgetValue(ckt, line, p->dataType, tab);
         if (!val) {
-            rtn = INPerror(E_PARMVAL);
+            if (!rtn)
+                rtn = INPerror(E_PARMVAL);
             goto quit;
         }
         error = ft_sim->setInstanceParm (ckt, fast, p->id, val, NULL);

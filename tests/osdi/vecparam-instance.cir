@@ -1,0 +1,30 @@
+* tests/osdi: the values of an array parameter on an instance line
+* k of vecparam.va is an array of two reals of the instance.
+*   Nia  in brackets, a blank between the values
+*   Nib  a comma between them
+*   Nic  blanks around the '=', the brackets and the comma
+*   Nid  another parameter before the array
+*   Nie  one behind it
+*   Nif  one on either side
+*   Nig  without brackets, as an instance line was always read
+*   Nih  that with a parameter before it
+*   Nii  and with a comma and a parameter behind it
+*   Nij  in double quotes, as an instance line was always read as well
+*   Nik  that with a comma and a parameter behind it
+* Every instance gets 0.5 and 4. The nodes of an instance are sc, sn, sk
+* and si of vecparam.va, with the letters of the instance behind them. The
+* instances are named with a capital so that what they print tells the
+* case mode: the default mode reads Nia as nia.
+.model Mi vecparam
+Nia scia snia skia siia Mi k=[0.5 4]
+Nib scib snib skib siib Mi k=[0.5, 4]
+Nic scic snic skic siic Mi k = [ 0.5 , 4 ]
+Nid scid snid skid siid Mi ii=3 k=[0.5 4]
+Nie scie snie skie siie Mi k=[0.5 4] ii=3
+Nif scif snif skif siif Mi m=1 k=[0.5,4] ii=3
+Nig scig snig skig siig Mi k=0.5 4
+Nih scih snih skih siih Mi ii=3 k=0.5 4
+Nii scii snii skii siii Mi k=0.5, 4 ii=3
+Nij scij snij skij siij Mi k="0.5 4"
+Nik scik snik skik siik Mi k="0.5, 4" ii=3
+.end

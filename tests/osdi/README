@@ -240,6 +240,40 @@ string parameters, one of them an instance parameter and one limited to
 a list, an output for each string that says which text arrived, and a
 timer() event that prints the three.
 
+vecparam.va, at 8ea6a5ae of the branch feature/cross-event of the fork
+("Arrays of parameters"). The compiler binary has the sha256
+a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba.
+The model is built with hidden state:
+
+    openvaf-r --target_cpu generic -s -o vecparam_hs.osdi vecparam.va
+
+That binary builds it to the same bytes again, 27536 (sha256
+30c612c375ceaffaed33860de2b611da648f2079d2d80ca328ffb61c75f90415), and
+has no warning for it. The module keeps nothing: an array of four reals
+and one of three integers of the model, an array of two reals of the
+instance, an integer of the model and one of the instance, an output for
+each array that weighs its values by their place, and a timer() event at
+time 0 that prints them. A parameter array is one parameter of the
+descriptor, with the number of its elements in len (OsdiParamOpvar in
+src/osdi/osdi.h, which did not change for it); the parser reads that
+number for the message of a card with another number of values
+(INPgetOsdiArray() in src/spicelib/parser/inp2n.c).
+
+vecone.va, with the same compiler binary, likewise:
+
+    openvaf-r --target_cpu generic -s -o vecone_hs.osdi vecone.va
+
+That binary builds it to the same bytes again, 27152 (sha256
+677eb0c867b51a4c07c44c5fd77c097354318a9b7fc40ae95936ea801056c9ee), and
+has no warning for it. The module keeps nothing: an array of one real of
+the instance and one of the model, an output for each that is its value,
+and a timer() event at time 0 that prints both. Such an array has 1 in
+len, where a parameter that is no array has 0, and that is all that
+tells the two apart: a model card gives the one value of the array of
+the instance as it gives any parameter, without brackets, and the
+parser asks for the number before it refuses a card without them
+(INPosdiArrayLen(), in the same file).
+
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
 
@@ -838,6 +872,46 @@ What the tests hold
                               and in a deck that is sent line by line
                               (circbyline), whose lines come without a
                               newline
+    vecparam-brackets.cmd     the values of a parameter array of the
+                              instance are read in brackets, on the
+                              instance line and on the model card that
+                              gives them to the instances of the model:
+                              with blanks and with commas, beside other
+                              parameters and arrays, on cards continued
+                              with '+', from a section of a library, with
+                              the values of .param and expressions in
+                              their place, and in subcircuits that hand
+                              them their parameters; beside them the
+                              forms that were always read, an instance
+                              line without brackets and double quotes on
+                              an instance line and on a model card; in
+                              the default mode and with
+                              casemode=distinguish
+    vecparam-refused.cmd      a card with another number of values than
+                              the array has is refused, and the message
+                              names the parameter and both numbers: too
+                              few, too many and one value, for an array
+                              of the model and for one of the instance,
+                              on a model card and on an instance line,
+                              with brackets and without, and a text
+                              where a value stands; a model card without
+                              brackets is refused with a message that
+                              names them; more values in double quotes
+                              than an array of the instance has, which
+                              were read as the first and the last one;
+                              eighteen decks sent line by line, and the
+                              deck behind them runs
+    vecparam-one.cmd          an array of one element of the instance
+                              takes its value without brackets on a model
+                              card, as it always did: alone, beside an
+                              array of the model, from a .param; beside
+                              that double quotes and brackets, on the
+                              model card and on the instance line, in the
+                              default mode and with casemode=distinguish;
+                              the message of a card with two values, and
+                              of an array of the model without brackets,
+                              says "1 value"; three decks sent line by
+                              line, and the deck behind them runs
 
 A message that is not freed
 ---------------------------

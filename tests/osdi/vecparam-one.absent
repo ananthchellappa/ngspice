@@ -1,0 +1,13 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# A message that has the plural behind the number 1.
+takes 1 values
+
+# A word of a card taken for the name of a parameter.
+unknown parameter
+unrecognized parameter
+
+# An array of the instance that did not arrive: every instance of
+# vecparam-one.cir is given a, and the module has 0.25 for it.
+a <0\.25>

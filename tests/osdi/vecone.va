@@ -1,0 +1,32 @@
+`include "disciplines.vams"
+
+// tests/osdi: a module whose parameter arrays have one element, and that
+// says which value each was given
+//   sa  a[0]
+//   sb  b[0]
+//
+// a is an array of one real of the instance, which an instance line
+// gives, or the model card for all its instances. b is an array of one
+// real of the model. Each is one parameter that takes one value, and an
+// array all the same: the simulator is told so (len is 1 in the
+// descriptor, where a parameter that is no array has 0).
+//
+// The $strobe task prints both as they arrived, between angle brackets.
+// It stands in the statement of a timer() event at time 0, which runs
+// once, at the first point of a transient (see vecparam.va).
+//
+// Build (see README): openvaf-r --target_cpu generic -s -o vecone_hs.osdi vecone.va
+module vecone(sa, sb);
+    inout sa, sb;
+    electrical sa, sb;
+    parameter real b[0:0] = '{0.25};
+    (* type = "instance" *) parameter real a[0:0] = '{0.25};
+    analog begin
+        @(timer(0.0)) begin
+            $strobe("a <%g> b <%g>", a[0], b[0]);
+        end
+
+        V(sa) <+ a[0];
+        V(sb) <+ b[0];
+    end
+endmodule
