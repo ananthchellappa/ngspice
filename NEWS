@@ -188,6 +188,11 @@ Ngspice-47, June ??, 2026
       with the option every later one was written on the grid of the
       print step as well, after unset interp and also for a circuit
       that was loaded later and never had the option.
+    + option interp and a start time above 0 (.tran 1n 20n 5n): the
+      rawfile of a batch run (ngspice -b -r <file>, run <file>) has the
+      list of its variables once. The list was written again for every
+      timepoint computed before the first row, and load refused the
+      file as a bad rawfile.
 
 
 Ngspice-46, March 29th, 2026

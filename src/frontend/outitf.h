@@ -43,6 +43,8 @@ struct runDesc {
     int isComplex;
     int windowCount;
     int maxData;
+    bool interpBegun;           /* option interp, to a file: the first
+                                   computed point has been handed over */
 };
 
 

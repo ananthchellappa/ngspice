@@ -1888,9 +1888,13 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
     bool nodata = FALSE;
     bool interpolatenow = FALSE;
 
-    if (run->pointCount == 1) {
+    /* The first computed point of this run. It is not told by pointCount,
+       which counts the rows: with a start time above 0 points are left out
+       before the first row, and pointCount is 1 again at each of them. */
+    if (!run->interpBegun) {
         fileInit_pass2(run);
         timestep = run->circuit->CKTinitTime + run->circuit->CKTstep;
+        run->interpBegun = TRUE;
     }
 
     if (run->refIndex != -1) {

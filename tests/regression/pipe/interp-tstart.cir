@@ -1,0 +1,11 @@
+* tests/regression/pipe: "option interp" and a transient that starts late
+*
+* The circuit of interp-tstart.cmd: the low pass of interp-unset.cir, with
+* a transient whose output begins at 5 ns. The print step is 1 ns. The
+* first timepoints the simulator computes behind 5 ns lie before 6 ns, the
+* first point of the grid that "option interp" has a value for.
+v1 in 0 pwl(0 0 10n 1 20n 0)
+r1 in out 1k
+c1 out 0 1p
+.tran 1n 20n 5n
+.end
