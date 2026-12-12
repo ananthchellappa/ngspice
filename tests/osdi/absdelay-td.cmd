@@ -99,7 +99,7 @@ while run <= 4
     quit 1
   end
 
-  * --- the first point: time 0, or with uic the end of the first step ------
+* --- the first point: time 0, or with uic the end of the first step ------
   let tfirst = time[0]
   let first = v(m)[0]
   let sfirst = v(s)[0]
@@ -115,7 +115,7 @@ while run <= 4
     end
   end
 
-  * --- the control: 1 V more, with timepoints on both sides ----------------
+* --- the control: 1 V more, with timepoints on both sides ----------------
   let send = v(s)[n - 1]
   let nbefore = mean(time lt 4n) * n
   let nafter = mean(time gt 4.001n) * n
@@ -124,9 +124,9 @@ while run <= 4
     quit 1
   end
 
-  * --- what a delay line gives: the rising input of td before, and until td
-  * has passed the level of the first point. td is the delay of the first
-  * point, the delay of each timepoint, that one limited to 1.5 ns, or 1 ns.
+* --- what a delay line gives: the rising input of td before, and until td
+* has passed the level of the first point. td is the delay of the first
+* point, the delay of each timepoint, that one limited to 1.5 ns, or 1 ns.
   let tdfirst = 1e-9 * sfirst
   let tdnow = 1e-9 * v(s)
   let tdlim = tdnow * (tdnow lt 1.5n) + 1.5n * (tdnow ge 1.5n)
@@ -144,7 +144,7 @@ while run <= 4
     quit 1
   end
 
-  * --- no maxdelay: the delay of the first point is kept -------------------
+* --- no maxdelay: the delay of the first point is kept -------------------
   let off = abs(v(os) - wkept)
   if vecmax(off) > 1e-9
     let j = vecmin(ix + n * (off le 1e-9))
@@ -166,7 +166,7 @@ while run <= 4
     quit 1
   end
 
-  * --- maxdelay 10 ns: the delay follows the control -----------------------
+* --- maxdelay 10 ns: the delay follows the control -----------------------
   let off = abs(v(osm) - wnow)
   if vecmax(off) > 1e-9
     let j = vecmin(ix + n * (off le 1e-9))
@@ -177,7 +177,7 @@ while run <= 4
     quit 1
   end
 
-  * --- maxdelay 1.5 ns: the delay follows the control up to there ----------
+* --- maxdelay 1.5 ns: the delay follows the control up to there ----------
   let off = abs(v(olm) - wlim)
   if vecmax(off) > 1e-9
     let j = vecmin(ix + n * (off le 1e-9))
@@ -188,7 +188,7 @@ while run <= 4
     quit 1
   end
 
-  * --- a control that does not change: 1 ns from both calls ----------------
+* --- a control that does not change: 1 ns from both calls ----------------
   let off = abs(v(ok) - wone)
   if vecmax(off) > 1e-9
     let j = vecmin(ix + n * (off le 1e-9))

@@ -94,10 +94,10 @@ while run <= 2
     quit 1
   end
 
-  * the ten periods behind the first one, and in them the timepoints at
-  * which the reset is over and the input has not risen again: later than
-  * 5.05 us or earlier than 1.5 us in a period, the reset not active, the
-  * input exactly zero
+* the ten periods behind the first one, and in them the timepoints at
+* which the reset is over and the input has not risen again: later than
+* 5.05 us or earlier than 1.5 us in a period, the reset not active, the
+* input exactly zero
   let late = time gt 10.0000001u
   let ph = time - 1e-5 * floor(time / 1e-5)
   let zero = late and (v(rst) le 0.5) and (v(in) eq 0) and ((ph gt 5.05u) or (ph lt 1.5u))

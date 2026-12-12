@@ -58,7 +58,7 @@ while run <= 2
   let ix = vector(n)
   let last = n - 1
 
-  * --- how many: 6 rising, 5 falling, 11 in all, none while disabled --------
+* --- how many: 6 rising, 5 falling, 11 in all, none while disabled --------
   let c = v(cup)[last]
   if abs(c - 6) > 1e-9
     echo "ERROR: run $&run, $&c rising events, expected 6"
@@ -80,8 +80,8 @@ while run <= 2
     quit 1
   end
 
-  * --- rising only: each event at a timepoint 0 to 1 ps after its crossing,
-  * --- with V(in) - vth between 0 and expr_tol there --------------------------
+* --- rising only: each event at a timepoint 0 to 1 ps after its crossing,
+* --- with V(in) - vth between 0 and expr_tol there --------------------------
   let k = 1
   while k <= 6
     let j = vecmin(ix + n * (v(cup) lt (k - 0.5)))
@@ -104,7 +104,7 @@ while run <= 2
     let k = k + 1
   end
 
-  * --- falling only -----------------------------------------------------------
+* --- falling only -----------------------------------------------------------
   let k = 1
   while k <= 5
     let j = vecmin(ix + n * (v(cdn) lt (k - 0.5)))
@@ -122,10 +122,10 @@ while run <= 2
     let k = k + 1
   end
 
-  * --- either direction: rising and falling in turn. What the statement
-  * --- assigned is committed at the event point: the transition() of the
-  * --- detector state starts its 1 ns edge there, so one timepoint later the
-  * --- output has moved by the share of the edge that has passed. -----------
+* --- either direction: rising and falling in turn. What the statement
+* --- assigned is committed at the event point: the transition() of the
+* --- detector state starts its 1 ns edge there, so one timepoint later the
+* --- output has moved by the share of the edge that has passed. -----------
   let k = 1
   while k <= 11
     let j = vecmin(ix + n * (v(cany) lt (k - 0.5)))

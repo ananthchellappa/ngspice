@@ -56,7 +56,7 @@ while run <= 2
   end
   let last = length(time) - 1
 
-  * --- a: through the threshold and back --------------------------------------
+* --- a: through the threshold and back --------------------------------------
   let bad = abs(v(cra)[last] - 1) + abs(v(cfa)[last] - 1) + abs(v(c0a)[last] - 2) + abs(v(caa)[last] - 1) + abs(v(oa)[last])
   if bad > 1e-9
     echo "ERROR: run $&run, a: not one rising and one falling event, two in either direction, one of above(), and the comparator reset"
@@ -73,7 +73,7 @@ while run <= 2
     quit 1
   end
 
-  * --- b: a peak on the threshold ----------------------------------------------
+* --- b: a peak on the threshold ----------------------------------------------
   let r = v(crb)[last]
   let f = v(cfb)[last]
   let bad = abs(r) + abs(f) + abs(v(c0b)[last]) + abs(v(cab)[last]) + abs(v(ob)[last])
@@ -82,7 +82,7 @@ while run <= 2
     quit 1
   end
 
-  * --- g: a dip to the threshold -----------------------------------------------
+* --- g: a dip to the threshold -----------------------------------------------
   let r = v(crg)[last]
   let f = v(cfg)[last]
   let bad = abs(r) + abs(f) + abs(v(c0g)[last]) + abs(v(cag)[last] - 1) + abs(v(og)[last] - 1)
@@ -91,7 +91,7 @@ while run <= 2
     quit 1
   end
 
-  * --- h: up to the threshold, stays, rises on ---------------------------------
+* --- h: up to the threshold, stays, rises on ---------------------------------
   let bad = abs(v(crh)[last] - 1) + abs(v(cfh)[last]) + abs(v(c0h)[last] - 1) + abs(v(cah)[last] - 1) + abs(v(oh)[last] - 1)
   if bad > 1e-9
     echo "ERROR: run $&run, h: not one rising event, in either count, and the comparator set"
@@ -103,7 +103,7 @@ while run <= 2
     quit 1
   end
 
-  * --- n: up to the threshold, stays, back down --------------------------------
+* --- n: up to the threshold, stays, back down --------------------------------
   let r = v(crn)[last]
   let f = v(cfn)[last]
   let bad = abs(r) + abs(f) + abs(v(c0n)[last]) + abs(v(can)[last]) + abs(v(on)[last])
@@ -112,7 +112,7 @@ while run <= 2
     quit 1
   end
 
-  * --- i: down to the threshold, stays, falls on -------------------------------
+* --- i: down to the threshold, stays, falls on -------------------------------
   let bad = abs(v(cri)[last]) + abs(v(cfi)[last] - 1) + abs(v(c0i)[last] - 1) + abs(v(cai)[last] - 1) + abs(v(oi)[last])
   if bad > 1e-9
     echo "ERROR: run $&run, i: not one falling event, in either count, one above() event from the operating point, and the comparator reset"
@@ -124,7 +124,7 @@ while run <= 2
     quit 1
   end
 
-  * --- j: starts on the threshold, rises ---------------------------------------
+* --- j: starts on the threshold, rises ---------------------------------------
   let bad = abs(v(caj)[0]) + abs(v(oj)[0] - 1)
   if bad > 1e-9
     echo "ERROR: run $&run, j, t = 0: an above() event for an expression that is zero, or the comparator not set"
@@ -141,7 +141,7 @@ while run <= 2
     quit 1
   end
 
-  * --- k: starts on the threshold, falls ---------------------------------------
+* --- k: starts on the threshold, falls ---------------------------------------
   let f = v(cfk)[last]
   let y = v(ok)[last]
   let bad = abs(v(crk)[last]) + abs(f - 1) + abs(v(c0k)[last] - 1) + abs(v(cak)[last]) + abs(y)
@@ -155,7 +155,7 @@ while run <= 2
     quit 1
   end
 
-  * --- p: a corner of a ramp exactly on the threshold --------------------------
+* --- p: a corner of a ramp exactly on the threshold --------------------------
   let bad = abs(v(crp)[last] - 1) + abs(v(cfp)[last]) + abs(v(c0p)[last] - 1) + abs(v(cap)[last] - 1) + abs(v(op)[last] - 1)
   if bad > 1e-9
     echo "ERROR: run $&run, p: not one rising event, in every count, and the comparator set"
@@ -167,7 +167,7 @@ while run <= 2
     quit 1
   end
 
-  * --- x: leaves the threshold between two timepoints --------------------------
+* --- x: leaves the threshold between two timepoints --------------------------
   let bad = abs(v(crx)[last] - 1) + abs(v(cfx)[last]) + abs(v(c0x)[last] - 1) + abs(v(cax)[last] - 1) + abs(v(ox)[last] - 1)
   if bad > 1e-9
     echo "ERROR: run $&run, x: not one rising event, in every count, and the comparator set"

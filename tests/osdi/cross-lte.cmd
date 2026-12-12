@@ -35,7 +35,7 @@ while run <= 2
   let n = length(time)
   let ix = vector(n)
 
-  * --- three rising and three falling crossings in 3 us ---------------------
+* --- three rising and three falling crossings in 3 us ---------------------
   let d = v(x) - 0.4
   let crossings = (n - 1) * mean((d[0,n-2] * d[1,n-1]) lt 0)
   if abs(crossings - 6) > 1e-6
@@ -48,7 +48,7 @@ while run <= 2
     quit 1
   end
 
-  * --- every event at a timepoint, 0 to 1 ps after its crossing -------------
+* --- every event at a timepoint, 0 to 1 ps after its crossing -------------
   let k = 1
   while k <= 6
     let j = vecmin(ix + n * (v(cnt) lt (k - 0.5)))

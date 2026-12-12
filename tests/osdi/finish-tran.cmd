@@ -31,8 +31,8 @@ osdi evact_hs.osdi
 source finish-tran.cir
 let run = 1
 while run <= 2
-  * defined before the analysis: it stays 0 if that one leaves no vectors,
-  * and a check on a vector that does not exist would pass
+* defined before the analysis: it stays 0 if that one leaves no vectors,
+* and a check on a vector that does not exist would pass
   setplot const
   let ran = 0
   tran 10n 4u

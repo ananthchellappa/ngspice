@@ -121,7 +121,7 @@ while deck <= 3
     let n = length(time)
     let ix = vector(n)
 
-    * --- the first point: time 0, or with uic the end of the first step ------
+* --- the first point: time 0, or with uic the end of the first step ------
     let tfirst = time[0]
     let first = v(m)[0]
     if isuic = 0
@@ -144,7 +144,7 @@ while deck <= 3
       end
     end
 
-    * --- oc: a constant input, td = 1 ns --------------------------------------
+* --- oc: a constant input, td = 1 ns --------------------------------------
     let lo = vecmin(v(oc))
     let hi = vecmax(v(oc))
     if abs(lo - level) > 1e-9 or abs(hi - level) > 1e-9
@@ -152,7 +152,7 @@ while deck <= 3
       quit 1
     end
 
-    * --- om: a rising input, td = 1 ns ----------------------------------------
+* --- om: a rising input, td = 1 ns ----------------------------------------
     let ramp = 1 + (time - 1n) * 1e9
     let want = first * (ramp le first) + ramp * (ramp gt first) * (ramp lt 3) + 3 * (ramp ge 3)
     let off = abs(v(om) - want)
@@ -178,7 +178,7 @@ while deck <= 3
       end
     end
 
-    * --- oq: the same input, td = 2 ps, shorter than a step -------------------
+* --- oq: the same input, td = 2 ps, shorter than a step -------------------
     let ramp = 1 + (time - 2p) * 1e9
     let want = first * (ramp le first) + ramp * (ramp gt first) * (ramp lt 3) + 3 * (ramp ge 3)
     let off = abs(v(oq) - want)

@@ -52,7 +52,7 @@ while run <= 2
   let ix = vector(n)
   let last = n - 1
 
-  * --- lo: nothing at 0, six events, each 0 to 1 ps after its crossing -------
+* --- lo: nothing at 0, six events, each 0 to 1 ps after its crossing -------
   let c = v(clo)[0]
   let t = v(tlo)[0]
   if abs(c) > 1e-9 or abs(t + 1) > 1e-12
@@ -86,7 +86,7 @@ while run <= 2
     let k = k + 1
   end
 
-  * --- hi: the event of the operating point is in the first point ------------
+* --- hi: the event of the operating point is in the first point ------------
   let c = v(chi)[0]
   let y = v(lhi)[0]
   if abs(c - 1) > 1e-9 or abs(y - 1) > 1e-9
@@ -121,14 +121,14 @@ while run <= 2
     let k = k + 1
   end
 
-  * --- enable = 0: nothing, in the operating point or after -------------------
+* --- enable = 0: nothing, in the operating point or after -------------------
   let c = vecmax(abs(v(cofl))) + vecmax(abs(v(cofh))) + vecmax(abs(v(lofl))) + vecmax(abs(v(lofh)))
   if c > 1e-12
     echo "ERROR: run $&run, a detector with enable at 0 has had an event"
     quit 1
   end
 
-  * --- z: on the threshold is not above it; leaving it upwards is an event ---
+* --- z: on the threshold is not above it; leaving it upwards is an event ---
   let c = v(cz)[0]
   if abs(c) > 1e-9
     echo "ERROR: run $&run, z: $&c events at t = 0, expected 0: an expression of zero is not positive"
