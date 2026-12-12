@@ -314,10 +314,35 @@ typedef struct OsdiTransition {
  *   analysis has reached its last point) is an event evaluation of that
  *   point: the rule for an accepted time point applies to what it raises.
  * The statements of every `@(a)` therefore run once at that point,
- * wherever they stand in the text. A module compiled without hidden state
+ * wherever they stand in the text. A module compiled as a compact model
  * (MODULEFLAG_COMPACT) runs the statements of its global events in every
  * evaluation, so with `@(initial_step) -> a;` raised of a is nonzero after
  * every one of them.
+ *
+ * Global events and the module flags. Three flags of a module are easily
+ * taken for one another:
+ * - MODULEFLAG_INITIAL_STEP and MODULEFLAG_FINAL_STEP say that the analog
+ *   block has a statement that waits for `@(initial_step)` or
+ *   `@(final_step)`. They are taken from the source, so they are also set
+ *   for a statement that is never reached (`if (0) begin @(initial_step)
+ *   ...; end`).
+ * - MODULEFLAG_COMPACT says how such a statement runs. Clear: the statement
+ *   runs only in an eval() whose flags have INITIAL_STEP or FINAL_STEP, and
+ *   for an event with a list of analyses (`@(initial_step("tran"))`) only
+ *   if the analysis of that eval() is one of the list. Set: the statement
+ *   runs in every evaluation, and the module does not read INITIAL_STEP and
+ *   FINAL_STEP.
+ * - MODULEFLAG_HIDDEN_STATE says that the module keeps a value from one
+ *   time point to the next and needs accept(). It says nothing about the
+ *   global events: a module with MODULEFLAG_COMPACT clear waits for
+ *   INITIAL_STEP and FINAL_STEP with hidden state and without.
+ * The simulator therefore sets INITIAL_STEP by MODULEFLAG_INITIAL_STEP set
+ * and MODULEFLAG_COMPACT clear, and FINAL_STEP likewise. It sets
+ * INITIAL_STEP in the eval() calls that solve the first point of an
+ * analysis (Verilog-AMS 2023, Table 5-1: the operating point of an
+ * analysis that has one, the first point of a DC sweep) and in none of a
+ * later point; where that point is evaluated again for events (see above),
+ * not in these further evaluations.
  *
  * A simulator that schedules the events of the table sets SCHEDULES_EVENTS
  * in the flags of every eval(). A module with at least one event that is
@@ -339,6 +364,31 @@ typedef struct OsdiTransition {
  * A simulator that sets the flag but does not schedule the events of some
  * kind must not run a module that uses that kind: its events would never
  * occur.
+ *
+ * Hidden state in a module compiled as a compact model. The time integral
+ * with a reset, idt(expr, ic, assert), keeps one double per call site, its
+ * offset, as hidden state, also in a module compiled as a compact model:
+ * such a module has MODULEFLAG_COMPACT and MODULEFLAG_HIDDEN_STATE both set
+ * and needs accept() after every accepted time point like any module with
+ * hidden state. MODULEFLAG_COMPACT still says how the global events run
+ * (their statements run in every evaluation).
+ * Without accept() the offset is lost: the result is ic while assert is
+ * nonzero, and when the reset ends it goes on from the value it had before
+ * the reset. A module with such an integral finds out that accept() is not
+ * called from the times of its evaluations. A simulator that calls accept()
+ * for every accepted time point evaluates at a time later than every time
+ * before at most once between two calls (a rejected time point is tried
+ * again at an earlier time). The second such eval() without an accept() in
+ * between reports through osdi_log at LOG_LVL_WARN, once per module, in the
+ * way described above for events. The message contains the module name and
+ * the words "does not call accept()":
+ *   module 'm': this simulator does not call accept(), so the module keeps
+ *   nothing from one time point to the next; idt(expr, ic, assert) goes on
+ *   from the value it had before the reset when a reset ends
+ * The module then goes on as before. The two values it keeps for this (the
+ * latest time, the number of new times since accept()) are behind the
+ * event slots of the instance and are set to 0 by setup_instance() with
+ * INIT_HIDDEN_STATE.
  */
 typedef struct OsdiEvent {
   uint32_t kind;
