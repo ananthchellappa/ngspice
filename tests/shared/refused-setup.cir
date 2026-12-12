@@ -1,0 +1,7 @@
+* tests/shared: a model parameter out of its range, which the setup refuses
+vin in 0 sin(0.5 0.4 1meg)
+.model dok  crossdet vth=0.6 dir=1
+.model dbad crossdet vth=0.6 dir=5
+n1 in o1 t1 v1 c1 dok
+n2 in o2 t2 v2 c2 dbad
+.end

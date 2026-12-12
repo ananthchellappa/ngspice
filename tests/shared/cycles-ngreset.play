@@ -1,0 +1,42 @@
+# tests/shared: load, run and ngSpice_Reset(), over and over
+#
+# Every cycle gives the model files and the deck to a library that has just
+# been initialized, runs the transient and resets the library
+# (ngSpice_Reset(), then ngSpice_Init()): three cycles in the foreground,
+# then three in the background thread of the library. All readings have the
+# tag "run", so a cycle has to give the numbers of the first one bit for
+# bit, and the background thread those of the foreground.
+
+!repeat 3
+set num_threads=1
+osdi cross_hs.osdi
+osdi absdelay_compact.osdi
+osdi quant_hs.osdi
+source setup-data.cir
+tran 20p 12n
+!vec run time
+!vec run v(cu)
+!vec run v(tu)
+!vec run v(cn)
+!vec run v(tn)
+!vec run v(od)
+!vec run v(oq)
+!reset
+!end
+
+!repeat 3
+set num_threads=1
+osdi cross_hs.osdi
+osdi absdelay_compact.osdi
+osdi quant_hs.osdi
+source setup-data.cir
+!bg tran 20p 12n
+!vec run time
+!vec run v(cu)
+!vec run v(tu)
+!vec run v(cn)
+!vec run v(tn)
+!vec run v(od)
+!vec run v(oq)
+!reset
+!end

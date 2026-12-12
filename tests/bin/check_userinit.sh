@@ -67,7 +67,12 @@
 #             comment does not count. A new driver is so held to the three
 #             rules from the day a directory uses it. What a driver starts
 #             besides the simulator, and a test that starts a simulator
-#             of its own, are not seen.
+#             of its own, are not seen. check_shared.sh is passed over:
+#             what it starts is linked with libngspice, which a tree has
+#             in the place of the simulator (--with-ngshared), and such a
+#             tree does not enter this directory. That driver fails a run
+#             that did not read the init file it wrote or that left
+#             something in its HOME.
 #
 # What the controls printed is kept in <base>.control in the build directory
 # and is shown when a control fails. On success it, the account and what the
@@ -182,6 +187,10 @@ for driver in $drivers ; do
         check_userinit.sh)           continue ;;
         # starts no simulator
         identity_lint.sh)            continue ;;
+        # starts a caller of libngspice, which is built in the place of
+        # this simulator and only in a tree that does not come here; it
+        # holds itself to the rules, see its header
+        check_shared.sh)             continue ;;
         *)
             echo "check_userinit: $testname: FAILED makefiles: a Makefile.am names the driver $driver, and this test has no sample to run it on" >&2
             failed=1

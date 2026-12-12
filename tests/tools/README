@@ -1,0 +1,95 @@
+tests/tools -- helpers for a person; 'make check' runs none of them
+==================================================================
+
+vgsum.py and vgdiff.py read the logs of valgrind (memcheck). They are for
+the question that the tests cannot ask: whether a cycle of load, run and
+remove gives back all the memory it took. tests/osdi/teardown-memory.cmd
+asserts on the resident size of the process, which sees megabytes; valgrind
+names the block and the function that allocated it.
+
+A tree for valgrind
+-------------------
+
+The default flags of configure strip what is linked (-s). valgrind then
+names the global functions of the library and nothing else: no static
+function, no file and no line, and in the ngspice binary no function at
+all. Its count of errors and of lost bytes is right all the same. The two
+helpers tell the stacks of the OSDI loader by the file of a frame, so for
+them configure a tree with flags of your own, which configure then uses as
+they are:
+
+    mkdir build-vg && cd build-vg
+    ../configure --with-ngshared CFLAGS="-O2 -g"
+    make
+
+(This recipe and the one for the ngspice binary further down are those the
+helpers were written with. They were not run again when the helpers were
+put here: on the stripped library of a default tree, which is what was
+run, the split "through src/osdi" is always 0.)
+
+(--with-ngshared for the library and tests/shared/shared_driver, see
+tests/shared/README; without it the tree has the ngspice binary.)
+
+One run of the driver under valgrind
+------------------------------------
+
+tests/bin/check_shared.sh starts the driver the way 'make check' does, in a
+directory with an init file of its own and with a HOME of its own, and puts
+in front of it what NGSPICE_SHARED_WRAP holds. In the build tree:
+
+    NGSPICE_SHARED_VMEM=none NGSPICE_SHARED_TIMEOUT=1200 \
+    NGSPICE_SHARED_WRAP="valgrind --leak-check=full --num-callers=30 --log-file=$PWD/vg.txt" \
+        make -C tests/shared check TESTS=cycles-threads.play
+
+    python3 -I ../tests/tools/vgsum.py -r vg.txt
+
+NGSPICE_SHARED_VMEM=none takes away the limit on the address space, of
+which valgrind reserves far more than it uses. The log has to be named with
+its whole path, because the run is started in another directory. The test
+still passes or fails by its checks: valgrind does not change the exit
+status of the program unless it is given --error-exitcode.
+
+vgsum.py prints the number of errors that are not leaks (an invalid read,
+write or free, the use of a value that was never set) and the bytes that
+are lost, split into the loss records with a frame in src/osdi or in a
+compiled model and all others. -r lists every loss record with the
+functions above the allocator, -t prints one line per log.
+
+What grows with a cycle
+-----------------------
+
+Some memory is lost once in a run and some is held to the end on purpose,
+so one log does not say what a cycle costs. Two logs of the same script
+with other numbers of cycles do. "-n N" has the driver play the lines of
+every "!repeat" of the script N times, and --show-leak-kinds=all lists the
+blocks that are still reachable at the end too:
+
+    for n in 2 6 ; do
+        NGSPICE_SHARED_VMEM=none NGSPICE_SHARED_TIMEOUT=1200 NGSPICE_SHARED_ARGS="-n $n" \
+        NGSPICE_SHARED_WRAP="valgrind --leak-check=full --show-leak-kinds=all --num-callers=30 --log-file=$PWD/vg-$n.txt" \
+            make -C tests/shared check TESTS=cycles-remcirc.play
+    done
+
+    python3 -I ../tests/tools/vgdiff.py vg-2.txt vg-6.txt
+
+vgdiff.py prints every allocation stack whose bytes differ between the two
+logs, with the bytes and blocks per cycle, and the totals per kind. A
+cycle is one round of every "!repeat" of the script; cycles-remcirc.play
+has two, one in the foreground and one in the background thread. The
+library keeps every command it is sent until it is reset, so the stacks
+through cp_evloop are "still reachable" and grow in every script. What to
+look for is a stack that is lost, and one that is marked "OSDI".
+
+The ngspice binary
+------------------
+
+A log of the binary is read by vgsum.py in the same way. A command file
+that loads, runs and removes a circuit a few times, as the tests of
+tests/osdi do, under
+
+    valgrind --leak-check=full --num-callers=30 --log-file=vg.txt \
+        src/ngspice -p -n < cycles.cmd
+
+with HOME naming an empty directory (ngspice -p writes its history there)
+and with SPICE_SCRIPTS, ngspice_vpath and NGSPICE_OSDI_DIR set as
+tests/osdi/Makefile.am and tests/bin/check_osdi.sh set them.

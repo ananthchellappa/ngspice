@@ -1,0 +1,19 @@
+* tests/shared: instances with every kind of data that a setup allocates
+* The OSDI loader keeps three kinds of data for an instance outside the
+* instance: the state of its events, the history of an absdelay() and the
+* waveform of a transition(). nu and nn (crossdet of tests/osdi/cross.va,
+* one model each) have the first, nd (absdelay_dly of absdelay.va) the
+* second and nq (quant of quant.va) the third. V(in) is 0 V, 1 V from 2 ns
+* on and 0 V from 8 ns on: nu counts the edge up and nn the edge down.
+vin in 0 pwl(0 0 2n 0 2.001n 1 8n 1 8.001n 0)
+.model mu crossdet vth=0.6 dir=1
+.model mn crossdet vth=0.6 dir=-1
+.model md absdelay_dly
+.model mq quant td=0 tr=1n tf=2n
+nu in ou tu vu cu mu
+nn in on tn vn cn mn
+nd in od md
+nq in oq mq
+rd od 0 1k
+rq oq 0 1k
+.end

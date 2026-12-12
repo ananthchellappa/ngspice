@@ -1,0 +1,12 @@
+* tests/shared: an absdelay() that is given another delay in the transient
+* absdelay_var (tests/osdi/absdelay_var.va) delays V(m) by 1 ns/V * V(s).
+* Its first call of absdelay() has no maxdelay and so keeps the delay of
+* the operating point, 1 ns. V(s) is 2 V from 4 ns on, and the loader says
+* once in a run that the delay it is given from there on is ignored.
+.model mv absdelay_var
+vm m 0 pwl(0 1 20n 21)
+vs s 0 pwl(0 1 4n 1 4.001n 2)
+ns m s os osm mv
+r1 os 0 1k
+r2 osm 0 1k
+.end

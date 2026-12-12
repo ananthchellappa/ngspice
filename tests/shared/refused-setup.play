@@ -1,0 +1,71 @@
+# tests/shared: a setup that the module refuses, in every kind of cycle
+#
+# One model of refused-setup.cir has a parameter out of its range, dir=5.
+# The module says so while its instance is set up, "out of bounds", and the
+# analysis does not begin: the line is printed once and no vector 'time' is
+# made. The loader frees what the setup had allocated up to there. The
+# circuit that is loaded next, refused-setup-good.cir with both models in
+# range, has to run and to give the numbers of its first run, whatever was
+# refused before it: behind 'remcirc', for a refused circuit that stays and
+# is made anew with 'reset', in the background thread, and behind a reset
+# of the library.
+
+!watch out of bounds
+!repeat 3
+set num_threads=1
+osdi cross_hs.osdi
+source refused-setup.cir
+tran 10n 2.1u 0 200n
+!lines 1 out of bounds
+!novec time
+remcirc
+destroy all
+source refused-setup-good.cir
+tran 10n 2.1u 0 200n
+!lines 0 out of bounds
+!vec good time
+!vec good v(c1)
+!vec good v(c2)
+remcirc
+destroy all
+!end
+# the refused circuit stays and is run again, and is made anew with 'reset'
+source refused-setup.cir
+!repeat 3
+tran 10n 2.1u 0 200n
+!lines 1 out of bounds
+!novec time
+reset
+!end
+remcirc
+# in the background thread
+!repeat 2
+source refused-setup.cir
+!bg tran 10n 2.1u 0 200n
+!lines 1 out of bounds
+!novec time
+remcirc
+destroy all
+source refused-setup-good.cir
+!bg tran 10n 2.1u 0 200n
+!vec good v(c1)
+remcirc
+destroy all
+!end
+# with a reset of the library
+!repeat 3
+set num_threads=1
+osdi cross_hs.osdi
+source refused-setup.cir
+tran 10n 2.1u 0 200n
+!lines 1 out of bounds
+!novec time
+!reset
+set num_threads=1
+osdi cross_hs.osdi
+source refused-setup-good.cir
+tran 10n 2.1u 0 200n
+!vec good v(c1)
+!vec good v(c2)
+!reset
+!end

@@ -1,0 +1,56 @@
+# tests/shared: a warning of a run is printed once in every cycle
+#
+# The absdelay() of delay-warning.cir is given another delay at 4 ns, and
+# the loader says once in a run that it keeps the first one. What tells it
+# that it has said so is a mark in the instance, which every setup and the
+# first point of every analysis clear. Every run of every kind of cycle
+# has to print the warning, and print it once.
+
+!watch ns: absdelay() is given a delay
+
+# the circuit is removed with 'remcirc'
+!repeat 2
+set num_threads=1
+osdi absdelay_var_compact.osdi
+source delay-warning.cir
+tran 20p 6n
+!lines 1 ns: absdelay() is given a delay
+remcirc
+destroy all
+!end
+
+# the circuit is made anew with 'reset'
+source delay-warning.cir
+!repeat 2
+tran 20p 6n
+!lines 1 ns: absdelay() is given a delay
+reset
+destroy all
+!end
+
+# the circuit stays, and is run twice
+tran 20p 6n
+!lines 1 ns: absdelay() is given a delay
+tran 20p 6n
+!lines 1 ns: absdelay() is given a delay
+remcirc
+destroy all
+
+# the run is in the background thread
+!repeat 2
+source delay-warning.cir
+!bg tran 20p 6n
+!lines 1 ns: absdelay() is given a delay
+remcirc
+destroy all
+!end
+
+# the library is reset
+!repeat 2
+set num_threads=1
+osdi absdelay_var_compact.osdi
+source delay-warning.cir
+tran 20p 6n
+!lines 1 ns: absdelay() is given a delay
+!reset
+!end

@@ -1,0 +1,19 @@
+# tests/shared: a Verilog-A model loads again after ngSpice_Reset()
+#
+# ngSpice_Reset() takes the device table down, and ngSpice_Init() builds it
+# without the devices of the Verilog-A modules. So the model file is given
+# again in every cycle, and it has to make its device again: the deck is
+# parsed and the operating point is there, with the numbers of the first
+# cycle. On a library that turns the file away as one that is loaded
+# already, the model card names an unknown type and there is no vector.
+
+!repeat 3
+set num_threads=1
+osdi absdelay_var_compact.osdi
+source delay-warning.cir
+op
+!vec op v(m)
+!vec op v(os)
+!vec op v(osm)
+!reset
+!end

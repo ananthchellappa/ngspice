@@ -1,6 +1,12 @@
 ## Process this file with automake to produce Makefile.in
 ## regression first, then xspice, then the model qua tests, then the lint
 
+## A tree that was configured --with-ngshared has libngspice in the place of
+## the ngspice binary. Every directory but shared and lint runs the binary,
+## so such a tree enters those two and no other tree enters shared.
+if SHARED_MODULE
+SUBDIRS = shared
+else
 SUBDIRS = regression
 
 if XSPICE_WANTED
@@ -26,6 +32,7 @@ endif
 
 if OSDI_WANTED
 SUBDIRS += osdi
+endif
 endif
 
 ## Last, and unconditional: it runs no binary, so no configure flag gates it.
@@ -59,6 +66,7 @@ DIST_SUBDIRS =		\
 	regression	\
 	resistance	\
 	sensitivity	\
+	shared		\
 	transient	\
 	transmission	\
 	vbic		\
@@ -69,6 +77,6 @@ TESTS_ENVIRONMENT = \
 	$(SHELL) $(top_srcdir)/tests/bin/check.sh $(top_builddir)/src/ngspice
 
 EXTRA_DIST = \
-	README bin .gitignore
+	README bin tools .gitignore
 
 MAINTAINERCLEANFILES = Makefile.in

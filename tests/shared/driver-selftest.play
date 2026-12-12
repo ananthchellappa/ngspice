@@ -1,0 +1,53 @@
+# tests/shared: the checks of the driver can fail
+#
+# A script passes if all its checks hold, so a check that could not fail
+# would hold nothing. Here each kind of check is made where it holds and,
+# behind "!fails", where it does not: on numbers that are not new, on other
+# numbers, on a vector that is not there and on one that is, and on a count
+# of lines that is not the one of the line. No Verilog-A model is needed.
+
+set num_threads=1
+source rc.cir
+tran 20p 4n
+!vec rc time
+!vec rc v(out)
+
+# the same vector once more, with no run between
+!fails !vec rc v(out)
+destroy all
+
+# another resistor gives other numbers
+alter r1 = 2k
+tran 20p 4n
+!fails !vec rc v(out)
+destroy all
+
+# and the first resistor the first numbers
+alter r1 = 1k
+tran 20p 4n
+!vec rc v(out)
+remcirc
+destroy all
+
+# a run without a circuit leaves no vector
+tran 20p 4n
+!novec time
+!fails !vec rc v(out)
+
+# and a run with one leaves it
+source rc.cir
+tran 20p 4n
+!fails !novec time
+!vec rc v(out)
+remcirc
+destroy all
+
+# the lines the library prints are counted, and a count starts at zero
+!watch a line of the selftest
+!lines 0 a line of the selftest
+echo a line of the selftest
+echo a line of the selftest
+!fails !lines 1 a line of the selftest
+echo a line of the selftest
+!lines 1 a line of the selftest
+!fails !lines 1 a line of the selftest

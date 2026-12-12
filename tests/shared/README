@@ -1,0 +1,145 @@
+tests/shared -- libngspice, called the way a program calls it
+=============================================================
+
+A tree that is configured --with-ngshared builds libngspice
+(src/sharedspice.c) in the place of the ngspice binary. Every other
+directory under tests/ but lint runs the binary, so nothing of 'make check'
+saw the library: a fault in ngSpice_Reset(), in a circuit that is loaded
+again or in state that outlives a circuit showed only to someone who built
+the library by hand. This directory is entered only in such a tree. There,
+tests/Makefile.am leaves out the directories that need the binary, so
+'make check' at the top of the tree runs these tests and tests/lint.
+
+How such a tree is made
+-----------------------
+
+Out of tree, like the normal one, with one more flag:
+
+    mkdir build-shared && cd build-shared
+    ../configure --with-ngshared
+    make
+    make check                      # or: make -C tests/shared check
+
+Add what the normal tree of the same sources has (--enable-cider, ...).
+Nothing has to be installed: the driver is linked with the library of the
+build tree, and the init file and the models are those of the source tree.
+check_shared.sh puts the directory of that library in front of
+LD_LIBRARY_PATH, so that a libngspice installed elsewhere on that path is
+not the one that is tested.
+A tree has either the binary or the library, so the whole suite takes two
+trees.
+
+What is here
+------------
+
+    shared_driver.c    a caller of the library that plays a script; built
+                       as a check program. Its header describes the lines
+                       of a script and the exit status.
+    *.play             the scripts, one test each
+    *.cir              the decks the scripts load
+    ../bin/check_shared.sh
+                       the driver of 'make check': a directory with an init
+                       file of its own for the run, a HOME of its own that
+                       has to stay empty, a time limit and a memory limit.
+                       Its header has the rest.
+
+The Verilog-A models are the compiled ones of tests/osdi (cross_hs.osdi,
+absdelay_compact.osdi, quant_hs.osdi, absdelay_var_compact.osdi); the
+'osdi' command finds them through NGSPICE_OSDI_DIR. A script with an 'osdi'
+line is skipped on a platform they were not built for, and left out of a
+tree that was configured --disable-osdi.
+
+What the scripts assert
+-----------------------
+
+A script passes if every check in it holds. A "!vec" line reads a vector
+and holds if the numbers are bit for bit those of the first reading with
+the same tag and name, and if an analysis has begun a plot since the
+reading before: a run that did not happen must not pass on the numbers of
+the run before it.
+
+    driver-selftest.play     The checks can fail. Each kind of check is
+                             made where it holds and, behind "!fails",
+                             where it does not: numbers that are not new,
+                             other numbers, a vector that is missing, a
+                             vector that is there, a wrong count of lines.
+                             No Verilog-A model.
+    reload-after-reset.play  A model file that is given again after
+                             ngSpice_Reset() and ngSpice_Init() makes its
+                             device again: the deck is parsed and the
+                             operating point has the numbers of the first
+                             cycle, three times.
+    cycles-remcirc.play      Load, run, 'remcirc': three cycles in the
+                             foreground and three in the background thread
+                             ("bg_tran") give the numbers of the first.
+    cycles-reset.play        The same for a circuit that stays loaded and
+                             is made anew of its deck with 'reset'.
+    cycles-ngreset.play      The same for ngSpice_Reset() and
+                             ngSpice_Init() behind every run.
+    cycles-threads.play      The three kinds of cycle with the variable
+                             osdi_threads_from at 1, with which a setup
+                             makes an array of the instances of each module
+                             for the OpenMP threads. The first run is
+                             without the variable, and every run with it
+                             has to give those numbers. (A build without
+                             OpenMP makes no array; the script then holds
+                             what the three before it hold.)
+    warning-once.play        A warning that is printed once in a run,
+                             "absdelay() is given a delay", is printed
+                             once in every run of every kind of cycle, and
+                             in two runs of a circuit that stays.
+    refused-setup.play       A circuit whose setup the module refuses (a
+                             model parameter out of its range) prints the
+                             module's line once and begins no analysis,
+                             and the circuit that is loaded behind it runs
+                             and gives the numbers of its first run: with
+                             'remcirc', with 'reset' of the refused
+                             circuit, in the background thread and behind
+                             a reset of the library.
+
+setup-data.cir, the deck of the cycles, has an instance for each kind of
+storage that a setup of the OSDI loader allocates outside the instance: the
+state of an event (two instances, of two models of one module), the
+history of an absdelay() and the waveform of a transition().
+
+What they fail on
+-----------------
+
+Measured on a library whose spice_destroy_devices() does not make the
+registry of the OSDI loader forget its files (the call of
+osdi_forget_object_files() taken out of src/spicelib/devices/dev.c): after
+a reset the file is turned away as loaded already and makes no device.
+reload-after-reset.play, cycles-ngreset.play and cycles-threads.play fail
+in the first cycle behind a reset, on a vector that is not there, and
+warning-once.play on 0 lines where 1 is wanted. cycles-remcirc.play and
+cycles-reset.play do not reset the library and pass. refused-setup.play
+was written after this was measured and was not run on that library.
+
+That fault is one of the three that this directory was written after (the
+commits "osdi: a model file loads again after ngSpice_Reset", "osdi: an
+instance frees its setup data when its circuit is destroyed" and "osdi: a
+setup that the module refuses frees its buffers"). The other two lost
+memory and changed no number: on a library without the hook that frees the
+setup data of an instance (the line that registers OSDIdelete taken out of
+src/osdi/osdiinit.c) every script passes. So the cycles hold that a change
+of that storage does not change a result, and driver-selftest.play that
+the comparison would say so. refused-setup.play goes through the code of
+the third commit and was not run on a library without it: what that commit
+frees is memory too, so the script holds what such a run prints and what
+the next circuit gives, not that the buffers are freed.
+
+What they do not see
+--------------------
+
+Memory. A block that is lost with every cycle fails no script.
+tests/osdi/teardown-memory.cmd asserts on the resident size of the binary
+over hundreds of cycles; for the library, and for the name of the block,
+run a script under valgrind: tests/tools/README.
+
+A new script
+------------
+
+Add <name>.play to plain_scripts or model_scripts in Makefile.am. Put
+"set num_threads=1" in front of every circuit, and again behind every
+"!reset": a reset takes the variables away. End every cycle with 'destroy
+all', so that the plots of the cycles do not add up.
