@@ -129,6 +129,14 @@
 ## lists are built for the rewrite before the .if is decided: the dead-branch
 ## card must not stop that deck (status 0), and the live-branch card must
 ## still give the diagnostic and 1.
+##
+## interp-save-unknown.cir is here for its stderr and its status as well: a
+## batch run into a rawfile with "option interp" and a saved name that does
+## not exist. The warning for the name is given once, where it was repeated
+## for the timepoints that get no row, and the run ends with 0, where the
+## zeros written for those timepoints overran the buffer of a row of the
+## binary file and the run ended with 1. Its .invoke is load-bearing: no -r,
+## no rawfile. The rows are read in tests/regression/pipe.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -139,7 +147,8 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	model-typeless-noif.cir model-typeless-if.cir model-bare-if.cir \
 	model-typeless-if-subckt.cir model-bare-if-subckt.cir \
 	model-typeless-if-dead.cir model-typeless-after-if.cir \
-	model-typeless-if-dead-behav.cir model-typeless-if-live-behav.cir
+	model-typeless-if-dead-behav.cir model-typeless-if-live-behav.cir \
+	interp-save-unknown.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) \
 	$(SHELL) $(top_srcdir)/tests/bin/check_status.sh $(top_builddir)/src/ngspice
@@ -197,7 +206,11 @@ EXTRA_DIST = \
 	model-typeless-if-dead-behav.status \
 	model-typeless-if-dead-behav.err \
 	model-typeless-if-live-behav.status \
-	model-typeless-if-live-behav.err
+	model-typeless-if-live-behav.err \
+	interp-save-unknown.status \
+	interp-save-unknown.invoke \
+	interp-save-unknown.err \
+	interp-save-unknown.files
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -276,6 +289,9 @@ CLEANFILES = \
 	model-typeless-if-live-behav.stdout model-typeless-if-live-behav.stderr \
 	model-typeless-if-live-behav.stderr.filtered \
 	model-typeless-if-live-behav.stderr.expected \
+	interp-save-unknown.stdout interp-save-unknown.stderr \
+	interp-save-unknown.stderr.filtered interp-save-unknown.stderr.expected \
+	interp-save-unknown.raw \
 	mtai_if.cir mtai_bad.cir \
 	op-empty-raw.raw \
 	rawspice.raw core core.*

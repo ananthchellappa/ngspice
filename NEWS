@@ -193,6 +193,13 @@ Ngspice-47, June ??, 2026
       list of its variables once. The list was written again for every
       timepoint computed before the first row, and load refused the
       file as a bad rawfile.
+    + option interp and a saved value of a device that the circuit does
+      not have (.save @r9[i]), in a batch run into a rawfile (ngspice
+      -b -r <file>, run <file>): the warning is given once, and the
+      column holds a 0 in every row. A 0 was also written for every
+      computed timepoint that has no row: load refused an ASCII file,
+      and for a binary file the zeros were written behind the end of a
+      buffer, which could end the run with "Timestep too small".
 
 
 Ngspice-46, March 29th, 2026

@@ -1,0 +1,12 @@
+* tests/regression/pipe: "option interp" and a saved name that does not exist
+*
+* The circuit of interp-save-unknown.cmd: the low pass of interp-unset.cir
+* in a transient of 5 ns with a print step of 1 ns, so the grid of "option
+* interp" has 6 points. The simulator computes some ten timepoints for
+* each of them. The circuit has no device r9: interp-save-unknown.cmd
+* saves @r9[resistance].
+v1 in 0 pwl(0 0 10n 1 20n 0)
+r1 in out 1k
+c1 out 0 1p
+.tran 1n 5n
+.end

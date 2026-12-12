@@ -1,0 +1,4 @@
+# The run ends normally: an unknown saved name is a warning and a column of
+# zeros. Before the writer for "option interp" left the timepoints without a
+# row alone, the run of this deck ended with 1 (see interp-save-unknown.cir).
+0

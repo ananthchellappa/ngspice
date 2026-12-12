@@ -1,0 +1,30 @@
+* option interp, a rawfile of a batch run, and a saved name that does not exist
+*
+* A batch run that writes its rawfile while the analysis runs
+* ('ngspice -b -r <file>') has a column for every saved name. For a value
+* of a device that the circuit does not have (there is no r9 here) the
+* writer warns once on the standard error and writes a 0 in every row.
+*
+* With "option interp" the transient is written on the grid of its print
+* step, 6 rows here, and no row is written for the some fifty computed
+* timepoints between them. The writer for the option warned again at each
+* of the timepoints between the first row and the second, 18 warnings in
+* all, and wrote a 0 for the unknown name at every timepoint without a row. In
+* the binary file of this deck that 0 went behind the end of the buffer
+* that holds one row, each a number further: the run ended in "Timestep
+* too small" at 1.2 ns with status 1 and a file of 2 rows.
+*
+* Asserted: status 0, the one warning (interp-save-unknown.err), and the 6
+* rows in the header of the file (interp-save-unknown.files). The rows
+* themselves are read in tests/regression/pipe/interp-save-unknown.cmd,
+* from an ASCII file.
+*
+* The format of the file is named here, so that SPICE_ASCIIRAWFILE in the
+* environment of 'make check' does not choose it.
+v1 in 0 pwl(0 0 10n 1 20n 0)
+r1 in out 1k
+c1 out 0 1p
+.options interp filetype=binary
+.save v(out) @r9[resistance]
+.tran 1n 5n
+.end

@@ -1887,6 +1887,7 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
     static double timeold = 0.0, timenew = 0.0, timestep = 0.0;
     bool nodata = FALSE;
     bool interpolatenow = FALSE;
+    bool firstpoint = !run->interpBegun;
 
     /* The first computed point of this run. It is not told by pointCount,
        which counts the rows: with a start time above 0 points are left out
@@ -1981,11 +1982,15 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 
                 /*  If this is the first data point, print a warning for any unrecognized
                     variables, since this has not already been checked  */
-                if (run->pointCount == 1)
+                if (firstpoint)
                 fprintf(stderr, "Warning: unrecognized variable - %s\n",
                         run->data[i].name);
-                val.rValue = 0;
-                fileAddRealValue(run->fp, run->binary, val.rValue);
+                /*  A 0 in every row. A computed point that is left out has
+                    no row, and nothing is written for it  */
+                if (!nodata) {
+                    val.rValue = 0;
+                    fileAddRealValue(run->fp, run->binary, val.rValue);
+                }
                 continue;
             }
             /* An integer value is kept and written as a real, as the

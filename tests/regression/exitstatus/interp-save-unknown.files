@@ -1,0 +1,9 @@
+# The driver deletes the file before the run.
+present interp-save-unknown.raw
+
+# The run reached the stop time: the 6 rows of the grid, 0 to 5 ns. The
+# number is written over eight blanks, so blanks follow it.
+grep interp-save-unknown.raw ^No\. Points: 6  *$
+
+# ... and the unknown name has its column.
+grep interp-save-unknown.raw ^No\. Variables: 3$

@@ -1,0 +1,4 @@
+# -r: the rawfile is written while the analysis runs, by the routines of
+# src/frontend/outitf.c that this deck is about. Without the line no file is
+# written and interp-save-unknown.files fails.
+flags -r interp-save-unknown.raw
