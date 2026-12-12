@@ -1080,6 +1080,21 @@ What the tests hold
                               the task, once, where it said "impossible
                               error"; an operating point is solved in the
                               same session
+    threads-below.cmd         1499 instances of a module are evaluated on
+                              one thread: the process has no thread more
+                              behind the transient than before it; with
+                              osdi_threads_from = 1499 it has one more
+    threads-from.cmd          1500 instances are divided among the
+                              threads: the process has one thread more
+    threads-all.cmd           with osdi_threads_from = 1 a module of one
+                              instance is given to the threads
+    threads-none.cmd          with osdi_threads_from at 0 and at 1501,
+                              1500 instances are evaluated on one thread,
+                              and with 1500 on two, in one session
+    threads-results.cmd       1499 and 1500 instances: the rawfile of a
+                              transient is the same bytes behind its
+                              date with num_threads at 1 and at 2, and
+                              with osdi_threads_from at 1 and at 0
 
 A message that is not freed
 ---------------------------
@@ -1210,3 +1225,90 @@ passed without the condition as well. By the same contract a node with a
 reference can be collapsed, where an idt() stands in a conditional
 statement that does not run, and a module with one is the test that is
 missing.
+
+The threads of the loader
+-------------------------
+
+With OpenMP the loader evaluates the instances of a module on the threads
+of num_threads and loads the matrix on one of them. A module with fewer
+than 1500 instances in the circuit, those of all its models together, is
+evaluated on the thread that called, and no team of threads is started
+for it (OSDI_THREADS_FROM in src/osdi/osdidefs.h). The variable
+osdi_threads_from puts another number in the place of the 1500: 1 gives
+every module to the threads and 0 none. The loader reads it in the setup
+of the circuit, which every analysis begins with.
+
+What the tests hold. threads-below.cmd, threads-from.cmd, threads-all.cmd
+and threads-none.cmd hold which way a load goes, by the number of threads
+of their process: the line "Threads:" of /proc/self/status, read with
+fopen, fread and strslice. The OpenMP runtime starts the threads of a
+team at the first load that asks for one and keeps them, so each of the
+four is a process of its own, and a run that starts the team is the last
+one of its test. threads-1499.cir and threads-1500.cir are on the two
+sides of the number, made of subcircuits of 10, 100 and 500 detectors: a
+change of OSDI_THREADS_FROM needs two other decks and the numbers in
+these tests. threads-results.cmd holds that the rawfile of a run is the
+same bytes behind its date on one thread, on two, and with the variable
+at 1 and at 0.
+
+Where a count says nothing the four say so in a line that begins with
+NOTE, count nothing and pass. That is a build without OpenMP (configure
+--disable-openmp), in which every module is evaluated on one thread: the
+four read 'version -f', which has a line for OpenMP behind the line that
+heads the compilation options, and fail if that head is missing. And it
+is a system without /proc/self/status or without the line "Threads:" in
+it. The settings of the OpenMP runtime in the environment are no such
+case: with OMP_THREAD_LIMIT=1, or with OMP_DYNAMIC=true on a machine that
+is busy, a team gets no second thread whatever num_threads is, and the
+four would fail on a loader that is right. The driver takes every
+variable whose name begins with OMP_, GOMP_ or KMP_ out of the
+environment of a run, for all the tests of this directory. No build
+without OpenMP was made to see the note: it was seen once, on 2026-12-12,
+on a copy of the built program in which the line of 'version -f' was made
+unrecognisable, run with a GOMP_parallel in front of the runtime's that
+starts no team. The built program itself, run with that GOMP_parallel,
+fails the four.
+
+What they do not hold. No test measures a time: which way is faster
+depends on the model and on the machine, and doc/codex/issues/0100 has
+what was measured. The other tests of this directory have decks of at
+most 1000 instances, so 'make check' evaluates them on one thread, also
+the 28 that leave num_threads at its default of 2: the threads have the
+five tests above and no other. On 2026-12-12 the other 86 passed with
+"set osdi_threads_from = 1" put in front of each command file, run by the
+driver from copies. The decks of cross-sine.cmd, timer.cmd,
+named-tran.cmd, above-tran.cmd, log-messages.cmd, analysis-values.cmd and
+initstep-list.cmd, with the analyses of those tests, gave the same
+rawfiles and the same printed lines with num_threads at 1, 2 and 3 and
+every module given to the threads, and with nothing set. Neither is
+repeated by 'make check'. Both were run before the loader looked whether
+an array is that of the lists (next paragraph); with that in it the 86
+passed once more, with "set num_threads = 1" in front as well.
+
+The sensitivity analysis has one instance at a time set up and loaded,
+alone in lists that it has cut down to it, and with osdi_threads_from = 1
+that instance is left with an array of itself. The loader takes an array
+only for the lists it was made of (load_insts() in src/osdi/osdiload.c)
+and evaluates the instances in a walk of the lists otherwise. No test
+holds that. The load that shows it is the first one of an analysis that
+runs behind a sensitivity analysis in the same run, and such a run reads
+and writes freed storage, with this loader and with the one before it
+(doc/codex/issues/0096): it ends with a signal, or it goes on with a
+circuit that is not the deck's, and a test cannot rest on either. It was
+looked at twice, on 2026-12-12. Once with a GOMP_parallel in front of
+the runtime's that prints the length of every loop: four detectors on
+two model cards and two instances of a second module, two .sens cards,
+osdi_threads_from = 1. Without the check the first load behind the first
+analysis was a loop over one instance. With it that load starts no loop,
+and the 84 loops before it are the same: 4 and 2 instances in the
+operating point, 1 in every load of one instance. And once with nothing
+in front: two instances of crosstp, a .sens and a .pss card,
+osdi_threads_from = 1, exit status 0 in every run. Without the check the
+.pss ends with "Transient op failed, timestep too small". With it the
+.pss ends as it does on the loader before this change, with "No
+detectable dynamic on voltages nodes or currents branches".
+
+Under valgrind (the command is under "A message that is not freed") a run
+that has started a team has one block of 336 bytes "possibly lost": the
+thread-local storage of the thread that the OpenMP runtime keeps until
+the process ends. It is not a block of the loader.

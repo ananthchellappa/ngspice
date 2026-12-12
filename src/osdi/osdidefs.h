@@ -170,7 +170,44 @@ typedef struct OsdiExtraInstData {
    * instance (osdiaccept.c): the point being solved is not the first one. */
   bool swept;
 
+  /* The instances of the lists that OSDIsetup() was handed, those of all
+   * the models in the order of the lists: what OSDIload() divides among
+   * its threads. OSDIsetup() makes the array where the lists have enough
+   * instances for that, see OSDI_THREADS_FROM, and their first instance
+   * keeps it for all of them. The pointer is NULL in an instance that
+   * keeps none.
+   *
+   * In the setup of the circuit the lists are those of the module, whole.
+   * The sensitivity analysis has one instance at a time set up again, in
+   * lists that it has cut down to that instance (cktsens.c, cktsgen.c):
+   * the instance gives up an array that it kept and, where one instance
+   * is enough for the threads, keeps one of itself. So an array is that
+   * of the lists of the setup that made it, more than one instance of a
+   * module can keep one, and OSDIload() looks whether the array it finds
+   * is that of the lists it is to load. */
+  GENinstance **load_insts;
+  int num_load_insts;
+
 } ALIGN(MAX_ALIGN) OsdiExtraInstData;
+
+/* From how many instances of a module in one circuit on OSDIload() divides
+ * the evaluations of the module among the OpenMP threads, where the
+ * variable osdi_threads_from does not say. A module with fewer instances
+ * is evaluated by the thread that called, and no team is started for it.
+ * OSDIsetup() reads the variable, in every setup of the circuit, which is
+ * where num_threads is read. A number below 1 gives no module to the
+ * threads and 1 gives them every module.
+ *
+ * The number is one for all modules, because a descriptor does not say
+ * what an evaluation costs, and it is taken from a module that is cheap:
+ * crossdet of tests/osdi/cross.va, about 0.05 us per evaluation. With two
+ * threads its transient took 1.3 to 1.5 times as long as with one at 2 to
+ * 600 instances, 1.14 times at 1200, and the same within the spread of the
+ * runs from 1500 on. A module of 0.7 us and more (EKV 2.6, PSP 103)
+ * gains from two threads at 10 to 50 instances already, so below this
+ * number it is slower than it could be: it has to be given the threads
+ * with the variable. doc/codex/issues/0100 has the numbers. */
+#define OSDI_THREADS_FROM 1500
 
 typedef struct OsdiModelData {
   GENmodel gen;

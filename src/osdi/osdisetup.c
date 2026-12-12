@@ -322,6 +322,64 @@ static int instance_new_matrix(SMPmatrix *matrix,
   return (OK);
 }
 
+#ifdef USE_OMP
+/* From how many instances of a module on OSDIload() gives the module to
+ * the threads: what the variable osdi_threads_from says, and
+ * OSDI_THREADS_FROM where it is not set or is not a number. */
+static int threads_from(void) {
+  int from;
+
+  if (!cp_getvar("osdi_threads_from", CP_NUM, &from, 0)) {
+    from = OSDI_THREADS_FROM;
+  }
+  return from;
+}
+
+/* The array that OSDIload() divides among its threads, see
+ * OsdiExtraInstData: made of the lists that were handed in, if they have
+ * `from` instances or more, and not at all if `from` is below 1. In the
+ * setup of the circuit the lists are those of the module, whole. The
+ * sensitivity analysis comes with one instance, alone in its lists. An
+ * instance of the lists that kept the array of an earlier setup gives it
+ * up first: the lists and the variable may have changed since. */
+static void list_instances(const OsdiRegistryEntry *entry, GENmodel *inModel,
+                           int from) {
+  GENinstance *first = NULL;
+  int num = 0;
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+      tfree(extra->load_insts);
+      extra->num_load_insts = 0;
+      if (!first) {
+        first = gen_inst;
+      }
+      num++;
+    }
+  }
+  if (!first || from < 1 || num < from) {
+    return;
+  }
+
+  GENinstance **insts = TMALLOC(GENinstance *, num);
+  int i = 0;
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      insts[i++] = gen_inst;
+    }
+  }
+
+  OsdiExtraInstData *extra = osdi_extra_instance_data(entry, first);
+  extra->load_insts = insts;
+  extra->num_load_insts = num;
+}
+#endif
+
 int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
               int *states) {
   OsdiInitInfo init_info;
@@ -510,6 +568,10 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   free(node_repr);
   free(node_ids);
 
+#ifdef USE_OMP
+  list_instances(entry, inModel, threads_from());
+#endif
+
   return res;
 }
 
@@ -674,8 +736,9 @@ static void free_absdelay_data(OsdiExtraInstData *extra, uint32_t n) {
 
 /* Release what OSDIsetup and the analyses behind it allocated for one
  * instance outside the instance itself: the absdelay buffers, the
- * transition() waveforms and the state of the events. Every pointer is
- * cleared, so it does no harm to come here twice, or without a setup. */
+ * transition() waveforms, the state of the events and, in an instance
+ * that keeps one, the array of instances for the threads. Every pointer
+ * is cleared, so it does no harm to come here twice, or without a setup. */
 static void free_setup_data(const OsdiRegistryEntry *entry,
                             GENinstance *gen_inst) {
   const OsdiDescriptor *descr = entry->descriptor;
@@ -686,6 +749,8 @@ static void free_setup_data(const OsdiRegistryEntry *entry,
   }
   free_transition_data(extra, osdi_num_transitions(entry));
   osdi_events_free(extra);
+  tfree(extra->load_insts);
+  extra->num_load_insts = 0;
 }
 
 /* delete internal nodes

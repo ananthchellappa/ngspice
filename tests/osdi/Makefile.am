@@ -281,6 +281,23 @@
 ## circuit runs in the same session once the task is not called; the third
 ## that the transient has no row behind the event and that an operating
 ## point is solved behind it.
+##
+## threads-*.cmd are for the way the loader evaluates the instances of a
+## module: on the thread that called where the module has fewer than 1500
+## instances in the circuit, divided among the OpenMP threads from 1500
+## on, and as the variable osdi_threads_from says where that is set. The
+## first four count the threads of their own process in /proc/self/status
+## and pass, with a note, where there is none and in a build without
+## OpenMP, which 'version -f' tells them; each needs a process that has
+## not started a team before, and the driver takes the OpenMP variables
+## out of its environment. threads-below.cmd (1499 instances) and
+## threads-none.cmd (osdi_threads_from = 0) fail on a loader that hands
+## every module to the threads, threads-from.cmd (1500 instances) and
+## threads-all.cmd (osdi_threads_from = 1) on one that hands them none,
+## and all four but threads-from.cmd on one that does not read the
+## variable. threads-results.cmd holds that a run gives the same rawfile,
+## byte for byte behind its date, whichever way its instances were
+## evaluated.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -316,7 +333,9 @@ TESTS = \
 	intparam-round.cmd vecparam-readback.cmd \
 	nline-parens.cmd \
 	save-text-array.cmd \
-	fatal-setup.cmd fatal-load.cmd fatal-event.cmd
+	fatal-setup.cmd fatal-load.cmd fatal-event.cmd \
+	threads-below.cmd threads-from.cmd threads-all.cmd threads-none.cmd \
+	threads-results.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -411,13 +430,16 @@ EXTRA_DIST = \
 	fatal-setup.cir fatal-setup-finish.cir fatal-load.cir fatal-event.cir \
 	fatal-setup.once fatal-setup.absent fatal-setup.expect \
 	fatal-load.once fatal-load.absent \
-	fatal-event.once fatal-event.absent
+	fatal-event.once fatal-event.absent \
+	threads-1499.cir threads-1500.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
-# idtref-conv-floor.cmd that of 'rusage rejected' and 'rusage traniter'.
+# idtref-conv-floor.cmd that of 'rusage rejected' and 'rusage traniter',
+# the first four threads-*.cmd that of 'version -f'.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
-	save-text-array.raw
+	save-text-array.raw threads-results.raw \
+	threads-below.tmp threads-from.tmp threads-all.tmp threads-none.tmp
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

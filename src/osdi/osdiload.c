@@ -537,6 +537,80 @@ static uint32_t load_flags(const OsdiExtraInstData *extra) {
   return flags;
 }
 
+#ifdef USE_OMP
+/* The instance behind `gen_inst` in the lists as they are now: the next
+ * one of its model, or the first one of the next model that has any.
+ * NULL behind the last instance. */
+static GENinstance *next_in_lists(const GENinstance *gen_inst) {
+  if (gen_inst->GENnextInstance) {
+    return gen_inst->GENnextInstance;
+  }
+  for (GENmodel *gen_model = gen_inst->GENmodPtr->GENnextModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    if (gen_model->GENinstances) {
+      return gen_model->GENinstances;
+    }
+  }
+  return NULL;
+}
+
+/* The array of the instances of the lists that OSDIsetup() made, see
+ * OsdiExtraInstData, and their number. NULL if the first instance keeps
+ * none: the lists have too few instances for the threads, or none at all.
+ *
+ * NULL also if the array is not that of the lists as they are now, and
+ * the instances are then evaluated in a walk of the lists, which is right
+ * for any lists. The sensitivity analysis cuts the lists down to one
+ * instance, has that one set up and loaded, and joins them again
+ * (cktsens.c, cktsgen.c). An instance that was set up alone keeps an
+ * array of itself, where one instance is enough for the threads, and the
+ * first instance of the module still keeps it when all are loaded again:
+ * a loop over that array would leave every other instance with the values
+ * of an earlier evaluation. The array is taken for that of the lists if
+ * its first two entries follow each other in them and nothing follows its
+ * last one: that turns away an array of fewer instances than the lists
+ * have, and one of more. */
+static GENinstance **load_insts(const OsdiRegistryEntry *entry,
+                                GENmodel *inModel, int *num) {
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    if (gen_model->GENinstances) {
+      OsdiExtraInstData *extra =
+          osdi_extra_instance_data(entry, gen_model->GENinstances);
+      GENinstance **insts = extra->load_insts;
+      int num_insts = extra->num_load_insts;
+
+      if (!insts) {
+        return NULL;
+      }
+      if (next_in_lists(insts[num_insts - 1]) ||
+          (num_insts > 1 && next_in_lists(insts[0]) != insts[1])) {
+        return NULL;
+      }
+      *num = num_insts;
+      return insts;
+    }
+  }
+  return NULL;
+}
+
+/* The evaluation of one instance in OSDIload(). `sim_info` is what an
+ * instance is told and `sim_info_swept` what one is told that has a point
+ * of the DC sweep behind it, if `is_sweep`. */
+static void load_eval(const OsdiRegistryEntry *entry, GENinstance *gen_inst,
+                      OsdiSimInfo *sim_info, OsdiSimInfo *sim_info_swept,
+                      bool is_sweep, uint32_t num_trans) {
+  void *inst = osdi_instance_data(entry, gen_inst);
+  OsdiExtraInstData *extra_inst_data =
+      osdi_extra_instance_data(entry, gen_inst);
+  OsdiSimInfo *info =
+      (is_sweep && extra_inst_data->swept) ? sim_info_swept : sim_info;
+
+  osdi_eval(entry->descriptor, gen_inst, inst, extra_inst_data,
+            osdi_model_data_from_inst(gen_inst), info, num_trans);
+}
+#endif
+
 extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
   GENmodel *gen_model;
   GENinstance *gen_inst;
@@ -563,27 +637,27 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
 
 #ifdef USE_OMP
   int ret = OK;
+  int num_insts = 0;
+  GENinstance **insts = load_insts(entry, inModel, &num_insts);
 
-  /* use openmp 3.0 tasks to parallelize linked list transveral */
-#pragma omp parallel
-#pragma omp single
-  {
+  /* Every instance is evaluated into its own storage, and the matrix is
+   * loaded behind that, by this thread and in the order of the lists. A
+   * module that has an array of its instances is divided among the
+   * threads, one block of the array for each. One that has none is
+   * evaluated by this thread alone, and no team is started for it. */
+  if (insts) {
+    int i;
+
+#pragma omp parallel for schedule(static)
+    for (i = 0; i < num_insts; i++) {
+      load_eval(entry, insts[i], &sim_info, &sim_info_swept, is_sweep,
+                num_trans);
+    }
+  } else {
     for (gen_model = inModel; gen_model; gen_model = gen_model->GENnextModel) {
-      void *model = osdi_model_data(gen_model);
-
       for (gen_inst = gen_model->GENinstances; gen_inst;
            gen_inst = gen_inst->GENnextInstance) {
-
-        void *inst = osdi_instance_data(entry, gen_inst);
-
-        OsdiExtraInstData *extra_inst_data =
-            osdi_extra_instance_data(entry, gen_inst);
-        OsdiSimInfo *info = (is_sweep && extra_inst_data->swept)
-                                ? &sim_info_swept
-                                : &sim_info;
-
-#pragma omp task firstprivate(gen_inst, inst, extra_inst_data, model, info)
-        osdi_eval(descr, gen_inst, inst, extra_inst_data, model, info,
+        load_eval(entry, gen_inst, &sim_info, &sim_info_swept, is_sweep,
                   num_trans);
       }
     }

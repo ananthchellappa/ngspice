@@ -73,6 +73,15 @@ system's ngspice. Their values were not compared.
 - Not tried: a batch run without `-r`, more than two cards, the
   sensitivity of a current, and a `.sens` card with a `.tran` card
   behind it other than in issue 0095.
+- Met on 2026-12-12 by the checker of issue 0100: a `.pss` card behind
+  a `.sens` card, run with `run` in `ngspice -p`, in decks with
+  Verilog-A instances (one without was not tried). valgrind reports
+  reads and writes of storage that has been freed, on the build of
+  `ef3eacbc6` as well. One deck ends with `free(): invalid pointer` and
+  the status 134. Another ends with the status 0, behind
+  `Warning: singular matrix` and `doAnalyses: pss failed`. So a status
+  of 0 does not say that the analysis behind a `.sens` card met the
+  circuit of the deck.
 
 ## Root Cause
 

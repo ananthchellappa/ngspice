@@ -48,6 +48,14 @@
 #   <test>.home in the build directory, which is removed after it, so the
 #   history of the user who runs 'make check' is left as it was.
 #
+#   No OpenMP variables. The OpenMP runtime reads its settings from the
+#   environment when the simulator starts, and some of them decide how many
+#   threads a team gets whatever 'set num_threads' says: OMP_THREAD_LIMIT=1
+#   allows no second thread, and with OMP_DYNAMIC=true a machine that is
+#   busy gets none. Four of the threads-*.cmd count the threads of their
+#   process. So every variable whose name begins with OMP_, GOMP_ or KMP_
+#   is taken out of the environment of the run.
+#
 # The system init file is the 'spinit' beside this script, which puts the
 # source directory on 'sourcepath'. SPICE_SCRIPTS of the environment is not
 # looked at: the user who runs 'make check' may have exported it, and a test
@@ -65,6 +73,12 @@ fi
 
 SPICE_SCRIPTS=`dirname $0`
 export SPICE_SCRIPTS
+
+# the settings of the OpenMP runtime that the user may have exported
+for var in `env | sed -n -e 's/^\(G\{0,1\}OMP_[A-Za-z0-9_]*\)=.*/\1/p' \
+                         -e 's/^\(KMP_[A-Za-z0-9_]*\)=.*/\1/p'` ; do
+    unset "$var"
+done
 
 case "`uname -s` `uname -m`" in
     "Linux x86_64")

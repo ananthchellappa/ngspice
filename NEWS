@@ -359,6 +359,24 @@ Ngspice-47, June ??, 2026
       module ended the analysis with $fatal", and "... with $finish"
       behind $finish while an instance is set up. The analysis ends as
       before.
+    + OSDI with OpenMP: a Verilog-A model whose evaluation is cheap ran
+      slower with threads than without. The loader made a task of
+      every instance in every iteration, which cost more than such an
+      evaluation: a transient of 2 to 600 threshold detectors took 2.2
+      to 4 times as long with num_threads at 2 as with 1, and 2.9 to
+      6.4 times as long with 3 (rough timings). The instances of a
+      module are now divided among the threads in blocks, and a module
+      with fewer than 1500 instances in a circuit, those of all its
+      model cards together, is evaluated on one thread, whatever
+      num_threads is. The new variable osdi_threads_from sets another
+      number, for the analyses that start behind it: "set
+      osdi_threads_from = 1" gives every module to the threads and 0
+      gives none. A model whose evaluation is expensive gains from the
+      threads at far fewer instances (EKV 2.6 and PSP 103 at 10 to 600
+      instances: about 1.1 to 1.5 times faster with 2 threads and 1.3
+      to 1.75 times with 3) and has to be given them with the
+      variable. The results of a run are the same, bit for bit, either
+      way. See doc/codex/issues/0100.
 
 
 Ngspice-46, March 29th, 2026
