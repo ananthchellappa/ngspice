@@ -145,6 +145,11 @@ Ngspice-47, June ??, 2026
       without the warning. A compact model with a time integral that
       has a reset is no longer named: it runs the statement in every
       evaluation.
+    + OSDI: an analysis that follows a pole-zero analysis (pz) runs,
+      and so does a sensitivity analysis (sens), on a circuit with a
+      Verilog-A model that has a node of its own. Either ended ngspice
+      with an internal error. A pz of a model with absdelay() no longer
+      loses memory.
     + option interp: a saved device value that is an integer, such as
       @m1[rgeomod] or the new @m1[region], has the value of the nearer
       computed timepoint on the grid of the print step, in the plot and

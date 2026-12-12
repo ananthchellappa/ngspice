@@ -753,6 +753,23 @@ What the tests hold
                               statement runs in every evaluation and
                               there is no warning, also for the one
                               that has hidden state as a compact model
+    pz-lowpass.cmd            a pole-zero analysis of two low passes with
+                              nodes of their own finds their two poles,
+                              and the analysis behind it runs and has its
+                              result: pz, ac, pz, tran, then pz, 'reset'
+                              and tran, then pz, 'remcirc', the deck once
+                              more and ac
+    pz-events.cmd             a transient behind a pole-zero analysis is
+                              the transient before it, timepoint for
+                              timepoint: four detectors with cross(),
+                              transition() and kept variables, and an
+                              absdelay()
+    sens-divider.cmd          a sensitivity analysis of a circuit with a
+                              module that has nodes of its own runs: the
+                              derivative for a parameter of that module,
+                              also behind an op and a pole-zero analysis,
+                              and those of a divider with a Verilog-A
+                              resistor at DC and at two frequencies
 
 A message that is not freed
 ---------------------------
@@ -818,6 +835,17 @@ with malloc(). A loader that does not loses them with each refused run, 136
 bytes in 3 blocks for crossdet of cross.va with dir=5, and 20000 refused
 runs of one circuit add 3.7 MB to the resident size. With the frees
 valgrind names no block of the loader there and the size does not grow.
+
+A pole-zero analysis sets a circuit up once more while it is set up, and
+the sensitivity analysis does that to one instance after the other. A
+loader that allocates there what the first setup allocated loses it. The
+command file "source absdelay.cir, pz in 0 out 0 vol pz, remcirc" loses 71
+bytes in 10 blocks on such a loader: the eight arrays of the absdelay(),
+64 bytes, and two blocks of 3 and 4 bytes that are the pole-zero
+analysis's own, which a circuit of built-in devices loses there as well.
+With a loader that gives such an instance its matrix pointers and nothing
+else the two blocks are all, 7 bytes. No test holds these bytes: 'make
+check' does not run valgrind.
 
 A result that is a node of the module
 -------------------------------------

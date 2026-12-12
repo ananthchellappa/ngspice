@@ -1,0 +1,17 @@
+* tests/osdi: a divider with a Verilog-A resistor, and the cubic follower
+* behind it
+* nr is crosstp of crosstp.va, a resistor r that has no node of its own;
+* its cross() is not met here. nc is cubic of idtref.va, which has two
+* nodes of its own, the current of its output and the unknown of its
+* integral, and draws no current from the divider. In an operating point
+* its integral is the initial condition, 1, so V(y) is its parameter sc,
+* 0.1 uV, whatever V(mid) is.
+.model rv crosstp r=1k
+.model cb cubic tau=1e-9 sc=1e-7
+vin in 0 dc 1 ac 1
+nr in mid rv
+r2 mid 0 1k
+vr rst 0 dc 0
+nc mid rst y cb
+ry y 0 1k
+.end

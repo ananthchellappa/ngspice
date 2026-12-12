@@ -1,0 +1,13 @@
+* tests/osdi: two Verilog-A low passes in a row
+* leakyp of idtref.va follows its input with the time constant tau and
+* drives its output as a voltage source, so the second does not load the
+* first: out over in has the poles -1/tau of the two, -1e7 rad/s and
+* -2.5e6 rad/s, and no zero. Its integral starts at 0: a transient begins
+* with both outputs at 0 V, whatever the input is.
+.model lpa leakyp tau=100n
+.model lpb leakyp tau=400n
+vin in 0 dc 0 ac 1 pwl(0 0 1n 1)
+n1 in mid lpa
+n2 mid out lpb
+rl out 0 1k
+.end

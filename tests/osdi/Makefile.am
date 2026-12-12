@@ -161,6 +161,16 @@
 ## model with hidden state, which runs the statement in every evaluation.
 ## Both also hold what the warning says, through their .absent and
 ## .expect files: no line of the statement with -s, lines without.
+##
+## pz-lowpass.cmd, pz-events.cmd and sens-divider.cmd fail on a loader that
+## sets an instance up from the start when a circuit that is set up is set
+## up once more, which makes the nodes of the instance again: ngspice ends
+## with an internal error, in the analysis behind a pole-zero analysis and
+## in a sensitivity analysis itself. pz-lowpass.cmd also holds the poles
+## of two low passes, pz-events.cmd that a transient behind a pole-zero
+## analysis is the transient before it for modules that keep state, and
+## sens-divider.cmd the derivatives of a divider and that of a module
+## with nodes of its own.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -186,7 +196,8 @@ TESTS = \
 	idtref-load-entry.cmd idtref-load-noflag.cmd idtref-load-flagoff.cmd \
 	idtref-conv-cubic.cmd idtref-conv-floor.cmd \
 	initstep-nostate.cmd initstep-named.cmd initstep-compact.cmd \
-	finalstep-warn.cmd finalstep-compact.cmd
+	finalstep-warn.cmd finalstep-compact.cmd \
+	pz-lowpass.cmd pz-events.cmd sens-divider.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -248,7 +259,8 @@ EXTRA_DIST = \
 	initstep-nostate.expect initstep-nostate.absent initstep-named.once \
 	finalstep.va finalstep_hs.osdi finalstep_compact.osdi finalstep.cir \
 	finalstep-warn.once finalstep-warn.absent \
-	finalstep-compact.expect finalstep-compact.absent
+	finalstep-compact.expect finalstep-compact.absent \
+	pz-lowpass.cir sens-divider.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

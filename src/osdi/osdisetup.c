@@ -243,6 +243,78 @@ static int init_matrix(SMPmatrix *matrix, const OsdiDescriptor *descr,
   return (OK);
 }
 
+/* The matrix entries of the delay equations of one instance: for each
+ * absdelay() the row of its output z, in the column of its input y and in
+ * its own. Under KLU OSDIbindCSC() binds them after this. */
+static int init_absdelay_matrix(SMPmatrix *matrix, const OsdiDescriptor *descr,
+                                void *inst, OsdiExtraInstData *extra) {
+  uint32_t *node_mapping =
+      (uint32_t *)(((char *)inst) + descr->node_mapping_offset);
+
+  for (uint32_t k = 0; k < descr->absdelay_count; k++) {
+    int y_spice = (int)node_mapping[descr->absdelays[k].y_node];
+    int z_spice = (int)node_mapping[descr->absdelays[k].z_node];
+
+    extra->delay_jac_y[k] = SMPmakeElt(matrix, z_spice, y_spice);
+    extra->delay_jac_z[k] = SMPmakeElt(matrix, z_spice, z_spice);
+    extra->delay_jac_y_csc[k] = NULL;
+    extra->delay_jac_z_csc[k] = NULL;
+    extra->delay_jac_y_cx[k]  = NULL;
+    extra->delay_jac_z_cx[k]  = NULL;
+    if (!extra->delay_jac_y[k] || !extra->delay_jac_z[k]) {
+      return E_NOMEM;
+    }
+  }
+  return (OK);
+}
+
+/* The number of states of one instance in CKTstates: those of the module
+ * and those of its nodes with a reactive residual, see osdi_react_states(). */
+static int instance_states(const OsdiRegistryEntry *entry) {
+  const OsdiDescriptor *descr = entry->descriptor;
+  const uint32_t *ref_off = osdi_react_ref(entry);
+  int num_states = (int)descr->num_states;
+  for (uint32_t i = 0; i < descr->num_nodes; i++) {
+    if (descr->nodes[i].react_residual_off != UINT32_MAX) {
+      num_states += osdi_react_states(ref_off, i);
+    }
+  }
+  return num_states;
+}
+
+/* An instance that is set up is given another matrix. Two analyses do that
+ * to a circuit that is set up: the pole-zero analysis makes a matrix of its
+ * own for the whole circuit behind its operating point (CKTpzSetup()), and
+ * the sensitivity analysis one that it clears for each parameter of each
+ * instance in turn (sens_sens()). The instance keeps its nodes, as
+ * OSDIsetup collapsed and made them, its variables, and what OSDIsetup
+ * allocated for it. What it needs are the pointers into the new matrix and
+ * its place in the state vector, which the caller counts again. */
+static int instance_new_matrix(SMPmatrix *matrix,
+                               const OsdiRegistryEntry *entry,
+                               GENinstance *gen_inst, int *states,
+                               int num_states) {
+  const OsdiDescriptor *descr = entry->descriptor;
+  void *inst = osdi_instance_data(entry, gen_inst);
+
+  int err = init_matrix(matrix, descr, inst);
+  if (err) {
+    return err;
+  }
+  if (entry->experimental && descr->absdelay_count > 0) {
+    err = init_absdelay_matrix(matrix, descr, inst,
+                               osdi_extra_instance_data(entry, gen_inst));
+    if (err) {
+      return err;
+    }
+  }
+
+  gen_inst->GENstate = *states;
+  write_state_ids(descr, inst, (uint32_t)*states);
+  *states += num_states;
+  return (OK);
+}
+
 int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
               int *states) {
   OsdiInitInfo init_info;
@@ -264,13 +336,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   uint32_t *node_repr = TMALLOC(uint32_t, descr->num_nodes);
 
   /* determine the number of states required by each instance */
-  const uint32_t *ref_off = osdi_react_ref(entry);
-  int num_states = (int)descr->num_states;
-  for (uint32_t i = 0; i < descr->num_nodes; i++) {
-    if (descr->nodes[i].react_residual_off != UINT32_MAX) {
-      num_states += osdi_react_states(ref_off, i);
-    }
-  }
+  int num_states = instance_states(entry);
 
   for (gen_model = inModel; gen_model; gen_model = gen_model->GENnextModel) {
     void *model = osdi_model_data(gen_model);
@@ -301,6 +367,18 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       }
       if (extra_inst_data->dt_given) {
         temp += extra_inst_data->dt;
+      }
+
+      /* The circuit is set up and this is the sensitivity analysis, which
+       * comes here for another matrix: the instance has its nodes. */
+      if (extra_inst_data->is_setup) {
+        res = instance_new_matrix(matrix, entry, gen_inst, states, num_states);
+        if (res) {
+          free(node_repr);
+          free(node_ids);
+          return res;
+        }
+        continue;
       }
 
       /* find number of connected ports to allow evaluation of $port_connected
@@ -367,8 +445,6 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
 
       /* Allocate extra matrix entries and waveform history for absdelay */
       if (entry->experimental && descr->absdelay_count > 0) {
-        uint32_t *node_mapping =
-            (uint32_t *)(((char *)inst) + descr->node_mapping_offset);
         OsdiExtraInstData *extra =
             osdi_extra_instance_data(entry, gen_inst);
         uint32_t n = descr->absdelay_count;
@@ -385,22 +461,11 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
         extra->delay_td = TMALLOC(double, n);
         extra->delay_td_told = false;
 
-        for (uint32_t k = 0; k < n; k++) {
-          int y_spice = (int)node_mapping[descr->absdelays[k].y_node];
-          int z_spice = (int)node_mapping[descr->absdelays[k].z_node];
-          
-          extra->delay_jac_y[k] = SMPmakeElt(matrix, z_spice, y_spice);
-          extra->delay_jac_z[k] = SMPmakeElt(matrix, z_spice, z_spice);
-          extra->delay_jac_y_csc[k] = NULL;
-          extra->delay_jac_z_csc[k] = NULL;
-          extra->delay_jac_y_cx[k]  = NULL;
-          extra->delay_jac_z_cx[k]  = NULL;
-          extra->delay_hist[k]  = NULL;
-          if (!extra->delay_jac_y[k] || !extra->delay_jac_z[k]) {
-            free(node_repr);
-            free(node_ids);
-            return E_NOMEM;
-          }
+        err = init_absdelay_matrix(matrix, descr, inst, extra);
+        if (err) {
+          free(node_repr);
+          free(node_ids);
+          return err;
         }
       }
 
@@ -430,6 +495,8 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       gen_inst->GENstate = *states;
       write_state_ids(descr, inst, (uint32_t)*states);
       *states += num_states;
+
+      extra_inst_data->is_setup = true;
     }
   }
 
@@ -437,6 +504,32 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   free(node_ids);
 
   return res;
+}
+
+/* For CKTpzSetup(): the pole-zero analysis has found its operating point
+ * and makes a matrix of its own for the circuit, which is set up. Every
+ * instance is given that matrix and nothing else. The models are left as
+ * they are: setup_model has run in the setup and in the temperature update
+ * behind it, and nothing has changed since. */
+int OSDIpzSetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
+                int *states) {
+  NG_IGNORE(ckt);
+
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  int num_states = instance_states(entry);
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      int err =
+          instance_new_matrix(matrix, entry, gen_inst, states, num_states);
+      if (err) {
+        return err;
+      }
+    }
+  }
+  return (OK);
 }
 
 /* OSDI does not differentiate between setup and temperature update so we just
@@ -606,6 +699,8 @@ extern int OSDIunsetup(GENmodel *inModel, CKTcircuit *ckt) {
       void *inst = osdi_instance_data(entry, gen_inst);
 
       free_setup_data(entry, gen_inst);
+      /* the next setup of this instance is a first one */
+      osdi_extra_instance_data(entry, gen_inst)->is_setup = false;
 
       // reset is collapsible
       bool *collapsed = (bool *)(((char *)inst) + descr->collapsed_offset);

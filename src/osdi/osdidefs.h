@@ -112,6 +112,11 @@ typedef struct OsdiExtraInstData {
   bool dt_given;
   uint32_t eval_flags;
 
+  /* OSDIsetup() has made the nodes of this instance, and OSDIunsetup() has
+   * not deleted them since. A setup that finds it set is not the first one
+   * of the instance: the circuit is set up and gets another matrix. */
+  bool is_setup;
+
   /* Waveform history for absdelay — one row per slot, indexed by timepoint. */
   double **delay_hist;        /* [absdelay_count][capacity]  */
   uint32_t delay_hist_cap;    /* allocated timepoints in each row  */

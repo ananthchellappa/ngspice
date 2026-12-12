@@ -190,7 +190,7 @@ extern SPICEdev *osdi_create_spicedev(const OsdiRegistryEntry *entry) {
   OSDIinfo->DEVask = OSDIask;
   OSDIinfo->DEVmodAsk = OSDImAsk;
   OSDIinfo->DEVsetup = OSDIsetup;
-  OSDIinfo->DEVpzSetup = OSDIsetup;
+  OSDIinfo->DEVpzSetup = OSDIpzSetup;
   OSDIinfo->DEVtemperature = OSDItemp;
   OSDIinfo->DEVunsetup = OSDIunsetup;
   OSDIinfo->DEVdelete = OSDIdelete;
