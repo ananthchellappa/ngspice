@@ -200,3 +200,16 @@ segmentation fault.
   routine "OSDI setup_model"` behind a deck whose Verilog-A model had
   failed in its setup: the name is not reset (the second checker's run
   of 2026-12-12).
+- A `snload` whose deck is in order and whose snapshot file cannot be
+  opened (`Error: Couldn't open "none.snap" for reading`) returns with
+  the circuit set up and marked as in progress, and no analysis has run;
+  by reading, the same for a file of another version or one that is too
+  short. Behind the file that could not be opened `@m1[vgs]` reads
+  0 on a circuit whose gate is at 1 V, and `state` reports an operating
+  point (the second checker's run of 2026-12-12; no temperature step
+  failed, so the change above does not apply). Not fixed: each of the
+  returns of `com_snload()` behind the setup would have to undo it.
+- Met on the same path and fixed in a commit of its own: `snsave` on a
+  circuit that no analysis had been asked for followed a null pointer
+  (`task->jobs`) and ended ngspice with a segmentation fault; test
+  `tests/regression/pipe/snsave-no-analysis.cmd`.

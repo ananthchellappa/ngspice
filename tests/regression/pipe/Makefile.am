@@ -30,7 +30,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	interp-longstep-device.cmd \
 	interp-tinystep.cmd \
 	rawfile-ac-device.cmd \
-	showmod-cpl.cmd
+	showmod-cpl.cmd \
+	snsave-no-analysis.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances.
@@ -93,6 +94,7 @@ CLEANFILES = \
 	rar_ascii.raw rar_binary.raw \
 	dvba_*.txt dvba_*.cir \
 	dvft_*.txt dvft_*.cir bsim4.out \
+	snna_*.txt snna_*.snap \
 	iu_after.raw \
 	it_grid.raw \
 	isu_grid.raw \

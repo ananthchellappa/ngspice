@@ -1814,7 +1814,8 @@ void com_snsave(wordlist *wl)
 
     task = ft_curckt->ci_curTask;
 
-    if (task->jobs->JOBtype != 4) {
+    /* a circuit that no analysis was asked for has no job */
+    if (!task || !task->jobs || task->jobs->JOBtype != 4) {
         fprintf(cp_err, "Warning: Only saving of tran analysis is implemented\n");
         return;
     }
