@@ -951,6 +951,15 @@ static void inp_stitch_continuation_lines(struct card* working)
                 /* mark for later removal */
                 *s = '*';
                 if (case_ok && sc) {
+                    /* The lines of the card stay apart in its pre-fold
+                       text, by the newline that a line read from a file
+                       ends in: inp_osdi_strings() tells the comments of
+                       the card line by line.  A line that the caller sent
+                       (circbyline) has none. */
+                    size_t n = ds_get_length(&newline_case);
+
+                    if (n > 0 && ds_get_buf(&newline_case)[n - 1] != '\n')
+                        cadd(&newline_case, '\n');
                     *sc = ' ';
                     sadd(&newline_case, sc);
                     *sc = '+';
@@ -4369,7 +4378,8 @@ static bool inp_osdi_card(const char *line)
 
 
 /* Do two texts have the same letters, case aside?  What is no letter is
-   not compared: the reader has made one blank of several by now. */
+   not compared: in an expression in braces the reader has made one blank
+   of several by now. */
 
 static bool same_letters(const char *a, const char *a_e,
         const char *b, const char *b_e)
@@ -4389,14 +4399,52 @@ static bool same_letters(const char *a, const char *a_e,
 }
 
 
+/* A copy of the pre-fold text of a card (struct card's line_case) with
+   blanks where its comments are.  That text is the card line by line as
+   the deck wrote it, each line with its end-of-line comment; the lines of
+   the card itself lost theirs before they were stitched
+   (inp_stripcomments_deck(), by inp_stripcomments_line()), and
+   inp_stripcomments_line() says here where the comment of a line begins,
+   by its rule for a line outside a .control section.  It gets the line as
+   it got it then: a line that continues the card with its '+', of which
+   the stitch has made a blank.  Of a line that is nothing but a comment
+   it makes a comment line, by a '*' in its first place. */
+
+static char *raw_without_comments(const char *raw)
+{
+    char *bare = copy(raw);
+    char *s, *e, *t;
+
+    for (s = bare; *s; s = e) {
+        bool continues = (s > bare && *s == ' ');
+        char end;
+
+        e = s + strcspn(s, "\n");
+        end = *e;
+        *e = '\0';
+        if (continues)
+            *s = '+';
+        inp_stripcomments_line(s, FALSE, FALSE);
+        for (t = (*s == '*') ? s : strchr(s, '\0'); t < e; t++)
+            *t = ' ';
+        if (continues)
+            *s = ' ';
+        if (end)
+            *e++ = ' ';
+    }
+
+    return bare;
+}
+
+
 /* Give each text between double quotes in `line' the capitals it has in
-   `raw', which is the same card as the deck wrote it (struct card's
-   line_case).  A text of line is looked for in raw behind the one before
-   it, letter for letter, so that a comment of raw with quotes in it, which
-   line no longer has, is passed over.  A text that is not found stays as it
-   is.  So does what stands in braces inside the quotes: that is an
-   expression, which numparam evaluates there as anywhere, with the names
-   of the folded deck. */
+   `raw', which is the same card as the deck wrote it, without its comments
+   (raw_without_comments()): a comment may quote the words of a text in
+   other letters, and is not the text.  A text of line is looked for in raw
+   behind the one before it, letter for letter.  A text that is not found
+   stays as it is.  So does what stands in braces inside the quotes: that
+   is an expression, which numparam evaluates there as anywhere, with the
+   names of the folded deck. */
 
 static void restore_quoted_case(char *line, const char *raw)
 {
@@ -4493,8 +4541,12 @@ void inp_osdi_strings(struct card *deck, bool casefix)
     for (c = deck; c; c = c->nextcard) {
         bool model = ciprefix(".model", c->line);
 
-        if (c->line_case && strchr(c->line, '"') && inp_osdi_card(c->line))
-            restore_quoted_case(c->line, c->line_case);
+        if (c->line_case && strchr(c->line, '"') && inp_osdi_card(c->line)) {
+            char *raw = raw_without_comments(c->line_case);
+
+            restore_quoted_case(c->line, raw);
+            tfree(raw);
+        }
         if (casefix && model)
             inp_casefix(c->line);
     }
@@ -4861,14 +4913,19 @@ static char *inp_fix_subckt(struct names *subckt_w_params, char *s)
  *     whereby `operator' is classified by `is_arith_char()'
  * fixme:
  *   thats odd and very naive business
+ *
+ * With keep_quoted a text between two double quotes is copied as it is,
+ * as far as it stands outside braces: every blank and tab of it is part
+ * of the text.  What stands in braces is an expression, in quotes or not.
  */
 
-char *inp_remove_ws(char *s)
+static char *remove_ws(char *s, bool keep_quoted)
 {
     char *x = s;
     char *d = s;
 
     int brace_level = 0;
+    bool in_quotes = FALSE;
 
     /* preserve at least one whitespace at beginning of line
      * fixme,
@@ -4883,6 +4940,14 @@ char *inp_remove_ws(char *s)
             brace_level++;
         if (*s == '}')
             brace_level--;
+
+        /* a quote that is never closed opens nothing */
+        if (keep_quoted && *s == '"')
+            in_quotes = !in_quotes && strchr(s + 1, '"') != NULL;
+        if (in_quotes && brace_level <= 0) {
+            *d++ = *s++;
+            continue;
+        }
 
         if (isspace_c(*s)) {
             s = skip_ws(s);
@@ -4912,6 +4977,25 @@ char *inp_remove_ws(char *s)
     tfree(x);
 
     return s;
+}
+
+
+/* On an N card and on a .model card the text between double quotes keeps
+   its white space: it may be the text of a string parameter of a Verilog-A
+   module, which gets it as the deck wrote it.  Whether a .model card is
+   one of a module is not known while the deck is read (inp_osdi_card()),
+   so every .model card keeps it.  On the card of another model
+   inp_casefix() makes blanks of the quotes, and the words between them
+   are read as they were; the file name of a code model, which keeps its
+   quotes there, is the name with the white space it was written with. */
+
+char *inp_remove_ws(char *s)
+{
+#ifdef OSDI
+    return remove_ws(s, elem_letter(s) == 'n' || ciprefix(".model", s));
+#else
+    return remove_ws(s, FALSE);
+#endif
 }
 
 
@@ -4978,7 +5062,12 @@ static void inp_remove_excess_ws(struct card *c)
         if (found_control && ciprefix("echo", c->line))
             continue;
 
-        c->line = inp_remove_ws(c->line); /* freed in fcn */
+        /* a line of a .control section is a command, also where it
+           begins with the letter of an N card */
+        if (found_control)
+            c->line = remove_ws(c->line, FALSE); /* freed in fcn */
+        else
+            c->line = inp_remove_ws(c->line); /* freed in fcn */
     }
 }
 

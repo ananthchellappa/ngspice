@@ -144,11 +144,10 @@ simulator-*constructed* names keep the capitals the simulator chose —
 One value has the same spelling in every mode, fold included: the text in
 double quotes that a card gives to a string parameter of a Verilog-A (OSDI)
 model, on the `.model` card or on the instance line. `kind="PMOS"` and
-`label="Two Words"` reach the module as written, capitals and blank. Not
-to the last byte: a run of blanks or a tab between the quotes arrives as
-one blank, as it does on every card, and
+`label="Two Words"` reach the module as written, with their capitals and
+with every blank and tab.
 `doc/codex/issues/0090-a-quoted-text-for-an-osdi-model-is-lower-cased-and-cut.md`
-lists what else is not taken as written. The rule
+lists what is not taken as written. The rule
 holds for the quoted text only. A value without quotes is an expression, a
 number or the name of a `.param`, and the text of a `.param` arrives as the
 card that defines it was read: lower cased under fold, and cut at its first
@@ -157,7 +156,9 @@ as outside them, and the parameter *name* stays case-insensitive.
 `tests/osdi/strparam-quoted.cmd`, `strparam-list.cmd` and
 `strparam-instance.cmd` hold the text, `strparam-number.cmd` the numbers and
 expressions, `strparam-routes.cmd` the text on a card that comes from a
-`.lib` section or is continued with `\\`.
+`.lib` section or is continued with `\\`, `strparam-blanks.cmd` a run of
+blanks and a tab, `strparam-comment.cmd` a text behind a comment that
+quotes its words in other letters.
 
 ## 5. The three silent traps
 

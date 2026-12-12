@@ -158,8 +158,10 @@ Ngspice-47, June ??, 2026
       reported as unrecognized parameters, and on an instance line the
       deck was refused. A value without quotes, a number or an
       expression in quotes and the cards of every other device are
-      read as before. One thing is not as written: a run of blanks or
-      a tab between the quotes arrives as one blank.
+      read as before, with one exception: a file name between double
+      quotes on the .model card of a code model (input_file="my  file")
+      is the name as written, where a run of blanks or a tab in it was
+      read as one blank.
     + option interp: a saved device value that is an integer, such as
       @m1[rgeomod] or the new @m1[region], has the value of the nearer
       computed timepoint on the grid of the print step, in the plot and

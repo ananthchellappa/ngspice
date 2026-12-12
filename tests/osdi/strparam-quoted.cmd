@@ -1,8 +1,7 @@
 * a quoted text on the model card of a Verilog-A module arrives as written
 *
 * A string parameter of a module gets the text between the double quotes
-* with its capitals and its blanks, in every case mode (a run of blanks
-* or a tab arrives as one blank, see issue 0090). The default mode
+* with its capitals and its blanks, in every case mode. The default mode
 * lower cases a deck while it reads it, and a model card is cut into words
 * at its blanks; neither is to reach a text that stands in quotes behind a
 * parameter of an OSDI model.

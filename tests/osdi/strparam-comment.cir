@@ -1,0 +1,32 @@
+* tests/osdi: comments on a card of a Verilog-A module that quote its text
+* Each card is written over several lines, and ahead of the text it gives
+* stands a comment that quotes the same words in small letters:
+*   Ns  label, on the model card, behind a ';' comment on the first line
+*   Nd  the same behind a '$' comment
+*   Nc  the same behind a '//' comment
+*   Nm  label behind a ';' comment on a line that continues the card
+*   Nx  label behind a comment line between the lines of the card
+*   Ni  tag, on the instance line, behind a ';' comment on the first line
+* The nodes of an instance are sel, lab and tg of strparam.va, with the
+* letter of the instance behind them.
+.model Ms strparam   ; "mixedcase pmos" is another text
++ label="MixedCase PMOS"
+.model Md strparam   $ "mixedcase pmos" is another text
++ label="MixedCase PMOS"
+.model Mc strparam   // "mixedcase pmos" is another text
++ label="MixedCase PMOS"
+.model Mm strparam
++ tdue=1u   ; "mixedcase pmos" is another text
++ label="MixedCase PMOS"
+.model Mx strparam
+* "mixedcase pmos" is another text
++ label="MixedCase PMOS"
+.model Mi strparam
+Ns sels labs tgs Ms
+Nd seld labd tgd Md
+Nc selc labc tgc Mc
+Nm selm labm tgm Mm
+Nx selx labx tgx Mx
+Ni seli labi tgi Mi   ; "tag of inst" is another text
++ tag="Tag of Inst"
+.end

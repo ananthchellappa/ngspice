@@ -1,0 +1,26 @@
+* tests/osdi: blanks and a tab in a text for a Verilog-A module
+*   Nb  label, on the model card, has two blanks ahead of its first word,
+*       two and three between its words and two behind the last
+*   Nt  label, on the model card, has a tab between its two words
+*   Ni  tag, on the instance line, has the blanks of Nb
+*   Nj  tag, on the instance line, has the tab of Nt
+*   Nl  its model card stands in the section Corner of
+*       strparam-blanks.lib, with the blanks of Nb
+*   X1  is the subcircuit Cell of that section: its instance line Ns has
+*       the blanks in tag, the model card beside it the tab in label
+* The nodes of an instance are sel, lab and tg of strparam.va, with the
+* letter of the instance behind them. The instances are named with a
+* capital so that what they print tells the case mode: the default mode
+* reads Nb as nb. strparam-blanks-again.cir is this deck with other names
+* for the instances.
+.lib strparam-blanks.lib Corner
+.model Mb strparam label="  Lead  Two   Trail  "
+.model Mt strparam label="tab	Tab"
+.model Mi strparam
+Nb selb labb tgb Mb
+Nt selt labt tgt Mt
+Ni seli labi tgi Mi tag="  Lead  Two   Trail  "
+Nj selj labj tgj Mi tag="tab	Tab"
+Nl sell labl tgl Ml
+X1 sels labs tgs Cell
+.end

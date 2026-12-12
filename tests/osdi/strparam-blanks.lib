@@ -1,0 +1,11 @@
+* tests/osdi: the library of strparam-blanks.cir and strparam-blanks-again.cir
+*   Corner  a model card of strparam.va whose label has runs of blanks,
+*           and a subcircuit with an instance of strparam.va: its line has
+*           a tag with runs of blanks, its model card a label with a tab
+.lib Corner
+.model Ml strparam label="  Lead  Two   Trail  "
+.subckt Cell sel lab tg
+.model Ms strparam label="tab	Tab"
+Ns sel lab tg Ms tag="  Lead  Two   Trail  "
+.ends
+.endl

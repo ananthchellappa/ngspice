@@ -1,0 +1,9 @@
+* tests/osdi: a comment that quotes a text of a list in small letters
+*   Np  kind is "PMOS", one of the two texts that strparam.va allows; the
+*       comment ahead of it on the card has "pmos", which is neither
+* The nodes of the instance are sel, lab and tg of strparam.va, with the
+* letter of the instance behind them.
+.model Mp strparam   ; "pmos" in small letters is refused
++ kind="PMOS"
+Np selp labp tgp Mp
+.end

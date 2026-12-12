@@ -1,0 +1,22 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Each expression is a whole line of the module, behind the prefix of
+# osdi_log with the name of the instance: the string as it arrived, between
+# angle brackets. Each deck prints once, in its first transient.
+
+# strparam-comment.cir: the text of the value, not that of the comment
+# ahead of it
+^OSDI ns: label <MixedCase PMOS>$
+^OSDI nd: label <MixedCase PMOS>$
+^OSDI nc: label <MixedCase PMOS>$
+^OSDI nm: label <MixedCase PMOS>$
+^OSDI nx: label <MixedCase PMOS>$
+^OSDI ni: tag <Tag of Inst>$
+
+# strparam-comment-list.cir
+^OSDI np: kind <PMOS>$
+
+# the deck sent line by line
+^OSDI nq: kind <PMOS>$
+^OSDI nr: label <MixedCase PMOS>$

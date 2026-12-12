@@ -7,6 +7,10 @@ not as written". The rule was decided by the owner on 2026-12-11: a text
 in double quotes that a card gives to a string parameter of an OSDI model
 keeps its spelling in every case mode. See Resolution.
 
+Items 1 and 2 of that list, the white space between the quotes and a
+comment that quotes the same words, were fixed on 2026-12-12 (Resolution,
+"The white space and the comments"). Items 3 to 8 stand.
+
 ## Summary
 
 A Verilog-A module can have string parameters. A deck gives one a text in
@@ -60,7 +64,13 @@ commands of the deck have run, which is after the deck is read and folded.
   included file, from a `.lib` section, and written over several lines
   with `+` or with two backslashes.
 - A value without quotes, a number or an expression in quotes, and every
-  card of every other device are read as before.
+  card of every other device are read as before. (From 2026-12-12 with one
+  exception, which Resolution describes: the white space in a quoted file
+  name on the card of a code model.)
+- Every blank and tab between the quotes arrives, in every case mode
+  (added 2026-12-12).
+- A comment of the card never gives the text its letters (added
+  2026-12-12).
 
 ## Resolution
 
@@ -93,23 +103,63 @@ a library card that has a double quote. The warnings are true, and are
 what the same card gives on one line of the deck file. A library card
 without a double quote still gives none.
 
+### The white space and the comments (2026-12-12)
+
+- `inp_remove_ws()`, which makes one blank of every run of blanks and
+  tabs on a card, copies the text between two double quotes as it is on
+  an N card and on a `.model` card. It does so outside braces only: what
+  stands in braces is an expression, in quotes or not. A quote that is
+  never closed opens nothing, and a line of a `.control` section is a
+  command, also where it begins with an `n`.
+- The capitals are taken from a copy of `line_case` in which the comments
+  are blanks (`raw_without_comments()`). `line_case` holds the card line
+  by line as the deck wrote it, and `inp_stripcomments_line()`, which took
+  the comments off the lines of the card, is asked where the comment of
+  each line begins. For that the lines stay apart by a newline, which
+  `inp_stitch_continuation_lines()` adds where a line has none: a deck
+  that was sent by lines (`circbyline`). `line_case` itself keeps its
+  comments, and the warning of issue 0068 reads what it read.
+
+Tests: `strparam-blanks.cmd` and `strparam-comment.cmd` in `tests/osdi`
+fail without this change.
+
+The type of a `.model` card is not known when the white space is taken
+out, so every `.model` card keeps what stands between its quotes, in a
+build with OSDI; a build with `--disable-osdi` reads every card as it
+did. Two things follow, neither on a card of another kind:
+
+- On the card of a model that is no OSDI model `inp_casefix()` makes
+  blanks of the quotes, and the words between them are read as before.
+  The one text that keeps its quotes there is the file name of a code
+  model, and it is now the name as written:
+  `.model s d_source (input_file="d  source.txt")` opens `d  source.txt`,
+  where it looked for `d source.txt` before and such a file could not be
+  named.
+- A quoted expression with `temper` leaves four more blanks on its card
+  than before (`listing e` of `tests/osdi/strparam-number.cir`, model
+  `m3`): `inp_temper_compat()` puts blanks around the expression, inside
+  the quotes. The value is the same.
+
 ## Still not as written
 
-Checked on the fixed program, 2026-12-11.
+Checked on the fixed program, 2026-12-11; items 1, 2 and 8 on
+2026-12-12.
 
-1. **A run of blanks, and a tab.** `label="  Lead  Two   Trail  "` arrives
-   as `< Lead Two Trail >` and a tab between the quotes as one blank, in
-   every case mode and on an instance line too. `inp_remove_ws()` makes
-   one blank of several on every card and does not look at quotes.
-   Nothing is printed.
+1. **A run of blanks, and a tab.** Fixed 2026-12-12: every blank and tab
+   between the quotes arrives. Before, `label="  Lead  Two   Trail  "`
+   arrived as `< Lead Two Trail >` and a tab between the quotes as one
+   blank, in every case mode and on an instance line too:
+   `inp_remove_ws()` made one blank of several on every card and did not
+   look at quotes. Nothing was printed.
 2. **A comment ahead of the value that quotes the same words** (default
-   mode only). On a card written over several lines,
+   mode only). Fixed 2026-12-12: a comment of the card is not looked at.
+   Before, on a card written over several lines,
    `.model Mp strparam   ; "pmos" in small letters is refused` followed
-   by `+ kind="PMOS"` gives `Parameter kind is out of bounds!`:
-   `restore_quoted_case()` takes the capitals from the first quoted text
+   by `+ kind="PMOS"` gave `Parameter kind is out of bounds!`:
+   `restore_quoted_case()` took the capitals from the first quoted text
    of the card as read that has the same letters, and the card as read
-   still has its comments. A comment behind the value is passed over, and
-   `casemode=distinguish` is not affected.
+   still has its comments. A comment behind the value was passed over,
+   and `casemode=distinguish` was not affected.
 3. **A text that comes through a `.param` or a subcircuit parameter**, so
    that the card of the model has a name and no quotes, is lower cased in
    the default mode and cut at its first blank in every mode, as before.
@@ -131,6 +181,13 @@ Checked on the fixed program, 2026-12-11.
 7. **`.libsave`** writes the library as the reader folded it, so the
    saved file has the text in lower case. `listing` shows the folded card
    too; `listing e` shows the text the module gets.
+8. **A text that goes on over the end of a line.** The white space at the
+   break is not that of the deck. The blanks that end the first line are
+   dropped, and the `+` of the next line is one blank, with what stands
+   behind it: `label="Two  ` followed by `+   Lines"` arrives as
+   `<Two    Lines>`. Where the first line ends in two backslashes the
+   blanks that begin the next line are dropped as well:
+   `label="Back  \\` followed by `  slash"` arrives as `<Back slash>`.
 
 ## Older defects met on the way, not changed
 

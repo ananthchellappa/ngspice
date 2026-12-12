@@ -1,0 +1,16 @@
+* tests/osdi: blanks and a tab in a text for a Verilog-A module, once more
+* This is strparam-blanks.cir with other names for the instances: Nb2 for
+* Nb, and so on, and X2 for X1. A line that the module prints for nb2 or
+* Nb2 comes from a run of this deck, one for nb or Nb from a run of the
+* other, so that four runs of two decks print each line once.
+.lib strparam-blanks.lib Corner
+.model Mb strparam label="  Lead  Two   Trail  "
+.model Mt strparam label="tab	Tab"
+.model Mi strparam
+Nb2 selb labb tgb Mb
+Nt2 selt labt tgt Mt
+Ni2 seli labi tgi Mi tag="  Lead  Two   Trail  "
+Nj2 selj labj tgj Mi tag="tab	Tab"
+Nl2 sell labl tgl Ml
+X2 sels labs tgs Cell
+.end

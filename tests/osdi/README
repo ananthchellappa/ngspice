@@ -815,6 +815,29 @@ What the tests hold
                               backslashes; in the default mode, from the
                               copy of the deck that 'reset' parses, and
                               with casemode=distinguish
+    strparam-blanks.cmd       every blank and tab between the double
+                              quotes arrives: a text with runs of blanks
+                              at both ends and between its words, and
+                              one with a tab, on a model card and on an
+                              instance line, on a model card of a
+                              library section and in a subcircuit of it;
+                              in the default mode, from the copy of the
+                              deck that 'reset' parses, with
+                              casemode=preserve and with
+                              casemode=distinguish
+    strparam-comment.cmd      a comment of the card that quotes the words
+                              of the text in small letters does not give
+                              the text its letters: an end-of-line
+                              comment with ;, $ or // on the first line
+                              of the card, one on a line that continues
+                              it, and a comment line between its lines,
+                              on model cards and on an instance line,
+                              and ahead of a text that the module limits
+                              to a list; in the default mode and from
+                              the copy of the deck that 'reset' parses;
+                              and in a deck that is sent line by line
+                              (circbyline), whose lines come without a
+                              newline
 
 A message that is not freed
 ---------------------------

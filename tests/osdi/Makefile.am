@@ -189,6 +189,15 @@
 ## the deck file: its model cards and instance lines come from a library
 ## section, one of them through a section that the first names, and from
 ## a line that ends in two backslashes and the line behind it.
+## strparam-blanks.cmd fails on one that makes one blank of a run of blanks
+## or of a tab between the quotes, as the reader does on every card: its
+## texts have such runs at both ends and inside, and a tab, on model cards
+## and instance lines, in the three case modes, after 'reset' and from a
+## library section. strparam-comment.cmd fails on one that takes the
+## capitals for a text from a comment of the same card that quotes the
+## words in other letters: an end-of-line comment ahead of the value, on
+## the first line of the card or on a line that continues it, and a
+## comment line between its lines.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -217,7 +226,8 @@ TESTS = \
 	finalstep-warn.cmd finalstep-compact.cmd \
 	pz-lowpass.cmd pz-events.cmd sens-divider.cmd \
 	strparam-quoted.cmd strparam-list.cmd strparam-instance.cmd \
-	strparam-number.cmd strparam-routes.cmd
+	strparam-number.cmd strparam-routes.cmd strparam-blanks.cmd \
+	strparam-comment.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -288,7 +298,11 @@ EXTRA_DIST = \
 	strparam-list.once strparam-list.absent \
 	strparam-instance.once strparam-instance.absent \
 	strparam-number.once strparam-number.absent \
-	strparam-routes.once strparam-routes.absent
+	strparam-routes.once strparam-routes.absent \
+	strparam-blanks.cir strparam-blanks-again.cir strparam-blanks.lib \
+	strparam-blanks.once strparam-blanks.absent \
+	strparam-comment.cir strparam-comment-list.cir \
+	strparam-comment.once strparam-comment.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
