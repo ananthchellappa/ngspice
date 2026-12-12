@@ -21,6 +21,7 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	interp-integer-tie.cmd \
 	rawfile-ac-reference.cmd \
 	device-value-before-analysis.cmd \
+	device-value-failed-temp.cmd \
 	interp-unset.cmd \
 	interp-tstart.cmd \
 	interp-save-unknown.cmd \
@@ -47,6 +48,7 @@ EXTRA_DIST = \
     interp-integer-tie.cir \
     rawfile-ac-reference.cir \
     device-value-before-analysis.cir \
+    device-value-failed-temp.cir \
     interp-unset.cir \
     interp-unset-option.cir \
     interp-tstart.cir \
@@ -90,6 +92,7 @@ CLEANFILES = \
 	iit_grid.raw \
 	rar_ascii.raw rar_binary.raw \
 	dvba_*.txt dvba_*.cir \
+	dvft_*.txt dvft_*.cir bsim4.out \
 	iu_after.raw \
 	it_grid.raw \
 	isu_grid.raw \

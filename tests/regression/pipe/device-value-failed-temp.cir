@@ -1,0 +1,16 @@
+* tests/regression/pipe: the values of a device after a temperature step that failed
+*
+* The circuit of device-value-failed-temp.cmd: three BSIM4 transistors on
+* one model card whose oxide thickness is negative. The setup of an
+* analysis succeeds, and its temperature step refuses the card at the first
+* transistor it comes to, which is the last one of the deck: m1 and m2 are
+* left without what the step computes for a transistor.
+* The gate and the drain are at 1 V, so a vgs of 0 is no result of this
+* circuit.
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 nch w=1u l=100n
+m2 d g 0 0 nch w=2u l=100n
+m3 d g 0 0 nch w=3u l=100n
+.model nch nmos level=14 toxe=-1n
+.end

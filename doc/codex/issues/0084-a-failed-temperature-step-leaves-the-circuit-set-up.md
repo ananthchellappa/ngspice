@@ -2,9 +2,10 @@
 
 ## Status
 
-Open. Found on 2026-12-11 by the check of device values that are read before
-an analysis. That check saw it on the binary from before its own change as
-well.
+Fixed 2026-12-12 on branch `ver_55`; what was left as it is stands under
+"Still open". Found on 2026-12-11 by the check of device values that are
+read before an analysis. That check saw it on the binary from before its
+own change as well. See Resolution.
 
 ## Summary
 
@@ -122,10 +123,80 @@ if (error) {
 
 ## Resolution
 
-None yet.
+`CKTdoJob()` calls `CKTunsetup()` when `CKTtemp()` has failed
+(`src/spicelib/analysis/cktdojob.c`), and returns the error of the
+temperature step as before. The state vectors and the solution vectors
+are freed and `CKTisSetup` is 0, so the rule of the front end refuses the
+reads. A `print` of the table above gives one line for each value it
+names,
 
-Proposed by the check that found it, and not tried: `CKTdoJob()` calls
-`CKTunsetup()` when `CKTsetup()` or `CKTtemp()` has failed, so that such a
-circuit counts as not set up. `CKTunsetup()` frees the state vectors and,
-through `NIdestroy()`, the solution vectors (`cktsetup.c:455-457`, `:483`),
-and the rule of the front end then refuses the reads.
+```
+Error: @m1[cgbo] is not available yet: it can only be read, and no analysis has set the circuit up.
+```
+
+a `show` lists the values that can be set and no others, and ngspice goes
+on (run on 2026-12-12, one process for each command; once under valgrind
+with a second circuit that fails in the same way and is removed: no
+error). The next analysis finds a circuit that is not set up and sets it
+up, which is what it did before by undoing the setup first.
+
+Only for the temperature step. The check that found the defect proposed
+the same call for a `CKTsetup()` that failed, and it is not made. After a
+setup that failed the reads are refused already: the solution vectors are
+the last thing `CKTsetup()` makes, and those of the analysis before were
+freed by the `CKTunsetup()` in front of it
+(`tests/regression/pipe/device-value-before-analysis.cmd`, part 6). And
+`CKTunsetup()` ends ngspice when it finds a node that a device has not
+taken back (`cktsetup.c:474-477`); whether a setup that stopped half way
+can leave one was not tried. For such a circuit it runs at the next
+analysis, as before.
+
+The `snload` command sets the circuit of its deck up and runs the
+temperature step itself, without `CKTdoJob()` (`com_snload()`,
+`src/frontend/spiceif.c`). Behind a step that failed there the same
+reads gave the same results, 0 for `@m1[vgs]` and a segmentation fault
+for `@m1[cgbo]`, with and without the change above (found by the check
+of that change, 2026-12-12). `com_snload()` makes the same call when its
+`CKTtemp()` has failed. The reads are refused, `show m1` lists the
+values that can be set, and the circuit stays loaded: with the card
+repaired by `altermod` an operating point runs on it (run on 2026-12-12,
+once under valgrind with `remcirc` behind it: no error).
+
+Test: `tests/regression/pipe/device-value-failed-temp.cmd`, which fails
+without the change: the three `vgs` and the `cgbo` of m3 are read as 0,
+and the run ends at `@m1[cgbo]` with a segmentation fault. It also holds
+that the same circuit, its card repaired with `altermod`, gives the
+operating point of a circuit that never failed. Its part 6 is for
+`snload`: without the call in `com_snload()` `@m1[vgs]` and the `cgbo`
+of m3 are read as 0 there and the run ends at `@m1[cgbo]` with a
+segmentation fault.
+
+## Still open
+
+- A second analysis on the circuit above, the card not repaired, is not
+  refused: `BSIM4checkModel()` keeps the name of the model it checked
+  last and does not check a model of that name again
+  (`src/spicelib/devices/bsim4/b4check.c:50-59`). The operating point is
+  then sought with the card as it is and does not converge, and the
+  values of the devices can be read, since an analysis has run. The same
+  before and after this change (run on 2026-12-12 with both binaries).
+  For the same reason a deck that is loaded again in one process is not
+  checked when its model has the name that was checked last.
+- The analysis reports the failure as `doAnalyses: no such parameter on
+  this device or parameter is missing`, the text of the error number the
+  device returns. The lines above it name the parameter and the model.
+- `CKTunsetup()` is called at both places without a look at what it
+  returns. If the unsetup of a device reported an error, it would return
+  before `NIdestroy()`, the solution vectors would stay and the reads
+  would be allowed again (`cktsetup.c`; read only: no device was found
+  that does so, and not all were searched).
+- Two other callers of `CKTtemp()` do not undo the setup when it fails:
+  the AC sensitivity analysis (`cktsens.c`) and the DC sweep, which
+  ignores the result at five places (`dctrcurv.c`). In both the same
+  step has succeeded in `CKTdoJob()` just before; read only, no way to
+  the crash was built.
+- The message of a failed temperature step can carry the name of the
+  routine of an earlier error of the same process, `... detected in
+  routine "OSDI setup_model"` behind a deck whose Verilog-A model had
+  failed in its setup: the name is not reset (the second checker's run
+  of 2026-12-12).

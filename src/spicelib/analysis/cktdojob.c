@@ -168,8 +168,18 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
         if (!error)
             error = CKTsetup(ckt);
 
-        if (!error)
+        if (!error) {
             error = CKTtemp(ckt);
+            /* A temperature step that failed has stopped at the first
+             * device that refused its card, and the devices behind it
+             * have not computed what the step is there for. The circuit
+             * is not set up: undo the setup, so that nothing takes it
+             * for one that is. The front end reads a result of a device
+             * when the solution vectors are there. The next analysis
+             * sets the circuit up again, as it does after any other. */
+            if (error)
+                CKTunsetup(ckt);
+        }
 
         if (error) {
             return error;

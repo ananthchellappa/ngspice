@@ -238,6 +238,13 @@ Ngspice-47, June ??, 2026
       @m1[all] and show -v list a device without these values, as show
       does. Values that can be set (w, l, @v1[pulse]) and the values of
       a model are read as before.
+    + An analysis that fails in the temperature step of a device, such
+      as the check of a BSIM4 model card with a negative toxe, leaves
+      the circuit not set up. It counted as set up: behind the failed
+      analysis print @m1[vgs] gave 0, and print @m1[cgbo] or show m1
+      ended ngspice with a segmentation fault. Such a value is now an
+      error that names it, as before the first analysis. The same for
+      a snload that fails in the temperature step.
     + option interp: unset interp takes effect. After one transient
       with the option every later one was written on the grid of the
       print step as well, after unset interp and also for a circuit

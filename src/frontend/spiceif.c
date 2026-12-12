@@ -1540,8 +1540,14 @@ void com_snload(wordlist *wl)
     /* allocate all the vectors, with luck!  */
     if (!error)
         error = CKTsetup(ft_curckt->ci_ckt);
-    if (!error)
+    if (!error) {
         error = CKTtemp(ft_curckt->ci_ckt);
+        /* As in CKTdoJob(): a temperature step that failed leaves the
+           circuit not set up, so that no result of a device is read
+           from it. */
+        if (error)
+            CKTunsetup(ft_curckt->ci_ckt);
+    }
 
     if (error) {
         fprintf(cp_err, "Some error in the CKT setup fncts!\n");
