@@ -137,6 +137,14 @@
 ## zeros written for those timepoints overran the buffer of a row of the
 ## binary file and the run ended with 1. Its .invoke is load-bearing: no -r,
 ## no rawfile. The rows are read in tests/regression/pipe.
+##
+## rawfile-ac-device.cir is a batch run of an ac analysis into an ASCII
+## rawfile, with saved values of devices that are real numbers and an
+## integer. Its .files holds the line of each value: a complex number with
+## the imaginary part 0, where the value was written as one number and load
+## refused the file. Status and stderr are those of a normal run with one
+## unknown saved name. Its .invoke is load-bearing: no -r, no rawfile. The
+## file is read back, in both formats, in tests/regression/pipe.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -148,7 +156,7 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	model-typeless-if-subckt.cir model-bare-if-subckt.cir \
 	model-typeless-if-dead.cir model-typeless-after-if.cir \
 	model-typeless-if-dead-behav.cir model-typeless-if-live-behav.cir \
-	interp-save-unknown.cir
+	interp-save-unknown.cir rawfile-ac-device.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) \
 	$(SHELL) $(top_srcdir)/tests/bin/check_status.sh $(top_builddir)/src/ngspice
@@ -210,7 +218,11 @@ EXTRA_DIST = \
 	interp-save-unknown.status \
 	interp-save-unknown.invoke \
 	interp-save-unknown.err \
-	interp-save-unknown.files
+	interp-save-unknown.files \
+	rawfile-ac-device.status \
+	rawfile-ac-device.invoke \
+	rawfile-ac-device.err \
+	rawfile-ac-device.files
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -292,6 +304,9 @@ CLEANFILES = \
 	interp-save-unknown.stdout interp-save-unknown.stderr \
 	interp-save-unknown.stderr.filtered interp-save-unknown.stderr.expected \
 	interp-save-unknown.raw \
+	rawfile-ac-device.stdout rawfile-ac-device.stderr \
+	rawfile-ac-device.stderr.filtered rawfile-ac-device.stderr.expected \
+	rawfile-ac-device.raw \
 	mtai_if.cir mtai_bad.cir \
 	op-empty-raw.raw \
 	rawspice.raw core core.*

@@ -1,0 +1,25 @@
+* tests/regression/pipe: an ac analysis with a complex value of a device
+*
+* The circuit of rawfile-ac-device-cider.cmd: a numerical diode of CIDER
+* in one dimension, forward biased with 0.7 V behind 10 Ohm, from 1 MHz
+* to 100 MHz in 3 points. Its admittance y11 is a complex number that the
+* device computes at each frequency: the conductance, near 0.2 mS, and the
+* susceptance of its capacitance, which grows with the frequency from
+* 0.01 mS to 1 mS. Its conductance g11 and the resistance of rs are real
+* numbers.
+vpp 1 0 dc 0.7 ac 1
+rs 1 a 10
+d1 a 0 m_pn area=100
+.model m_pn numd level=1
++ options defa=1p
++ x.mesh loc=0.0 n=1
++ x.mesh loc=1.3 n=41
++ domain num=1 material=1
++ material num=1 silicon
++ doping gauss p.type conc=1e20 x.l=0.0 x.h=0.0 char.l=0.100
++ doping unif n.type conc=1e16 x.l=0.0 x.h=1.3
++ doping gauss n.type conc=5e19 x.l=1.3 x.h=1.3 char.l=0.100
++ models bgn srh conctau concmob fieldmob
++ method ac=direct
+.ac dec 1 1meg 100meg
+.end

@@ -1,0 +1,31 @@
+* a saved value of a device in the rawfile of a batch ac analysis
+*
+* A batch run that writes its rawfile while the analysis runs
+* ('ngspice -b -r <file>') has a column for every saved name. The rawfile
+* of an ac analysis is complex: every value of a row is a complex number,
+* in an ASCII file a line with two numbers and a comma. A value of a
+* device that is a real number or an integer has the imaginary part 0
+* there: the resistance of r1 and the capacitance of c1, and the flag
+* "noisy" of r1, an integer that is 1. The writer wrote each of them as
+* one number, a line without a comma, and 'load' refused the file as a
+* bad rawfile.
+*
+* The circuit has no r9: the writer warns once on the standard error and
+* writes a 0 with the imaginary part 0 in every row.
+*
+* Asserted: status 0, the one warning (rawfile-ac-device.err), and in the
+* file the header of a complex plot of 3 points and the line of each of
+* the four values (rawfile-ac-device.files). The file is read back and
+* compared with the plot of the same analysis, in both formats, in
+* tests/regression/pipe/rawfile-ac-device.cmd.
+*
+* The format of the file is named here, so that SPICE_ASCIIRAWFILE in the
+* environment of 'make check' does not choose it, and the run is given
+* one thread.
+v1 in 0 dc 1 ac 1
+r1 in out 2k
+c1 out 0 1n
+.options filetype=ascii num_threads=1
+.save v(out) @r1[resistance] @r1[noisy] @r9[resistance] @c1[capacitance]
+.ac dec 1 1k 100k
+.end

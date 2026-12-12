@@ -27,7 +27,14 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	interp-binary.cmd \
 	interp-longstep.cmd \
 	interp-longstep-device.cmd \
-	interp-tinystep.cmd
+	interp-tinystep.cmd \
+	rawfile-ac-device.cmd
+
+# A value of a device that is a complex number: only the numerical devices
+# of CIDER have one with a defined content, their admittances.
+if CIDER_WANTED
+TESTS += rawfile-ac-device-cider.cmd
+endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_pipe.sh $(top_builddir)/src/ngspice
 
@@ -45,7 +52,10 @@ EXTRA_DIST = \
     interp-save-unknown.cir \
     interp-longstep.cir \
     interp-longstep-start.cir \
-    interp-tinystep.cir
+    interp-tinystep.cir \
+    rawfile-ac-device.cir \
+    rawfile-ac-device-cider.cmd \
+    rawfile-ac-device-cider.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.
@@ -84,7 +94,9 @@ CLEANFILES = \
 	ib_*.raw \
 	il_*.raw \
 	ild_*.raw \
-	itiny_*.raw
+	itiny_*.raw \
+	rad_*.raw \
+	radc_*.raw
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

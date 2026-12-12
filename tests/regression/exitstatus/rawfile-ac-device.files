@@ -1,0 +1,20 @@
+# The driver deletes the file before the run.
+present rawfile-ac-device.raw
+
+# The plot of an ac analysis: complex, the frequency and the five saved
+# names, 3 points from 1 kHz to 100 kHz. The number of points is written
+# over eight blanks, so blanks follow it.
+grep rawfile-ac-device.raw ^Flags: complex$
+grep rawfile-ac-device.raw ^No\. Variables: 6$
+grep rawfile-ac-device.raw ^No\. Points: 3  *$
+
+# A value has a line of its own, behind a tab. The resistance of r1,
+# 2 kOhm, the flag "noisy" of r1, 1, and the capacitance of c1, 1 nF: each
+# a complex number with the imaginary part 0. No frequency and no voltage
+# of this circuit has one of these lines.
+grep rawfile-ac-device.raw ^[[:space:]]2\.000000000000000e+03,0\.000000000000000e+00$
+grep rawfile-ac-device.raw ^[[:space:]]1\.000000000000000e+00,0\.000000000000000e+00$
+grep rawfile-ac-device.raw ^[[:space:]]1\.000000000000000e-09,0\.000000000000000e+00$
+
+# ... and the name that the circuit does not have: 0.
+grep rawfile-ac-device.raw ^[[:space:]]0\.000000000000000e+00,0\.000000000000000e+00$

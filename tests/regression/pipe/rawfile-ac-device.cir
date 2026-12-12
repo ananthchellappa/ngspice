@@ -1,0 +1,17 @@
+* tests/regression/pipe: an ac analysis with saved values of devices
+*
+* The circuit of rawfile-ac-device.cmd: a low pass of 2 kOhm and 1 nF,
+* whose corner is near 80 kHz, from 1 kHz to 100 kHz in 5 points, and a
+* transistor that the low pass drives, in saturation (vgs 1 V, vds 2 V).
+* The values that rawfile-ac-device.cmd saves beside v(out) are real
+* numbers: the resistance of r1, the capacitance of c1, the
+* transconductance of m1 at the operating point, and the flag "noisy" of
+* r1, an integer that is 1. The circuit has no device r9.
+v1 in 0 dc 1 ac 1
+r1 in out 2k
+c1 out 0 1n
+vd d 0 dc 2
+m1 d out 0 0 nm l=1u w=10u
+.model nm nmos level=1 vto=0.5 kp=100u
+.ac dec 2 1k 100k
+.end

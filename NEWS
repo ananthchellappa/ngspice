@@ -220,6 +220,15 @@ Ngspice-47, June ??, 2026
       with a value that depended on the run before. A print step that
       is too small to move the grid on (.tran 1e-26 2n 1n) gives every
       computed timepoint its row.
+    + A rawfile that an AC analysis is written to while it runs
+      (ngspice -b -r <file>, run <file>) holds a saved value of a
+      device that is a real number or an integer, such as
+      @r1[resistance] or @m1[gm], as a complex number with an imaginary
+      part of 0, like every other value of the file. It was written as
+      one number: load refused an ASCII file as a bad rawfile, and in a
+      binary file every saved value of a device behind it was read from
+      the wrong place. The rawfiles of .sens ac, .disto, .sp and .pz
+      had the same.
 
 
 Ngspice-46, March 29th, 2026

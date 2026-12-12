@@ -62,6 +62,7 @@ static void fileInit_pass2(runDesc *run);
 static void fileStartPoint(FILE *fp, bool bin, int num);
 static void fileAddRealValue(FILE *fp, bool bin, double value);
 static void fileAddComplexValue(FILE *fp, bool bin, IFcomplex value);
+static void fileAddRealDeviceValue(runDesc *run, double value);
 static void fileEndPoint(FILE *fp, bool bin);
 static void fileEnd(runDesc *run);
 static void plotInit(runDesc *run);
@@ -857,13 +858,13 @@ OUTpData(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr)
                 }
 
                 if (run->data[i].type == IF_REAL)
-                    fileAddRealValue(run->fp, run->binary, val.rValue);
+                    fileAddRealDeviceValue(run, val.rValue);
                 else if (run->data[i].type == IF_COMPLEX)
                     fileAddComplexValue(run->fp, run->binary, val.cValue);
                 else if (run->data[i].type == IF_INTEGER)
                     /* Enhancement-32: integer instance params/opvars are written
                        as reals, like every other rawfile vector */
-                    fileAddRealValue(run->fp, run->binary, (double) val.iValue);
+                    fileAddRealDeviceValue(run, (double) val.iValue);
                 else
                     fprintf(stderr, "OUTpData: unsupported data type\n");
             }
@@ -1254,6 +1255,26 @@ fileAddComplexValue(FILE *fp, bool bin, IFcomplex value)
     } else {
         fprintf(fp, "\t%.*e,%.*e\n", DOUBLE_PRECISION, value.real,
                 DOUBLE_PRECISION, value.imag);
+    }
+}
+
+
+/* A real value of a device in a row of the file of this run. Every value
+   of a complex file, as that of an ac analysis is, is a complex number:
+   there the value is written with the imaginary part 0, as a plot holds it
+   (AddRealValueToVector()). As one number it would be a line that 'load'
+   refuses in an ASCII file, and in a binary file it would move every value
+   behind it by 8 bytes. */
+static void
+fileAddRealDeviceValue(runDesc *run, double value)
+{
+    if (run->isComplex) {
+        IFcomplex cvalue;
+        cvalue.real = value;
+        cvalue.imag = 0.0;
+        fileAddComplexValue(run->fp, run->binary, cvalue);
+    } else {
+        fileAddRealValue(run->fp, run->binary, value);
     }
 }
 

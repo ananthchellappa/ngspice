@@ -1,0 +1,4 @@
+# The run ends normally: an ac analysis into a rawfile, with saved values
+# of devices and one name that the circuit does not have, which is a
+# warning and a column of zeros.
+0
