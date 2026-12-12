@@ -39,6 +39,8 @@ let c = 1
 let nk = 0
 
 * --- the array of the instance -------------------------------------------------
+* A round ends with unlet: a question that fails must not find the vector
+* of the one before it. (A comment inside a loop is taken for a command.)
 foreach round 1 2 3
   let kk = @nsa[k]
   let nk = length(kk)
@@ -53,7 +55,6 @@ foreach round 1 2 3
     print kk
     quit 1
   end
-  * a question that fails must not find the vector of the one before it
   unlet kk
 end
 

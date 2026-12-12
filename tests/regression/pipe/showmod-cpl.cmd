@@ -35,6 +35,8 @@ if nk < 100
 end
 
 * --- the arrays, three times each ---------------------------------------------
+* A round ends with unlet: a question that fails must not find the vector
+* of the one before it. (A comment inside a loop is taken for a command.)
 foreach round 1 2 3
   let rr = @lossymode[r]
   let nk = length(rr)
@@ -92,7 +94,6 @@ foreach round 1 2 3
     quit 1
   end
 
-  * a question that fails must not find the vector of the one before it
   unlet rr ll gg cc
 end
 
