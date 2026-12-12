@@ -1,0 +1,18 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# n1 and n2 run the statement under @(initial_step) in the same
+# evaluations of the circuit, see initstep-nostate.expect. These are the
+# lines of an evaluation in which only one of them ran it.
+
+# n2 alone: its line is not behind one of n1
+^OSDI n2: kept
+# n1 alone: nothing is behind its line, or something else than a module,
+# or its own line of the next evaluation
+OSDI n1: flat t=[^ ]* in=[^ ]* $
+OSDI n1: flat t=[^ ]* in=[^ ]* [^O]
+OSDI n1: flat t=[^ ]* in=[^ ]* OSDI n1:
+
+# @(initial_step) at a time other than 0
+OSDI n[12]: [a-z]* t=[^0]
+OSDI n[12]: [a-z]* t=0[^ ]

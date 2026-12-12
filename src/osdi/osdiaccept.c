@@ -360,9 +360,11 @@ static GENmodel *osdi_models(const CKTcircuit *ckt, int type) {
 }
 
 /* Does a point of a DC sweep leave something in the instances of this
- * module for the next one? */
+ * module for the next one? Its variables, what its events have seen, or
+ * no more than that @(initial_step) is behind it. */
 static bool osdi_is_swept(const OsdiRegistryEntry *entry) {
-  return osdi_has_hidden_state(entry) || osdi_num_events(entry) > 0;
+  return osdi_has_hidden_state(entry) || osdi_num_events(entry) > 0 ||
+         osdi_waits_initial_step(entry);
 }
 
 /* A DC sweep starts, or the inner one of two starts over: the point that is

@@ -141,6 +141,17 @@
 ## idtref-conv-cubic.cmd with its unknown at 1e10, fails on a loader whose
 ## floor is above the tolerance of the result, as the floor of the
 ## truncation error would be.
+##
+## The initstep-*.cmd tests are for @(initial_step) in a module that is
+## compiled with -s and has no hidden state. initstep-nostate.cmd fails on
+## a loader that tells INITIAL_STEP only to a module with hidden state:
+## the statement never runs. It also fails on one that tells such a module
+## at every point of a DC sweep instead of the first. initstep-named.cmd
+## fails on the first of these loaders, and on one that tells such a
+## module once more in the further evaluation of the first timepoint of a
+## transient, in which a named event occurs. initstep-compact.cmd is the
+## control: the same modules as compact models, which run the statement
+## in every evaluation.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -164,7 +175,8 @@ TESTS = \
 	idtref-lte-self.cmd idtref-lte-mixed.cmd \
 	idtref-load-short.cmd idtref-load-null.cmd idtref-load-outside.cmd \
 	idtref-load-entry.cmd idtref-load-noflag.cmd idtref-load-flagoff.cmd \
-	idtref-conv-cubic.cmd idtref-conv-floor.cmd
+	idtref-conv-cubic.cmd idtref-conv-floor.cmd \
+	initstep-nostate.cmd initstep-named.cmd initstep-compact.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -220,7 +232,10 @@ EXTRA_DIST = \
 	idtref_entry.osdi idtref_noflag.osdi idtref_flagoff.osdi \
 	idtref-load-short.expect idtref-load-null.expect \
 	idtref-load-outside.expect idtref-entry.cir \
-	idtref-cubic.cir idtref-ladder.cir
+	idtref-cubic.cir idtref-ladder.cir \
+	initstep.va initstep_hs.osdi initstep_compact.osdi \
+	initstep.cir initstep-named.cir \
+	initstep-nostate.expect initstep-nostate.absent initstep-named.once
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

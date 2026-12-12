@@ -1,0 +1,115 @@
+`include "disciplines.vams"
+
+// tests/osdi: @(initial_step) in a module that keeps nothing
+//
+// A module that is compiled with -s runs the statement under
+// @(initial_step) only in an evaluation that the simulator tells
+// INITIAL_STEP. That holds whether a variable of the module keeps its
+// value or not: the module has MODULEFLAG_INITIAL_STEP and not
+// MODULEFLAG_COMPACT (src/osdi/osdi.h), and MODULEFLAG_HIDDEN_STATE only
+// if it has such a variable. Compiled without -s the module is a compact
+// model and runs the statement in every evaluation.
+//
+// The statement does two things that show from outside. It doubles the
+// gain of the evaluation it runs in: out is 2 V(in) where it ran and V(in)
+// where it did not, in the solution of a point and in the linearization
+// for a small-signal analysis. And it prints the time and the input, which
+// are not known before the evaluation (a task whose arguments are known at
+// the setup is moved there by the compiler).
+//
+// g is assigned in every evaluation before it is read, so no module has
+// hidden state for it. top, the largest input so far, is read before it
+// is assigned: a module with it has hidden state.
+//
+// Build (see README), with -s and without:
+//   openvaf-r --target_cpu generic -s -o initstep_hs.osdi initstep.va
+//   openvaf-r --target_cpu generic -o initstep_compact.osdi initstep.va
+
+// No variable that keeps its value and no event.
+// $write prints no end of line: the line of istepk, which is evaluated
+// next, ends it.
+module istep(in, out);
+    inout in, out;
+    electrical in, out;
+    real g;
+    analog begin
+        g = 1.0;
+        @(initial_step) begin
+            g = 2.0;
+            $write("flat t=%g in=%g ", $abstime, V(in));
+        end
+        V(out) <+ g * V(in);
+    end
+endmodule
+
+// The twin with hidden state: the same, and pk holds the largest input so
+// far.
+module istepk(in, out, pk);
+    inout in, out, pk;
+    electrical in, out, pk;
+    real g, top;
+    analog begin
+        g = 1.0;
+        @(initial_step) begin
+            g = 2.0;
+            top = 0.0;
+            $strobe("kept t=%g in=%g", $abstime, V(in));
+        end
+        if (V(in) > top)
+            top = V(in);
+        V(out) <+ g * V(in);
+        V(pk) <+ top;
+    end
+endmodule
+
+// istep with a named event at the start of a transient: a timer that is
+// due at time 0 triggers it. The simulator evaluates the instance once for
+// the timer and once more for the named event, on one solution.
+// Only the last task prints an end of line, so what these evaluations
+// print is one line.
+module istepev(in, out);
+    inout in, out;
+    electrical in, out;
+    real g;
+    event ev;
+    analog begin
+        g = 1.0;
+        @(timer(0.0)) begin
+            $write("timer t=%g in=%g ", $abstime, V(in));
+            -> ev;
+        end
+        @(initial_step) begin
+            g = 2.0;
+            $write("flat t=%g in=%g ", $abstime, V(in));
+        end
+        @(ev)
+            $strobe("named t=%g in=%g", $abstime, V(in));
+        V(out) <+ g * V(in);
+    end
+endmodule
+
+// The twin of istepev with hidden state.
+module istepevk(in, out, pk);
+    inout in, out, pk;
+    electrical in, out, pk;
+    real g, top;
+    event ev;
+    analog begin
+        g = 1.0;
+        @(timer(0.0)) begin
+            $write("timer t=%g in=%g ", $abstime, V(in));
+            -> ev;
+        end
+        @(initial_step) begin
+            g = 2.0;
+            top = 0.0;
+            $write("kept t=%g in=%g ", $abstime, V(in));
+        end
+        @(ev)
+            $strobe("named t=%g in=%g", $abstime, V(in));
+        if (V(in) > top)
+            top = V(in);
+        V(out) <+ g * V(in);
+        V(pk) <+ top;
+    end
+endmodule

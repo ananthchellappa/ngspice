@@ -131,6 +131,13 @@ Ngspice-47, June ??, 2026
       $warning, $error and $fatal are freed when they are printed. A
       model that prints at every timepoint lost one block of memory per
       line. Not on Windows and Cygwin.
+    + OSDI: @(initial_step) runs in a model that OpenVAF-Reloaded
+      compiles with hidden state (-s) and in which no variable keeps
+      its value. Its statement never ran: only a model with such a
+      variable was told that the first point of an analysis is being
+      solved. It runs there and at no later point, in a DC sweep at the
+      first point only. A compact model runs it in every evaluation, as
+      before.
     + option interp: a saved device value that is an integer, such as
       @m1[rgeomod] or the new @m1[region], has the value of the nearer
       computed timepoint on the grid of the print step, in the plot and

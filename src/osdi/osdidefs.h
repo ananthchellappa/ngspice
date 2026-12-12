@@ -215,6 +215,21 @@ static inline uint32_t osdi_num_events(const OsdiRegistryEntry *entry) {
   return OSDI_DESCR_HAS(entry, events) ? descr->event_count : 0;
 }
 
+/* Does the statement under @(initial_step) of the module wait until the
+ * simulator says INITIAL_STEP? A module that has such a statement says so
+ * (MODULEFLAG_INITIAL_STEP), and it waits unless it was compiled as a
+ * compact model (MODULEFLAG_COMPACT), which runs the statement in every
+ * evaluation. Hidden state has no part in this: a module compiled with -s
+ * waits also if none of its variables keeps its value. A module from a
+ * compiler that did not have the two flags yet has neither and is never
+ * told. */
+static inline bool osdi_waits_initial_step(const OsdiRegistryEntry *entry) {
+  const OsdiDescriptor *descr = (const OsdiDescriptor *)entry->descriptor;
+  return OSDI_DESCR_HAS(entry, module_flags) &&
+         (descr->module_flags & MODULEFLAG_INITIAL_STEP) &&
+         !(descr->module_flags & MODULEFLAG_COMPACT);
+}
+
 /* The references of the stored quantities of a module (osdi.h, "Reference
  * of a stored quantity"): one entry per node, the offset in the instance
  * data of a double r or UINT32_MAX. NULL if the module has none. The member is

@@ -103,8 +103,8 @@
  * last solve raised, in addition to those that are set, and the point is
  * solved again. Nothing is accepted between the rounds, so every statement
  * runs once in the solution that stands. @(initial_step) is what raises a
- * named event there, or the statement of an above(). A module without
- * hidden state runs the statements under @(initial_step) in every
+ * named event there, or the statement of an above(). A compact model
+ * (MODULEFLAG_COMPACT) runs the statements under @(initial_step) in every
  * evaluation, so an event they trigger is raised after every one of them:
  * it occurs at every such point, once.
  *
@@ -808,14 +808,15 @@ static void read_residuals(const OsdiDescriptor *descr, void *inst,
 }
 
 /* Run the statements of the events whose triggers are set, on the solution
- * of the timepoint that has just been accepted. `accepted` says that the
- * instance has been accepted at this timepoint already, behind an earlier
- * evaluation that raised the named events which occur in this one: it
- * starts from the state of the timepoint itself. `scratch` has room for
- * four values per node of the module. */
+ * of the timepoint that has just been accepted. `again` says that this is
+ * not the first such evaluation of the timepoint: an earlier one raised
+ * the named events which occur in this one. `accepted` says that the
+ * instance has been accepted behind that earlier evaluation, which a
+ * module with hidden state is: it starts from the state of the timepoint
+ * itself. `scratch` has room for four values per node of the module. */
 static int occur(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
                  GENinstance *gen_inst, void *model, bool at_start,
-                 bool accepted, double lag, double *scratch) {
+                 bool again, bool accepted, double lag, double *scratch) {
   const OsdiDescriptor *descr = entry->descriptor;
   void *inst = osdi_instance_data(entry, gen_inst);
   OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
@@ -831,13 +832,17 @@ static int occur(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
   info.abstime = ckt->CKTtime;
   /* CKTdelta already holds the proposal for the next step */
   info.dt = at_start ? 0.0 : ckt->CKTdeltaOld[0];
-  if (accepted) {
+  if (again) {
     /* At the start of a transient the first evaluation is one of the
      * operating point, and @(initial_step) runs in it as it did while that
-     * was solved. The instance has been accepted since: the statement under
-     * @(initial_step) is behind it, and run again it would put back what
-     * the statements of the events have assigned. */
+     * was solved. In a further one the statement under @(initial_step) is
+     * behind the instance, whether the module has hidden state or not: it
+     * has run at this point. Where the instance has been accepted since,
+     * run again it would put back what the statements of the events have
+     * assigned. */
     info.flags &= ~(uint32_t)INITIAL_STEP;
+  }
+  if (accepted) {
     /* No time lies between the state that this evaluation starts from and
      * the timepoint. A step of 0 would say so, but 0 is the step of a
      * point without time, at which slew() and transition() return their
@@ -1109,9 +1114,9 @@ int OSDIopEvents(CKTcircuit *ckt) {
  * are; with none, every trigger is clear.
  *
  * An event occurs once at a timepoint. A ring of named events, or one whose
- * statement triggers it, therefore ends, and so does the event of a module
- * without hidden state that is raised in every evaluation because a
- * statement under @(initial_step) triggers it. */
+ * statement triggers it, therefore ends, and so does the event of a compact
+ * model that is raised in every evaluation because a statement under
+ * @(initial_step) triggers it. */
 static int raise_named(const OsdiDescriptor *descr, void *inst,
                        OsdiEventState *events, uint32_t num_events) {
   int num_new = 0;
@@ -1246,7 +1251,7 @@ int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
         if (!scratch) {
           scratch = TMALLOC(double, 4 * descr->num_nodes);
         }
-        error = occur(ckt, entry, gen_inst, model, at_start, false, lag,
+        error = occur(ckt, entry, gen_inst, model, at_start, false, false, lag,
                       scratch);
 
         /* The named events that these statements raised occur here, and
@@ -1260,8 +1265,8 @@ int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
             error = osdi_accept_instance(ckt, entry, gen_inst, model);
           }
           if (!error) {
-            error = occur(ckt, entry, gen_inst, model, at_start, accepts, lag,
-                          scratch);
+            error = occur(ckt, entry, gen_inst, model, at_start, true, accepts,
+                          lag, scratch);
           }
         }
       }

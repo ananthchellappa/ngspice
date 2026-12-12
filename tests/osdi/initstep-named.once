@@ -1,0 +1,12 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The start of the transient, when its first point is accepted. The timer
+# occurs, and the instance is evaluated with INITIAL_STEP as it was while
+# the operating point was solved: the statement of the timer runs, which
+# triggers the named event, and the one under @(initial_step). The named
+# event occurs in a second evaluation, and @(initial_step) is behind the
+# instance there: only the statement of the event runs, and its task ends
+# the line. n1 is the module without hidden state, n2 its twin with it.
+OSDI n1: timer t=0 in=0\.5 OSDI n1: flat t=0 in=0\.5 OSDI n1: named t=0 in=0\.5$
+OSDI n2: timer t=0 in=0\.5 OSDI n2: kept t=0 in=0\.5 OSDI n2: named t=0 in=0\.5$

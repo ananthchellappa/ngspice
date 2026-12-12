@@ -30,7 +30,18 @@ that lacks one of the instructions it picked.
 last_crossing(), variables that keep their value between timepoints, and
 @(initial_step) that runs only when the simulator says so. Without '-s' a
 model is a compact model, in which transition() and slew() return their
-input.
+input and @(initial_step) runs in every evaluation.
+
+What a module compiled with '-s' is told. The loader sets INITIAL_STEP in
+the flags of eval() while the first point of an analysis is solved: in
+every solve that is not a step of a transient, which is an operating
+point, whichever analysis asks for it, and the first point of a DC sweep
+(of the inner sweep each time it starts over). It tells every module that
+has an @(initial_step) and is not a compact model: MODULEFLAG_INITIAL_STEP
+without MODULEFLAG_COMPACT in its module_flags. Whether a variable of the
+module keeps its value (MODULEFLAG_HIDDEN_STATE) has no part in that; a
+module compiled with '-s' in which none does waits for INITIAL_STEP like
+any other (initstep-nostate.cmd). A compact model is not told.
 
 A .va that changes has to be compiled again, with the commands above, and
 the .osdi committed with it. absdelay.va is a copy of
@@ -135,6 +146,41 @@ e4100917ab59df29...); the comments of the .va are not part of them. If
 the flag or the member changes it has to be built again as well, and
 the order of its nodes read again in the new file, as "The order of the
 nodes of mixed" below does.
+
+initstep.va, at 7e8e8117 of the fork. The compiler binary has the sha256
+36be28d59660f49372ac3b6972939d5720d44a4824be914977bccb317e5550f6. The
+model is built with '-s' and without:
+
+    openvaf-r --target_cpu generic -s -o initstep_hs.osdi initstep.va
+    openvaf-r --target_cpu generic -o initstep_compact.osdi initstep.va
+
+That binary builds both to the same bytes again, 44192 (sha256
+6e88addf239631e8...) and 44200 (sha256 63406f0913f89dd7...); the name of
+the output file is part of them.
+
+What the initstep-*.cmd tests need of these files is in the module_flags
+of their four modules, which are read like this: 'nm -D' has
+OSDI_DESCRIPTORS at 0x6b00 in both, 'readelf -S' shows that the section it
+is in has its address for file offset, the descriptors are 416 bytes
+apart, in the order of the modules in the .va, and module_flags is the
+number at byte 344:
+
+    for k in 0 1 2 3; do
+        od -A n -t u4 -j $((0x6b00 + 416 * k + 344)) -N 4 initstep_hs.osdi
+    done
+
+prints 5, 7, 5 and 7. istep and istepev have MODULEFLAG_INITIAL_STEP (4)
+and MODULEFLAG_ABSTIME (1), and neither MODULEFLAG_HIDDEN_STATE (2) nor
+MODULEFLAG_COMPACT (16): they are compiled with '-s' and no variable of
+theirs keeps its value. istepk and istepevk, their twins, have
+MODULEFLAG_HIDDEN_STATE as well. The compiler says the same when it is
+given '--dump-hs': it lists the variable top for the twins and nothing
+for the other two. For initstep_compact.osdi the loop prints 21 four
+times, with MODULEFLAG_COMPACT. A compiler that finds hidden state in
+istep or istepev builds a file with which the tests hold nothing, and
+they pass: the flags have to be read again when the files are built
+again. One that finds none in the twin fails initstep-nostate.cmd, which
+reads the peak that the twin keeps.
 
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
@@ -635,6 +681,25 @@ What the tests hold
                               1e10 is solved as with its unknown at 1,
                               at most 2 times the rms error and the
                               largest error
+    initstep-nostate.cmd      @(initial_step) in a module that is compiled
+                              with -s and has no hidden state: it runs
+                              while the first point of an analysis is
+                              solved and at no later one, in a transient,
+                              an op, a DC sweep (a first one, a second
+                              one, the inner one of two each time it
+                              starts over), an ac analysis and after
+                              'reset', in the evaluations in which its
+                              twin with hidden state runs it
+    initstep-named.cmd        the same module with a named event that a
+                              timer triggers at time 0: when the first
+                              point of the transient is accepted
+                              @(initial_step) runs in the evaluation for
+                              the timer and not again in the one for the
+                              named event, as in the twin
+    initstep-compact.cmd      the same modules as compact models:
+                              @(initial_step) runs at every point of a
+                              transient, an op, a DC sweep and an ac
+                              analysis
 
 A message that is not freed
 ---------------------------

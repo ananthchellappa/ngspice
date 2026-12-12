@@ -401,8 +401,6 @@ static void load(CKTcircuit *ckt, const GENinstance *gen_inst, void *model,
  * the solve. `mode` is CKTmode for the solve that is running. */
 OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt, const OsdiRegistryEntry *entry,
                           long mode) {
-  const OsdiDescriptor *descr = entry->descriptor;
-
   bool is_init_smsig = mode & MODEINITSMSIG;
   bool is_dc = mode & (MODEDCOP | MODEDCTRANCURVE);
   bool is_ac = mode & (MODEAC | MODEINITSMSIG);
@@ -462,14 +460,14 @@ OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt, const OsdiRegistryEntry *entry,
   }
   sim_info.flags |= CALC_NOISE;
 
-  /* @(initial_step) of a module with hidden state runs only when it is told
-   * to, which is while the first point of an analysis is solved. Here that
-   * is every solve that is not a transient step: the operating point of a
-   * transient, of an AC or a noise analysis, and a point of a DC sweep.
-   * OSDIload() takes the flag away again for an instance that has a point
-   * of the sweep behind it. */
-  if (!is_tran && osdi_has_hidden_state(entry) &&
-      (descr->module_flags & MODULEFLAG_INITIAL_STEP)) {
+  /* @(initial_step) of a module that is not a compact model runs only when
+   * it is told to, whether the module has hidden state or not (see
+   * osdi_waits_initial_step()), which is while the first point of an
+   * analysis is solved. Here that is every solve that is not a transient
+   * step: the operating point of a transient, of an AC or a noise analysis,
+   * and a point of a DC sweep. OSDIload() takes the flag away again for an
+   * instance that has a point of the sweep behind it. */
+  if (!is_tran && osdi_waits_initial_step(entry)) {
     sim_info.flags |= INITIAL_STEP;
   }
 

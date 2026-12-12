@@ -1,0 +1,16 @@
+* tests/osdi: @(initial_step) in a module without hidden state, and its twin
+*   n1  istep   keeps nothing
+*   n2  istepk  the twin with hidden state; V(pk) is the largest V(in) so far
+* V(o1) and V(o2) are 2 V(in) where @(initial_step) ran and V(in) where it
+* did not. vb is there to be swept outside vin.
+.model m1 istep
+.model m2 istepk
+vin in 0 dc 0.5 ac 1 pwl(0 0.5 0.5u 1 1u 0.2)
+vb b 0 dc 0
+rb b 0 1k
+n1 in o1 m1
+n2 in o2 pk m2
+r1 o1 0 1k
+r2 o2 0 1k
+rp pk 0 1k
+.end

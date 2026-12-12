@@ -1,0 +1,8 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# An evaluation of the circuit in which both instances ran the statement
+# under @(initial_step), on a solution with V(in) = 0.5 V: n1, without
+# hidden state, prints no end of line, and n2, its twin with hidden
+# state, ends the line.
+^OSDI n1: flat t=0 in=0\.5 OSDI n2: kept t=0 in=0\.5$
