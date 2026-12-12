@@ -82,7 +82,11 @@ time1 = SPfrontEnd->IFseconds();
 					job->DstartF1)/
 					(job->DnumSteps+1);
 		freqTol = job->DfreqDelta * ckt->CKTreltol;
-					NoOfPoints = job->DnumSteps+1+ (int)floor(freqTol/(job->DfreqDelta));
+		/* start and stop are one frequency: the step is zero, and the
+		 * sweep below ends behind its first point */
+		NoOfPoints = job->DnumSteps+1;
+		if (job->DfreqDelta != 0)
+		    NoOfPoints += (int)floor(freqTol/(job->DfreqDelta));
             break;
         default:
             return(E_BADPARM);

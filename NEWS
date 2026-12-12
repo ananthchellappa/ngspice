@@ -268,6 +268,8 @@ Ngspice-47, June ??, 2026
     + snsave on a circuit that no analysis has been asked for prints
       the warning that only a transient analysis is saved. It ended
       ngspice with a segmentation fault.
+    + A distortion analysis at one frequency, disto lin 1 1k 1k, runs
+      and has one row. It ended ngspice with a malloc error.
     + option interp: unset interp takes effect. After one transient
       with the option every later one was written on the grid of the
       print step as well, after unset interp and also for a circuit

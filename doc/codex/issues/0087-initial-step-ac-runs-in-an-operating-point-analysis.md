@@ -318,10 +318,14 @@ ERROR: noise: @(initial_step("dc")) ran in the load that linearizes the operatin
 Outside the item, the same before and after the change.
 
 - `disto lin 1 1k 1k` on a circuit of one source with `distof1` and two
-  resistors, without any Verilog-A device, ends ngspice with
+  resistors, without any Verilog-A device, ended ngspice with
   `Error: malloc: can't allocate 18446744056529682464 bytes.` and exit
   status 1. `disto lin 3 1k 3k` and `disto dec 2 1k 10k` on the same
-  circuit run. Not looked into.
+  circuit ran. Fixed in the commit behind this one's: with one frequency
+  for start and stop the step of the sweep is zero, and the count of the
+  points divided through it (`src/spicelib/analysis/distoan.c`); test
+  `tests/regression/pipe/disto-one-frequency.cmd`. Left as it is:
+  `disto lin 3 1k 3k` has five rows, 500 Hz apart.
 - After `tran ... uic` the bit `MODEUIC` stays in `CKTmode` for the later
   analyses of the session (seen as modes such as 0x10210 in `tf`, `pz`,
   `sens` and `op` by the run that made the change). Not looked into.

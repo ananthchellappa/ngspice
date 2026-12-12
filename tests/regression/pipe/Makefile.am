@@ -31,7 +31,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	interp-tinystep.cmd \
 	rawfile-ac-device.cmd \
 	showmod-cpl.cmd \
-	snsave-no-analysis.cmd
+	snsave-no-analysis.cmd \
+	disto-one-frequency.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances.
