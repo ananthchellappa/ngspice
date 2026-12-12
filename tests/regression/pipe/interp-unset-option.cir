@@ -1,0 +1,10 @@
+* tests/regression/pipe: a transient whose deck asks for "option interp"
+*
+* The circuit of interp-unset.cir with the option on a card of the deck,
+* where it belongs to this circuit and to no other.
+v1 in 0 pwl(0 0 10n 1 20n 0)
+r1 in out 1k
+c1 out 0 1p
+.options interp
+.tran 1n 20n
+.end

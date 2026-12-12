@@ -20,7 +20,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	interp-integer.cmd \
 	interp-integer-tie.cmd \
 	rawfile-ac-reference.cmd \
-	device-value-before-analysis.cmd
+	device-value-before-analysis.cmd \
+	interp-unset.cmd
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_pipe.sh $(top_builddir)/src/ngspice
 
@@ -31,7 +32,9 @@ EXTRA_DIST = \
     interp-integer.cir \
     interp-integer-tie.cir \
     rawfile-ac-reference.cir \
-    device-value-before-analysis.cir
+    device-value-before-analysis.cir \
+    interp-unset.cir \
+    interp-unset-option.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.
@@ -63,7 +66,8 @@ CLEANFILES = \
 	ii_grid.raw \
 	iit_grid.raw \
 	rar_ascii.raw rar_binary.raw \
-	dvba_*.txt dvba_*.cir
+	dvba_*.txt dvba_*.cir \
+	iu_after.raw
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

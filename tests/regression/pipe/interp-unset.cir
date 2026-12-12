@@ -1,0 +1,11 @@
+* tests/regression/pipe: a transient with and without "option interp"
+*
+* The circuit of interp-unset.cmd: a low pass of 1 kOhm and 1 pF behind a
+* voltage that rises for 10 ns and falls for 10 ns. The print step is 1 ns,
+* so the grid of "option interp" has 21 points, 0 to 20 ns. The simulator
+* computes about three times as many timepoints.
+v1 in 0 pwl(0 0 10n 1 20n 0)
+r1 in out 1k
+c1 out 0 1p
+.tran 1n 20n
+.end

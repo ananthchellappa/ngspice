@@ -184,6 +184,10 @@ Ngspice-47, June ??, 2026
       @m1[all] and show -v list a device without these values, as show
       does. Values that can be set (w, l, @v1[pulse]) and the values of
       a model are read as before.
+    + option interp: unset interp takes effect. After one transient
+      with the option every later one was written on the grid of the
+      print step as well, after unset interp and also for a circuit
+      that was loaded later and never had the option.
 
 
 Ngspice-46, March 29th, 2026

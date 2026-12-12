@@ -208,11 +208,12 @@ beginPlot(JOB *analysisPtr, CKTcircuit *circuitPtr, char *cktName, char *analNam
         if (cp_getvar("printinfo", CP_BOOL, NULL, 0))
             fprintf(cp_err, "(debug printing enabled)\n");
 
-        /* Check to see if we want to save only interpolated data. */
-        if (cp_getvar("interp", CP_BOOL, NULL, 0)) {
-            interpolated = TRUE;
+        /* Check to see if we want to save only interpolated data. The
+           answer is that of this run: a run that begins without the
+           variable is not interpolated, whatever the run before was. */
+        interpolated = cp_getvar("interp", CP_BOOL, NULL, 0);
+        if (interpolated)
             fprintf(cp_out, "Warning: Interpolated raw file data!\n\n");
-        }
 
         *runp = run = TMALLOC(struct runDesc, 1);
 
