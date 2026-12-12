@@ -6251,10 +6251,12 @@ static void inp_fix_param_values(struct card *c)
                 /* new vector elements */
                 newvec = wl_flatten(nwl);
                 wl_free(nwl);
-                /* insert new vector into actual line */
+                /* insert new vector into actual line; a bracket that is
+                   not closed ends with the card, and nothing is behind it */
                 *equal_ptr = '\0';
                 new_str = tprintf(
-                        "%s=[%s] %s", c->line, newvec, end_of_str + 1);
+                        "%s=[%s] %s", c->line, newvec,
+                        *end_of_str ? end_of_str + 1 : end_of_str);
                 tfree(newvec);
 
                 old_str = c->line;
@@ -6297,10 +6299,12 @@ static void inp_fix_param_values(struct card *c)
                 /* new elements of complex variable */
                 newvec = wl_flatten(nwl);
                 wl_free(nwl);
-                /* insert new complex value into actual line */
+                /* insert new complex value into actual line; as above
+                   for a '<' that is not closed */
                 *equal_ptr = '\0';
                 new_str = tprintf(
-                        "%s=<%s> %s", c->line, newvec, end_of_str + 1);
+                        "%s=<%s> %s", c->line, newvec,
+                        *end_of_str ? end_of_str + 1 : end_of_str);
                 tfree(newvec);
 
                 old_str = c->line;
