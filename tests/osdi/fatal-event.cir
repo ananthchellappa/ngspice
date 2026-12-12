@@ -1,0 +1,6 @@
+* tests/osdi: $fatal in the statement of an event of a transient
+vin a 0 dc 1
+* e: $fatal in the statement of a timer that is due at 1 us
+.model me fatalat evt=1 tth=1u
+ne a 0 me
+.end

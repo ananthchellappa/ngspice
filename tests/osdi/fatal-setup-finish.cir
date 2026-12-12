@@ -1,0 +1,6 @@
+* tests/osdi: $finish in the code that sets an instance up
+vin a 0 dc 1
+* q: $finish when the instance is set up
+.model mq fatalat setup=2
+nq a 0 mq
+.end

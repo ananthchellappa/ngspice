@@ -1,0 +1,11 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Each expression is a whole line.
+
+# the line of the module, behind the prefix of osdi_log: one evaluation
+^OSDI(fatal) nf: V(a,b) is above vth$
+# ngspice says which task of a module ended the analysis
+^doAnalyses: a Verilog-A module ended the analysis with \$fatal$
+# the front end, behind the one analysis that was ended
+^op simulation(s) aborted$

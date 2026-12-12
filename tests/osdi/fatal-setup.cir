@@ -1,0 +1,6 @@
+* tests/osdi: $fatal in the code that sets an instance up
+vin a 0 dc 1
+* f: $fatal when the instance is set up
+.model mf fatalat setup=1
+nf a 0 mf
+.end

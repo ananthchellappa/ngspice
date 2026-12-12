@@ -267,6 +267,20 @@
 ## cannot be loaded, or writes the number of the elements of the array as
 ## if it were a real number: each is a column of zeros, with one warning
 ## that names it, through the .once file.
+##
+## fatal-setup.cmd, fatal-load.cmd and fatal-event.cmd are for $fatal and
+## $finish of the module fatalat.va.
+## They fail on a ngspice that reports the task of a module as an error of
+## its own: "impossible error - can't occur" behind the line of the
+## module. fatal-setup.cmd holds $fatal and $finish in the code that sets
+## an instance up, fatal-load.cmd $fatal in an evaluation of an operating
+## point analysis that has no other method left, fatal-event.cmd $fatal in
+## the statement of a timer in a transient. Through their .once and
+## .absent files the line of ngspice names the task and is there once.
+## The first two also hold that the analysis has no values and that the
+## circuit runs in the same session once the task is not called; the third
+## that the transient has no row behind the event and that an operating
+## point is solved behind it.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -301,7 +315,8 @@ TESTS = \
 	vecparam-brackets.cmd vecparam-refused.cmd vecparam-one.cmd \
 	intparam-round.cmd vecparam-readback.cmd \
 	nline-parens.cmd \
-	save-text-array.cmd
+	save-text-array.cmd \
+	fatal-setup.cmd fatal-load.cmd fatal-event.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -391,7 +406,12 @@ EXTRA_DIST = \
 	intparam-round.cir intparam-round.expect intparam-round.absent \
 	vecparam-readback.cir vecparam-readback.expect vecparam-readback.absent \
 	nline-parens.cir nline-parens.expect \
-	save-text-array.cir save-text-array.once save-text-array.absent
+	save-text-array.cir save-text-array.once save-text-array.absent \
+	fatalat.va fatalat_compact.osdi \
+	fatal-setup.cir fatal-setup-finish.cir fatal-load.cir fatal-event.cir \
+	fatal-setup.once fatal-setup.absent fatal-setup.expect \
+	fatal-load.once fatal-load.absent \
+	fatal-event.once fatal-event.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

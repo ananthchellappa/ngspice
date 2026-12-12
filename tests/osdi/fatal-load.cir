@@ -1,0 +1,6 @@
+* tests/osdi: $fatal in an evaluation of an operating point
+vin a 0 dc 1
+* f: $fatal where V(a) is above 0.5 V, which the source holds it at
+.model mf fatalat load=1 vth=0.5
+nf a 0 mf
+.end

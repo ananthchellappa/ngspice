@@ -1,0 +1,33 @@
+`include "disciplines.vams"
+
+// $fatal and $finish where no event is, and $fatal in the statement of an
+// event (Verilog-AMS LRM 9.7.1 and 9.7.3).
+//   setup: 0 nothing, 1 $fatal, 2 $finish. The statement depends on the
+//          parameter alone, so the compiler puts it into the code that sets
+//          an instance up, which runs before anything is solved.
+//   load:  0 nothing, 1 $fatal where V(a,b) is above vth. That statement
+//          depends on the solution and runs in every evaluation.
+//   evt:   0 nothing, 1 $fatal in the statement of a timer that is due at
+//          tth. With 0 the timer is not enabled.
+// The module is the conductance g between its two terminals.
+module fatalat(a, b);
+    inout a, b;
+    electrical a, b;
+    parameter real g = 1m from (0:inf);
+    parameter integer setup = 0 from [0:2];
+    parameter integer load = 0 from [0:1];
+    parameter real vth = 0.5;
+    parameter integer evt = 0 from [0:1];
+    parameter real tth = 1u from (0:inf);
+    analog begin
+        if (setup == 1)
+            $fatal(0, "the parameter setup is 1");
+        if (setup == 2)
+            $finish;
+        I(a, b) <+ g * V(a, b);
+        if (load == 1 && V(a, b) > vth)
+            $fatal(0, "V(a,b) is above vth");
+        @(timer(tth, 0, 1p, evt == 1))
+            $fatal(0, "the timer is due");
+    end
+endmodule

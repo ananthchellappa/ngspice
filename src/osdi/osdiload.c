@@ -12,6 +12,7 @@
 #include "ngspice/iferrmsg.h"
 #include "ngspice/memory.h"
 #include "ngspice/ngspice.h"
+#include "ngspice/sperror.h"
 #include "ngspice/typedefs.h"
 
 #include "osdi.h"
@@ -658,7 +659,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
 
   /* call to $fatal in Verilog-A abort simulation!*/
   if (eval_flags & EVAL_RET_FLAG_FATAL) {
-    return E_PANIC;
+    return E_VAFATAL;
   }
 
   if (eval_flags & EVAL_RET_FLAG_LIM) {

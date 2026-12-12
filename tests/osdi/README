@@ -353,6 +353,32 @@ last evaluation left it. A file in which both modules wait, or neither,
 fails the test: the two are then told the same, and the test holds that
 they are not.
 
+fatalat.va, at 8ea6a5ae of the branch feature/cross-event of the fork,
+with the compiler binary of vecparam.va (sha256
+a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba),
+without '-s':
+
+    openvaf-r --target_cpu generic -o fatalat_compact.osdi fatalat.va
+
+That binary builds it to the same bytes again, also in another
+directory, 27400 (sha256
+380de1019a3a8a2e8ccf3e6a509f20ea445374030adc1ffe14c3f797880df480), and
+has no warning for it. The file has the mode 755. The module is a
+conductance that calls $fatal or $finish where no event is, and $fatal
+in the statement of a timer. What
+fatal-setup.cmd needs of the file is where the compiler put the two
+statements that depend on the parameter setup alone: into
+setup_instance, which runs when the circuit is set up, and not into
+eval(). The run says so: the loader prints "Error in instance (or model
+for instance)" behind the line of the module, and ngspice names the
+routine "OSDI setup_instance", which fatal-setup.once holds. A file that
+has the statements in eval() fails the test: an operating point analysis
+in whose evaluations a task is called begins a plot, and the test holds
+that there is none. $fatal where a voltage is above a threshold depends
+on the solution and is in eval(), which fatal-load.cmd needs. The timer
+is enabled by the parameter evt alone; fatal-event.cmd needs its
+statement to run at the event.
+
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
 
@@ -1033,6 +1059,27 @@ What the tests hold
                               times each and behind alter and altermod,
                               and listed by show and showmod; the
                               transient behind the questions runs
+    fatal-setup.cmd           $fatal and $finish in the code that sets an
+                              instance up: the analysis does not run, and
+                              the line of ngspice behind the line of the
+                              module names the task and the routine, once,
+                              where it said "impossible error"; with the
+                              parameter changed by altermod the circuit
+                              is solved in the same session
+    fatal-load.cmd            $fatal in an evaluation of an operating
+                              point analysis that has no other method
+                              left ('optran 1 0 0 0 0 0'): the analysis
+                              has no values, and the line of ngspice
+                              names the task, once, where it said
+                              "impossible error"; with the source below
+                              the threshold the circuit is solved in the
+                              same session
+    fatal-event.cmd           $fatal in the statement of a timer in a
+                              transient: the transient has no row behind
+                              the event, and the line of ngspice names
+                              the task, once, where it said "impossible
+                              error"; an operating point is solved in the
+                              same session
 
 A message that is not freed
 ---------------------------

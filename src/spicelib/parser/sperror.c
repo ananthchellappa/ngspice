@@ -98,6 +98,12 @@ const char *SPerror(int type)
     case E_OPVMAX:
 	msg = "no operating point within opvmax";
 	break;
+    case E_VAFATAL:
+	msg = "a Verilog-A module ended the analysis with $fatal";
+	break;
+    case E_VAFINISH:
+	msg = "a Verilog-A module ended the analysis with $finish";
+	break;
     case E_NOANAL:
 	msg = "no such analysis type";
 	break;

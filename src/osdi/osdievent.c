@@ -119,6 +119,7 @@
 #include "ngspice/iferrmsg.h"
 #include "ngspice/memory.h"
 #include "ngspice/ngspice.h"
+#include "ngspice/sperror.h"
 
 #include "osdi.h"
 #include "osdidefs.h"
@@ -857,8 +858,10 @@ static int occur(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
             osdi_num_transitions(entry));
   read_residuals(descr, inst, is);
 
+  /* $fatal in the statement of an event: the doing of the module, no
+   * internal error, and named as in OSDIload(). */
   if (extra->eval_flags & EVAL_RET_FLAG_FATAL) {
-    return (E_PANIC);
+    return (E_VAFATAL);
   }
   take_requests(ckt, gen_inst, extra, NULL);
 

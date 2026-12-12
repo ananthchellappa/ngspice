@@ -351,6 +351,14 @@ Ngspice-47, June ??, 2026
       run into a rawfile (run <file>) goes on as well; the header of a
       resumed file is not brought up to date, with the option and
       without it.
+    + OSDI: behind $fatal of a Verilog-A model ngspice said "doAnalyses:
+      impossible error - can't occur", as for an error of its own, when
+      the task was called in the statement of an event, while an
+      instance is set up, or in an iteration of an operating point that
+      has no other method left. It now says "doAnalyses: a Verilog-A
+      module ended the analysis with $fatal", and "... with $finish"
+      behind $finish while an instance is set up. The analysis ends as
+      before.
 
 
 Ngspice-46, March 29th, 2026

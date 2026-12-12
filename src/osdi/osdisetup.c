@@ -13,6 +13,7 @@
 #include "ngspice/klu.h"
 #include "ngspice/memory.h"
 #include "ngspice/ngspice.h"
+#include "ngspice/sperror.h"
 #include "ngspice/typedefs.h"
 
 #include "osdi.h"
@@ -26,8 +27,14 @@
  * Handles any errors raised by the setup_instance and setup_model functions
  */
 static int handle_init_info(OsdiInitInfo info, const OsdiDescriptor *descr) {
-  if (info.flags & (EVAL_RET_FLAG_FATAL | EVAL_RET_FLAG_FINISH)) {
-    return (E_PANIC);
+  /* The module has called $fatal or $finish in the code that sets it up,
+   * and has printed what it had to say. The error names the task: this is
+   * the doing of the module, no internal error. */
+  if (info.flags & EVAL_RET_FLAG_FATAL) {
+    return (E_VAFATAL);
+  }
+  if (info.flags & EVAL_RET_FLAG_FINISH) {
+    return (E_VAFINISH);
   }
 
   if (info.num_errors == 0) {

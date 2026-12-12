@@ -32,6 +32,8 @@ Author: 1985 Thomas L. Quarles
 #define E_NONOISE (E_PRIVATE+17) /* no noise analysis - NONOISE defined */
 #define E_OPSTOPPED (E_PRIVATE+18) /* operating point given up on an interrupt */
 #define E_OPVMAX (E_PRIVATE+19) /* operating point with a voltage beyond opvmax */
+#define E_VAFATAL (E_PRIVATE+20) /* a Verilog-A module called $fatal */
+#define E_VAFINISH (E_PRIVATE+21) /* a Verilog-A module called $finish in its set-up */
 
 const char *SPerror(int type);
 
