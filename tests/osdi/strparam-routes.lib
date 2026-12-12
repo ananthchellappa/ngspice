@@ -1,0 +1,16 @@
+* tests/osdi: the library of strparam-routes.cir
+*   Corner  a model card of strparam.va with a quoted label, and the
+*           section Cells
+*   Cells   a subcircuit with an instance of strparam.va, whose line has a
+*           quoted tag
+.lib Corner
+.model Ml strparam label="MixedCase PMOS"
+.lib strparam-routes.lib Cells
+.endl
+
+.lib Cells
+.subckt Cell sel lab tg
+.model Ms strparam
+Ns sel lab tg Ms tag="Tag of Inst"
+.ends
+.endl

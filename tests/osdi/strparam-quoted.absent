@@ -1,0 +1,5 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# The second word of a quoted text taken for the name of a parameter.
+unrecognized parameter

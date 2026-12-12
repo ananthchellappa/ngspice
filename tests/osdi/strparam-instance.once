@@ -1,0 +1,16 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Each expression is a whole line of the module, behind the prefix of
+# osdi_log with the name of the instance: tag as it arrived, between angle
+# brackets.
+
+# the default mode, in which the instances are ni, nd and ne
+^OSDI ni: tag <Tag of Inst>$
+^OSDI nd: tag <Tag of Model>$
+^OSDI ne: tag <Tag of Inst>$
+
+# casemode=distinguish, in which they are Ni, Nd and Ne
+^OSDI Ni: tag <Tag of Inst>$
+^OSDI Nd: tag <Tag of Model>$
+^OSDI Ne: tag <Tag of Inst>$

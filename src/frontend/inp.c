@@ -1018,7 +1018,14 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
                 /* lines .op, .meas, .tf added to wl_first */
                 inp_casefix(s); /* s: first token from line */
                 /* Do not eliminate " around netnames, to allow '/' or '-' in netnames */
+#ifdef OSDI
+                /* A model card waits for the pre_ commands: whether its
+                   quotes stay hangs on its type, which an OSDI library that
+                   one of them loads may bring (inp_osdi_strings() below). */
+                if (!eqc(s, ".plot") && !eqc(s, ".print") && !eqc(s, ".model"))
+#else
                 if (!eqc(s, ".plot") && !eqc(s, ".print"))
+#endif
                     inp_casefix(dd->line);
                 if (eqc(s, ".width") ||
                         ciprefix(".four", s) ||
@@ -1061,6 +1068,16 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
 #endif
             wl_free(pre_controls);
         }
+
+#ifdef OSDI
+        /* The OSDI libraries of the deck are loaded: the model cards get
+           what the loop above gave the other cards, and a string value of
+           a Verilog-A module gets its capitals back, in the deck and in
+           the copy of a deck that was read just now. */
+        inp_osdi_strings(deck->nextcard, TRUE);
+        if ((fp || intfile) && mc_deck)
+            inp_osdi_strings(mc_deck->nextcard, FALSE);
+#endif
 
         /* The draw log's record set for this parse starts here, after
            eval_opt() and the pre_ commands have seeded, and ends before the

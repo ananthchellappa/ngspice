@@ -112,7 +112,12 @@ struct card {
        a card copied for a subcircuit instantiation, or any card at all in a
        mode that does not fold.  term_insert() reads it to report a node name
        the deck spelled two ways, which is the one thing a fold run cannot
-       otherwise know.  Appended rather than inserted: src/xspice/icm/dlmain.c
+       otherwise know.  inp_osdi_strings() reads it to give the text in
+       double quotes on a card of a Verilog-A module its capitals back; for
+       that a card with a double quote keeps it when it is copied out of a
+       library section (expand_section_ref()) and into the stored deck
+       (inp_deckcopy_oc()).
+       Appended rather than inserted: src/xspice/icm/dlmain.c
        is compiled into every .cm, so a field ahead of w/l/nf/compmod moves
        them for a code model built against an older header.
        doc/codex/issues/0068 */

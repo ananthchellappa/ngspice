@@ -1,0 +1,60 @@
+`include "disciplines.vams"
+
+// tests/osdi: a module that says which strings it was given
+//   sel  1 V with kind "NMOS", -1 V with kind "PMOS"
+//   lab  1 V if label is "MixedCase PMOS", 2 V if it is "Word", 3 V if it
+//        is "word", else 0 V
+//   tg   1 V if tag is "Tag of Inst", 2 V if it is "Tag of Model", else 0 V
+//
+// kind is limited to a list: a text that does not arrive as one of the two
+// is refused when the model is set up, and no analysis runs. label takes
+// any text. tag is an instance parameter, which an instance line gives, or
+// the model card for all its instances.
+//
+// The texts that lab and tg compare with are those of the decks of the
+// strparam-*.cmd tests. They stand here because a test cannot compare two
+// strings that it gave to the module: both have come the same way, and a
+// simulator that changes one has changed the other.
+//
+// The $strobe tasks print the strings as they arrived, between angle
+// brackets, so that a blank at either end would show. They stand in the
+// statement of a timer() event, which runs once (see logmsg.va), and a
+// transient that ends before tdue prints nothing.
+//
+// Build (see README): openvaf-r --target_cpu generic -s -o strparam_hs.osdi strparam.va
+module strparam(sel, lab, tg);
+    inout sel, lab, tg;
+    electrical sel, lab, tg;
+    parameter real tdue = 1u from [0:inf);
+    parameter string kind = "NMOS" from '{"NMOS", "PMOS"};
+    parameter string label = "none";
+    (* type = "instance" *) parameter string tag = "none";
+    analog begin
+        @(timer(tdue)) begin
+            $strobe("kind <%s>", kind);
+            $strobe("label <%s>", label);
+            $strobe("tag <%s>", tag);
+        end
+
+        if (kind == "PMOS")
+            V(sel) <+ -1.0;
+        else
+            V(sel) <+ 1.0;
+
+        if (label == "MixedCase PMOS")
+            V(lab) <+ 1.0;
+        else if (label == "Word")
+            V(lab) <+ 2.0;
+        else if (label == "word")
+            V(lab) <+ 3.0;
+        else
+            V(lab) <+ 0.0;
+
+        if (tag == "Tag of Inst")
+            V(tg) <+ 1.0;
+        else if (tag == "Tag of Model")
+            V(tg) <+ 2.0;
+        else
+            V(tg) <+ 0.0;
+    end
+endmodule

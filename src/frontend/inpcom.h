@@ -42,4 +42,10 @@ extern char* search_plain_identifier(char* str, const char* identifier);
    way rather than growing their own copies. */
 extern char elem_letter(const char *line);
 
+/* For inp_spsource(), when the pre_ commands of a deck have run: the model
+   cards go through inp_casefix() (casefix), and a text in quotes on a card
+   of a Verilog-A module gets back the capitals that the default case mode
+   took from it.  Only in a build with OSDI. */
+extern void inp_osdi_strings(struct card *deck, bool casefix);
+
 #endif

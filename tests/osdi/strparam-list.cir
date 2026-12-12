@@ -1,0 +1,12 @@
+* tests/osdi: a text that a Verilog-A module limits to a list
+*   Np  kind is "PMOS", one of the two texts that strparam.va allows
+*   Nn  kind is "NMOS", the other one
+* The nodes of an instance are sel, lab and tg of strparam.va, with the
+* letter of the instance behind them. The instances are named with a
+* capital so that what they print tells the case mode: the default mode
+* reads Np as np.
+.model Mp strparam kind="PMOS"
+.model Mn strparam kind="NMOS"
+Np selp labp tgp Mp
+Nn seln labn tgn Mn
+.end

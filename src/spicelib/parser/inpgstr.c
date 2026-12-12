@@ -39,11 +39,16 @@ int INPgetStr(char **line, char **token, int gobble)
     *line = point;
     /* now find all good characters */
     for (point = *line; *point != '\0'; point++) {
-	if ((*point == ' ') ||
+	if (separator) {
+	    /* a token in quotes ends at its closing quote and nowhere
+	       else: its blanks are part of it */
+	    if (*point == separator)
+		break;
+	} else if ((*point == ' ') ||
 	    (*point == '\t') ||
 	    (*point == '=') ||
 	    (*point == '(') ||
-	    (*point == ')') || (*point == ',') || (*point == separator))
+	    (*point == ')') || (*point == ','))
 	    break;
     }
 

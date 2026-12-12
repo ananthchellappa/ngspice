@@ -1,0 +1,20 @@
+* tests/osdi: numbers and expressions in quotes on the cards of a Verilog-A module
+*   n1  tdue is a number in quotes
+*   n2  tdue is an expression in braces, in quotes
+*   n3  tdue is an expression with temper, in quotes
+*   n4  label, on the model card, and tag, on the instance line, are the
+*       name of a .param that holds a text, in braces, in quotes
+* The nodes of an instance are sel, lab and tg of strparam.va, with the
+* number of the instance behind them. The names are in lower case: the
+* command file reads the parameters by the names of the models, which are
+* then the same in every case mode.
+.param tt=3u wd="Word"
+.model m1 strparam tdue="1.5U"
+.model m2 strparam tdue="{tt}"
+.model m3 strparam tdue="{temper*1n+1u}"
+.model m4 strparam label="{wd}"
+n1 sel1 lab1 tg1 m1
+n2 sel2 lab2 tg2 m2
+n3 sel3 lab3 tg3 m3
+n4 sel4 lab4 tg4 m4 tag="{wd}"
+.end

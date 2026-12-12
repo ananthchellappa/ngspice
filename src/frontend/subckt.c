@@ -1136,6 +1136,11 @@ struct card *inp_deckcopy_oc(struct card * deck)
         d->linesource = deck->linesource;
         d->linenum = i++;
         d->line = copy(deck->line);
+        /* A card with a text in quotes takes its pre-fold text along:
+           inp_osdi_strings() gives a string value of a Verilog-A module its
+           capitals back from it, in this copy as in the deck. */
+        if (deck->line_case && strchr(deck->line, '"'))
+            d->line_case = copy(deck->line_case);
         if (deck->error) {
             d->error = copy(deck->error);
         }

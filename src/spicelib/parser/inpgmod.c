@@ -161,7 +161,17 @@ create_model(CKTcircuit *ckt, INPmodel *modtmp, INPtables *tab)
             if (p) {
                 char *value;
 
-                INPgetTok(&line, &value, 1);
+#ifdef OSDI
+                /* A text in quotes is one value, with its blanks and its
+                   quotes, for INPgetValue() to read when an instance is
+                   made.  Only the card of an OSDI model has quotes here. */
+                if (*line == '"' && strchr(line + 1, '"')) {
+                    char *end = strchr(line + 1, '"') + 1;
+                    value = copy_substring(line, end);
+                    line = end;
+                } else
+#endif
+                    INPgetTok(&line, &value, 1);
                 if (p->dataType & IF_SET) {
                     modtmp->INPmodfast->defaults =
                         wl_cons(copy(parm),

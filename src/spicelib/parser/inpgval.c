@@ -12,6 +12,21 @@ Author: 1985 Thomas L. Quarles
 
 extern bool ft_ngdebug;
 
+/* On a card of a Verilog-A module the double quotes are still there, for
+   its string parameters (inp_casefix()).  Around a number they are what
+   they are on every other card by now: blanks. */
+static void
+blank_quotes(char *s)
+{
+    s += strspn(s, " \t=");
+    if (*s == '"') {
+        char *e = strchr(s + 1, '"');
+        *s = ' ';
+        if (e)
+            *e = ' ';
+    }
+}
+
 IFvalue *
 INPgetValue(CKTcircuit *ckt, char **line, int type, INPtables *tab)
 {
@@ -27,10 +42,12 @@ INPgetValue(CKTcircuit *ckt, char **line, int type, INPtables *tab)
     /* make sure we get rid of extra bits in type */
     type &= IF_VARTYPES;
     if (type == IF_INTEGER) {
+        blank_quotes(*line);
         tmp = INPevaluate(line, &error, 1);
         temp.iValue = (int) floor(0.5 + tmp);
         /* printf(" returning integer value %d\n",temp.iValue); */
     } else if (type == IF_REAL) {
+        blank_quotes(*line);
         temp.rValue = INPevaluate(line, &error, 1);
         /* printf(" returning real value %e\n",temp.rValue); */
     } else if (type == IF_REALVEC) {

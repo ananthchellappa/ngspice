@@ -1,0 +1,7 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# A later word of a quoted text taken for the name of a parameter, on an
+# instance line and on a model card.
+unknown parameter
+unrecognized parameter

@@ -1,0 +1,18 @@
+* tests/osdi: a quoted text on a card that is not one line of the deck file
+*   Nl  its model card stands in a section of a library
+*   X1  a subcircuit of that library, whose instance line Ns has a tag; it
+*       stands in a second section, which the first one names
+*   Nc  its model card and its own line are each written on two lines, the
+*       first of which ends in two backslashes
+* The nodes of an instance are sel, lab and tg of strparam.va, with the
+* letter of the instance behind them. The instances are named with a
+* capital so that what they print tells the case mode: the default mode
+* reads Nl as nl.
+.lib strparam-routes.lib Corner
+Nl sell labl tgl Ml
+X1 sels labs tgs Cell
+.model Mc strparam \\
+label="MixedCase PMOS"
+Nc selc labc tgc Mc \\
+tag="Tag of Inst"
+.end

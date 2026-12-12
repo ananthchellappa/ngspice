@@ -171,6 +171,24 @@
 ## analysis is the transient before it for modules that keep state, and
 ## sens-divider.cmd the derivatives of a divider and that of a module
 ## with nodes of its own.
+##
+## The strparam-*.cmd tests fail on a ngspice that does not hand a module
+## the text between the double quotes as the deck wrote it: one that lower
+## cases it with the card in the default case mode, or cuts it at its first
+## blank in any mode. strparam-quoted.cmd holds a text with capitals and a
+## blank on a model card, and that a text from a .param arrives as it did.
+## strparam-list.cmd holds a text that the module limits to a list, which
+## such a ngspice can only leave at its default: "pmos" is refused.
+## strparam-instance.cmd holds the same for an instance parameter, on the
+## instance line and on the model card. strparam-number.cmd fails on one
+## that keeps the quotes of a module's cards for such a text and then reads
+## a number or an expression in quotes other than before: it holds a
+## quoted number, a quoted expression in braces, one with temper and the
+## text of a .param. strparam-routes.cmd fails on one that gives the
+## capitals back in the default mode only on a card that is one line of
+## the deck file: its model cards and instance lines come from a library
+## section, one of them through a section that the first names, and from
+## a line that ends in two backslashes and the line behind it.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -197,7 +215,9 @@ TESTS = \
 	idtref-conv-cubic.cmd idtref-conv-floor.cmd \
 	initstep-nostate.cmd initstep-named.cmd initstep-compact.cmd \
 	finalstep-warn.cmd finalstep-compact.cmd \
-	pz-lowpass.cmd pz-events.cmd sens-divider.cmd
+	pz-lowpass.cmd pz-events.cmd sens-divider.cmd \
+	strparam-quoted.cmd strparam-list.cmd strparam-instance.cmd \
+	strparam-number.cmd strparam-routes.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -260,7 +280,15 @@ EXTRA_DIST = \
 	finalstep.va finalstep_hs.osdi finalstep_compact.osdi finalstep.cir \
 	finalstep-warn.once finalstep-warn.absent \
 	finalstep-compact.expect finalstep-compact.absent \
-	pz-lowpass.cir sens-divider.cir
+	pz-lowpass.cir sens-divider.cir \
+	strparam.va strparam_hs.osdi \
+	strparam-quoted.cir strparam-list.cir strparam-instance.cir \
+	strparam-number.cir strparam-routes.cir strparam-routes.lib \
+	strparam-quoted.once strparam-quoted.absent \
+	strparam-list.once strparam-list.absent \
+	strparam-instance.once strparam-instance.absent \
+	strparam-number.once strparam-number.absent \
+	strparam-routes.once strparam-routes.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

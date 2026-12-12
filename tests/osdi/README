@@ -226,6 +226,20 @@ finalstep-warn.cmd passes on either loader; with none in fstepi without
 '-s', finalstep-compact.cmd does. The flags have to be read again when
 the files are built again.
 
+strparam.va, at 70b32b48 of the fork, whose code is that of c17eba28. The
+compiler binary has the sha256
+8a1ca562d54cd6f6eb59c7f7ec2cbbdc02c9612659786652d6562b86df9cf999. The
+model is built with hidden state:
+
+    openvaf-r --target_cpu generic -s -o strparam_hs.osdi strparam.va
+
+That binary builds it to the same bytes again, 27704 (sha256
+bdd1f42ed61420fa...), and has no warning for it. The module keeps
+nothing: it is a real parameter for the time of its event and three
+string parameters, one of them an instance parameter and one limited to
+a list, an output for each string that says which text arrived, and a
+timer() event that prints the three.
+
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
 
@@ -770,6 +784,37 @@ What the tests hold
                               also behind an op and a pole-zero analysis,
                               and those of a divider with a Verilog-A
                               resistor at DC and at two frequencies
+    strparam-quoted.cmd       a string parameter gets the text between the
+                              double quotes of a model card as the deck
+                              wrote it, capitals and blank, in the three
+                              case modes and from the copy of the deck
+                              that 'reset' parses; a text that comes from
+                              a .param without quotes arrives as before,
+                              lower cased in the default mode
+    strparam-list.cmd         a string parameter that the module limits
+                              to a list accepts each text of the list,
+                              which is in capitals, in the default mode
+                              and with casemode=distinguish
+    strparam-instance.cmd     the same for an instance parameter: a text
+                              on the instance line, one on the model card
+                              for the instances of it, and the first
+                              before the second
+    strparam-number.cmd       what stands in quotes on the card of a
+                              module and is no text is read as on any
+                              other card: a number, an expression in
+                              braces, one with temper, and the text of a
+                              .param in braces, on a model card and on an
+                              instance line
+    strparam-routes.cmd       the text between the double quotes arrives
+                              as the deck wrote it also from a card that
+                              is not one line of the deck file: a model
+                              card in a section of a library, an instance
+                              line in a subcircuit of a section that the
+                              first names, and a model card and an
+                              instance line that are continued with two
+                              backslashes; in the default mode, from the
+                              copy of the deck that 'reset' parses, and
+                              with casemode=distinguish
 
 A message that is not freed
 ---------------------------

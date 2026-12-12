@@ -1,0 +1,13 @@
+* tests/osdi: a text on the model card of a Verilog-A module
+*   Nq  label is a quoted text with a blank and with capitals
+*   Nu  label is not quoted: the name of a .param that holds a text
+* The nodes of an instance are sel, lab and tg of strparam.va, with the
+* letter of the instance behind them. The instances are named with a
+* capital so that what they print tells the case mode: the default mode
+* reads Nq as nq.
+.param wd="Word"
+.model Mq strparam label="MixedCase PMOS"
+.model Mu strparam label=wd
+Nq selq labq tgq Mq
+Nu selu labu tgu Mu
+.end

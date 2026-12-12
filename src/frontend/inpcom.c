@@ -2435,7 +2435,11 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
            expansion -- works on the folded text.  It is handed to the card
            below and read back by term_insert() through the card being parsed,
            so that a node interned from this card can be reported under the
-           spelling that produced it.  doc/codex/issues/0068 */
+           spelling that produced it.  doc/codex/issues/0068
+           inp_osdi_strings() reads it too: the text in double quotes on a
+           card of a Verilog-A module gets its capitals back from it, so a
+           card that loses it on its way into the deck hands the module a
+           lower cased string. */
         tfree(precase);
         precase = inp_case_folding() ? copy(buffer) : NULL;
         {
@@ -2665,11 +2669,23 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
 
             tfree(buffer);
             buffer = new_buffer;
+            /* The pre-fold text gets the '+' too: case_continuation()
+               takes it up there, and the card that is stitched from this
+               line would have no pre-fold text without it. */
+            if (precase) {
+                char *new_precase = tprintf("+%s", precase);
+
+                tfree(precase);
+                precase = new_precase;
+            }
         }
 
         /* If \\ at end of line is found, next line in loop will get + (see
          * code above) */
         shell_eol_continuation = chk_for_line_continuation(buffer);
+        /* and the pre-fold text loses its \\ as the card has */
+        if (shell_eol_continuation && precase)
+            (void) chk_for_line_continuation(precase);
 
         {
             end = insert_new_line(
@@ -4320,6 +4336,172 @@ static char *inp_spawn_brace(char *s)
 }
 
 
+#ifdef OSDI
+/* Is this a card of a Verilog-A module: an N card, or a .model card whose
+   type is the name of a module that an OSDI library has brought?  A string
+   parameter of a module takes the text between double quotes as the deck
+   wrote it, so on such a card the quotes stay (inp_casefix()) and the text
+   between them gets its capitals back (inp_osdi_strings()).  For a model
+   card the answer is good only once the pre_osdi commands of the deck have
+   run: before that the library may not be loaded. */
+
+static bool inp_osdi_card(const char *line)
+{
+    const char *s, *e;
+    char *type;
+    int dev;
+
+    if (*line == 'n' || *line == 'N')
+        return TRUE;
+    if (!ciprefix(".model", line))
+        return FALSE;
+
+    /* .model <name> <type> */
+    s = skip_ws(skip_non_ws(skip_ws(skip_non_ws(line))));
+    for (e = s; *e && !isspace_c(*e) && *e != '('; e++)
+        ;
+    type = copy_substring(s, e);
+    dev = INPtypelook(type);
+    tfree(type);
+
+    return dev >= 0 && ft_sim->devices[dev]->registry_entry != NULL;
+}
+
+
+/* Do two texts have the same letters, case aside?  What is no letter is
+   not compared: the reader has made one blank of several by now. */
+
+static bool same_letters(const char *a, const char *a_e,
+        const char *b, const char *b_e)
+{
+    for (;;) {
+        while (a < a_e && !isalpha_c(*a))
+            a++;
+        while (b < b_e && !isalpha_c(*b))
+            b++;
+        if (a == a_e || b == b_e)
+            return a == a_e && b == b_e;
+        if (tolower_c(*a) != tolower_c(*b))
+            return FALSE;
+        a++;
+        b++;
+    }
+}
+
+
+/* Give each text between double quotes in `line' the capitals it has in
+   `raw', which is the same card as the deck wrote it (struct card's
+   line_case).  A text of line is looked for in raw behind the one before
+   it, letter for letter, so that a comment of raw with quotes in it, which
+   line no longer has, is passed over.  A text that is not found stays as it
+   is.  So does what stands in braces inside the quotes: that is an
+   expression, which numparam evaluates there as anywhere, with the names
+   of the folded deck. */
+
+static void restore_quoted_case(char *line, const char *raw)
+{
+    char *s, *e;
+
+    for (s = strchr(line, '"'); s; s = strchr(e + 1, '"')) {
+        const char *r, *r_e;
+
+        e = strchr(++s, '"');
+        if (!e)
+            break;
+        for (r = strchr(raw, '"'); r; r = strchr(r + 1, '"')) {
+            r_e = strchr(++r, '"');
+            if (!r_e)
+                break;
+            if (same_letters(s, e, r, r_e)) {
+                int braces = 0;
+                for (; s < e; s++) {
+                    if (*s == '{')
+                        braces++;
+                    else if (*s == '}')
+                        braces--;
+                    if (!isalpha_c(*s))
+                        continue;
+                    while (!isalpha_c(*r))
+                        r++;
+                    if (braces <= 0)
+                        *s = *r;
+                    r++;
+                }
+                raw = r_e + 1;
+                break;
+            }
+        }
+    }
+}
+
+
+/* Take the quotes from an expression: a text between double quotes that is
+   one expression in braces and no more, "{...}", or one with the word
+   temper, whose braces inp_temper_compat() has taken already.  That is a
+   value which numparam or the temper code works out, and every stage
+   behind this one reads it without quotes, as it does on the card of any
+   other device. */
+
+static void unquote_expressions(char *line)
+{
+    char *s, *e;
+
+    for (s = strchr(line, '"'); s; s = strchr(e + 1, '"')) {
+        const char *p, *t;
+        int depth = 0;
+
+        e = strchr(s + 1, '"');
+        if (!e)
+            break;
+        t = search_identifier(s + 1, "temper", line);
+        p = skip_ws(s + 1);
+        if (*p == '{')
+            do {
+                if (*p == '{')
+                    depth++;
+                else if (*p == '}')
+                    depth--;
+                p++;
+            } while (depth > 0 && p < e);
+        else
+            depth = 1;
+        if ((t && t < e) || (depth == 0 && skip_ws(p) == e))
+            *s = *e = ' ';
+    }
+}
+
+
+/* Called once per deck when its pre_ commands have run, which is when the
+   OSDI libraries it names are loaded, for the deck and for the copy of it
+   that a 'reset' parses.
+
+   A model card has not been through inp_casefix() yet, because whether its
+   quotes stay hangs on its type: it goes through now (`casefix'; the copy
+   never does).
+
+   On a card of a Verilog-A module the text between double quotes gets back
+   the capitals that inp_read() took from it in the default case mode: a
+   module is given the string that the deck wrote.  Only the reader of that
+   mode leaves a line_case, and only for a card it has read itself; a card
+   that is parsed again from the copy has none and needs none, its text is
+   the restored one. */
+
+void inp_osdi_strings(struct card *deck, bool casefix)
+{
+    struct card *c;
+
+    for (c = deck; c; c = c->nextcard) {
+        bool model = ciprefix(".model", c->line);
+
+        if (c->line_case && strchr(c->line, '"') && inp_osdi_card(c->line))
+            restore_quoted_case(c->line, c->line_case);
+        if (casefix && model)
+            inp_casefix(c->line);
+    }
+}
+#endif
+
+
 /*-------------------------------------------------------------------------*
   removes  " " quotes, returns lower case letters,
   replaces non-printable characters with '_', however if
@@ -4330,6 +4512,8 @@ static char *inp_spawn_brace(char *s)
   string valued parameter or a file path survives verbatim.
   If there is a XSPICE code model .model line with file input,
   keep quotes and case for the file path.
+  Leave quotes in the cards of a Verilog-A module, N and .model,
+  for its string parameters.
   *-------------------------------------------------------------------------*/
 
 void inp_casefix(char *string)
@@ -4361,6 +4545,13 @@ void inp_casefix(char *string)
         /* Keep quoted strings in X lines */
         keepquotes = keepquotes ||
                 ((*string == 'x' || *string == 'X') && strchr(string, '\"'));
+#ifdef OSDI
+        /* Keep the text of a string parameter of a Verilog-A module whole */
+        if (!keepquotes && strchr(string, '\"') && inp_osdi_card(string)) {
+            unquote_expressions(string);
+            keepquotes = TRUE;
+        }
+#endif
 
         while (*string) {
 #ifdef XSPICE
@@ -4871,6 +5062,14 @@ static struct card *expand_section_ref(struct card *c, const char *dir_name)
             for (; t; t = t->nextcard) {
                 c = insert_new_line(
                         c, copy(t->line), t->linenum, t->linenum_orig, t->linesource);
+                /* A card with a text in quotes takes its pre-fold text
+                   along, as it does into the stored deck
+                   (inp_deckcopy_oc()): inp_osdi_strings() gives a string
+                   value of a Verilog-A module its capitals back from it,
+                   and without it the text of a library card stays lower
+                   cased in the default case mode. */
+                if (t->line_case && strchr(t->line, '"'))
+                    c->line_case = copy(t->line_case);
                 if (t == section_def) {
                     c->line[0] = '*';
                     c->line[1] = '<';

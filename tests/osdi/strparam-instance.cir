@@ -1,0 +1,15 @@
+* tests/osdi: string values of an instance parameter of a Verilog-A module
+*   Ni  tag is a quoted text on the instance line
+*   Nd  tag is a quoted text on the model card, for the instances of it
+*   Ne  the same model, and a tag on the instance line, which is the one
+*       the instance has
+* The nodes of an instance are sel, lab and tg of strparam.va, with the
+* letter of the instance behind them. The instances are named with a
+* capital so that what they print tells the case mode: the default mode
+* reads Ni as ni.
+.model Mi strparam
+.model Md strparam tag="Tag of Model"
+Ni seli labi tgi Mi tag="Tag of Inst"
+Nd seld labd tgd Md
+Ne sele labe tge Md tag="Tag of Inst"
+.end
