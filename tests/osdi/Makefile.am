@@ -260,6 +260,13 @@
 ## parentheses. It fails on a ngspice that does not step over a
 ## parenthesis when it counts the words of such a line: that one does not
 ## return from the deck, and the time limit of the driver ends the test.
+##
+## save-text-array.cmd is for a text and an array of an instance among the
+## saved values of a run into a rawfile. It fails on a ngspice whose output
+## writer leaves the row one value short for the text, so that the file
+## cannot be loaded, or writes the number of the elements of the array as
+## if it were a real number: each is a column of zeros, with one warning
+## that names it, through the .once file.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -293,7 +300,8 @@ TESTS = \
 	strparam-comment.cmd \
 	vecparam-brackets.cmd vecparam-refused.cmd vecparam-one.cmd \
 	intparam-round.cmd vecparam-readback.cmd \
-	nline-parens.cmd
+	nline-parens.cmd \
+	save-text-array.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -382,12 +390,14 @@ EXTRA_DIST = \
 	vecparam-one.once vecparam-one.absent \
 	intparam-round.cir intparam-round.expect intparam-round.absent \
 	vecparam-readback.cir vecparam-readback.expect vecparam-readback.absent \
-	nline-parens.cir nline-parens.expect
+	nline-parens.cir nline-parens.expect \
+	save-text-array.cir save-text-array.once save-text-array.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
 # idtref-conv-floor.cmd that of 'rusage rejected' and 'rusage traniter'.
-CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp
+CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
+	save-text-array.raw
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

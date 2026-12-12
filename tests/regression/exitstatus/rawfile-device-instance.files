@@ -1,0 +1,21 @@
+# The driver deletes the file before the run.
+present rawfile-device-instance.raw
+
+# The plot of an operating point: real, the three saved names, one row.
+# The number of points is written over eight blanks, so blanks follow it.
+grep rawfile-device-instance.raw ^Flags: real$
+grep rawfile-device-instance.raw ^No\. Variables: 3$
+grep rawfile-device-instance.raw ^No\. Points: 1  *$
+
+# The value that names a device has its column. The word behind the name
+# is the unit that the writer guesses from the letters of the name; it is
+# not asserted.
+grep rawfile-device-instance.raw ^[[:space:]]1[[:space:]]@f1\[control\][[:space:]]
+
+# ... and the row its three values, each on a line of its own: the output
+# of 5 V behind the number of the row, the 0 of the value, and the
+# resistance of r1, 2 kOhm, behind it. A row that is one value short has
+# no line with a 0.
+grep rawfile-device-instance.raw ^0[[:space:]][[:space:]]*5\.000000000000000e+00$
+grep rawfile-device-instance.raw ^[[:space:]]0\.000000000000000e+00$
+grep rawfile-device-instance.raw ^[[:space:]]2\.000000000000000e+03$

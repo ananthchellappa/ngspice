@@ -1,0 +1,35 @@
+* a flag of a device saved in a batch ac analysis and operating point
+*
+* A batch run that writes its rawfile while the analysis runs
+* ('ngspice -b -r <file>') has a column for every saved name. A flag of
+* a device is written as an integer is, 1 or 0: one number in the real
+* row of an operating point, and a complex number with the imaginary part
+* 0 in the complex row of an ac analysis. d1 has "off" on its line and d2
+* has not. The writer took a flag for a kind that it does not know,
+* printed "OUTpData: unsupported data type" at every point and wrote
+* nothing: every row was two values short and 'load' refused the file as
+* a bad rawfile.
+*
+* Asserted: status 0, nothing on the standard error
+* (rawfile-device-flag.err), and in the file the headers of a complex plot
+* of 3 rows and of a real plot of 1 row, and the line of each flag and of
+* the resistance in both (rawfile-device-flag.files). Such a file is read
+* back and compared with the plots of the same analyses, in both formats,
+* in tests/regression/pipe/rawfile-device-kinds.cmd.
+*
+* The source has 5 V, so that no voltage of this circuit is the 1 of the
+* flag. The format of the file is named here, so that SPICE_ASCIIRAWFILE
+* in the environment of 'make check' does not choose it, and the run is
+* given one thread.
+v1 in 0 dc 5 ac 1
+r1 in out 2k
+c1 out 0 1n
+rd in a 100k
+d1 a 0 dn off
+d2 a 0 dn
+.model dn d is=1e-14
+.options filetype=ascii num_threads=1
+.save v(out) @d1[off] @d2[off] @r1[resistance]
+.ac dec 1 1k 100k
+.op
+.end

@@ -2,10 +2,12 @@
 
 ## Status
 
-Open. Filed 2026-12-12 on branch `ver_55`. Met on 2026-12-11 by the
-implementer and the checker of `0bbd91d77` (a real device value in a
-complex rawfile) and run again by hand on 2026-12-12 with the binary
-built from that commit. Older than that commit and not changed by it.
+Fixed 2026-12-12 on branch `ver_55`, filed the same day. Met on
+2026-12-11 by the implementer and the checker of `0bbd91d77` (a real
+device value in a complex rawfile) and run again by hand on 2026-12-12
+with the binary built from that commit. Older than that commit and not
+changed by it. See Resolution, which also has the saved array, found
+after this issue was filed.
 
 ## Summary
 
@@ -112,7 +114,118 @@ reading; the workflow that fixes this confirms each point first.
 
 ## Resolution
 
-None yet.
+The three points of the Root Cause were confirmed on the binary built
+from `730a62795` before anything was changed. The change is in
+`getSpecial()` (`src/frontend/outitf.c`), which the four writers of a
+saved value of a device ask: `OUTpData()` for a rawfile, `OUTpD_memory()`
+for a plot, `InterpFileAdd()` and `InterpPlotAdd()` for `option interp`.
+The writers are not changed, and no ask routine of a device is. What
+`getSpecial()` hands a writer is a real number, an integer or, in a run
+whose rows are complex, a complex number:
+
+- **A flag** is the integer 1 or 0 and is written as an integer is: one
+  number in a real row, `(1, 0)` in a complex row.
+- **A complex value in a run whose rows are real, a text, an array** and
+  whatever else is no number are a real 0 in every row, with one warning
+  on the standard error when the first row is written:
+
+  ```
+  Warning: @r1[sens_cplx] is saved as 0: a complex value in an analysis whose values are real
+  Warning: @ns[tag] is saved as 0: a text, not a number
+  Warning: @v1[pwl] is saved as 0: an array, not one number
+  ```
+
+  and, for a kind that none of these is,
+
+  ```
+  Warning: @f1[control] is saved as 0: not a number
+  ```
+
+  The value `control` of a current controlled source is such a kind: it
+  names the source whose current controls it. The device is not asked
+  for a refused value again in that run: `refused` in `dataDesc`
+  (`outitf.h`).
+- **The value is all zero before the device is asked**, so that an answer
+  which sets nothing is 0: `@r1[sens_cplx]` is `(0, 0)` at every point of
+  an ac analysis.
+- `OUTpData: unsupported data type` is not reached by a saved value of a
+  device any more. The arms are left as guards.
+
+**The array** is not in the table of the Summary. A saved array, such as
+`@v1[pwl]` or an array parameter of a Verilog-A instance, gave no message
+and no short row: the mask in `getSpecial()` kept the bit "real" of "an
+array of reals", so the writer took the first eight bytes of the
+descriptor of the array, the number of its elements, for a real number
+and wrote `2.96e-323` for the six numbers of a pwl. And a device makes a
+copy of the array each time it is asked (`VSRCask()`,
+`osdi_read_param()`), which the one who asked frees (`parmtolist()` in
+`spiceif.c`, `free_if_vec()` in `device.c`): the writer asked at every
+row and freed nothing. It now frees the copy of the first row and does
+not ask again.
+
+**Who owns a text.** A string parameter of a Verilog-A instance is
+answered with the module's own pointer (`osdi_param_access()` in
+`src/osdi/osdiparam.c` copies the pointer out of the data of the
+instance), so the writer frees nothing. A code model answers with a copy
+(`MIFask()`), which no one who asks frees; the writer asks once, so that
+is one copy for a run.
+
+The tests:
+
+| criterion | test |
+| --- | --- |
+| 1, 2, 3, 4 | `tests/regression/pipe/rawfile-device-kinds.cmd`: an operating point and an ac analysis into memory, an ASCII and a binary rawfile, with a real value, a flag that is 1, a flag that is 0, `@r1[sens_cplx]`, `@v1[pwl]`, a name that the circuit lacks and a second real value; the lines and the bytes of the rows are counted, the files are loaded, and the six plots are compared with what each column has to hold and with the plot in memory. Ended with a segmentation fault at the first `run`. |
+| 1, 3 | `tests/regression/exitstatus/rawfile-op-complex.cir`: `-b -r`, binary, `@r1[sens_cplx]` in `.op`: status 0 and the one warning. Was 134. |
+| 2, 3 | `tests/regression/exitstatus/rawfile-device-flag.cir`: `-b -r`, ASCII, two flags in `.ac` and `.op`: the line of each flag in both plots and nothing on the standard error. Had 8 lines of `unsupported data type` and no such line in the file. |
+| 2, 3 | `tests/regression/exitstatus/rawfile-device-instance.cir`: `-b -r`, ASCII, `@f1[control]` in `.op`: status 0, the one warning, and in the file the 0 with the resistance behind it. Had one line of `unsupported data type` and a row of two values for three variables. With the arm "not a number" changed to hand the value on as it is, this test fails and the other four pass. |
+| 2, 3 | `tests/osdi/save-text-array.cmd`: the text `@ns[tag]` and the array `@nsa[k]` of Verilog-A instances in a transient into a rawfile, read back; each warning once for 59 rows. Had 354 lines where 413 are due. |
+
+Criterion 5: the rawfiles, ASCII and binary, of `tests/general/rc.cir`,
+`tests/general/rtlinv.cir`, `tests/filters/lowpass.cir`, of
+`rawfile-ac-device.cir` and `rawfile-ac-device-cider.cir` with their
+saves, of a transient with saved real and integer values, `@temp` and a
+name that the circuit lacks, and of the same with `option interp`, and
+the plots of the last four in memory, are byte for byte what the binary
+before the change wrote, the `Date:` lines aside.
+
+valgrind is not run by `make check`. With it, before the change:
+`.save v(out) @v1[pwl] @r1[resistance]` in `.tran 1u 3u`, 66 rows, into
+an ASCII rawfile lost 3,168 bytes in 66 blocks, one block for each row,
+and used uninitialised values in 147 places. After it that run, the
+binary operating point with `@r1[sens_cplx]`, and two sessions of
+`ngspice -p` with the decks of the Summary, `option interp`, the text
+and the array, into plots and files, have no invalid read or write, no
+use of an uninitialised value, and no block that is lost while a row is
+written. A session does lose blocks elsewhere, 216 bytes in 5 blocks
+for the one with the Verilog-A instances; the binary before the change
+loses the same five in that session with only real values saved.
+
+**What changes besides.**
+
+- With `option interp` a flag, a complex value and an array were written
+  as what the stack held, 2000 behind a saved resistance of 2 kOhm. They
+  follow the rule above.
+- A real value that the device does not set, such as `@r1[sens_mag]`
+  without a sensitivity analysis, is 0 and no longer what the stack
+  held, `6.95e-310` in an operating point.
+- An ac analysis in which only values of devices are saved, no voltage
+  and no current, has real rows: its header says `Flags: real`. A complex
+  value of a numerical device of CIDER is a 0 with the warning there. It
+  was two numbers on a line of the ASCII file, and in the binary file its
+  imaginary part stood in the column behind it. With a voltage or a
+  current saved the rows are complex and the value is written as it was.
+  The warning calls this an analysis whose values are real; it is the
+  rows of that plot that are real. `fileInit()` and `plotInit()` take the
+  rows for complex when a column that is no value of a device is complex.
+  That is left as it is: with the rows of every ac analysis complex, a
+  file that holds real values of devices alone would change its header
+  to `Flags: complex`.
+
+**Not changed.** A name that the circuit does not have is, in a plot in
+memory, a vector without a value and without a warning; in a rawfile it
+is one warning and zeros. A refused value is zeros and a warning in a
+plot too, so the two differ in a plot and are alike in a file. The note
+under "Also Met" stands.
 
 ## Also Met, Not Looked Into
 
@@ -120,3 +233,14 @@ None yet.
   of a resistor is asked for in an ac analysis (`resask.c:140`). With a
   saved `@r1[i]` that is once per frequency point. Who frees the text was
   not checked.
+- A deck with two `.sens` cards ends a batch run with a signal:
+  issue 0096. Met by the checker of this change in a probe without a
+  saved value of a device; the same on the build before the change.
+- The preprocessor of the code models declares an instance variable of
+  the type `pointer` as a text (`write_pTable()` in
+  `src/xspice/cmpp/writ_ifs.c`), and `MIFask()` answers a text with a
+  copy that `MIFcopy()` makes of it (`src/xspice/mif/mifask.c`). A saved
+  name of such a variable lets `MIFcopy()` read as a text what is none.
+  The checker saved `@a2[table]` of the code model `xfer`: the warning
+  "a text, not a number" and whole rows. The writer asked for it at every row and
+  asks once in a run now.

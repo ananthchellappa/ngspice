@@ -1,0 +1,26 @@
+* a complex value of a device saved in a batch operating point, binary rawfile
+*
+* A batch run that writes its rawfile while the analysis runs
+* ('ngspice -b -r <file>') has a column for every saved name. The rawfile
+* of an operating point is real: a row is one number of 8 bytes for each
+* column in a binary file. The ac sensitivity of r1 is a complex number,
+* which such a row cannot hold: the writer warns once on the standard
+* error and writes a 0. The writer wrote the two numbers of the value, 8
+* bytes behind the buffer of the row: "double free or corruption (out)"
+* and the status 134.
+*
+* Asserted: status 0, the one warning (rawfile-op-complex.err), and the
+* file with the header of a real plot of one row of three columns
+* (rawfile-op-complex.files). The rows of such a file are read back in
+* tests/regression/pipe/rawfile-device-kinds.cmd.
+*
+* The format of the file is named here, so that SPICE_ASCIIRAWFILE in the
+* environment of 'make check' does not choose it, and the run is given
+* one thread.
+v1 in 0 dc 1 ac 1
+r1 in out 2k
+c1 out 0 1n
+.options filetype=binary num_threads=1
+.save v(out) @r1[sens_cplx] @r1[resistance]
+.op
+.end

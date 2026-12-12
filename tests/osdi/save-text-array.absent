@@ -1,0 +1,8 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+
+# The output writer for a value whose kind it does not know.
+^OUTpData: unsupported data type$
+
+# 'load' for a file whose rows are not what its header announces.
+^Error: bad rawfile

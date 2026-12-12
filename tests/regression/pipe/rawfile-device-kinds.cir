@@ -1,0 +1,28 @@
+* tests/regression/pipe: saved values of devices of every kind
+*
+* The circuit of rawfile-device-kinds.cmd: a low pass of 2 kOhm and 1 nF
+* behind a source of 1 V, whose corner is near 80 kHz, and two diodes
+* behind 100 kOhm that load the source only. An operating point, one row
+* of real numbers, and an ac analysis from 1 kHz to 100 kHz, 5 rows of
+* complex numbers.
+*
+* The values that rawfile-device-kinds.cmd saves beside v(out):
+*   @r1[resistance]    a real number, 2 kOhm
+*   @d1[off]           a flag that is 1: d1 has "off" on its line
+*   @d2[off]           a flag that is 0
+*   @r1[sens_cplx]     a complex number that the resistor sets only in a
+*                      sensitivity analysis of a build with --enable-sense2
+*   @v1[pwl]           an array, the four numbers of the pwl of v1
+*   @r9[resistance]    the circuit has no r9
+*   @c1[capacitance]   a real number, 1 nF, behind them all
+v1 in 0 dc 1 ac 1 pwl(0 1 1 1)
+r1 in out 2k
+c1 out 0 1n
+rd in a 100k
+d1 a 0 dn off
+d2 a 0 dn
+.model dn d is=1e-14
+.options num_threads=1
+.op
+.ac dec 2 1k 100k
+.end

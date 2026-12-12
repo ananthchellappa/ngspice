@@ -1,0 +1,4 @@
+# The run ends normally: a complex value of a device saved in an operating
+# point is a warning and a column of zeros. The writer that wrote the two
+# numbers of the value behind the buffer of the row ended with 134.
+0

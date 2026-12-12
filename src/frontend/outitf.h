@@ -20,6 +20,9 @@ typedef struct dataDesc {
     int specIndex;              /* For sensitivity, if special. */
     int specType;
     GENinstance *specFast;
+    bool refused;               /* If special: a value that a row cannot
+                                   hold. It is a 0 in every row, and the
+                                   device is not asked for it again. */
     int refIndex;               /* The index of our ref vector. */
     struct dvec *vec;
 } dataDesc;

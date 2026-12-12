@@ -145,6 +145,22 @@
 ## refused the file. Status and stderr are those of a normal run with one
 ## unknown saved name. Its .invoke is load-bearing: no -r, no rawfile. The
 ## file is read back, in both formats, in tests/regression/pipe.
+##
+## rawfile-op-complex.cir and rawfile-device-flag.cir are batch runs into a
+## rawfile with a saved value of a device that is not a real number. The
+## first saves a complex value in an operating point, whose rows are real,
+## into a binary file: one warning and a 0, where the two numbers of the
+## value went behind the buffer of the row and the run ended with 134. The
+## second saves two flags in an ac analysis and an operating point, into an
+## ASCII file: its .files holds the line of each flag, 1 or 0 as an integer
+## is written, where the writer printed "unsupported data type" at every
+## point and left the row short. rawfile-device-instance.cir saves a value
+## that names another device, the source that controls a current
+## controlled source, in an operating point, into an ASCII file: one
+## warning and a 0 with the resistance behind it, where the row was one
+## value short. It holds the last arm of the rule, "not a number". Their
+## .invoke is load-bearing: no -r, no rawfile. Such files are read back in
+## tests/regression/pipe.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -156,7 +172,9 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	model-typeless-if-subckt.cir model-bare-if-subckt.cir \
 	model-typeless-if-dead.cir model-typeless-after-if.cir \
 	model-typeless-if-dead-behav.cir model-typeless-if-live-behav.cir \
-	interp-save-unknown.cir rawfile-ac-device.cir
+	interp-save-unknown.cir rawfile-ac-device.cir \
+	rawfile-op-complex.cir rawfile-device-flag.cir \
+	rawfile-device-instance.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) \
 	$(SHELL) $(top_srcdir)/tests/bin/check_status.sh $(top_builddir)/src/ngspice
@@ -222,7 +240,19 @@ EXTRA_DIST = \
 	rawfile-ac-device.status \
 	rawfile-ac-device.invoke \
 	rawfile-ac-device.err \
-	rawfile-ac-device.files
+	rawfile-ac-device.files \
+	rawfile-op-complex.status \
+	rawfile-op-complex.invoke \
+	rawfile-op-complex.err \
+	rawfile-op-complex.files \
+	rawfile-device-flag.status \
+	rawfile-device-flag.invoke \
+	rawfile-device-flag.err \
+	rawfile-device-flag.files \
+	rawfile-device-instance.status \
+	rawfile-device-instance.invoke \
+	rawfile-device-instance.err \
+	rawfile-device-instance.files
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -307,6 +337,16 @@ CLEANFILES = \
 	rawfile-ac-device.stdout rawfile-ac-device.stderr \
 	rawfile-ac-device.stderr.filtered rawfile-ac-device.stderr.expected \
 	rawfile-ac-device.raw \
+	rawfile-op-complex.stdout rawfile-op-complex.stderr \
+	rawfile-op-complex.stderr.filtered rawfile-op-complex.stderr.expected \
+	rawfile-op-complex.raw \
+	rawfile-device-flag.stdout rawfile-device-flag.stderr \
+	rawfile-device-flag.stderr.filtered rawfile-device-flag.stderr.expected \
+	rawfile-device-flag.raw \
+	rawfile-device-instance.stdout rawfile-device-instance.stderr \
+	rawfile-device-instance.stderr.filtered \
+	rawfile-device-instance.stderr.expected \
+	rawfile-device-instance.raw \
 	mtai_if.cir mtai_bad.cir \
 	op-empty-raw.raw \
 	rawspice.raw core core.*

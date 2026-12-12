@@ -1,0 +1,36 @@
+* a value of a device that names another device, saved in a batch run
+*
+* A batch run that writes its rawfile while the analysis runs
+* ('ngspice -b -r <file>') has a column for every saved name. The value
+* 'control' of the current controlled source f1 is the source whose
+* current controls it, v1: a device, and neither a number nor a flag, a
+* text or an array. A row cannot hold it: the writer warns once on the
+* standard error and writes a 0. The writer took it for a kind that it
+* does not know, printed "OUTpData: unsupported data type" and wrote
+* nothing: the row was one value short and 'load' refused the file as a
+* bad rawfile.
+*
+* Asserted: status 0, the one warning (rawfile-device-instance.err), and
+* in the file the header of a real plot of one row of three columns, the
+* 0 of the value and the resistance behind it
+* (rawfile-device-instance.files).
+*
+* This is the last arm of the rule in getSpecial() (src/frontend/
+* outitf.c), "not a number". The other arms are held by
+* rawfile-op-complex.cir and rawfile-device-flag.cir here, by
+* tests/regression/pipe/rawfile-device-kinds.cmd and by
+* tests/osdi/save-text-array.cmd.
+*
+* The source has 5 V and no current flows in it, so that the output is
+* 5 V and no voltage that is saved is the 0 of the value. The format of
+* the file is named here, so that SPICE_ASCIIRAWFILE in the environment
+* of 'make check' does not choose it, and the run is given one thread.
+v1 in 0 dc 5
+r1 in out 2k
+c1 out 0 1n
+f1 0 fo v1 2
+rf fo 0 1k
+.options filetype=ascii num_threads=1
+.save v(out) @f1[control] @r1[resistance]
+.op
+.end

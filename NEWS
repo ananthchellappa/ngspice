@@ -315,6 +315,24 @@ Ngspice-47, June ??, 2026
       binary file every saved value of a device behind it was read from
       the wrong place. The rawfiles of .sens ac, .disto, .sp and .pz
       had the same.
+    + A saved value of a device that is not a real number or an
+      integer, in a plot and in a rawfile that is written while the
+      analysis runs (ngspice -b -r <file>, run <file>). A flag, such as
+      @q1[off], is saved as 1 or 0, as an integer is. A complex value
+      in an analysis whose values are real, such as @r1[sens_cplx] in
+      an operating point, a text and an array, such as @v1[pwl] or a
+      string or an array parameter of a Verilog-A instance, are saved
+      as 0, with one warning that names the value. For a flag and a
+      text nothing was written ("OUTpData: unsupported data type"): the
+      row of the rawfile was one value short and load refused the file.
+      The complex value was written as two numbers, behind the end of
+      the row of a binary rawfile and of the vector of a plot, which
+      ended ngspice ("double free or corruption", a segmentation
+      fault). Of an array the number of its elements was written, read
+      as a real number, and the copy of the array that the device
+      makes was left behind at every point. A complex value that the
+      device does not set, such as @r1[sens_cplx] in an ac analysis, is
+      0 where it was uninitialised memory.
 
 
 Ngspice-46, March 29th, 2026

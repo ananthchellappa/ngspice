@@ -1,0 +1,11 @@
+# The driver deletes the file before the run.
+present rawfile-op-complex.raw
+
+# The plot of an operating point: real, the three saved names, one row.
+# The number of points is written over eight blanks, so blanks follow it.
+grep rawfile-op-complex.raw ^Flags: real$
+grep rawfile-op-complex.raw ^No\. Variables: 3$
+grep rawfile-op-complex.raw ^No\. Points: 1  *$
+
+# ... and the complex value has its column.
+grep rawfile-op-complex.raw ^[[:space:]]1[[:space:]]v(@r1\[sens_cplx\])[[:space:]]voltage$

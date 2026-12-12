@@ -1,0 +1,15 @@
+* tests/osdi: a text and an array of Verilog-A instances among the saved values
+* ns is an instance of strparam.va: its parameter tag is a text, and its
+* output tg is 1 V with the tag of this deck. Its timer is due at 1 s,
+* which the transient does not reach, so that it prints nothing.
+* nsa is an instance of vecparam.va: its parameter k is an array of two
+* reals and ii one integer, and its output sk is k[0] + 10 k[1], 40.5 V.
+* r1 loads tg and has a real value to save.
+.model mt strparam tdue=1
+ns sel lab tg mt tag="Tag of Inst"
+.model mv vecparam c=[1 2 3 4] n=[5 6 7] im=3
+nsa sca sna ska sia mv k=[0.5 4] ii=2
+r1 tg 0 1k
+.options num_threads=1
+.tran 1u 5u
+.end

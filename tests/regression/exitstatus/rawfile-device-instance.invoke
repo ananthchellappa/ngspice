@@ -1,0 +1,4 @@
+# -r: the rawfile is written while the analysis runs, by the routines of
+# src/frontend/outitf.c that this deck is about. Without the line no file is
+# written and rawfile-device-instance.files fails.
+flags -r rawfile-device-instance.raw

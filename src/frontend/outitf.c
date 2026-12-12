@@ -1761,19 +1761,80 @@ report_save_case_miss(runDesc *run, char *name, int numNames, char **dataNames)
 }
 
 
+/* The value of a saved name "@device[parameter]" for one row. TRUE with
+   the value in val and its kind in desc->type: IF_REAL, IF_INTEGER or, in
+   a run whose rows are complex, IF_COMPLEX. FALSE for a name that the
+   circuit does not have.
+
+   A row of a plot or of a rawfile holds numbers, all of them real or all
+   of them complex. A flag is the integer 1 or 0. A value that a row
+   cannot hold is a real 0 in every row, with one warning that names it:
+   a complex value in a run whose rows are real, a text, an array, and
+   whatever else is no number. The device is not asked for it again in
+   this run. For an array that matters: a device makes a new one each
+   time it is asked (VSRCask(), osdi_read_param()), and the one who asked
+   frees it, as parmtolist() (spiceif.c) and free_if_vec() (device.c) do.
+   A text is not freed: that of a Verilog-A module is the module's own.
+
+   The value is all zero before the device is asked, so that an answer
+   which sets nothing is 0 and not what the stack of the caller held: a
+   resistor answers so for its ac sensitivity when there is no
+   sensitivity analysis (RESask()). */
 static bool
 getSpecial(dataDesc *desc, runDesc *run, IFvalue *val)
 {
     IFvalue selector;
     struct variable *vv;
 
+    memset(val, 0, sizeof(*val));
+
+    if (desc->refused)
+        return TRUE;
+
     selector.iValue = desc->specIndex;
     if (INPaName(desc->specParamName, val, run->circuit, &desc->specType,
                  desc->specName, &desc->specFast, ft_sim, &desc->type,
                  &selector) == OK) {
-        /* Enhancement-32: keep IF_INTEGER too — integer instance params/opvars
-           (e.g. OSDI event counters) are recorded as reals downstream */
-        desc->type &= (IF_REAL | IF_COMPLEX | IF_INTEGER);   /* mask out other bits */
+        const char *why;
+
+        /* the kind of the value, without the other bits */
+        desc->type &= IF_VARTYPES;
+
+        if (desc->type & IF_VECTOR) {
+            /* the array that the device made for this question; all the
+               members of the union are pointers */
+            tfree(val->v.vec.rVec);
+            why = "an array, not one number";
+        } else {
+            switch (desc->type) {
+            case IF_REAL:
+                return TRUE;
+            case IF_INTEGER:
+                /* Enhancement-32: integer instance params/opvars (e.g. OSDI
+                   event counters) are recorded as reals downstream */
+                return TRUE;
+            case IF_FLAG:
+                val->iValue = val->iValue ? 1 : 0;
+                desc->type = IF_INTEGER;
+                return TRUE;
+            case IF_COMPLEX:
+                if (run->isComplex)
+                    return TRUE;
+                why = "a complex value in an analysis whose values are real";
+                break;
+            case IF_STRING:
+                why = "a text, not a number";
+                break;
+            default:
+                why = "not a number";
+                break;
+            }
+        }
+
+        fprintf(stderr, "Warning: %s is saved as 0: %s\n", desc->name, why);
+        memset(val, 0, sizeof(*val));
+        desc->type = IF_REAL;
+        desc->refused = TRUE;
         return TRUE;
     }
 

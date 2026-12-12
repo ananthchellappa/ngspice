@@ -1,0 +1,27 @@
+# The driver deletes the file before the run.
+present rawfile-device-flag.raw
+
+# The plot of the ac analysis: complex, the frequency and the four saved
+# names, 3 points from 1 kHz to 100 kHz. The plot of the operating point:
+# real, the four saved names, 1 point. The number of points is written
+# over eight blanks, so blanks follow it.
+grep rawfile-device-flag.raw ^Flags: complex$
+grep rawfile-device-flag.raw ^No\. Variables: 5$
+grep rawfile-device-flag.raw ^No\. Points: 3  *$
+grep rawfile-device-flag.raw ^Flags: real$
+grep rawfile-device-flag.raw ^No\. Variables: 4$
+grep rawfile-device-flag.raw ^No\. Points: 1  *$
+
+# A value has a line of its own, behind a tab. In the ac analysis the flag
+# of d1, 1, the flag of d2, 0, and the resistance of r1, 2 kOhm: each a
+# complex number with the imaginary part 0. No frequency and no voltage of
+# this circuit has one of these lines.
+grep rawfile-device-flag.raw ^[[:space:]]1\.000000000000000e+00,0\.000000000000000e+00$
+grep rawfile-device-flag.raw ^[[:space:]]0\.000000000000000e+00,0\.000000000000000e+00$
+grep rawfile-device-flag.raw ^[[:space:]]2\.000000000000000e+03,0\.000000000000000e+00$
+
+# In the operating point the same three, each one number. The output, the
+# first value of the row, stands behind the number of the row.
+grep rawfile-device-flag.raw ^[[:space:]]1\.000000000000000e+00$
+grep rawfile-device-flag.raw ^[[:space:]]0\.000000000000000e+00$
+grep rawfile-device-flag.raw ^[[:space:]]2\.000000000000000e+03$

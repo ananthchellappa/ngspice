@@ -32,7 +32,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	rawfile-ac-device.cmd \
 	showmod-cpl.cmd \
 	snsave-no-analysis.cmd \
-	disto-one-frequency.cmd
+	disto-one-frequency.cmd \
+	rawfile-device-kinds.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances.
@@ -59,6 +60,7 @@ EXTRA_DIST = \
     interp-longstep-start.cir \
     interp-tinystep.cir \
     rawfile-ac-device.cir \
+    rawfile-device-kinds.cir \
     showmod-cpl.cir \
     rawfile-ac-device-cider.cmd \
     rawfile-ac-device-cider.cir
@@ -104,7 +106,8 @@ CLEANFILES = \
 	ild_*.raw \
 	itiny_*.raw \
 	rad_*.raw \
-	radc_*.raw
+	radc_*.raw \
+	rdk_*.raw
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

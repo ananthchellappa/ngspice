@@ -1,0 +1,7 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+
+# The warning of the output writer for a saved value that a row cannot
+# hold, once for the transient however many rows it has.
+^Warning: @ns\[tag\] is saved as 0: a text, not a number$
+^Warning: @nsa\[k\] is saved as 0: an array, not one number$
