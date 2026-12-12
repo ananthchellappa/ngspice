@@ -2025,7 +2025,10 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 
     }
     timeold = refValue->rValue;
-    fileEndPoint(run->fp, run->binary);
+    /*  The row is complete. A computed point that is left out has no row,
+        and the buffer of a binary file still holds the row before it  */
+    if (!nodata)
+        fileEndPoint(run->fp, run->binary);
 
     /*  Check that the write to disk completed successfully, otherwise abort  */
     if (ferror(run->fp)) {

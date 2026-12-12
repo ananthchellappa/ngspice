@@ -23,7 +23,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	device-value-before-analysis.cmd \
 	interp-unset.cmd \
 	interp-tstart.cmd \
-	interp-save-unknown.cmd
+	interp-save-unknown.cmd \
+	interp-binary.cmd
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_pipe.sh $(top_builddir)/src/ngspice
 
@@ -73,7 +74,8 @@ CLEANFILES = \
 	dvba_*.txt dvba_*.cir \
 	iu_after.raw \
 	it_grid.raw \
-	isu_grid.raw
+	isu_grid.raw \
+	ib_*.raw
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:
