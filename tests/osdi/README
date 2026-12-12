@@ -918,6 +918,11 @@ What the tests hold
                               model card, on an instance line, from a
                               .param, in an array, and with alter and
                               altermod; the module is vecparam.va
+    vecparam-readback.cmd     the values of a parameter array are read
+                              back with @instance[k] and @model[c], three
+                              times each and behind alter and altermod,
+                              and listed by show and showmod; the
+                              transient behind the questions runs
 
 A message that is not freed
 ---------------------------

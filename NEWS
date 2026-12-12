@@ -194,6 +194,12 @@ Ngspice-47, June ??, 2026
       quotes on the .model card of a code model (input_file="my  file")
       is the name as written, where a run of blanks or a tab in it was
       read as one blank.
+    + OSDI: the values of a parameter array of a Verilog-A model can
+      be read back: @n1[k] and @model[c] in an expression, and the
+      listings of show and showmod, which have every element on a
+      line of its own. Each of them ended ngspice with a segmentation
+      fault, also a plain "show n1" or "show all" on a circuit with
+      such a model.
     + option interp: a saved device value that is an integer, such as
       @m1[rgeomod] or the new @m1[region], has the value of the nearer
       computed timepoint on the grid of the print step, in the plot and

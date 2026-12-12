@@ -227,6 +227,11 @@
 ## -2.5 is -2: Verilog-AMS rounds an exact half away from zero, to -3.
 ## The rule is that of the parser for every device; a Verilog-A module
 ## prints what arrived.
+##
+## vecparam-readback.cmd fails on a loader that makes no vector for the
+## values of an array parameter that it is asked for: such a ngspice ends
+## with a segmentation fault at 'print @nsa[k]', at 'show nsa : k' and at
+## a plain 'show nsa' of an instance whose module has an array parameter.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -258,7 +263,7 @@ TESTS = \
 	strparam-number.cmd strparam-routes.cmd strparam-blanks.cmd \
 	strparam-comment.cmd \
 	vecparam-brackets.cmd vecparam-refused.cmd vecparam-one.cmd \
-	intparam-round.cmd
+	intparam-round.cmd vecparam-readback.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -341,7 +346,8 @@ EXTRA_DIST = \
 	vecparam-refused.once vecparam-refused.expect vecparam-refused.absent \
 	vecone.va vecone_hs.osdi vecparam-one.cir \
 	vecparam-one.once vecparam-one.absent \
-	intparam-round.cir intparam-round.expect intparam-round.absent
+	intparam-round.cir intparam-round.expect intparam-round.absent \
+	vecparam-readback.cir vecparam-readback.expect vecparam-readback.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

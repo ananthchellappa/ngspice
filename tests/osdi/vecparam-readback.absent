@@ -1,0 +1,8 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+
+# What show prints for a value that the device did not give.
+?????????
+
+# A listing that found nothing to list.
+No matching instances or models

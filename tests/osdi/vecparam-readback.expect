@@ -1,0 +1,22 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+
+# The run came to the end of the listings.
+^MARK listed$
+
+# What show and showmod list: the name of an array with its first element,
+# and every further element on a line of its own. k is 7 8 behind alter,
+# c is 4 3 2 1 behind altermod, n is 5 6 7.
+^ *k  *7$
+^ *8$
+^ *c  *4$
+^ *3$
+^ *2$
+^ *1$
+^ *n  *5$
+^ *6$
+^ *7$
+
+# And the parameters that are no array, beside them.
+^ *im  *3$
+^ *ii  *2$

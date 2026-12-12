@@ -138,7 +138,26 @@ static int osdi_read_param(void *src, IFvalue *value, int id,
   OsdiParamOpvar *param_info = &descr->param_opvar[id];
 
   if (param_info->len) {
-    value->v.numValue = (int)param_info->len;
+    /* The values of an array need a vector, and the one who asks has none:
+     * the device makes it, as every device does for a vector it is asked
+     * for (VSRCask()), and the one who asked frees it (parmtolist() in
+     * spiceif.c, free_if_vec() in device.c). */
+    size_t n = param_info->len;
+
+    value->v.numValue = (int)n;
+    switch (param_info->flags & PARA_TY_MASK) {
+    case PARA_TY_REAL:
+      value->v.vec.rVec = TMALLOC(double, n);
+      break;
+    case PARA_TY_INT:
+      value->v.vec.iVec = TMALLOC(int, n);
+      break;
+    case PARA_TY_STR:
+      value->v.vec.sVec = TMALLOC(char *, n);
+      break;
+    default:
+      return (E_PARMVAL);
+    }
   }
 
   return osdi_param_access(param_info, true, value, src);

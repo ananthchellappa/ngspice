@@ -1,0 +1,8 @@
+* tests/osdi: the values of a parameter array, read back
+* vecparam.va has the arrays c (four reals) and n (three integers) of the
+* model and the array k (two reals) of the instance, beside the integers
+* im of the model and ii of the instance. Its output sk is k[0] + 10 k[1]
+* and its output sc is c[0] + 10 c[1] + 100 c[2] + 1000 c[3], in volts.
+.model ms vecparam c=[1 2 3 4] n=[5 6 7] im=3
+nsa sca sna ska sia ms k=[0.5 4] ii=2
+.end
