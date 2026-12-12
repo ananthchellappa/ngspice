@@ -1,0 +1,12 @@
+* tests/regression/pipe: "option interp" and a print step that cannot move the grid
+*
+* The circuit of interp-tinystep.cmd: the low pass of interp-longstep.cir
+* from 1 ns to 2 ns. The print step is 1e-26 s. A time of 1 ns is a double
+* with a resolution of about 2e-25 s, so the start time plus the print step
+* is the start time again, and a grid of such steps never gets anywhere.
+* The largest step of the simulator is 0.1 ns.
+v1 in 0 sin(0 1 2meg)
+r1 in out 1k
+c1 out 0 1p
+.tran 1e-26 2n 1n 0.1n
+.end

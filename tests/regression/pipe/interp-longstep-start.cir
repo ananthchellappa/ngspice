@@ -1,0 +1,15 @@
+* tests/regression/pipe: "option interp", steps longer than the print step,
+* a start time above 0 and a stop time that is no point of the grid
+*
+* The second circuit of interp-longstep.cmd: the low pass of
+* interp-longstep.cir in a transient whose output begins at 52 ns and ends
+* at 100.5 ns. The print step is 1 ns and the largest step of the
+* simulator 5 ns. The grid of "option interp" is 53 ns, 54 ns, ... 100 ns.
+* The first timepoint that the simulator computes behind 52 ns lies at
+* about 56 ns, behind four points of the grid, and its last step, to
+* 100.5 ns, passes the last five.
+v1 in 0 sin(0 1 2meg)
+r1 in out 1k
+c1 out 0 1p
+.tran 1n 100.5n 52n 5n
+.end

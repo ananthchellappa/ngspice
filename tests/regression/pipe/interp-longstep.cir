@@ -1,0 +1,12 @@
+* tests/regression/pipe: "option interp" and steps longer than the print step
+*
+* The circuit of interp-longstep.cmd: a low pass of 1 kOhm and 1 pF behind
+* a sine of 2 MHz, which is slow for it. The print step is 1 ns, so the
+* grid of "option interp" has 101 points, 0 to 100 ns. The largest step of
+* the simulator is set to 5 ns, and it takes it: 31 timepoints, most of
+* them 5 ns apart, so that a computed step passes five points of the grid.
+v1 in 0 sin(0 1 2meg)
+r1 in out 1k
+c1 out 0 1p
+.tran 1n 100n 0 5n
+.end

@@ -205,6 +205,21 @@ Ngspice-47, June ??, 2026
       announces. It held a row for every computed timepoint, the last
       row once more for each timepoint that has no row of its own, and
       load refused the file as a bad rawfile.
+    + option interp and a computed step that is longer than the print
+      step, which takes a maximum step on the .tran line (.tran 1n
+      100n 0 5n) or set nostepsizelimit: every point of the grid that
+      the step passes has a row, in the plot and in the rawfile, with
+      the value interpolated between the two computed timepoints
+      around it. One row was written at a computed timepoint and the
+      grid fell behind: 24 rows where 101 are due, with values
+      extrapolated from later timepoints. The same for a point of the
+      grid that the last step passes before a stop time that is no
+      multiple of the print step (.tran 1n 100.3n): it was left out.
+      With a start time above 0 the points of the grid before the
+      first computed timepoint have no row; the first of them had one,
+      with a value that depended on the run before. A print step that
+      is too small to move the grid on (.tran 1e-26 2n 1n) gives every
+      computed timepoint its row.
 
 
 Ngspice-46, March 29th, 2026

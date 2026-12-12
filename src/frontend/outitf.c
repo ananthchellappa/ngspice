@@ -78,9 +78,12 @@ static bool save_miss_first_time(char *name);
 static bool report_save_case_miss(runDesc *run, char *name, int numNames, char **dataNames);
 static bool getSpecial(dataDesc *desc, runDesc *run, IFvalue *val);
 static void freeRun(runDesc *run);
-static int InterpFileAdd(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr);
-static int InterpPlotAdd(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr);
+static bool InterpFileAdd(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr);
+static bool InterpPlotAdd(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr);
 static double InterpInteger(double gridtime, double timeold, double timenew, double older, double newer);
+static bool InterpGridStuck(CKTcircuit *ckt, double gridtime);
+static double InterpGridBegin(CKTcircuit *ckt, double reftime);
+static bool InterpBeforeStop(CKTcircuit *ckt, double gridtime);
 static inline int vlength2delta(int len);
 
 /*Output data to spice module*/
@@ -729,11 +732,18 @@ OUTpData(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr)
     if (interpolated && run->circuit->CKTcurJob->JOBtype == 4) {
         /* JOBtype == 4 means Transient Analysis.  FIX ME */
 
+        /* A call writes one row at most. A computed step that is longer
+           than the print step passes more than one point of the grid, and
+           the step to the stop time may pass one before the row of the
+           stop time: the writer says that this computed point has another
+           row, and is called for it. */
         if (run->writeOut) { /* To file */
-            InterpFileAdd(run, refValue, valuePtr);
+            while (InterpFileAdd(run, refValue, valuePtr))
+                run->pointCount++;
         }
         else { /* To plot */
-            InterpPlotAdd(run, refValue, valuePtr);
+            while (InterpPlotAdd(run, refValue, valuePtr))
+                run->pointCount++;
         }
         return OK;
     } else if (run->writeOut) {
@@ -1880,13 +1890,72 @@ InterpInteger(double gridtime, double timeold, double timenew, double older, dou
 }
 
 
-static int
+/* With "option interp": whether the print step is too small to move the
+   grid on from gridtime. A print step below the resolution of a time of
+   that size adds nothing to it (.tran 1e-26 2n 1n), and a loop that goes
+   from point to point of such a grid never ends. A grid that fine has a
+   point wherever a double can hold a time: every computed point is one
+   of its points and has its row. The sum is stored before it is
+   compared, so that it has the precision of the times of the grid. */
+static bool
+InterpGridStuck(CKTcircuit *ckt, double gridtime)
+{
+    volatile double next = gridtime + ckt->CKTstep;
+
+    return !(next > gridtime);
+}
+
+
+/* With "option interp": the first point of the grid that can have a row,
+   asked for when the first computed point of a run is handed over, at
+   reftime. The grid begins one print step behind the start time. With a
+   start time above 0 the first computed point may lie behind points of
+   the grid. No computed point before them is handed over, so there is
+   nothing to interpolate their values from, and they get no row. On a
+   grid that the print step cannot move on, the computed point is the
+   first point. */
+static double
+InterpGridBegin(CKTcircuit *ckt, double reftime)
+{
+    double gridtime = ckt->CKTinitTime + ckt->CKTstep;
+
+    while (gridtime < reftime) {
+        if (InterpGridStuck(ckt, gridtime))
+            return reftime;
+        gridtime += ckt->CKTstep;
+    }
+
+    return gridtime;
+}
+
+
+/* With "option interp": whether the point of the grid at gridtime lies
+   before the stop time and so has a row of its own. The points of the
+   grid are made by adding the print step again and again. Where the stop
+   time is one of them, the sum can fall short of it by the rounding of
+   the additions, at most half a unit in the last place of a time for
+   each. Such a point is the stop time, which has its row anyway. */
+static bool
+InterpBeforeStop(CKTcircuit *ckt, double gridtime)
+{
+    double steps = (ckt->CKTfinalTime - ckt->CKTinitTime) / ckt->CKTstep;
+
+    return ckt->CKTfinalTime - gridtime >
+           (steps + 1.0) * DBL_EPSILON * ckt->CKTfinalTime;
+}
+
+
+/* Hands one computed point of a transient with "option interp" to the
+   rawfile and writes one row at most. Returns TRUE if the computed point
+   has another row: OUTpData() counts it and calls again. */
+static bool
 InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 {
     int i;
     static double timeold = 0.0, timenew = 0.0, timestep = 0.0;
     bool nodata = FALSE;
     bool interpolatenow = FALSE;
+    bool more = FALSE;
     bool firstpoint = !run->interpBegun;
 
     /* The first computed point of this run. It is not told by pointCount,
@@ -1894,19 +1963,27 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
        before the first row, and pointCount is 1 again at each of them. */
     if (!run->interpBegun) {
         fileInit_pass2(run);
-        timestep = run->circuit->CKTinitTime + run->circuit->CKTstep;
+        timestep = InterpGridBegin(run->circuit, refValue->rValue);
         run->interpBegun = TRUE;
     }
 
     if (run->refIndex != -1) {
+        /*  On a grid that the print step cannot move on, this computed
+            point is the next point  */
+        if (refValue->rValue > timestep &&
+            InterpGridStuck(run->circuit, timestep))
+            timestep = refValue->rValue;
+
         /*  Save first time step  */
         if (refValue->rValue == run->circuit->CKTinitTime) {
             fileStartPoint(run->fp, run->binary, run->pointCount);
             fileAddRealValue(run->fp, run->binary, run->circuit->CKTinitTime);
             interpolatenow = nodata = FALSE;
         }
-        /*  Save last time step  */
-        else if (refValue->rValue == run->circuit->CKTfinalTime) {
+        /*  Save last time step, behind the points of the grid that the
+            step to it has passed  */
+        else if (refValue->rValue == run->circuit->CKTfinalTime &&
+                 !InterpBeforeStop(run->circuit, timestep)) {
             fileStartPoint(run->fp, run->binary, run->pointCount);
             fileAddRealValue(run->fp, run->binary, run->circuit->CKTfinalTime);
             interpolatenow = nodata = FALSE;
@@ -1926,6 +2003,11 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
             timestep += run->circuit->CKTstep;
             nodata = FALSE;
             interpolatenow = TRUE;
+            /* The step has passed the next point of the grid as well, or
+               ends at the stop time: another row, for which the values
+               of the computed point before this one are kept */
+            more = refValue->rValue > timestep ||
+                   refValue->rValue == run->circuit->CKTfinalTime;
         }
         else {
             /* Do not save this step */
@@ -1953,7 +2035,9 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
             continue;
 
 #ifdef TCL_MODULE
-        blt_add(i, refValue ? refValue->rValue : NAN);
+        /* a computed point once, with its last row */
+        if (!more)
+            blt_add(i, refValue ? refValue->rValue : NAN);
 #endif
 
         if (run->data[i].regular) {
@@ -1969,7 +2053,8 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
                 valuenew[i] = valuePtr->v.vec.rVec [run->data[i].outIndex];
                 newval = (timestep -  run->circuit->CKTstep - timeold)/(timenew - timeold) * (valuenew[i] - valueold[i]) + valueold[i];
                 fileAddRealValue(run->fp, run->binary, newval);
-                valueold[i] = valuenew[i];
+                if (!more)
+                    valueold[i] = valuenew[i];
             }
             else if (nodata)
                 /* Just keep the transient output value corresponding to timeold, 
@@ -2011,7 +2096,8 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
                 else
                     newval = (timestep -  run->circuit->CKTstep - timeold)/(timenew - timeold) * (valuenew[i] - valueold[i]) + valueold[i];
                 fileAddRealValue(run->fp, run->binary, newval);
-                valueold[i] = valuenew[i];
+                if (!more)
+                    valueold[i] = valuenew[i];
             }
             else if (nodata)
                 /* Just keep the transient output value corresponding to timeold, 
@@ -2020,11 +2106,15 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
         }
 
 #ifdef TCL_MODULE
-        blt_add(i, valuePtr->v.vec.rVec [run->data[i].outIndex]);
+        if (!more)
+            blt_add(i, valuePtr->v.vec.rVec [run->data[i].outIndex]);
 #endif
 
     }
-    timeold = refValue->rValue;
+    /*  The computed point is the older one of the next interpolation,
+        once it has no further row  */
+    if (!more)
+        timeold = refValue->rValue;
     /*  The row is complete. A computed point that is left out has no row,
         and the buffer of a binary file still holds the row before it  */
     if (!nodata)
@@ -2044,19 +2134,25 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 #elif defined SHARED_MODULE
     sh_ExecutePerLoop();
 #endif
-    return(OK);
+    return more;
 }
 
-static int
+/* The same for the plot in memory: one computed point, one row at most,
+   TRUE if the computed point has another row. */
+static bool
 InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 {
     int i, iscale = -1;
     static double timeold = 0.0, timenew = 0.0, timestep = 0.0;
     bool nodata = FALSE;
     bool interpolatenow = FALSE;
+    bool more = FALSE;
 
-    if (run->pointCount == 1)
-        timestep = run->circuit->CKTinitTime + run->circuit->CKTstep;
+    /* The first computed point of this run, as in InterpFileAdd() */
+    if (!run->interpBegun) {
+        timestep = InterpGridBegin(run->circuit, refValue->rValue);
+        run->interpBegun = TRUE;
+    }
 
     /* find the scale vector */
     for (i = 0; i < run->numData; i++)
@@ -2072,13 +2168,21 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
     blt_lockvec(iscale);
 #endif
 
+    /*  On a grid that the print step cannot move on, this computed point
+        is the next point, as in InterpFileAdd()  */
+    if (refValue->rValue > timestep &&
+        InterpGridStuck(run->circuit, timestep))
+        timestep = refValue->rValue;
+
     /*  Save first time step  */
     if (refValue->rValue == run->circuit->CKTinitTime) {
         plotAddRealValue(&run->data[iscale], refValue->rValue);
         interpolatenow = nodata = FALSE;
     }
-    /*  Save last time step  */
-    else if (refValue->rValue == run->circuit->CKTfinalTime) {
+    /*  Save last time step, behind the points of the grid that the step
+        to it has passed  */
+    else if (refValue->rValue == run->circuit->CKTfinalTime &&
+             !InterpBeforeStop(run->circuit, timestep)) {
         plotAddRealValue(&run->data[iscale], run->circuit->CKTfinalTime);
         interpolatenow = nodata = FALSE;
     }
@@ -2095,6 +2199,11 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
         timestep += run->circuit->CKTstep;
         nodata = FALSE;
         interpolatenow = TRUE;
+        /* The step has passed the next point of the grid as well, or ends
+           at the stop time: another row, for which the values of the
+           computed point before this one are kept */
+        more = refValue->rValue > timestep ||
+               refValue->rValue == run->circuit->CKTfinalTime;
     }
     else {
         /* Do not save this step */
@@ -2142,7 +2251,8 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
                 valuenew[i] = valuePtr->v.vec.rVec [run->data[i].outIndex];
                 newval = (timestep -  run->circuit->CKTstep - timeold)/(timenew - timeold) * (valuenew[i] - valueold[i]) + valueold[i];
                 plotAddRealValue(&run->data[i], newval);
-                valueold[i] = valuenew[i];
+                if (!more)
+                    valueold[i] = valuenew[i];
             }
             else if (nodata)
                 /* Just keep the transient output value corresponding to timeold, 
@@ -2171,7 +2281,8 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
                 else
                     newval = (timestep -  run->circuit->CKTstep - timeold)/(timenew - timeold) * (valuenew[i] - valueold[i]) + valueold[i];
                 plotAddRealValue(&run->data[i], newval);
-                valueold[i] = valuenew[i];
+                if (!more)
+                    valueold[i] = valuenew[i];
             }
             else if (nodata)
                 /* Just keep the transient output value corresponding to timeold, 
@@ -2185,7 +2296,10 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 #endif
 
     }
-    timeold = refValue->rValue;
+    /*  The computed point is the older one of the next interpolation,
+        once it has no further row  */
+    if (!more)
+        timeold = refValue->rValue;
     gr_iplot(run->runPlot);
 
     if (ft_bpcheck(run->runPlot, run->pointCount) == FALSE)
@@ -2197,5 +2311,5 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
     sh_ExecutePerLoop();
 #endif
 
-    return(OK);
+    return more;
 }
