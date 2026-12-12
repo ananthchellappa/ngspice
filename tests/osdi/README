@@ -43,6 +43,20 @@ module keeps its value (MODULEFLAG_HIDDEN_STATE) has no part in that; a
 module compiled with '-s' in which none does waits for INITIAL_STEP like
 any other (initstep-nostate.cmd). A compact model is not told.
 
+With INITIAL_STEP such a module is told which analysis runs: ANALYSIS_DC
+in an op and in a DC sweep, ANALYSIS_AC in an ac, ANALYSIS_NOISE in a noise
+and ANALYSIS_TRAN in a transient analysis, in every load of the operating
+point, the one that linearizes it included. That is the analysis of the
+job, where the mode of the load has the operating point of an ac or a
+noise analysis for a DC one, and the last load of an op for one of a
+small-signal analysis. The statement under @(initial_step("ac")) runs in
+an evaluation that is told both, and analysis() of the module reads the
+same flags: in such a module analysis("dc") is 0 and analysis("ac") is 1
+through the operating point of an ac analysis (initstep-list.cmd holds
+the statements; what analysis() returns was measured by hand,
+doc/codex/issues/0087). Another analysis, a pz, tf or sens, has the
+flags of the mode, and so has a compact model in every analysis.
+
 No module is told FINAL_STEP: ngspice does not tell a device that an
 analysis has reached its last point. The statement under @(final_step) of
 a module that waits for it therefore never runs, and the loader warns of
@@ -273,6 +287,37 @@ tells the two apart: a model card gives the one value of the array of
 the instance as it gives any parameter, without brackets, and the
 parser asks for the number before it refuses a card without them
 (INPosdiArrayLen(), in the same file).
+
+isteplist.va, at 8ea6a5ae of the branch feature/cross-event of the fork,
+with the compiler binary of vecparam.va (sha256
+a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba). The
+model is built with '-s', since a compact model ignores the list of an
+@(initial_step):
+
+    openvaf-r --target_cpu generic -s -o isteplist_hs.osdi isteplist.va
+
+That binary builds it to the same bytes again, 46160 (sha256
+2020518761cd8f25e3d9366e010537f270dcaac4a52b6a285599f8a4883b5790), and
+has no warning for it. What initstep-list.cmd needs of the file is in the
+module_flags of its two modules, read as for initstep_hs.osdi: 'nm -D'
+has OSDI_DESCRIPTORS at 0x7e40, 'readelf -S' shows that the section it is
+in has its address for file offset, and
+
+    for k in 0 1; do
+        od -A n -t u4 -j $((0x7e40 + 416 * k + 344)) -N 4 isteplist_hs.osdi
+    done
+
+prints 5 and 7. ilist has MODULEFLAG_INITIAL_STEP (4) and
+MODULEFLAG_ABSTIME (1), and neither MODULEFLAG_HIDDEN_STATE (2) nor
+MODULEFLAG_COMPACT (16): it waits for INITIAL_STEP and keeps nothing.
+ilistk, its twin, has MODULEFLAG_HIDDEN_STATE as well. The five gains of
+each module are output variables, which a description makes of a
+variable: 'show' lists them and @n1[gac] reads one, as the last
+evaluation left it. They are assigned in every evaluation before they are
+read, and the 5 of ilist says that the compiler found no hidden state in
+them. With hidden state in ilist the test would hold nothing for a module
+without it, and pass: the flags have to be read again when the file is
+built again.
 
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
@@ -792,6 +837,16 @@ What the tests hold
                               @(initial_step) runs at every point of a
                               transient, an op, a DC sweep and an ac
                               analysis
+    initstep-list.cmd         @(initial_step) with a list of analyses, in
+                              a module that is compiled with -s and in
+                              its twin with hidden state, in an op, a DC
+                              sweep, a transient, an ac and a noise
+                              analysis: ("ac") and ("noise") run in every
+                              load of the operating point of their
+                              analysis and in no other analysis, ("dc")
+                              in an op and at the first point of a sweep,
+                              ("tran") in the operating point of a
+                              transient, and the plain form in all five
     finalstep-warn.cmd        @(final_step) in modules that are compiled
                               with -s: the statement never runs, and a
                               warning names each module once when the

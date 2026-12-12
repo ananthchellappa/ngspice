@@ -240,7 +240,8 @@ static inline bool osdi_waits_global_event(const OsdiRegistryEntry *entry,
 }
 
 /* @(initial_step): the loader tells such a module INITIAL_STEP while the
- * first point of an analysis is solved. */
+ * first point of an analysis is solved, and with it the analysis of the
+ * job that runs (osdi_sim_info()). */
 static inline bool osdi_waits_initial_step(const OsdiRegistryEntry *entry) {
   return osdi_waits_global_event(entry, MODULEFLAG_INITIAL_STEP);
 }
@@ -334,6 +335,10 @@ static inline int osdi_react_states(const uint32_t *ref_off, uint32_t node) {
  * test. */
 #define KAPPA 1e-12
 #define KAPPA_CONV 1e-14
+
+/* src/spicelib/analysis/analysis.c: the name of the analysis that a job
+ * is, by its JOBtype: "OP", "DC", "TRAN", "AC", "NOISE", "PZ", ... */
+extern char *spice_analysis_get_name(int index);
 
 /* osdievent.c */
 extern const char *osdi_events_unscheduled(const OsdiRegistryEntry *entry);

@@ -1,0 +1,28 @@
+* tests/osdi: @(initial_step) with a list of analyses
+*   n1  ilist   keeps nothing
+*   n2  ilistk  the twin with hidden state; V(pk) is the largest V(in) so far
+* An output is 2 V(in) where its statement ran and V(in) where it did not:
+*   a1, a2  @(initial_step)            c1, c2  @(initial_step("ac"))
+*   t1, t2  @(initial_step("tran"))    d1, d2  @(initial_step("dc"))
+*   s1, s2  @(initial_step("noise"))
+* The gain of an output in the last evaluation is read from the instance:
+* @n1[gac] for c1, gany, gtran, gdc and gnoise for the others.
+* rs gives the input a noise of its own; no current flows in it.
+.model m1 ilist
+.model m2 ilistk
+vin src 0 dc 0.1 ac 1 pwl(0 0.3 1u 0.6)
+rs src in 1k
+n1 in a1 c1 t1 d1 s1 m1
+n2 in a2 c2 t2 d2 s2 pk m2
+ra1 a1 0 1k
+rc1 c1 0 1k
+rt1 t1 0 1k
+rd1 d1 0 1k
+rs1 s1 0 1k
+ra2 a2 0 1k
+rc2 c2 0 1k
+rt2 t2 0 1k
+rd2 d2 0 1k
+rs2 s2 0 1k
+rp pk 0 1k
+.end

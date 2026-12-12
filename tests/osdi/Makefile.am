@@ -153,6 +153,17 @@
 ## control: the same modules as compact models, which run the statement
 ## in every evaluation.
 ##
+## initstep-list.cmd is for @(initial_step) with a list of analyses, in a
+## module without hidden state and in its twin with it. It fails on a
+## loader that takes the analysis it tells such a module from the mode of
+## the load: that one tells "dc" while the operating point of an ac or a
+## noise analysis is solved, and "ac" in the load that linearizes an
+## operating point, that of 'op' included, so that @(initial_step("ac"))
+## runs in 'op' and @(initial_step("dc")) in an ac analysis. It holds the
+## five rows of the standard's table in an op, a DC sweep, a transient, an
+## ac and a noise analysis, through the outputs, the gains that the
+## instances report, and its .expect, .absent and .once files.
+##
 ## The finalstep-*.cmd tests are for the warning that the statement under
 ## @(final_step) never runs. finalstep-warn.cmd fails on a loader that
 ## warns only of a module with hidden state: a module that is compiled
@@ -262,6 +273,7 @@ TESTS = \
 	idtref-load-entry.cmd idtref-load-noflag.cmd idtref-load-flagoff.cmd \
 	idtref-conv-cubic.cmd idtref-conv-floor.cmd \
 	initstep-nostate.cmd initstep-named.cmd initstep-compact.cmd \
+	initstep-list.cmd \
 	finalstep-warn.cmd finalstep-compact.cmd \
 	pz-lowpass.cmd pz-events.cmd sens-divider.cmd \
 	strparam-quoted.cmd strparam-list.cmd strparam-instance.cmd \
@@ -329,6 +341,8 @@ EXTRA_DIST = \
 	initstep.va initstep_hs.osdi initstep_compact.osdi \
 	initstep.cir initstep-named.cir \
 	initstep-nostate.expect initstep-nostate.absent initstep-named.once \
+	isteplist.va isteplist_hs.osdi initstep-list.cir \
+	initstep-list.expect initstep-list.absent initstep-list.once \
 	finalstep.va finalstep_hs.osdi finalstep_compact.osdi finalstep.cir \
 	finalstep-warn.once finalstep-warn.absent \
 	finalstep-compact.expect finalstep-compact.absent \

@@ -123,9 +123,6 @@
 #include "osdi.h"
 #include "osdidefs.h"
 
-/* src/spicelib/analysis/analysis.c */
-extern char *spice_analysis_get_name(int index);
-
 #include <float.h>
 #include <math.h>
 #include <stdint.h>

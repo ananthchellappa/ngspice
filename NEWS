@@ -170,6 +170,26 @@ Ngspice-47, June ??, 2026
       solved. It runs there and at no later point, in a DC sweep at the
       first point only. A compact model runs it in every evaluation, as
       before.
+    + OSDI: @(initial_step("ac")) and the other forms with a list of
+      analyses run in the analysis that is named, in a model with an
+      @(initial_step) that OpenVAF-Reloaded compiles with hidden state
+      (-s): ("ac"), ("noise") and ("tran") through the operating point
+      of an ac, a noise and a transient analysis, ("dc") in an op and
+      at the first point of a DC sweep. The statement under ("ac") ran
+      once in an op and in a noise analysis as well, the one under
+      ("dc") ran in an ac and in a noise analysis, and those under
+      ("ac") and ("noise") ran once behind the operating point of their
+      analysis and not while it was solved. For the author of such a
+      model analysis() changes with it, since the compiled model reads
+      the list and analysis() from the same flags: inside such a model
+      analysis("dc") is 0 and analysis("ac") is 1 through the whole
+      operating point of an ac analysis, where "dc" was 1 and "ac" was
+      1 only in the last evaluation; likewise analysis("noise") is 1
+      and "dc" and "ac" are 0 through that of a noise analysis; and
+      analysis("ac") is 0 throughout an op, where it was 1 in the last
+      evaluation. A pz, tf or sens analysis is as before: there ("dc")
+      runs, and in a pz ("ac") runs once. A compact model ignores the
+      list and is told what it was told.
     + OSDI: the warning that @(final_step) never runs names every model
       whose statement waits for the simulator: a model that
       OpenVAF-Reloaded compiles with hidden state (-s) is named also

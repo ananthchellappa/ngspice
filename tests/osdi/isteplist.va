@@ -1,0 +1,123 @@
+`include "disciplines.vams"
+
+// tests/osdi: @(initial_step) with a list of analyses
+//
+// The Verilog-AMS standard (5.10.2, Table 5-1, read in the edition 2.4.0
+// of 2014) says where the statement under @(initial_step("name")) runs: at
+// the first point of the analysis that is named and in no other analysis.
+// A module compiled with -s runs it in an evaluation that the simulator
+// tells INITIAL_STEP and in which analysis("name") is 1, so it is the
+// loader that has to name the analysis that runs (src/osdi/osdi.h, "Global
+// events and the module flags").
+//
+// Each statement does three things that show from outside. It doubles the
+// gain of one output for the evaluation it runs in: that output is 2 V(in)
+// where the statement ran and V(in) where it did not, in the solution of a
+// point and in the linearization for a small-signal analysis. The gain is
+// an output variable of the instance (it has a description), so that
+// @n1[gac] and 'show' read it as the last evaluation of an analysis left
+// it: after 'op' that is the load which linearizes the operating point,
+// and that one leaves nothing in a vector. And the statement prints its
+// name, the time and the input, which are not known before the evaluation
+// (a task whose arguments are known at the setup is moved there by the
+// compiler). The test gives every analysis another input, so a line says
+// which analysis printed it.
+//
+// The gains are assigned in every evaluation before they are read, so no
+// module has hidden state for them. top, the largest input so far, is
+// read before it is assigned: a module with it has hidden state.
+//
+// Build (see README), with -s:
+//   openvaf-r --target_cpu generic -s -o isteplist_hs.osdi isteplist.va
+
+// No variable that keeps its value.
+module ilist(in, oany, oac, otran, odc, onoise);
+    inout in, oany, oac, otran, odc, onoise;
+    electrical in, oany, oac, otran, odc, onoise;
+    (* desc = "gain of oany: 2 where @(initial_step) ran" *) real gany;
+    (* desc = "gain of oac: 2 where @(initial_step(\"ac\")) ran" *) real gac;
+    (* desc = "gain of otran: 2 where @(initial_step(\"tran\")) ran" *) real gtran;
+    (* desc = "gain of odc: 2 where @(initial_step(\"dc\")) ran" *) real gdc;
+    (* desc = "gain of onoise: 2 where @(initial_step(\"noise\")) ran" *) real gnoise;
+    analog begin
+        gany = 1.0;
+        gac = 1.0;
+        gtran = 1.0;
+        gdc = 1.0;
+        gnoise = 1.0;
+        @(initial_step) begin
+            gany = 2.0;
+            $strobe("any t=%g in=%g", $abstime, V(in));
+        end
+        @(initial_step("ac")) begin
+            gac = 2.0;
+            $strobe("ac t=%g in=%g", $abstime, V(in));
+        end
+        @(initial_step("tran")) begin
+            gtran = 2.0;
+            $strobe("tran t=%g in=%g", $abstime, V(in));
+        end
+        @(initial_step("dc")) begin
+            gdc = 2.0;
+            $strobe("dc t=%g in=%g", $abstime, V(in));
+        end
+        @(initial_step("noise")) begin
+            gnoise = 2.0;
+            $strobe("noise t=%g in=%g", $abstime, V(in));
+        end
+        V(oany) <+ gany * V(in);
+        V(oac) <+ gac * V(in);
+        V(otran) <+ gtran * V(in);
+        V(odc) <+ gdc * V(in);
+        V(onoise) <+ gnoise * V(in);
+    end
+endmodule
+
+// The twin with hidden state: the same, and pk holds the largest input so
+// far.
+module ilistk(in, oany, oac, otran, odc, onoise, pk);
+    inout in, oany, oac, otran, odc, onoise, pk;
+    electrical in, oany, oac, otran, odc, onoise, pk;
+    (* desc = "gain of oany: 2 where @(initial_step) ran" *) real gany;
+    (* desc = "gain of oac: 2 where @(initial_step(\"ac\")) ran" *) real gac;
+    (* desc = "gain of otran: 2 where @(initial_step(\"tran\")) ran" *) real gtran;
+    (* desc = "gain of odc: 2 where @(initial_step(\"dc\")) ran" *) real gdc;
+    (* desc = "gain of onoise: 2 where @(initial_step(\"noise\")) ran" *) real gnoise;
+    real top;
+    analog begin
+        gany = 1.0;
+        gac = 1.0;
+        gtran = 1.0;
+        gdc = 1.0;
+        gnoise = 1.0;
+        @(initial_step) begin
+            gany = 2.0;
+            top = 0.0;
+            $strobe("any t=%g in=%g", $abstime, V(in));
+        end
+        @(initial_step("ac")) begin
+            gac = 2.0;
+            $strobe("ac t=%g in=%g", $abstime, V(in));
+        end
+        @(initial_step("tran")) begin
+            gtran = 2.0;
+            $strobe("tran t=%g in=%g", $abstime, V(in));
+        end
+        @(initial_step("dc")) begin
+            gdc = 2.0;
+            $strobe("dc t=%g in=%g", $abstime, V(in));
+        end
+        @(initial_step("noise")) begin
+            gnoise = 2.0;
+            $strobe("noise t=%g in=%g", $abstime, V(in));
+        end
+        if (V(in) > top)
+            top = V(in);
+        V(oany) <+ gany * V(in);
+        V(oac) <+ gac * V(in);
+        V(otran) <+ gtran * V(in);
+        V(odc) <+ gdc * V(in);
+        V(onoise) <+ gnoise * V(in);
+        V(pk) <+ top;
+    end
+endmodule

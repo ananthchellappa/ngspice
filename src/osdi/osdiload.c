@@ -396,9 +396,37 @@ static void load(CKTcircuit *ckt, const GENinstance *gen_inst, void *model,
   }
 }
 
+/* The analysis that the job which runs is, as the flag eval() has for it:
+ * ANALYSIS_DC for an operating point analysis and for a DC sweep,
+ * ANALYSIS_AC, ANALYSIS_NOISE and ANALYSIS_TRAN for the analyses of these
+ * names. 0 for a job that has no flag of the four, a pole-zero, a transfer
+ * function or a sensitivity analysis for one, and where no job runs. */
+static uint32_t job_analysis(const CKTcircuit *ckt) {
+  if (!ckt->CKTcurJob) {
+    return 0;
+  }
+
+  const char *name = spice_analysis_get_name(ckt->CKTcurJob->JOBtype);
+  if (strcmp(name, "OP") == 0 || strcmp(name, "DC") == 0) {
+    return ANALYSIS_DC;
+  }
+  if (strcmp(name, "AC") == 0) {
+    return ANALYSIS_AC;
+  }
+  if (strcmp(name, "NOISE") == 0) {
+    return ANALYSIS_NOISE;
+  }
+  if (strcmp(name, "TRAN") == 0) {
+    return ANALYSIS_TRAN;
+  }
+  return 0;
+}
+
 /* What eval() is told about a solve: the time, the step, the solution of
- * the last iteration and the flags, all of which follow from the mode of
- * the solve. `mode` is CKTmode for the solve that is running. */
+ * the last iteration and the flags. All of it follows from the mode of the
+ * solve, but for one thing: which analysis a module that waits for
+ * INITIAL_STEP is told beside that flag, see below. `mode` is CKTmode for
+ * the solve that is running. */
 OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt, const OsdiRegistryEntry *entry,
                           long mode) {
   bool is_init_smsig = mode & MODEINITSMSIG;
@@ -466,9 +494,31 @@ OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt, const OsdiRegistryEntry *entry,
    * analysis is solved. Here that is every solve that is not a transient
    * step: the operating point of a transient, of an AC or a noise analysis,
    * and a point of a DC sweep. OSDIload() takes the flag away again for an
-   * instance that has a point of the sweep behind it. */
+   * instance that has a point of the sweep behind it.
+   *
+   * A statement with a list of analyses, @(initial_step("ac")), runs if
+   * the evaluation is told INITIAL_STEP and an analysis of the list. The
+   * list names analyses as the user runs them (Verilog-AMS LRM, table of
+   * initial_step and final_step): "ac" is an AC analysis, from its
+   * operating point on, and it is not the operating point analysis, which
+   * ends with a load in the mode of the small-signal linearization. The
+   * mode of a load does not tell the two apart, and it has the operating
+   * point of an AC or a noise analysis for a DC one. So with INITIAL_STEP
+   * such a module is told the analysis of the job that runs, in place of
+   * the one of the mode, if the job has a flag (job_analysis()).
+   * analysis() of the module reads the same flags and goes with them: in
+   * such a module "dc" is 0 and "ac" is 1 through the whole operating
+   * point of an AC analysis. ANALYSIS_STATIC and ANALYSIS_IC stay with
+   * the mode, and so does all that a compact model is told. */
   if (!is_tran && osdi_waits_initial_step(entry)) {
+    uint32_t of_job = job_analysis(ckt);
+
     sim_info.flags |= INITIAL_STEP;
+    if (of_job) {
+      sim_info.flags &= ~(uint32_t)(ANALYSIS_DC | ANALYSIS_AC |
+                                     ANALYSIS_NOISE | ANALYSIS_TRAN);
+      sim_info.flags |= of_job;
+    }
   }
 
   return sim_info;

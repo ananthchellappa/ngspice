@@ -1,0 +1,15 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The first iteration of a solve has an input of 0 V, whichever analysis it
+# belongs to, so its lines do not say which analysis printed them. A
+# statement with a list of one analysis prints one such line in the whole
+# run, in the operating point of that analysis. No such line: it did not
+# run there. Two: it also ran in an analysis that is not of its list.
+# n1 is the module without hidden state, n2 its twin with it.
+^OSDI n1: ac t=0 in=0$
+^OSDI n2: ac t=0 in=0$
+^OSDI n1: tran t=0 in=0$
+^OSDI n2: tran t=0 in=0$
+^OSDI n1: noise t=0 in=0$
+^OSDI n2: noise t=0 in=0$
