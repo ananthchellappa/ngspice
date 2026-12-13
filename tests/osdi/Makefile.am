@@ -336,14 +336,35 @@
 ## and a transient. collapse-terminal.cmd holds what a terminal among the
 ## nets of a tie is: the nets are its node, in every order of the pairs,
 ## and the reference node where the ties name that as well.
-## collapse-open.cmd fails on a loader that does not say which ties it
-## has not made, two terminals or a terminal and the reference node, on
-## one that says it for every instance, for every model (a model card
-## inside a subcircuit is one for each use of it) or in every setup of
-## an analysis that sets the circuit up again, and on one that says it
-## of a tie the circuit makes: once for a module and a run, through the
-## .once and .absent files. The others hold their currents with KLU and with
-## Sparse.
+##
+## A tie between two connected terminals, or between one and the reference
+## node, is carried out with a branch of 0 V, whose current is an unknown
+## of the instance: the module's own where the module has that current,
+## the loader's elsewhere. collapse-open.cmd fails on a loader that leaves
+## such a tie open: it holds the potentials of both terminals, the current
+## of the source and the current of the tie by its name for five lists of
+## ties, for three instances of one model and three uses of a subcircuit
+## that has its model card inside, and, through the .once and .absent
+## files, which instances have such an unknown and that nothing is printed
+## about a tie; its sensitivity analysis fails on one that loses the
+## branch in a setup which an analysis makes for itself.
+## collapse-branch-alter.cmd fails on a loader that keeps the branch, or
+## does not make it, when a parameter switches the tie, behind alter and
+## reset. collapse-branch-analyses.cmd fails on one that does not load the
+## branch in one of the matrices: the DC sweep, the ac analysis, the
+## transient, the transfer function, the noise and the sensitivity analysis
+## beside the same network of plain elements, and the pole of a pole-zero
+## analysis. collapse-branch-name.cmd fails on a loader that makes a branch
+## for every terminal or every tie where the circuit has two of them at one
+## node, or between two nodes that another instance has tied, which is a
+## singular matrix, on one that takes the current of a tie from a module
+## which reads it, on one that does not say so where such a module is left
+## with 0 for that current, and on one whose own branch has a current that
+## 'save' does not take by its name. collapse-branch-loop.cmd holds what a
+## voltage source across such a tie is: a loop of two voltage sources,
+## which ngspice calls a singular matrix as it does for two sources side
+## by side, with the next circuit solved. All of them run with KLU and
+## with Sparse.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -384,7 +405,9 @@ TESTS = \
 	threads-results.cmd \
 	unconn-op.cmd unconn-eight.cmd \
 	collapse-ref.cmd collapse-twice.cmd collapse-param.cmd \
-	collapse-reactive.cmd collapse-terminal.cmd collapse-open.cmd
+	collapse-reactive.cmd collapse-terminal.cmd collapse-open.cmd \
+	collapse-branch-alter.cmd collapse-branch-analyses.cmd \
+	collapse-branch-name.cmd collapse-branch-loop.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -488,8 +511,12 @@ EXTRA_DIST = \
 	collapse-ref.cir collapse-twice.cir collapse-param.cir \
 	collapse-reactive.cir collapse-terminal.cir collapse-open.cir \
 	collapse-open-sens.cir \
-	collapse-terminal.expect collapse-terminal.absent \
-	collapse-open.once collapse-open.absent collapse-open.expect
+	collapse-terminal.absent \
+	collapse-open.once collapse-open.absent \
+	collapse-branch-alter.cir collapse-branch-analyses.cir \
+	collapse-branch-pz.cir collapse-branch-name.cir collapse-branch-loop.cir \
+	collapse-branch-name.once collapse-branch-name.absent \
+	collapse-branch-name.expect collapse-branch-loop.expect
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

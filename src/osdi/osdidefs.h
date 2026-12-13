@@ -105,6 +105,26 @@ extern void osdi_trans_free(OsdiTransState *st);
  * see osdievent.c. */
 typedef struct OsdiEventState OsdiEventState;
 
+/* A branch of 0 V between two nodes of the circuit that carries out a tie
+ * of the instance, as a voltage source of 0 V is one: see make_ties() in
+ * osdisetup.c. It is the loader's, with an unknown and entries of its own,
+ * or the module's, which has both among its nodes and is in this list so
+ * that no second branch is made between the two nodes. */
+typedef struct OsdiTie {
+  int pos, neg; /* the nodes of the circuit, 0 for the reference node; the
+                 * current of the branch flows from pos to neg */
+  int branch;   /* the unknown that the current is, 0 for a branch of the
+                 * module */
+  /* The entries (pos, branch), (neg, branch), (branch, pos) and
+   * (branch, neg), which are loaded with 1, -1, 1 and -1: NULL where pos or
+   * neg is the reference node, and all four for a branch of the module.
+   * ptr is what the loads write through; csc and cx are for KLU, as
+   * delay_jac_y_csc and delay_jac_y_cx below. */
+  double *ptr[4];
+  double *csc[4];
+  double *cx[4];
+} OsdiTie;
+
 typedef struct OsdiExtraInstData {
   double dt;
   double temp;
@@ -151,6 +171,11 @@ typedef struct OsdiExtraInstData {
   double **delay_jac_z_csc;
   double **delay_jac_y_cx;
   double **delay_jac_z_cx;
+
+  /* The branches of 0 V that carry out ties of this instance, from
+   * OSDIsetup() to OSDIunsetup(). NULL if it has none. */
+  OsdiTie *ties;
+  uint32_t num_ties;
 
   /* transition(): one state per call site of the module, in the order of
    * descr->transitions. NULL if the module has none. */
@@ -468,6 +493,7 @@ extern void osdi_eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
                       void *model, OsdiSimInfo *sim_info, uint32_t num_trans);
 /* osdiload.c: the list of timepoints the absdelay history is indexed by */
 extern void osdi_absdelay_ensure_timepoints(CKTcircuit *ckt);
+extern void osdi_load_ties(const OsdiExtraInstData *extra);
 
 typedef struct OsdiNgspiceHandle {
   uint32_t kind;

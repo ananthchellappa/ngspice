@@ -125,7 +125,8 @@ static void free_transition_data(OsdiExtraInstData *extra, uint32_t n) {
  *   the reference node if that is in the group, and the node of the terminal
  *   otherwise (of the first one, if the group has several: the terminals have
  *   the smallest indicies). A pair of two terminals, or of a terminal and the
- *   reference node, is therefore not collapsed: see tie_not_made().
+ *   reference node, is therefore not collapsed: make_ties() carries it out,
+ *   and may make a node that is the reference node here an unknown again.
  * - The groups are numbered in the order of their first nodes, so that a
  *   node of the instance has the name of the first node of its group
  *   (repr_nodes()) and the terminals keep their indicies.
@@ -134,11 +135,14 @@ static void free_transition_data(OsdiExtraInstData *extra, uint32_t n) {
  * @param void *inst The instance data connected_terminals
  * @param uint32_t connected_terminals The number of terminals that are not
  * internal nodes.
+ * @param uint32_t *term_group For make_ties(): the group of each of these
+ * terminals, as node_mapping has it while the groups are made.
  *
  * @returns The number of nodes required after collapsing.
  * */
 static uint32_t collapse_nodes(const OsdiDescriptor *descr, void *inst,
-                               uint32_t connected_terminals) {
+                               uint32_t connected_terminals,
+                               uint32_t *term_group) {
   /* access data inside instance */
   uint32_t *node_mapping =
       (uint32_t *)(((char *)inst) + descr->node_mapping_offset);
@@ -182,6 +186,7 @@ static uint32_t collapse_nodes(const OsdiDescriptor *descr, void *inst,
 
   /* terminals created by the simulator cannot be collapsed */
   for (uint32_t i = 0; i < connected_terminals; i++) {
+    term_group[i] = node_mapping[i];
     node_mapping[i] = i;
   }
 
@@ -196,67 +201,6 @@ static uint32_t collapse_nodes(const OsdiDescriptor *descr, void *inst,
     }
   }
   return num_nodes;
-}
-
-/* A tie of the instance that is not made: the first pair that is collapsed
- * and whose two nodes are not one node of the circuit, UINT32_MAX if there
- * is none. collapse_nodes() leaves a connected terminal the node that the
- * circuit connects it to, so a pair of two terminals, or of a terminal and
- * the reference node, is one node only where the circuit makes it one. The
- * module has no equation for the branch of such a pair, which it has told
- * the simulator to collapse: where that is not done, the instance has an
- * open in the place of a wire.
- *
- * This reads the node numbers of the circuit, in which the reference node
- * is 0: write_node_mapping() comes first. */
-static uint32_t tie_not_made(const OsdiDescriptor *descr, void *inst) {
-  uint32_t *node_mapping =
-      (uint32_t *)(((char *)inst) + descr->node_mapping_offset);
-  bool *collapsed = (bool *)(((char *)inst) + descr->collapsed_offset);
-
-  for (uint32_t i = 0; i < descr->num_collapsible; i++) {
-    if (!collapsed[i]) {
-      continue;
-    }
-    uint32_t node_1 = descr->collapsible[i].node_1;
-    uint32_t node_2 = descr->collapsible[i].node_2;
-    if (node_mapping[node_1] !=
-        (node_2 == UINT32_MAX ? 0 : node_mapping[node_2])) {
-      return i;
-    }
-  }
-  return UINT32_MAX;
-}
-
-/* Say that instances of a module have a tie that is not made, once for the
- * module: with one such instance, the module and the two nets of the tie
- * that tie_not_made() found for it, and with the number of such instances
- * if there are more. A circuit can have thousands of them, a transistor
- * with a temperature terminal for one, and as many models: a model card
- * inside a subcircuit is a model for every use of the subcircuit. */
-static void warn_tie_not_made(const OsdiDescriptor *descr,
-                              const GENinstance *gen_inst, uint32_t tie,
-                              int num) {
-  uint32_t node_2 = descr->collapsible[tie].node_2;
-
-  fprintf(stderr,
-          "Warning: %s: module %s: the tie between %s and %s is not made.\n"
-          "    A potential of 0 between two nets makes them one node, and "
-          "ngspice does\n"
-          "    not make a terminal one node with another terminal or with "
-          "the reference\n"
-          "    node. The two are left unconnected to each other in the "
-          "instance.\n",
-          gen_inst->GENname, descr->name,
-          descr->nodes[descr->collapsible[tie].node_1].name,
-          node_2 == UINT32_MAX ? "the reference node"
-                               : descr->nodes[node_2].name);
-  if (num > 1) {
-    fprintf(stderr,
-            "    This is one of %d instances of the module that have such a "
-            "tie.\n",
-            num);
-  }
 }
 
 /* For every node index returned by collapse_nodes, find the descriptor index
@@ -361,6 +305,435 @@ static int init_absdelay_matrix(SMPmatrix *matrix, const OsdiDescriptor *descr,
   return (OK);
 }
 
+/* The nodes of the circuit that a branch of 0 V of an instance joins are
+ * one part: tied[n] leads from the node n towards the node that stands for
+ * its part, which leads to itself. */
+static int tied_node(int *tied, int n) {
+  while (tied[n] != n) {
+    tied[n] = tied[tied[n]];
+    n = tied[n];
+  }
+  return n;
+}
+
+/* The parts that the instances of the circuit have made so far in this
+ * setup, of every module: those that are set up have their branches. */
+static int *tied_nodes(CKTcircuit *ckt) {
+  int *tied = TMALLOC(int, ckt->CKTmaxEqNum);
+
+  for (int n = 0; n < ckt->CKTmaxEqNum; n++) {
+    tied[n] = n;
+  }
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (!head || !ft_sim->devices[type]->registry_entry) {
+      continue;
+    }
+    const OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
+    for (GENmodel *gen_model = head; gen_model;
+         gen_model = gen_model->GENnextModel) {
+      for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+           gen_inst = gen_inst->GENnextInstance) {
+        const OsdiExtraInstData *extra =
+            osdi_extra_instance_data(entry, gen_inst);
+        if (!extra->is_setup) {
+          continue;
+        }
+        for (uint32_t k = 0; k < extra->num_ties; k++) {
+          tied[tied_node(tied, extra->ties[k].pos)] =
+              tied_node(tied, extra->ties[k].neg);
+        }
+      }
+    }
+  }
+  return tied;
+}
+
+/* One branch of 0 V more in the list of the instance, between the nodes
+ * pos and neg of the circuit, which are one part from here on. */
+static void add_tie(OsdiExtraInstData *extra, int *tied, int pos, int neg,
+                    int branch) {
+  extra->ties = TREALLOC(OsdiTie, extra->ties, extra->num_ties + 1);
+  OsdiTie *tie = &extra->ties[extra->num_ties++];
+  memset(tie, 0, sizeof(*tie));
+  tie->pos = pos;
+  tie->neg = neg;
+  tie->branch = branch;
+  tied[tied_node(tied, pos)] = tied_node(tied, neg);
+}
+
+/* Whether the Jacobian of the module has the entry (row, column). */
+static bool has_entry(const OsdiDescriptor *descr, uint32_t row,
+                      uint32_t column) {
+  for (uint32_t i = 0; i < descr->num_jacobian_entries; i++) {
+    if (descr->jacobian_entries[i].nodes.node_1 == row &&
+        descr->jacobian_entries[i].nodes.node_2 == column) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* Whether the node `flow` of the module is the current of a tie that is
+ * on, between two connected terminals or between one and the reference
+ * node: *first and *second are these then, the smaller index first,
+ * *second UINT32_MAX for the reference node.
+ *
+ * The descriptor does not say which branch a current belongs to. The two
+ * ends of the branch are the nodes whose equations the current is in and
+ * which are in the equation of the current, the entries (end, flow) and
+ * (flow, end) of the Jacobian. A node that reads the current has the first
+ * of these alone. There have to be one or two such nodes, connected
+ * terminals, with a pair that is on between exactly them. */
+static bool tie_of_flow(const OsdiDescriptor *descr, const bool *collapsed,
+                        uint32_t connected_terminals, uint32_t flow,
+                        uint32_t *first, uint32_t *second) {
+  uint32_t end[2] = {UINT32_MAX, UINT32_MAX};
+  uint32_t num = 0;
+
+  for (uint32_t i = 0; i < descr->num_jacobian_entries; i++) {
+    uint32_t node = descr->jacobian_entries[i].nodes.node_1;
+    if (descr->jacobian_entries[i].nodes.node_2 != flow || node == flow ||
+        node == end[0] || node == end[1] || !has_entry(descr, flow, node)) {
+      continue;
+    }
+    if (num == 2 || node >= connected_terminals) {
+      return false;
+    }
+    end[num++] = node;
+  }
+  if (num == 0) {
+    return false;
+  }
+  if (num == 2 && end[1] < end[0]) {
+    uint32_t temp = end[0];
+    end[0] = end[1];
+    end[1] = temp;
+  }
+
+  for (uint32_t i = 0; i < descr->num_collapsible; i++) {
+    uint32_t node_1 = descr->collapsible[i].node_1;
+    uint32_t node_2 = descr->collapsible[i].node_2;
+    if (collapsed[i] && ((node_1 == end[0] && node_2 == end[1]) ||
+                         (node_1 == end[1] && node_2 == end[0]))) {
+      *first = end[0];
+      *second = end[1];
+      return true;
+    }
+  }
+  return false;
+}
+
+/* The group of the node `node` of the module, as collapse_nodes() made
+ * it, and in *number the node of the circuit that it is: a connected
+ * terminal, or a node that is the reference node or the node of a terminal
+ * through its ties. False for a node that is an unknown of the instance
+ * alone. */
+static bool node_group(const uint32_t *node_mapping, const int *terminals,
+                       const uint32_t *group, uint32_t connected_terminals,
+                       uint32_t node, uint32_t *node_grp, int *number) {
+  if (node >= connected_terminals) {
+    if (node_mapping[node] == UINT32_MAX) {
+      *node_grp = UINT32_MAX;
+      *number = 0;
+      return true;
+    }
+    if (node_mapping[node] >= connected_terminals) {
+      return false;
+    }
+    node = node_mapping[node];
+  }
+  *node_grp = group[node];
+  *number = terminals[node];
+  return true;
+}
+
+/* Whether the group `grp` of collapse_nodes() is two nodes of the circuit
+ * at least: the nodes of its connected terminals, and the reference node
+ * where the group has it. Such a group is held together by a branch of
+ * 0 V, and a current flows through its ties. */
+static bool group_spans(const int *terminals, const uint32_t *group,
+                        uint32_t connected_terminals, uint32_t grp) {
+  int first = grp == UINT32_MAX ? 0 : -1;
+
+  for (uint32_t i = 0; i < connected_terminals; i++) {
+    if (group[i] != grp) {
+      continue;
+    }
+    if (first < 0) {
+      first = terminals[i];
+    } else if (terminals[i] != first) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* Whether the module reads the current `flow` of a tie and has 0 for it.
+ * The node is the reference node, as the module says of the current of a
+ * tie, and make_ties() has not made it an unknown again: the branch is
+ * not one that tie_of_flow() knows, or another instance has tied its two
+ * nodes. Two ends of the branch, found as in tie_of_flow() and with the
+ * reference node for the second of a branch with one end, are in one
+ * group, and that group is two nodes of the circuit, see group_spans():
+ * the group is held together by a branch of 0 V that is not this one,
+ * and what flows there flows through the ties of the group. The two ends
+ * themselves can be one node of the circuit, an inner net and the
+ * terminal whose node it is, or the reference node twice: which part of
+ * the current the branch between them has is not looked into, and the
+ * module has 0 for it. And the current is in the equation of a node
+ * outside that group, which is what reading it is. A module that has the current only because its branch is not a
+ * tie under another value of a parameter does not read it. */
+static bool reads_zero(const OsdiDescriptor *descr,
+                       const uint32_t *node_mapping, const int *terminals,
+                       const uint32_t *group, uint32_t connected_terminals,
+                       uint32_t flow) {
+  uint32_t tie_group = 0, end_group = 0, node_grp;
+  int end_number = 0, number;
+  uint32_t ends = 0;
+  bool tie = false;
+
+  for (uint32_t i = 0; i < descr->num_jacobian_entries; i++) {
+    uint32_t node = descr->jacobian_entries[i].nodes.node_1;
+    if (descr->jacobian_entries[i].nodes.node_2 != flow || node == flow ||
+        !has_entry(descr, flow, node)) {
+      continue;
+    }
+    ends++;
+    if (!node_group(node_mapping, terminals, group, connected_terminals, node,
+                    &end_group, &end_number)) {
+      continue;
+    }
+    for (uint32_t j = i + 1; j < descr->num_jacobian_entries; j++) {
+      uint32_t other = descr->jacobian_entries[j].nodes.node_1;
+      if (descr->jacobian_entries[j].nodes.node_2 == flow && other != flow &&
+          has_entry(descr, flow, other) &&
+          node_group(node_mapping, terminals, group, connected_terminals,
+                     other, &node_grp, &number) &&
+          node_grp == end_group &&
+          group_spans(terminals, group, connected_terminals, end_group)) {
+        tie_group = end_group;
+        tie = true;
+      }
+    }
+  }
+  if (!tie && ends == 1 && end_group == UINT32_MAX &&
+      group_spans(terminals, group, connected_terminals, UINT32_MAX)) {
+    tie_group = UINT32_MAX;
+    tie = true;
+  }
+  if (!tie) {
+    return false;
+  }
+
+  for (uint32_t i = 0; i < descr->num_jacobian_entries; i++) {
+    uint32_t node = descr->jacobian_entries[i].nodes.node_1;
+    if (descr->jacobian_entries[i].nodes.node_2 == flow && node != flow &&
+        (!node_group(node_mapping, terminals, group, connected_terminals,
+                     node, &node_grp, &number) ||
+         node_grp != tie_group)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* Say that instances of a module read the current of a tie and have 0 for
+ * it, see reads_zero(), once for the module: with one such instance, the
+ * module and the current, and with the number of such instances if there
+ * are more. A circuit can have thousands of them, and as many models: a
+ * model card inside a subcircuit is a model for every use of the
+ * subcircuit. */
+static void warn_reads_zero(const OsdiDescriptor *descr,
+                            const GENinstance *gen_inst, uint32_t flow,
+                            int num) {
+  fprintf(stderr,
+          "Warning: %s: module %s: the current %s of a tie is 0 for the "
+          "module.\n"
+          "    The tie joins two nodes of the circuit, and the branch of 0 V "
+          "that makes it\n"
+          "    is the simulator's or that of another instance: the current "
+          "flows there,\n"
+          "    and what the module makes of it is made of 0.\n",
+          gen_inst->GENname, descr->name, descr->nodes[flow].name);
+  if (num > 1) {
+    fprintf(stderr,
+            "    This is one of %d instances of the module that read such a "
+            "current.\n",
+            num);
+  }
+}
+
+/* The ties of an instance that collapse_nodes() does not carry out are
+ * made here. A connected terminal is a node of the circuit and is not made
+ * one node with another terminal or with the reference node: without a
+ * branch between the two nodes of the circuit the instance would have an
+ * open in the place of a wire. The branch is one of 0 V, as a voltage
+ * source of 0 V is one, and is the module's or the loader's.
+ *
+ * The module's. A module that has the current of the branch as a node of
+ * its own has the equation of the branch as well, and says of that node
+ * that it is the reference node while the branch is a tie: tie_of_flow().
+ * Where the two ends are two nodes of the circuit, the node is made an
+ * unknown of the instance again here, behind those that collapse_nodes()
+ * has counted, and the module's equation is the branch. So the module
+ * reads the current of its tie, and the unknown has the module's name,
+ * with the tie as without it.
+ *
+ * The loader's. `group` is the group of each connected terminal, from
+ * collapse_nodes(). The terminals of a group are tied to its head: the
+ * reference node if that is in the group, else the first of them that the
+ * circuit has at the reference node, else the first of them. Such a
+ * branch has an unknown of the loader's own for its current, and the
+ * matrix has 1 and -1 in the rows of the two nodes and in the row of the
+ * branch: init_tie_matrix(), osdi_load_ties(). The unknown is named as
+ * the current of a voltage source is, so that the output has it as a
+ * current and it is saved and read like one: tie:a:b#branch between the
+ * terminals a and b, in the order of the terminals, and tie:a#branch from
+ * a to the reference node, with i(inst#tie:a:b) for the first. The
+ * current flows that way through the instance. No node of a module has
+ * a colon in its name.
+ *
+ * No branch is made between two nodes that are tied already: by the
+ * circuit, which has two terminals at one node, by a branch of this
+ * instance, or by a branch of another instance, of this module or of
+ * another. A second branch between two such nodes is a loop of voltage
+ * sources, with any current in it. `tied` has what is tied, see
+ * tied_nodes(), and is made with the first instance that needs it.
+ *
+ * A current of a tie that the module reads and that is not made an
+ * unknown here is 0 for the module, while the branch that makes the tie
+ * has the current: `zero_flow` is given the first such node of the
+ * instance, UINT32_MAX if it has none, for the warning of OSDIsetup().
+ *
+ * `num_nodes` is the number of nodes that collapse_nodes() returned. */
+static int make_ties(CKTcircuit *ckt, const OsdiDescriptor *descr, void *inst,
+                     GENinstance *gen_inst, OsdiExtraInstData *extra,
+                     const uint32_t *group, uint32_t connected_terminals,
+                     uint32_t *num_nodes, int **tied, uint32_t *zero_flow) {
+  const int *terminals = (const int *)(gen_inst + 1);
+  uint32_t *node_mapping =
+      (uint32_t *)(((char *)inst) + descr->node_mapping_offset);
+  const bool *collapsed =
+      (const bool *)(((char *)inst) + descr->collapsed_offset);
+  bool any = false;
+
+  tfree(extra->ties);
+  extra->num_ties = 0;
+  *zero_flow = UINT32_MAX;
+
+  for (uint32_t i = 0; i < connected_terminals; i++) {
+    if (group[i] != i) {
+      any = true;
+    }
+  }
+  if (!any) {
+    return (OK);
+  }
+  if (!*tied) {
+    *tied = tied_nodes(ckt);
+  }
+
+  /* the branches of the module, in the order of their first terminals */
+  for (uint32_t i = 0; i < connected_terminals; i++) {
+    for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+      uint32_t flow = descr->collapsible[k].node_1;
+      uint32_t first, second;
+      if (!collapsed[k] || descr->collapsible[k].node_2 != UINT32_MAX ||
+          !descr->nodes[flow].is_flow || node_mapping[flow] != UINT32_MAX ||
+          !tie_of_flow(descr, collapsed, connected_terminals, flow, &first,
+                       &second) ||
+          first != i) {
+        continue;
+      }
+      int pos = terminals[first];
+      int neg = second == UINT32_MAX ? 0 : terminals[second];
+      if (tied_node(*tied, pos) == tied_node(*tied, neg)) {
+        continue;
+      }
+      node_mapping[flow] = (*num_nodes)++;
+      add_tie(extra, *tied, pos, neg, 0);
+    }
+  }
+
+  /* the branches of the loader */
+  for (uint32_t i = 0; i < connected_terminals; i++) {
+    uint32_t head = group[i];
+    if (head != UINT32_MAX) {
+      for (uint32_t j = 0; j < connected_terminals; j++) {
+        if (group[j] == group[i] && terminals[j] == 0) {
+          head = j;
+          break;
+        }
+      }
+    }
+
+    /* the branch runs from `first` to `second` */
+    uint32_t first = i;
+    uint32_t second = head;
+    if (head != UINT32_MAX && head < i) {
+      first = head;
+      second = i;
+    }
+    int pos = terminals[first];
+    int neg = second == UINT32_MAX ? 0 : terminals[second];
+    if (tied_node(*tied, pos) == tied_node(*tied, neg)) {
+      continue;
+    }
+
+    char *name = second == UINT32_MAX
+                     ? tprintf("tie:%s#branch", descr->nodes[first].name)
+                     : tprintf("tie:%s:%s#branch", descr->nodes[first].name,
+                               descr->nodes[second].name);
+    CKTnode *node;
+    int error = CKTmkCur(ckt, &node, gen_inst->GENname, name);
+    tfree(name);
+    if (error) {
+      return error;
+    }
+    add_tie(extra, *tied, pos, neg, node->number);
+  }
+
+  /* a current that the module reads and does not have */
+  for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+    uint32_t flow = descr->collapsible[k].node_1;
+    if (collapsed[k] && descr->collapsible[k].node_2 == UINT32_MAX &&
+        descr->nodes[flow].is_flow && node_mapping[flow] == UINT32_MAX &&
+        reads_zero(descr, node_mapping, terminals, group, connected_terminals,
+                   flow)) {
+      *zero_flow = flow;
+      break;
+    }
+  }
+
+  return (OK);
+}
+
+/* The matrix entries of the branches of 0 V of one instance, see OsdiTie:
+ * none in the row and in the column of the reference node, and so none
+ * for a branch that is the module's. Under KLU OSDIbindCSC() binds them
+ * after this. */
+static int init_tie_matrix(SMPmatrix *matrix, OsdiExtraInstData *extra) {
+  for (uint32_t k = 0; k < extra->num_ties; k++) {
+    OsdiTie *tie = &extra->ties[k];
+    const int row[4] = {tie->pos, tie->neg, tie->branch, tie->branch};
+    const int col[4] = {tie->branch, tie->branch, tie->pos, tie->neg};
+
+    for (int e = 0; e < 4; e++) {
+      tie->ptr[e] = NULL;
+      tie->csc[e] = NULL;
+      tie->cx[e] = NULL;
+      if (row[e] != 0 && col[e] != 0) {
+        tie->ptr[e] = SMPmakeElt(matrix, row[e], col[e]);
+        if (!tie->ptr[e]) {
+          return (E_NOMEM);
+        }
+      }
+    }
+  }
+  return (OK);
+}
+
 /* The number of states of one instance in CKTstates: those of the module
  * and those of its nodes with a reactive residual, see osdi_react_states(). */
 static int instance_states(const OsdiRegistryEntry *entry) {
@@ -380,9 +753,10 @@ static int instance_states(const OsdiRegistryEntry *entry) {
  * own for the whole circuit behind its operating point (CKTpzSetup()), and
  * the sensitivity analysis one that it clears for each parameter of each
  * instance in turn (sens_sens()). The instance keeps its nodes, as
- * OSDIsetup collapsed and made them, its variables, and what OSDIsetup
- * allocated for it. What it needs are the pointers into the new matrix and
- * its place in the state vector, which the caller counts again. */
+ * OSDIsetup collapsed and made them, its branches of 0 V, its variables,
+ * and what OSDIsetup allocated for it. What it needs are the pointers into
+ * the new matrix and its place in the state vector, which the caller
+ * counts again. */
 static int instance_new_matrix(SMPmatrix *matrix,
                                const OsdiRegistryEntry *entry,
                                GENinstance *gen_inst, int *states,
@@ -400,6 +774,10 @@ static int instance_new_matrix(SMPmatrix *matrix,
     if (err) {
       return err;
     }
+  }
+  err = init_tie_matrix(matrix, osdi_extra_instance_data(entry, gen_inst));
+  if (err) {
+    return err;
   }
 
   gen_inst->GENstate = *states;
@@ -490,18 +868,22 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   OsdiSimParas sim_params_ = get_simparams(ckt);
   OsdiSimParas *sim_params = &sim_params_;
 
-  /* setup a temporary buffer */
+  /* setup a temporary buffer: behind the nodes of an instance, the groups
+   * of its terminals */
   uint32_t *node_ids = TMALLOC(uint32_t, descr->num_nodes);
-  uint32_t *node_repr = TMALLOC(uint32_t, descr->num_nodes);
+  uint32_t *node_repr =
+      TMALLOC(uint32_t, descr->num_nodes + descr->num_terminals);
+  uint32_t *term_group = node_repr + descr->num_nodes;
+  /* the nodes of the circuit that branches of 0 V join, see make_ties() */
+  int *tied = NULL;
+  /* the instances of the module that have 0 for a current of a tie which
+   * they read: the one that is named, its current, and how many there are */
+  const GENinstance *zero_inst = NULL;
+  uint32_t zero_flow = UINT32_MAX;
+  int num_zero = 0;
 
   /* determine the number of states required by each instance */
   int num_states = instance_states(entry);
-
-  /* the instances of the module with a tie that is not made: the one that
-   * is named, its tie, and how many there are */
-  const GENinstance *open_inst = NULL;
-  uint32_t open_tie = UINT32_MAX;
-  int num_open = 0;
 
   for (gen_model = inModel; gen_model; gen_model = gen_model->GENnextModel) {
     void *model = osdi_model_data(gen_model);
@@ -514,6 +896,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
     if (res) {
         fprintf(stderr, "Error in model %s\n", gen_model->GENmodName);
         errRtn = "OSDI setup_model";
+        free(tied);
         free(node_repr);
         free(node_ids);
         return res;
@@ -539,6 +922,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       if (extra_inst_data->is_setup) {
         res = instance_new_matrix(matrix, entry, gen_inst, states, num_states);
         if (res) {
+          free(tied);
           free(node_repr);
           free(node_ids);
           return res;
@@ -570,6 +954,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       if (res) {
           fprintf(stderr, "Error in instance (or model for instance) %s\n", gen_inst->GENname);
           errRtn = "OSDI setup_instance";
+          free(tied);
           free(node_repr);
           free(node_ids);
           return res;
@@ -577,7 +962,27 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
 
       /* setup the instance nodes */
 
-      uint32_t num_nodes = collapse_nodes(descr, inst, connected_terminals);
+      uint32_t num_nodes =
+          collapse_nodes(descr, inst, connected_terminals, term_group);
+      /* the ties between its terminals, which may add to the nodes */
+      uint32_t flow;
+      err = make_ties(ckt, descr, inst, gen_inst, extra_inst_data, term_group,
+                      connected_terminals, &num_nodes, &tied, &flow);
+      if (err) {
+        free(tied);
+        free(node_repr);
+        free(node_ids);
+        return err;
+      }
+      /* The list of a model has its instances in the reverse order of the
+       * deck, and the list of the models is in the reverse order of their
+       * making: the last one found here is the first instance of the model
+       * that was made first. */
+      if (flow != UINT32_MAX) {
+        zero_inst = gen_inst;
+        zero_flow = flow;
+        num_zero++;
+      }
       repr_nodes(descr, inst, node_repr, num_nodes);
       /* copy terminals */
       memcpy(node_ids, gen_inst + 1, sizeof(int) * connected_terminals);
@@ -591,6 +996,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
           error = CKTmkVolt(ckt, &tmp, gen_inst->GENname, node->name);
         }
         if (error) {
+          free(tied);
           free(node_repr);
           free(node_ids);
           return (error);
@@ -600,20 +1006,13 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       }
       write_node_mapping(descr, inst, node_ids);
 
-      /* The list of a model has its instances in the reverse order of the
-       * deck, and the list of the models is in the reverse order of their
-       * making: the last one found here is the first instance of the model
-       * that was made first. */
-      uint32_t tie = tie_not_made(descr, inst);
-      if (tie != UINT32_MAX) {
-        open_inst = gen_inst;
-        open_tie = tie;
-        num_open++;
-      }
-
       /* now that we have the node mapping we can create the matrix entries */
       err = init_matrix(matrix, descr, inst);
+      if (!err) {
+        err = init_tie_matrix(matrix, extra_inst_data);
+      }
       if (err) {
+        free(tied);
         free(node_repr);
         free(node_ids);
         return err;
@@ -639,6 +1038,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
 
         err = init_absdelay_matrix(matrix, descr, inst, extra);
         if (err) {
+          free(tied);
           free(node_repr);
           free(node_ids);
           return err;
@@ -662,6 +1062,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       extra_inst_data->swept = false;
       res = osdi_events_setup(entry, gen_inst);
       if (res) {
+        free(tied);
         free(node_repr);
         free(node_ids);
         return res;
@@ -680,10 +1081,11 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
    * which has no job yet, and not again in a setup that an analysis makes
    * for itself: the sensitivity analysis sets the circuit up anew for
    * every frequency. */
-  if (open_inst && !ckt->CKTcurJob) {
-    warn_tie_not_made(descr, open_inst, open_tie, num_open);
+  if (zero_inst && !ckt->CKTcurJob) {
+    warn_reads_zero(descr, zero_inst, zero_flow, num_zero);
   }
 
+  free(tied);
   free(node_repr);
   free(node_ids);
 
@@ -854,10 +1256,11 @@ static void free_absdelay_data(OsdiExtraInstData *extra, uint32_t n) {
 }
 
 /* Release what OSDIsetup and the analyses behind it allocated for one
- * instance outside the instance itself: the absdelay buffers, the
- * transition() waveforms, the state of the events and, in an instance
- * that keeps one, the array of instances for the threads. Every pointer
- * is cleared, so it does no harm to come here twice, or without a setup. */
+ * instance outside the instance itself: the absdelay buffers, the list of
+ * its branches of 0 V, the transition() waveforms, the state of the events
+ * and, in an instance that keeps one, the array of instances for the
+ * threads. Every pointer is cleared, so it does no harm to come here
+ * twice, or without a setup. */
 static void free_setup_data(const OsdiRegistryEntry *entry,
                             GENinstance *gen_inst) {
   const OsdiDescriptor *descr = entry->descriptor;
@@ -866,6 +1269,8 @@ static void free_setup_data(const OsdiRegistryEntry *entry,
   if (entry->experimental && descr->absdelay_count > 0) {
     free_absdelay_data(extra, descr->absdelay_count);
   }
+  tfree(extra->ties);
+  extra->num_ties = 0;
   free_transition_data(extra, osdi_num_transitions(entry));
   osdi_events_free(extra);
   tfree(extra->load_insts);
@@ -888,10 +1293,22 @@ extern int OSDIunsetup(GENmodel *inModel, CKTcircuit *ckt) {
     for (gen_inst = gen_model->GENinstances; gen_inst != NULL;
          gen_inst = gen_inst->GENnextInstance) {
       void *inst = osdi_instance_data(entry, gen_inst);
+      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+
+      /* the unknowns of the branches of 0 V that the loader made for it,
+       * which the setup made as it made the nodes of the instance below;
+       * a branch of the module has its unknown among those */
+      for (uint32_t k = 0; k < extra->num_ties; k++) {
+        num = extra->ties[k].branch;
+        if (ckt->prev_CKTlastNode->number &&
+            num > ckt->prev_CKTlastNode->number) {
+          CKTdltNNum(ckt, num);
+        }
+      }
 
       free_setup_data(entry, gen_inst);
       /* the next setup of this instance is a first one */
-      osdi_extra_instance_data(entry, gen_inst)->is_setup = false;
+      extra->is_setup = false;
 
       // reset is collapsible
       bool *collapsed = (bool *)(((char *)inst) + descr->collapsed_offset);
@@ -1049,6 +1466,31 @@ int OSDIbindCSC(GENmodel *inModel, CKTcircuit *ckt) {
           }
         }
       }
+
+      /* The entries of the branches of 0 V, likewise: osdi_load_ties()
+       * writes through them. */
+      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+      for (uint32_t k = 0; k < extra->num_ties; k++) {
+        OsdiTie *tie = &extra->ties[k];
+        for (int e = 0; e < 4; e++) {
+          if (!tie->ptr[e]) {
+            continue;
+          }
+          BindElement tmp;
+          tmp.COO = tie->ptr[e];
+          tmp.CSC = NULL;
+          tmp.CSC_Complex = NULL;
+          BindElement *m = (BindElement *)bsearch(
+              &tmp, bindings, nz, sizeof(BindElement), BindCompare);
+          if (m == NULL) {
+            printf("Ptr %p not found in BindStruct Table\n", tie->ptr[e]);
+            return (E_PANIC);
+          }
+          tie->csc[e] = m->CSC;
+          tie->cx[e] = m->CSC_Complex;
+          tie->ptr[e] = m->CSC;
+        }
+      }
     }
   }
 
@@ -1090,6 +1532,17 @@ int OSDIupdateCSC(GENmodel *inModel, CKTcircuit *ckt, bool complex) {
           if (extra->delay_jac_z_csc[k])
             extra->delay_jac_z[k] =
                 complex ? extra->delay_jac_z_cx[k] : extra->delay_jac_z_csc[k];
+        }
+      }
+
+      /* the entries of the branches of 0 V, likewise */
+      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+      for (uint32_t k = 0; k < extra->num_ties; k++) {
+        OsdiTie *tie = &extra->ties[k];
+        for (int e = 0; e < 4; e++) {
+          if (tie->csc[e]) {
+            tie->ptr[e] = complex ? tie->cx[e] : tie->csc[e];
+          }
         }
       }
     }

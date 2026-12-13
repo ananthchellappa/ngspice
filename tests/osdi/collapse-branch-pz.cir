@@ -1,0 +1,10 @@
+* tests/osdi: a tie between two terminals in a pole-zero analysis
+* collapse-branch-analyses.cir without the network beside the instance,
+* whose pole would be a second one at the same place.
+v1 x 0 dc 1 ac 1
+r1 x a 1k
+r2 b 0 1k
+c2 b 0 1u
+.model m1 col_open_ab
+n1 a b m1
+.end

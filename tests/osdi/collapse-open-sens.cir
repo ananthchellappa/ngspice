@@ -1,4 +1,4 @@
-* tests/osdi: a tie that is not made, in an analysis that sets the
+* tests/osdi: a tie between two terminals, in an analysis that sets the
 * circuit up again
 * As n1 of collapse-open.cir: 1 V behind 1 kOhm at the terminal a and
 * 1 kOhm from the terminal b to the reference node.

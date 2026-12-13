@@ -1,0 +1,40 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# Every tie is carried out: there is nothing to say about one.
+the tie between
+# The list of the vectors of the operating point: no second branch between
+# two nodes that one branch joins, in one instance or in two.
+^ *ns3#flow(tg)
+^ *n5#tie:a:b#
+^ *n7#tie:c:d#
+^ *n1[23]#tie:d#
+^ *n14#tie:
+^ *n17#tie:
+^ *n21#flow
+# The terminal at the reference node of the circuit is in the name like
+# any other, and the branches of a group start there.
+^ *n6#tie:a:c#
+^ *n11#tie:a#
+# A module that has the current of its tie has no branch of the loader,
+# and its current is not turned round.
+^ *ns[1-3]#tie:
+^ *n[89]#tie:
+^ *n1[89]#tie:
+^ *n2[0-2]#tie:
+^ *n8#flow(a,b)
+# A module that has no current for its tie has none by such a name.
+^ *n[4-7]#flow
+^ *n1[1-7]#flow
+# The current of a tie over an inner net is not an unknown.
+^ *n2[3-7]#flow
+# The warning names n21, n23 and n25 to n27, see collapse-branch-name.expect, and no
+# other instance: not one whose module has the current of its tie, not one
+# whose module does not read it, and not the second of two.
+^Warning: ns[1-3]:
+^Warning: n[4-9]:
+^Warning: n1[0-9]:
+^Warning: n2[024]:
+# What was not saved is not in the plot that 'print all' lists at the end.
+^b4 =
+^n4#tie:a:c#branch =

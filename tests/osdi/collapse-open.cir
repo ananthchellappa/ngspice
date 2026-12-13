@@ -1,26 +1,35 @@
-* tests/osdi: ties that are not made
-* 1 V behind 1 kOhm at the terminal a of every instance, and 1 kOhm from
-* its terminal b to the reference node.
-v1 x 0 dc 1
-r1a x a1 1k
+* tests/osdi: ties between two terminals, or a terminal and the reference node
+* Every instance has a source of 1 V of its own, 1 kOhm from there to its
+* terminal a, and 1 kOhm from its terminal b to the reference node.
+v1 x1 0 dc 1
+r1a x1 a1 1k
 r1b b1 0 1k
-r2a x a2 1k
+v2 x2 0 dc 1
+r2a x2 a2 1k
 r2b b2 0 1k
-r3a x a3 1k
+v3 x3 0 dc 1
+r3a x3 a3 1k
 r3b b3 0 1k
-r4a x a4 1k
+v4 x4 0 dc 1
+r4a x4 a4 1k
 r4b b4 0 1k
-r5a x a5 1k
+v5 x5 0 dc 1
+r5a x5 a5 1k
 r5b b5 0 1k
-r6a x a6 1k
+v6 x6 0 dc 1
+r6a x6 a6 1k
 r6b b6 0 1k
-r7a x a7 1k
+v7 x7 0 dc 1
+r7a x7 a7 1k
 r7b b7 0 1k
-r8a x a8 1k
+v8 x8 0 dc 1
+r8a x8 a8 1k
 r8b b8 0 1k
-r9a x a9 1k
+v9 x9 0 dc 1
+r9a x9 a9 1k
 r9b b9 0 1k
-r10a x a10 1k
+v10 x10 0 dc 1
+r10a x10 a10 1k
 r10b b10 0 1k
 * n1 to n5: two terminals in the ties of one group of nets, or a terminal
 * in a group with the reference node
@@ -48,22 +57,27 @@ n10 a10 b10 mi tie=1
 * n11: the module of n1 in a circuit that makes its tie, with both
 * terminals at one node
 .model m11 col_open_ab
-r11a x a11 1k
+v11 x11 0 dc 1
+r11a x11 a11 1k
 r11b a11 0 1k
 n11 a11 a11 m11
-* x1 to x3: a subcircuit that has its model card inside, used three
-* times, which is three models of one module with an instance each
+* x12 to x14: a subcircuit that has its model card inside, used three
+* times, which is three models of one module with an instance each. Their
+* terminal b is behind 1 kOhm from the source, as a is.
 .subckt cell a b
 .model mc col_term_ref
 n1 a b mc
 .ends
-r12a x a12 1k
-r12b b12 0 1k
-r13a x a13 1k
-r13b b13 0 1k
-r14a x a14 1k
-r14b b14 0 1k
-x1 a12 b12 cell
-x2 a13 b13 cell
-x3 a14 b14 cell
+v12 x12 0 dc 1
+r12a x12 a12 1k
+r12b x12 b12 1k
+v13 x13 0 dc 1
+r13a x13 a13 1k
+r13b x13 b13 1k
+v14 x14 0 dc 1
+r14a x14 a14 1k
+r14b x14 b14 1k
+x12 a12 b12 cell
+x13 a13 b13 cell
+x14 a14 b14 cell
 .end

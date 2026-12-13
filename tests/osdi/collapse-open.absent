@@ -1,17 +1,19 @@
 # One basic regular expression per line; none of them may match a line of
 # what the run printed. '#' starts a comment.
 #
-# n6 has a branch of 0 V between its terminals, which is no tie, and n7
-# ties nets of its own alone.
-^Warning: n6:
-^Warning: n7:
-# n9 has the tie switched off, and n10 is not the first instance of its
-# model that has it.
-^Warning: n9:
-^Warning: n10:
-# n11 has both terminals of its tie at one node of the circuit.
-^Warning: n11:
-# No other module has more than one such instance: n11 is of the module
-# of n1 and is not counted with it.
-This is one of [014-9]
-This is one of [23][0-9]
+# Every tie is carried out: there is nothing to say about one.
+the tie between
+# The list of the vectors of the operating point. n6 has a branch of the
+# module, n7 ties nets of its own alone, n9 has the tie switched off, and
+# n11 has both terminals of its tie at one node of the circuit: none of
+# them has a branch of the loader.
+^ *n6#tie:
+^ *n7#tie:
+^ *n9#tie:
+^ *n11#tie:
+# The name of a module's own current is for n6 alone: no module of the
+# others has one.
+^ *n[1-5]#flow
+^ *n[7-9]#flow
+^ *n1[01]#flow
+^ *n\.x1[2-4]\.n1#flow

@@ -432,9 +432,15 @@ without '-s':
     openvaf-r --target_cpu generic -o collapse_compact.osdi collapse.va
 
 That binary builds it to the same bytes again, also in another
-directory, 232232 (sha256
-c301b345e61118324e81015c0639f970362f2cf83e6a26d3704382a1dfada87f), and
-has no warning for it. The file has the mode 755. Its 33 modules are
+directory, 290648 (sha256
+6a34fed48fa7f754621ec0186c95dc512ef8f61be5a2da34873954858599cf64), and
+has no warning for it. The file has the mode 755. It was built again on
+2026-12-12 and 2026-12-13 for the eleven modules of part 7 of
+collapse.va; the 33 that were there have the nodes, the pairs and the
+entries of the Jacobian that they had in the file before it (232232
+bytes, sha256
+c301b345e61118324e81015c0639f970362f2cf83e6a26d3704382a1dfada87f),
+which the same binary built from the 33 alone. Its 44 modules are
 one list of ties each, V(n1, n2) <+ 0 and V(n1) <+ 0; the head of
 collapse.va says what they have beside the ties. What the
 collapse-*.cmd tests need of the file is the list of the pairs of each
@@ -488,17 +494,54 @@ src/osdi/osdi.h; R is the reference node (node_2 == UINT32_MAX):
     col_open_ref_n1a  n1 n2              (n1, R) (n1, a)
     col_open_inst     n1 n2              (a, b)
     col_branch_ab     n1 n2 flow(a,b)    none
+    col_three         none               (a, b) (b, c)
+    col_pairs         none               (a, b) (c, d)
+    col_rev_inst      flow(b,a)          (b, a) (flow(b,a), R)
+    col_shunt         n1 flow(a,b)       (n1, a) (n1, b)
+    col_refpair       none               (a, R) (b, c) (d, R)
+    col_sense         flow(a,b)          (a, b) (flow(a,b), R)
+    col_sense_br      flow(br)           (a, b) (flow(br), R)
+    col_sense_n1      n1 flow(n1,b)      (n1, a) (n1, b) (flow(n1,b), R)
+    col_sense_n1a     n1 flow(n1,a)      (n1, a) (n1, b) (flow(n1,a), R)
+    col_sense_an1     n1 flow(a,n1)      (a, n1) (n1, b) (flow(a,n1), R)
+    col_sense_n1ref   n1 flow(n1)        (n1, a) (n1, R) (flow(n1), R)
 
 The nodes stand in the order of their declaration behind the terminals
-(col_port has three, a, b and t), and the loader numbers the nodes of
-an instance in that order. Three things in the list are the
-compiler's. V(n1, n2) <+ 0 and V(n2, n1) <+ 0 are one pair, so
-col_twice has its tie on two branches with a name, which makes two.
+(col_port has three, a, b and t, col_three and the col_sense modules
+a, b and c, but for col_sense_n1ref, which has a and c, and col_pairs
+and col_refpair four, a, b, c and d),
+and the
+loader numbers the nodes of an instance in that order. Four things in
+the list are the compiler's. V(n1, n2) <+ 0 and V(n2, n1) <+ 0 are one
+pair, so col_twice has its tie on two branches with a name, which makes
+two.
 The net g of col_ground, declared ground, is a node of the module
 beside the reference node that its pair names: an unknown of the
-circuit that nothing is connected to, n6#g in collapse-ref.cir. And
-the branch of col_branch_ab, 0 V with a current, is no pair: its
-current is a node of the module.
+circuit that nothing is connected to, n6#g in collapse-ref.cir. The
+branch of col_branch_ab, 0 V with a current, is no pair: its
+current is a node of the module. And the current of a branch has the
+name flow(x,y), with the two nets in the order in which the branch is
+written, flow(b,a) in col_rev_inst, flow(x) for a branch to the
+reference node, or flow(br) for a branch with the name br, in
+col_sense_br; where the branch is a tie, the pair of that node with
+the reference node is on beside the pair of the tie. The module has
+the equation of such a branch in every case, and the Jacobian has the
+current in the rows of its two ends and the two ends in its row, which
+is how the loader finds the tie that a current belongs to: where the
+two are terminals at two nodes of the circuit it leaves the current an
+unknown, by the module's name, and makes no branch of its own. In
+col_sense_n1 one end of the branch is the inner net, which the loader
+does not take for a terminal: the tie gets a branch of the loader's,
+the module has 0 for its current, and, because the row of c has that
+current, a warning names the instance. col_sense_n1a and col_sense_an1
+read the other half of that tie, between the inner net and a, which
+are one node of the circuit, and col_sense_n1ref reads the half
+between its inner net and the reference node, of a tie from a to the
+reference node: the group of the two ends is two nodes of the circuit
+in each, the module has 0 for the current, and the warning names the
+instance all the same. The current of a branch that
+the loader makes has a name of another kind, n1#tie:a:b#branch, see
+collapse-branch-name.cmd.
 
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
@@ -1273,30 +1316,85 @@ What the tests hold
                               node it is connected to, in four orders of
                               the ties; a net that is tied to a terminal
                               and to the reference node is the reference
-                              node, in both orders, and the warning
-                              names the tie to the terminal; a terminal
-                              that is tied to the reference node, on an
-                              instance line that leaves it out, with it
-                              at the reference node, and with it
-                              elsewhere, where the warning names it
+                              node, in both orders, and the terminal is
+                              at 0 V; a terminal that is tied to the
+                              reference node, on an instance line that
+                              leaves it out, with it at the reference
+                              node, and with it elsewhere, where it is
+                              at 0 V and takes the current of its
+                              resistor; nothing is printed about a tie
     collapse-open.cmd         a tie between two terminals, or between a
-                              terminal and the reference node, is not
-                              made, and a warning names an instance,
-                              the module and the two nets, once for a
-                              module: five lists of ties, three
-                              instances of one model, of which the
-                              first is named and two are counted, and
+                              terminal and the reference node, is
+                              carried out, with a branch of 0 V whose
+                              current is an unknown of the instance,
+                              n1#tie:a:b#branch or n3#tie:a#branch:
+                              five lists of ties, three instances of one
+                              model, of which two have the tie, and
                               three uses of a subcircuit that has its
-                              model card inside, which are three
-                              models and one warning; no
-                              warning for a branch of 0 V with a
-                              current, for ties among the nets of the
-                              module, for an instance with the tie off
-                              and for two terminals that the circuit
-                              has at one node; the operating point is
-                              solved; in a sensitivity analysis of
-                              three frequencies the warning is there
-                              once
+                              model card inside, each with the
+                              potentials of its terminals, the current
+                              of its source and the current of the tie
+                              by its name, with KLU and with Sparse; no
+                              such unknown for ties among the nets of
+                              the module, for an instance with the tie
+                              off and for two terminals that the circuit
+                              has at one node, and the module's own for
+                              a branch of 0 V with a current; nothing is
+                              printed about a tie; in a sensitivity
+                              analysis of three frequencies, which sets
+                              the circuit up at each, the branch is
+                              there at each
+    collapse-branch-alter.cmd the branch of such a tie is made and taken
+                              away as a parameter of the instance says:
+                              in the deck, behind alter in both
+                              directions, at the points of a DC sweep
+                              and behind reset, with a second instance
+                              of the model that keeps what it has, with
+                              KLU and with Sparse
+    collapse-branch-analyses.cmd
+                              the branch is loaded into every matrix:
+                              the operating point, a DC sweep, an ac
+                              analysis, a transient, a transfer function,
+                              a noise analysis and the sensitivity at DC
+                              and in an ac analysis, each against the
+                              same network of plain elements or the
+                              formula of it, with KLU and with Sparse,
+                              and the pole of a pole-zero analysis with
+                              Sparse; the sensitivity to the multiplier
+                              of the instance is read for the matrix
+                              that the analysis gives the instance
+    collapse-branch-name.cmd  which branches are made and what their
+                              currents are called: the module's own
+                              where it has the current of the tie,
+                              flow(a,b), flow(b,a), flow(a) or flow(br),
+                              which the module then reads, and
+                              tie:a:b#branch or tie:a#branch of the
+                              loader elsewhere, a current of the plot,
+                              also beside a current of the module; k - 1
+                              branches for the k nodes that the circuit
+                              makes of the terminals of a group, from
+                              the reference node where that is among
+                              them; one branch for two ties that the
+                              circuit makes one, for two terminals that
+                              are tied to the reference node at one
+                              node, for two instances that tie one node
+                              and for two modules that tie the same two;
+                              each current against the one of the
+                              source, with KLU and with Sparse; a
+                              warning, once for a module, where a module
+                              reads the current of a tie and has 0 for
+                              it, beside another instance that has the
+                              branch or with a tie over an inner net,
+                              whichever half of that tie it reads,
+                              and none for a module that does not read
+                              it; the current of the loader's branch
+                              saved by its name and as i()
+    collapse-branch-loop.cmd  a voltage source across such a tie is a
+                              loop of two voltage sources: ngspice says
+                              that the matrix is singular and names one
+                              of the two currents, as it does of two
+                              sources side by side, and solves the next
+                              circuit
 
 A message that is not freed
 ---------------------------

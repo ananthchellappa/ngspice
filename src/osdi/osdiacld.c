@@ -39,6 +39,7 @@ int OSDIacLoad(GENmodel *inModel, CKTcircuit *ckt) {
        * operating-point iterations.                                         */
       descr->load_jacobian_resist(inst, model);
       descr->load_jacobian_react(inst, model, ckt->CKTomega);
+      osdi_load_ties(osdi_extra_instance_data(entry, gen_inst));
 
       /* AC stamping for absdelay slots.
        *

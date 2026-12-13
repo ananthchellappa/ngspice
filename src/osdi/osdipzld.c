@@ -43,6 +43,7 @@ int OSDIpzLoad(GENmodel *inModel, CKTcircuit *ckt, SPcomplex *s) {
       // capcitances
       descr->load_jacobian_tran(inst, model, s->real);
       descr->load_jacobian_react(inst, model, s->imag);
+      osdi_load_ties(osdi_extra_instance_data(entry, gen_inst));
     }
   }
   return (OK);

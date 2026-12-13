@@ -1,0 +1,11 @@
+* tests/osdi: a voltage source across the two terminals of a tie
+* n1 ties its terminals a and b, as n1 of collapse-open.cir does, with
+* 1 V behind 1 kOhm at a and 1 kOhm from b to the reference node. vs is a
+* source of 0 V between the same two nodes.
+v1 x 0 dc 1
+r1a x a 1k
+r1b b 0 1k
+vs a b dc 0
+.model m1 col_open_ab
+n1 a b m1
+.end

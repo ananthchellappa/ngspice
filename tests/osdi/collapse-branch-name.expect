@@ -1,0 +1,14 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# A module that reads the current of a tie and has 0 for it, because the
+# branch that makes the tie is not its own: n21, beside n22, which has the
+# branch, and n23 to n27, whose tie runs over an inner net, whichever half
+# of it the module reads. Said once for a module, with the first of its
+# instances and their number.
+^Warning: n21: module col_sense: the current flow(a,b) of a tie is 0 for the module\.$
+^Warning: n23: module col_sense_n1: the current flow(n1,b) of a tie is 0 for the module\.$
+^    This is one of 2 instances of the module that read such a current\.$
+^Warning: n25: module col_sense_n1a: the current flow(n1,a) of a tie is 0 for the module\.$
+^Warning: n26: module col_sense_an1: the current flow(a,n1) of a tie is 0 for the module\.$
+^Warning: n27: module col_sense_n1ref: the current flow(n1) of a tie is 0 for the module\.$

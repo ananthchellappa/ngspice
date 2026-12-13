@@ -441,14 +441,52 @@ Ngspice-47, June ??, 2026
       names and the results it had. A net that is tied to a terminal
       and to the reference node is the reference node, where it was
       the node of the terminal. A tie between two terminals of an
-      instance, or between a terminal and the reference node, is
-      still not made: ngspice leaves a terminal the node of the
-      circuit it is connected to, so the instance has an open where
-      the module has a wire, unless the circuit connects the two. That
-      is no longer silent: for each module with such instances a
-      warning names one of them, the module and the two nets, and
-      says how many there are, once for a run. See
-      doc/codex/issues/0104.
+      instance, or between a terminal and the reference node, is the
+      next entry. See doc/codex/issues/0104.
+    + Verilog-A (OSDI): a tie between two terminals of an instance,
+      V(a, b) <+ 0, or between a terminal and the reference node,
+      V(a) <+ 0, was not carried out, with no message. ngspice leaves
+      a terminal the node of the circuit it is connected to, so the
+      instance had an open where the module has a wire: a transistor
+      model that ties its temperature terminal to the reference node
+      while its self-heating is off left a connected terminal
+      floating. Such a tie is now a branch of 0 V between the two
+      nodes of the circuit, as a voltage source of 0 V is one, in
+      every analysis, with KLU and with Sparse. Where the module has
+      no current for the tie, the branch is the loader's: its current
+      is an unknown of the instance and a current of the plot, named
+      as the one of a voltage source is, n1#tie:a:b#branch from the
+      terminal a to the terminal b and n1#tie:a#branch from a to the
+      reference node. i(n1#tie:a:b) reads it, and save takes both
+      forms. Where the module has the current of the tie as a node of
+      its own, because it reads that current or because the branch is
+      a tie under one value of a parameter only, the node stays an
+      unknown, n1#flow(a,b) or n1#flow(br) as the module calls it,
+      with the tie as without it, and the module reads the current
+      that flows. (The save command does not take a name with
+      parentheses, of any current of a module; that is not changed
+      here.) Two nodes that are tied get one branch. An instance whose
+      two terminals the circuit has at one node has none. Of several
+      instances that tie the same two nodes, as transistors with
+      their temperature terminals at one node of the circuit do, one
+      has the branch, with the current of all of them. A module that
+      reads the current of a tie and does not get it, because the tie
+      runs over a net inside the module or because another instance
+      has the branch, has 0 for that current where the branch has
+      one: for each module with such instances a warning names one of
+      them, the module and the current, and says how many there are,
+      once for a run. An instance without such a tie has the unknowns,
+      the names and the results it had; so has one whose tie a
+      parameter switches off. What changes for a deck: a circuit that
+      ran with such a tie left open has the tie now, and other
+      results. And a voltage source, or an
+      inductor, between the two terminals of such a tie, or from a
+      terminal that is tied to the reference node to the reference
+      node, is now a loop of two voltage sources: ngspice says
+      "singular matrix: check node n1#tie:a:b#branch", or names the
+      current of the source, and the operating point fails, or has two
+      currents in the loop that mean nothing. Take that source out, or
+      put a resistor in series with it. See doc/codex/issues/0105.
     + option klu: sens ... ac, the ac sensitivity analysis, ended with
       a segmentation fault at its first parameter, on every circuit.
       The analysis builds a matrix of its own for the change of one

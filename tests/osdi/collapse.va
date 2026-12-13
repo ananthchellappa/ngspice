@@ -6,11 +6,13 @@
 // reference node. Each module here is one list of ties, with a name of its
 // own, so that one library and one process serve every test.
 //
-// A tie is carried out for the nets of the module that are not terminals,
-// and for a terminal that the instance line leaves out. A terminal that is
-// connected is a node of the circuit: a net that is tied to it is that
-// node, but ngspice does not make a terminal one node with another
-// terminal or with the reference node (see the last two parts).
+// A tie is carried out so for the nets of the module that are not
+// terminals, and for a terminal that the instance line leaves out. A
+// terminal that is connected is a node of the circuit: a net that is tied
+// to it is that node. ngspice does not make a terminal one node with
+// another terminal or with the reference node: such a tie is carried out
+// with a branch of 0 V between the two nodes of the circuit, whose current
+// is an unknown of the instance (see the last three parts).
 //
 // The pairs of a module stand in the order of its statements where the
 // compiler writes them so (README has the list of this library), and that
@@ -391,10 +393,9 @@ module col_term_chain(a, b);
 endmodule
 
 // A terminal and the reference node in the ties of one net. The net is the
-// reference node. The terminal is not: the tie between the two is not
-// made, and the simulator says so. b is in no other statement, so what a
-// gives does not depend on it: 1 mA into n1 and 0.5 mA over n3, 1.5 mA,
-// with n2 left alone.
+// reference node, and the terminal is at 0 V by a branch of the simulator.
+// b is in no other statement, so what a gives does not depend on it: 1 mA
+// into n1 and 0.5 mA over n3, 1.5 mA, with n2 left alone.
 module col_term_ref(a, b);
     inout a, b;
     electrical a, b;
@@ -428,9 +429,10 @@ endmodule
 // terminal of a transistor model is with its self-heating switched off,
 // and an inner net that is tied to it. On an instance line that leaves t
 // out, t is a net like n1 and both are the reference node. Where t is
-// connected, n1 is the reference node and t is what the circuit makes of
-// it: the reference node if it is connected to that. From a: 1 mA into
-// n1, 0.5 mA over n2 and 1 uA to b at 0, 1.501 mA, whatever t is.
+// connected, n1 is the reference node and t is at 0 V by a branch of the
+// simulator, unless the circuit has it at the reference node already.
+// From a: 1 mA into n1, 0.5 mA over n2 and 1 uA to b at 0, 1.501 mA,
+// whatever t is connected to.
 module col_port(a, b, t);
     inout a, b, t;
     electrical a, b, t;
@@ -445,11 +447,11 @@ module col_port(a, b, t);
     end
 endmodule
 
-// ---- 6. ties that are not made -------------------------------------------
+// ---- 6. ties between terminals -------------------------------------------
 // Two terminals in the ties of one group of nets, or a terminal in a group
-// with the reference node. The module has a wire there and the circuit of
-// ngspice an open, which a warning says. The loads are 1 uS from a to n2
-// and 1 uS from n2 to the reference node.
+// with the reference node. The module has a wire there, and the simulator
+// a branch of 0 V with a current. The loads are 1 uS from a to n2 and 1 uS
+// from n2 to the reference node.
 `define COL_OPEN_LOADS \
         I(a, n2) <+ 1u * V(a, n2); \
         I(n2) <+ 1u * V(n2);
@@ -525,8 +527,8 @@ module col_open_inst(a, b);
 endmodule
 
 // The control: a branch of 0 V with a current of its own, which is no tie.
-// The module has an equation for it, a and b are at one potential and no
-// warning names the instance.
+// The module has an equation for it, and the current is a node of the
+// module, flow(a,b).
 module col_branch_ab(a, b);
     inout a, b;
     electrical a, b;
@@ -534,5 +536,171 @@ module col_branch_ab(a, b);
     analog begin
         V(a, b) <+ 0.0 * I(a, b);
         `COL_OPEN_LOADS
+    end
+endmodule
+
+// ---- 7. which branches the simulator makes, and what it calls them --------
+// The modules of this part have no loads: the circuit gives them theirs.
+
+// Three terminals in one group. Where the circuit has them at three nodes,
+// two branches make them one; where it has two of them at one node, one
+// branch does, and a second one between the same two nodes would make the
+// matrix singular.
+module col_three(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    analog begin
+        V(a, b) <+ 0;
+        V(b, c) <+ 0;
+    end
+endmodule
+
+// Two groups of two terminals each. A circuit that has a and c at one node
+// and b and d at another joins the two groups, and one branch carries out
+// both ties.
+module col_pairs(a, b, c, d);
+    inout a, b, c, d;
+    electrical a, b, c, d;
+    analog begin
+        V(a, b) <+ 0;
+        V(c, d) <+ 0;
+    end
+endmodule
+
+// A branch that is a tie or 1 kOhm, by a parameter of the instance, and is
+// written from the second terminal to the first. Its current is a node of
+// the module, flow(b,a), from b to a, and the module has the equation of
+// the branch with tie = 1 as with tie = 0. So the simulator makes no
+// branch of its own for this tie: it leaves that node an unknown where
+// the two terminals are two nodes of the circuit.
+module col_rev_inst(a, b);
+    inout a, b;
+    electrical a, b;
+    (* type = "instance" *) parameter integer tie = 1 from [0:1];
+    analog begin
+        if (tie)
+            V(b, a) <+ 0;
+        else
+            V(b, a) <+ 1k * I(b, a);
+    end
+endmodule
+
+// 1 kOhm between the two terminals, with its current a node of the module,
+// flow(a,b), and a tie between the same two over an inner net, which has
+// no current in the module. The simulator makes its branch beside the
+// 1 kOhm, and that has all the current.
+module col_shunt(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1;
+    analog begin
+        V(a, b) <+ 1k * I(a, b);
+        V(n1, a) <+ 0;
+        V(n1, b) <+ 0;
+    end
+endmodule
+
+// Two terminals that are tied to the reference node, around a tie between
+// two others. A circuit that has a, c and d at one node joins all of them:
+// the branch of a makes that node the reference node, so d needs none, and
+// one branch more carries out the tie between b and c.
+module col_refpair(a, b, c, d);
+    inout a, b, c, d;
+    electrical a, b, c, d;
+    analog begin
+        V(a) <+ 0;
+        V(b, c) <+ 0;
+        V(d) <+ 0;
+    end
+endmodule
+
+// A current sensor: 0 V between a and b, and the current of that branch
+// sent out at c. The module reads the current of its tie, so the current
+// is a node of the module, flow(a,b), and has to stay an unknown where a
+// and b are two nodes of the circuit: at the reference node, where the
+// pair of that node puts it, the module reads 0.
+module col_sense(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    analog begin
+        V(a, b) <+ 0;
+        I(c) <+ -I(a, b);
+    end
+endmodule
+
+// The same with a branch that has a name and is a tie or 1 kOhm, by a
+// parameter of the instance. The current is flow(br), which does not name
+// the two terminals.
+module col_sense_br(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    branch (a, b) br;
+    (* type = "instance" *) parameter integer tie = 1 from [0:1];
+    analog begin
+        if (tie)
+            V(br) <+ 0;
+        else
+            V(br) <+ 1k * I(br);
+        I(c) <+ -I(br);
+    end
+endmodule
+
+// A tie between two terminals over an inner net, with the current of its
+// second half sent out at c. The net is the node of a, and what is left
+// of the tie is a branch between a and b. The simulator does not find
+// out that the current of the module, flow(n1,b), is the current of that
+// branch: it makes a branch of its own, the module has 0 for its current,
+// and a warning says so.
+module col_sense_n1(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    electrical n1;
+    analog begin
+        V(n1, a) <+ 0;
+        V(n1, b) <+ 0;
+        I(c) <+ -I(n1, b);
+    end
+endmodule
+
+// The tie of col_sense_n1 with the current of its first half sent out at
+// c. The branch that is read lies between the inner net and the terminal
+// whose node the net is, inside one node of the circuit. The module has
+// 0 for it all the same, and the warning names it as it names
+// col_sense_n1.
+module col_sense_n1a(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    electrical n1;
+    analog begin
+        V(n1, a) <+ 0;
+        V(n1, b) <+ 0;
+        I(c) <+ I(n1, a);
+    end
+endmodule
+
+// The same with the two ties written from a to the net and from the net
+// to b.
+module col_sense_an1(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    electrical n1;
+    analog begin
+        V(a, n1) <+ 0;
+        V(n1, b) <+ 0;
+        I(c) <+ -I(a, n1);
+    end
+endmodule
+
+// A terminal that is tied to the reference node over an inner net, with
+// the current of the half at the reference node sent out at c. The net is
+// the reference node, and the branch that is read lies inside it.
+module col_sense_n1ref(a, c);
+    inout a, c;
+    electrical a, c;
+    electrical n1;
+    analog begin
+        V(n1, a) <+ 0;
+        V(n1) <+ 0;
+        I(c) <+ -I(n1);
     end
 endmodule

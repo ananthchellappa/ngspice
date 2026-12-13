@@ -330,6 +330,10 @@ The entry that was read is inside the list, as said above.
 
 ## Ties That Are Not Made
 
+Carried out since, by the later item that this section names: `0105`
+has the branch of 0 V, and with it the warning and the numbers under
+"now" below are gone.
+
 Not changed by this fix, and the reason for the warning. A module
 that ties two terminals, or a terminal to the reference node, has no
 equation for the branch: it has told the simulator that the two are

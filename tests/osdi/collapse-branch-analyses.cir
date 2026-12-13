@@ -1,0 +1,18 @@
+* tests/osdi: a tie between two terminals in the analyses, beside what it is
+* n1 ties its terminals a and b: 1 kOhm from the source to a, 1 kOhm and
+* 1 uF from b to the reference node, and the 2 MOhm of the module from a
+* to the reference node. The source is 1 V for the operating point and
+* the ac analysis, and rises from there to 2 V in 1 ms in the transient.
+v1 x 0 dc 1 ac 1 pwl(0 1 1m 2)
+r1 x a 1k
+r2 b 0 1k
+c2 b 0 1u
+.model m1 col_open_ab
+n1 a b m1
+* what that is with the tie carried out, at one node t: resistors, a
+* capacitor, and a conductance without noise for the 2 MOhm of the module
+r3 x t 1k
+r4 t 0 1k
+c4 t 0 1u
+g4 t 0 t 0 0.5u
+.end

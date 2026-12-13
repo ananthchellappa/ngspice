@@ -401,6 +401,23 @@ static void load(CKTcircuit *ckt, const GENinstance *gen_inst, void *model,
   }
 }
 
+/* The branches of 0 V that the loader made for one instance, see
+ * make_ties() in osdisetup.c: 1 and -1 in the rows of the two nodes and in
+ * the row of the branch, as a voltage source loads them, and nothing on
+ * the right-hand side. The same in every matrix, the real part of a
+ * complex one. A branch of the module has no entry here. */
+void osdi_load_ties(const OsdiExtraInstData *extra) {
+  for (uint32_t k = 0; k < extra->num_ties; k++) {
+    const OsdiTie *tie = &extra->ties[k];
+
+    for (int e = 0; e < 4; e++) {
+      if (tie->ptr[e]) {
+        *tie->ptr[e] += (e & 1) ? -1.0 : 1.0;
+      }
+    }
+  }
+}
+
 /* The analysis that the job which runs is, as the flag eval() has for it:
  * ANALYSIS_DC for an operating point analysis and for a DC sweep,
  * ANALYSIS_AC, ANALYSIS_NOISE and ANALYSIS_TRAN for the analyses of these
@@ -711,6 +728,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
           osdi_extra_instance_data(entry, gen_inst);
       load(ckt, gen_inst, model, inst, extra_inst_data, is_tran, is_init_tran,
            descr, ref_off);
+      osdi_load_ties(extra_inst_data);
       if (is_tran) {
         if (entry->experimental)
           absdelay_stamp_tran(ckt, gen_inst, inst, extra_inst_data, entry,
@@ -746,6 +764,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
       if (!is_init_smsig) {
         load(ckt, gen_inst, model, inst, extra_inst_data, is_tran, is_init_tran,
              descr, ref_off);
+        osdi_load_ties(extra_inst_data);
         if (is_tran) {
           if (entry->experimental)
             absdelay_stamp_tran(ckt, gen_inst, inst, extra_inst_data, entry,

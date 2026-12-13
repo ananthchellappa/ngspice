@@ -1,0 +1,54 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The list of the vectors of the operating point, which the round with KLU
+# prints. Every instance of strparam has a current at lab and one at tg, the
+# module's own, tied or not, but for the one whose two terminals are one
+# node of the circuit.
+^ *ns1#flow(lab) *:
+^ *ns1#flow(tg) *:
+^ *ns2#flow(lab) *:
+^ *ns2#flow(tg) *:
+^ *ns3#flow(lab) *:
+# Three terminals in one group: two branches from the first, one where two
+# of the three are one node, and two from the terminal at the reference
+# node. The branches of the loader are currents of the plot.
+^ *n4#tie:a:b#branch *: current,
+^ *n4#tie:a:c#branch *: current,
+^ *n5#tie:a:c#branch *: current,
+^ *n6#tie:a:b#branch *: current,
+^ *n6#tie:b:c#branch *: current,
+# Two ties that the circuit makes one.
+^ *n7#tie:a:b#branch *: current,
+# The module's own current, with the tie and without.
+^ *n8#flow(b,a) *:
+^ *n9#flow(b,a) *:
+# The module's current and the branch of the loader beside it.
+^ *n10#flow(a,b) *:
+^ *n10#tie:a:b#branch *: current,
+# The second terminal at the reference node of the circuit.
+^ *n11#tie:a:b#branch *: current,
+# Two terminals that are tied to the reference node around a tie of two.
+^ *n12#tie:a#branch *: current,
+^ *n12#tie:b:c#branch *: current,
+^ *n13#tie:a#branch *: current,
+^ *n13#tie:b:c#branch *: current,
+# Two instances that tie one node, and two modules that tie the same two
+# nodes: one branch for both.
+^ *n1[45]#tie:a#branch *: current,
+^ *n1[67]#tie:a:b#branch *: current,
+# A module that reads the current of its tie keeps it, by its name.
+^ *n18#flow(a,b) *:
+^ *n19#flow(br) *:
+^ *n20#flow(br) *:
+^ *n2[12]#flow(a,b) *:
+# A tie over an inner net: the loader's branch.
+^ *n23#tie:a:b#branch *: current,
+^ *n24#tie:a:b#branch *: current,
+^ *n25#tie:a:b#branch *: current,
+^ *n26#tie:a:b#branch *: current,
+^ *n27#tie:a#branch *: current,
+# The vectors that were saved by name, as 'print all' lists them at the end.
+^n4#tie:a:b#branch = 1\.000000e-03$
+^n11#tie:a:b#branch = 3\.000000e-03$
+^a4 = 1\.000000e+00$

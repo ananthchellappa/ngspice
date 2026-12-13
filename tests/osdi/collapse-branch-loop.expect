@@ -1,0 +1,9 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# What ngspice says of a loop of voltage sources: the matrix is singular,
+# with one of the two currents of the loop named. The analysis ends with
+# KLU; collapse-branch-loop.cmd has what Sparse does.
+^Warning: singular matrix:  check node \(vs#branch\|n1#tie:a:b#branch\)$
+^Error: The operating point could not be simulated successfully\.$
+^op simulation(s) aborted$

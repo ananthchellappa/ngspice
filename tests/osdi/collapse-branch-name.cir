@@ -1,0 +1,191 @@
+* tests/osdi: which branches carry out the ties of an instance, the
+* loader's or the module's, and what their currents are called
+* Every instance has a source of 3 V of its own, and 1 kOhm from there to
+* each terminal that is driven.
+*
+* ns1 to ns3 are strparam of strparam.va: lab and tg are tied to the
+* reference node unless a text of the model or the instance asks for a
+* potential there. The module has a current for each of the two.
+* ns1: lab is at 2 V by the module, tg is tied
+.model mw strparam tdue=1 label="Word"
+v1 x1 0 dc 3
+r1l x1 l1 1k
+r1t x1 t1 1k
+r1s s1 0 1k
+ns1 s1 l1 t1 mw
+* ns2: lab is tied, tg is at 1 V by the module
+.model mn strparam tdue=1
+v2 x2 0 dc 3
+r2l x2 l2 1k
+r2t x2 t2 1k
+r2s s2 0 1k
+ns2 s2 l2 t2 mn tag="Tag of Inst"
+* ns3: both are tied, and the circuit has them at one node
+v3 x3 0 dc 3
+r3c x3 c3 1k
+r3s s3 0 1k
+ns3 s3 c3 c3 mn
+*
+* n4 to n6 are col_three: V(a, b) <+ 0; V(b, c) <+ 0;
+.model m3 col_three
+* n4: three nodes, a behind 1 kOhm from the source, 1 kOhm from b and
+* from c to the reference node
+v4 x4 0 dc 3
+r4a x4 a4 1k
+r4b b4 0 1k
+r4c c4 0 1k
+n4 a4 b4 c4 m3
+* n5: a and b at one node, behind 1 kOhm from the source, and 1 kOhm from
+* c to the reference node
+v5 x5 0 dc 3
+r5a x5 ab5 1k
+r5c c5 0 1k
+n5 ab5 ab5 c5 m3
+* n6: b at the reference node of the circuit, a and c behind 1 kOhm each
+v6 x6 0 dc 3
+r6a x6 a6 1k
+r6c x6 c6 1k
+n6 a6 0 c6 m3
+*
+* n7 is col_pairs: V(a, b) <+ 0; V(c, d) <+ 0; with a and c at one node,
+* behind 1 kOhm from the source, and b and d at another, with 1 kOhm to
+* the reference node
+.model m4 col_pairs
+v7 x7 0 dc 3
+r7p x7 p7 1k
+r7q q7 0 1k
+n7 p7 q7 p7 q7 m4
+*
+* n8 and n9 are col_rev_inst, a branch from b to a that is a tie or
+* 1 kOhm: a behind 1 kOhm from the source, 1 kOhm from b to the reference
+* node
+.model mr col_rev_inst
+v8 x8 0 dc 3
+r8a x8 a8 1k
+r8b b8 0 1k
+n8 a8 b8 mr tie=1
+v9 x9 0 dc 3
+r9a x9 a9 1k
+r9b b9 0 1k
+n9 a9 b9 mr tie=0
+*
+* n10 is col_shunt, 1 kOhm of the module between a and b and a tie
+* between the two over an inner net: a behind 1 kOhm from the source,
+* 1 kOhm from b to the reference node
+.model ms col_shunt
+v10 x10 0 dc 3
+r10a x10 a10 1k
+r10b b10 0 1k
+n10 a10 b10 ms
+*
+* n11 is col_open_ab, V(a, b) <+ 0, with b at the reference node of the
+* circuit and a behind 1 kOhm from the source
+.model mo col_open_ab
+v11 x11 0 dc 3
+r11a x11 a11 1k
+n11 a11 0 mo
+*
+* n12 and n13 are col_refpair: V(a) <+ 0; V(b, c) <+ 0; V(d) <+ 0;
+.model mp col_refpair
+* n12: a, c and d at one node and b at another, each behind 1 kOhm from
+* the source
+v12 x12 0 dc 3
+r12p x12 p12 1k
+r12q x12 q12 1k
+n12 p12 q12 p12 p12 mp
+* n13: the same with d at the reference node of the circuit
+v13 x13 0 dc 3
+r13p x13 p13 1k
+r13q x13 q13 1k
+n13 p13 q13 p13 0 mp
+*
+* n14 and n15 are col_open_a, V(a) <+ 0, with a at one node, as the
+* temperature terminals of two transistors at one thermal node are: 1 kOhm
+* from the source and 100 Ohm to the reference node
+.model mt col_open_a
+v14 x14 0 dc 3
+r14s x14 t14 1k
+r14t t14 0 100
+n14 t14 0 mt
+n15 t14 0 mt
+*
+* n16 is col_open_ab, V(a, b) <+ 0, and n17 col_open_n1ab,
+* V(n1, a) <+ 0; V(n1, b) <+ 0, two modules between the same two nodes: p
+* behind 1 kOhm from the source, 1 kOhm from q to the reference node
+.model mq col_open_n1ab
+v16 x16 0 dc 3
+r16p x16 p16 1k
+r16q q16 0 1k
+n16 p16 q16 mo
+n17 p16 q16 mq
+*
+* n18 is col_sense, V(a, b) <+ 0; I(c) <+ -I(a, b), a behind 1 kOhm from
+* the source, 1 kOhm from b and from c to the reference node
+.model mx col_sense
+v18 x18 0 dc 3
+r18a x18 a18 1k
+r18b b18 0 1k
+r18c c18 0 1k
+n18 a18 b18 c18 mx
+*
+* n19 and n20 are col_sense_br, the same with a branch br that is a tie
+* or 1 kOhm
+.model my col_sense_br
+v19 x19 0 dc 3
+r19a x19 a19 1k
+r19b b19 0 1k
+r19c c19 0 1k
+n19 a19 b19 c19 my tie=1
+v20 x20 0 dc 3
+r20a x20 a20 1k
+r20b b20 0 1k
+r20c c20 0 1k
+n20 a20 b20 c20 my tie=0
+*
+* n21 and n22 are col_sense, side by side between the same two nodes, each
+* with 1 kOhm from its c to the reference node
+v21 x21 0 dc 3
+r21p x21 p21 1k
+r21q q21 0 1k
+r21c c21 0 1k
+r22c c22 0 1k
+n21 p21 q21 c21 mx
+n22 p21 q21 c22 mx
+*
+* n23 and n24 are col_sense_n1, V(n1, a) <+ 0; V(n1, b) <+ 0;
+* I(c) <+ -I(n1, b), each with the terminals of n18
+.model mz col_sense_n1
+v23 x23 0 dc 3
+r23a x23 a23 1k
+r23b b23 0 1k
+r23c c23 0 1k
+n23 a23 b23 c23 mz
+v24 x24 0 dc 3
+r24a x24 a24 1k
+r24b b24 0 1k
+r24c c24 0 1k
+n24 a24 b24 c24 mz
+*
+* n25 is col_sense_n1a and n26 col_sense_an1: the tie of n23 with the
+* current of its half at a sent out at c, each with the terminals of n18
+.model mu col_sense_n1a
+v25 x25 0 dc 3
+r25a x25 a25 1k
+r25b b25 0 1k
+r25c c25 0 1k
+n25 a25 b25 c25 mu
+.model mv col_sense_an1
+v26 x26 0 dc 3
+r26a x26 a26 1k
+r26b b26 0 1k
+r26c c26 0 1k
+n26 a26 b26 c26 mv
+*
+* n27 is col_sense_n1ref, V(n1, a) <+ 0; V(n1) <+ 0; I(c) <+ -I(n1): a
+* behind 1 kOhm from the source, 1 kOhm from c to the reference node
+.model mk col_sense_n1ref
+v27 x27 0 dc 3
+r27a x27 a27 1k
+r27c c27 0 1k
+n27 a27 c27 mk
+.end

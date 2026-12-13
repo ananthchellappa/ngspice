@@ -1,0 +1,14 @@
+* tests/osdi: a tie between two terminals under a parameter of the instance
+* Both instances have a source of 1 V of their own, 1 kOhm from there to
+* the terminal a and 1 kOhm from the terminal b to the reference node, as
+* in collapse-open.cir. n1 has its tie off in this deck, n2 has it on.
+v1 x1 0 dc 1
+r1a x1 a1 1k
+r1b b1 0 1k
+v2 x2 0 dc 1
+r2a x2 a2 1k
+r2b b2 0 1k
+.model mi col_open_inst
+n1 a1 b1 mi tie=0
+n2 a2 b2 mi tie=1
+.end
