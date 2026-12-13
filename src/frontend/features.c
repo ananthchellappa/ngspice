@@ -103,6 +103,7 @@ static const struct {
     { "safereset",      CAPABILITY_SAFERESET },
     { "opvmax",         CAPABILITY_OPVMAX },
     { "rebin",          CAPABILITY_REBIN },
+    { "defas",          CAPABILITY_DEFAS },
 };
 
 

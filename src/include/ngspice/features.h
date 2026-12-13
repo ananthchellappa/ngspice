@@ -31,6 +31,7 @@
 #define CAPABILITY_SAFERESET    1   /* a reset that fails changes nothing */
 #define CAPABILITY_OPVMAX       1   /* .options opvmax */
 #define CAPABILITY_REBIN        1   /* alter of w or l finds the model bin */
+#define CAPABILITY_DEFAS        1   /* .options defas is the source area */
 
 /* What the executable was built with. The table ends with a name of NULL. */
 struct build_feature {

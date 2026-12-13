@@ -156,7 +156,8 @@ Ngspice-47, June ??, 2026
       feature.<name>=0|1 for klu, osdi, xspice, cider, openmp,
       predictor and pss; capability.<name>=<number> for what this fork
       adds (pipe-server, savedeck, probe, casemode, accuracy, runlog,
-      features, stb, safereset, opvmax, rebin); for every option that .options takes its type, the
+      features, stb, safereset, opvmax, rebin, defas); for every
+      option that .options takes its type, the
       words it takes, the default of this executable, its unit, its
       description and, where what runs is not what is set, a rule
       ("option.itl4.rule=a value below 100 runs as 100"); the analyses

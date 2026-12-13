@@ -34,7 +34,7 @@ answers at once and without a deck:
     ngspice --features
 
 prints one fact on a line of the standard output, `key=value`, and returns 0.
-296 lines in the build named above, in 10 to 15 ms (section 8).
+297 lines in the build named above, in 10 to 15 ms (section 8).
 
 ## 2. What the run does and does not do
 
@@ -84,7 +84,7 @@ and takes a first line that is not `format=<n>` for "no switch".
 | `version` | the number that `ngspice -v` reports for this fork: `55` for `ngspice-55` |
 | `build.date` | the date of the build, as the banner has it behind `Creation Date:`; empty in a build that has none |
 | `feature.<name>` | `1` when it is compiled in, `0` when not. The names, always all seven, in this order: `klu`, `osdi`, `xspice`, `cider`, `openmp`, `predictor`, `pss` |
-| `capability.<name>` | a number, for something the fork adds; it goes up when what a program relies on changes. The names: `pipe-server`, `savedeck`, `probe`, `casemode`, `accuracy`, `runlog`, `features`, `stb`, `safereset`, `opvmax`, `rebin` |
+| `capability.<name>` | a number, for something the fork adds; it goes up when what a program relies on changes. The names: `pipe-server`, `savedeck`, `probe`, `casemode`, `accuracy`, `runlog`, `features`, `stb`, `safereset`, `opvmax`, `rebin`, `defas` |
 | `option.<name>.type` | `real`, `integer`, `flag` or `word` |
 | `option.<name>.words` | for the type `word` only: the words the option takes, with commas between them |
 | `option.<name>.default` | the default of this executable, as it is typed in `.options`; empty when the option has none |
@@ -118,12 +118,12 @@ OSDI XSPICE CIDER OpenMP`) and are printed from the same table,
 | `safereset` | a `reset` that fails leaves the circuit as it was | the variable `safereset_version` |
 | `opvmax` | `.options opvmax`, and an interrupt that ends an operating point | the variable `opvmax_version` |
 | `rebin` | `alter` of `w` or `l` of a MOS device finds the model bin | the variable `rebin_version` |
+| `defas` | `.options defas` sets the default source area of the MOS devices; an executable without the line stores it as the default drain area (issue `0106`) | |
 
-Each number stands once, in `features.h`. The three variables are set from
-the same macros, so a variable and its line cannot differ. The variables
-`stb_version`, `safereset_version`, `opvmax_version` and `rebin_version`
-exist too and have no line here; a line can be added without a new format
-number.
+Each number stands once, in `features.h`. The seven variables are set from
+the same macros, so a variable and its line cannot differ. A line can be
+added without a new format number: `defas` was, for a program that has to
+know whether it can leave `defas` to the executable.
 
 ### 4.3 Options
 
@@ -242,6 +242,7 @@ capability.stb=1
 capability.safereset=1
 capability.opvmax=1
 capability.rebin=1
+capability.defas=1
 option.maxopalter.type=integer
 option.maxopalter.default=
 option.maxopalter.description=Maximum analog/event alternations in DCOP
