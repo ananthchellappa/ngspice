@@ -35,6 +35,9 @@ extern bool inp_stat_file(const char *path, struct deck_file *f);
 extern void inp_set_modes(void);
 
 extern char* inp_remove_ws(char* s);
+/* gnd is ground on the card that if_run() makes of a command, as it is on
+   a card of the deck */
+extern char *inp_fix_gnd_command(char *line);
 extern char* search_plain_identifier(char* str, const char* identifier);
 
 /* Leading device letter of a card, folded for dispatch only.  Defined in

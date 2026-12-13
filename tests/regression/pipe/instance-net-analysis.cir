@@ -1,0 +1,19 @@
+* a net inside an instance as the output of an analysis
+*
+* d1 has a series resistance of 10 Ohm: its junction stands between ground
+* and the net d1#internal, which the diode makes when the circuit is set
+* up. The second branch is the same with the resistance outside the
+* diode, so that x is at the potential of d1#internal and an analysis
+* gives for the one what it gives for the other. d2 has no series
+* resistance and makes no net.
+v1 in 0 dc 1 ac 1
+r1 in a 1k
+c1 a 0 1n
+d1 a 0 dser
+r2 in b 1k
+c2 b 0 1n
+rx b x 10
+d2 x 0 dnone
+.model dser d(is=1e-14 rs=10)
+.model dnone d(is=1e-14)
+.end

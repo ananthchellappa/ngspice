@@ -1,0 +1,8 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# instance-net-tied.cir: the instance has no net n1#mid. Each of the three
+# analyses that is given it says so, once.
+tf: no node named 'n1#mid'
+sens: no node named 'n1#mid'
+noise: no node named 'n1#mid'

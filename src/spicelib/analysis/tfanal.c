@@ -40,6 +40,15 @@ TFanal(CKTcircuit *ckt, int restart)
 
     NG_IGNORE(restart);
 
+    /* an output that was named as a node is a node of the circuit */
+    if (job->TFoutIsV) {
+        error = CKTnamedNode(job->TFoutPos, "tf");
+        if (!error)
+            error = CKTnamedNode(job->TFoutNeg, "tf");
+        if (error)
+            return(error);
+    }
+
     /* first, find the operating point */
     converged = CKTop(ckt,
             (ckt->CKTmode & MODEUIC) | MODEDCOP | MODEINITJCT,

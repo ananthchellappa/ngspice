@@ -14,6 +14,7 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #include "ngspice/ifsim.h"
 #include "ngspice/iferrmsg.h"
 #include "ngspice/inpdefs.h"
+#include "ngspice/cktdefs.h"
 #include "ngspice/cpstd.h"
 #include "ngspice/fteext.h"
 #include "inpxx.h"
@@ -168,7 +169,8 @@ INPtables *INPtabInit(int numlines)
    card ever defined.  A definition clears it, whichever order the two arrive
    in.
 
-   Every caller of INPtermInsertRef(), not just the B source: mkvnode()
+   Every caller of INPtermInsertRef() and of INPtermInsertAnalysis(), not
+   just the B source: mkvnode()
    (src/spicelib/parser/inpptree.c) for a V()/I() inside an expression,
    INPgetValue() (inpgval.c) for an IF_NODE value, and dot_noise(),
    dot_tf(), dot_sens(), dot_pss() and dot_hb() (inp2dot.c) for the output
@@ -218,8 +220,11 @@ static int term_insert(CKTcircuit *ckt, char **token, INPtables * tab,
             FREE(spelling);
             FREE(*token);
             *token = t->t_ent;
-            if (!unclaimed)
+            if (!unclaimed) {
+                if (t->t_unclaimed)
+                    t->t_node->refOnly = 0;
                 t->t_unclaimed = FALSE;
+            }
             if (node)
                 *node = t->t_node;
             return (E_EXISTS);
@@ -238,6 +243,11 @@ static int term_insert(CKTcircuit *ckt, char **token, INPtables * tab,
     }
     if (node)
         *node = t->t_node;
+    /* The circuit is told as well. The name may be that of a net inside an
+       instance, which is made when the circuit is set up: the instance then
+       takes this node for its net, CKTmkVolt(), and an analysis that was
+       given the node asks whether anything has, CKTnamedNode(). */
+    t->t_node->refOnly = unclaimed;
     t->t_ent = *token;
     t->t_spelling = spelling;
     t->t_unclaimed = unclaimed;
@@ -258,6 +268,49 @@ int INPtermInsert(CKTcircuit *ckt, char **token, INPtables * tab, CKTnode **node
 
 int INPtermInsertRef(CKTcircuit *ckt, char **token, INPtables * tab, CKTnode **node)
 {
+    return term_insert(ckt, token, tab, node, TRUE);
+}
+
+
+/* as INPtermInsertRef(), for a node that the card of an analysis names:
+   .tf, .sens, .noise, .pz, .pss.
+
+   Such a card is read with the deck, when the circuit is not set up, and
+   it is read each time the analysis is given as a command, tf v(out) vin,
+   which may come behind an analysis that has left the circuit set up.  A
+   net inside an instance is then a node of the instance, which is freed
+   and made again when the job of the command takes the circuit down and
+   sets it up, at its start: the job would hold a node that is freed.  And
+   a name that is not found would be made into a node behind those nets,
+   where no node of the netlist may be when the circuit is taken down.
+
+   So for such a name the circuit is taken down here, ahead of the node,
+   and the command is read as the card of a deck is: the name is made into
+   a node of the netlist, which the instance takes for its net of that name
+   when the circuit is set up (CKTmkVolt()).  A name that is a node of the
+   netlist leaves the circuit as it is, and so does a command that cannot
+   be read before it comes to such a name: what the analysis before it has
+   left in the devices can still be read. */
+
+int INPtermInsertAnalysis(CKTcircuit *ckt, char **token, INPtables * tab, CKTnode **node)
+{
+    if (ckt->CKTisSetup) {
+        struct INPnTab *t;
+        int key = hash(*token, tab->INPtermsize);
+
+        for (t = tab->INPtermsymtab[key]; t; t = t->t_next)
+            if (ent_eq(*token, t->t_ent))
+                break;
+        /* the nodes behind prev_CKTlastNode are those that the set-up of
+           the devices has made (CKTdltNNum()) */
+        if (!t || (ckt->prev_CKTlastNode &&
+                t->t_node->number > ckt->prev_CKTlastNode->number)) {
+            int error = CKTunsetup(ckt);
+            if (error && INPcurrent_card)
+                INPcurrent_card->error = INPerrCat(INPcurrent_card->error,
+                        INPerror(error));
+        }
+    }
     return term_insert(ckt, token, tab, node, TRUE);
 }
 

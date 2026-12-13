@@ -1,0 +1,16 @@
+* a net inside an instance as the output of an analysis: on a card
+*
+* instance-net-analysis.cir with the analysis on a card of the deck, which
+* is read before the diode exists.
+.tf v(d1#internal) v1
+v1 in 0 dc 1 ac 1
+r1 in a 1k
+c1 a 0 1n
+d1 a 0 dser
+r2 in b 1k
+c2 b 0 1n
+rx b x 10
+d2 x 0 dnone
+.model dser d(is=1e-14 rs=10)
+.model dnone d(is=1e-14)
+.end

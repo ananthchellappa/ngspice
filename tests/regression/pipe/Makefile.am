@@ -47,13 +47,21 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	accuracy-precedence.cmd \
 	accuracy-tran-only.cmd \
 	option-defas.cmd \
-	accuracy-xspice.cmd
+	accuracy-xspice.cmd \
+	instance-net-analysis.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
 # sensitivity analysis of such a device with KLU, which is refused.
 if CIDER_WANTED
 TESTS += rawfile-ac-device-cider.cmd sens-klu-cider.cmd
+endif
+
+# The periodic steady state analysis, which a build has with --enable-pss:
+# it keeps the node it is given and does not use it, so it runs with a name
+# that is no node of the circuit.
+if PSS_WANTED
+TESTS += instance-net-pss.cmd
 endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_pipe.sh $(top_builddir)/src/ngspice
@@ -94,7 +102,12 @@ EXTRA_DIST = \
     accuracy-ran.sp \
     accuracy-equal.sp \
     accuracy-differ.sp \
-    accuracy-init.sp
+    accuracy-init.sp \
+    instance-net-analysis.cir \
+    instance-net-analysis-card.cir \
+    instance-net-pss.cmd \
+    instance-net-pss.cir \
+    instance-net-pss-card.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.
@@ -140,7 +153,8 @@ CLEANFILES = \
 	rad_*.raw \
 	radc_*.raw \
 	rdk_*.raw \
-	ers_*.txt
+	ers_*.txt \
+	ina_*.txt
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

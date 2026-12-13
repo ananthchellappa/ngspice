@@ -157,6 +157,15 @@ int sens_sens(CKTcircuit* ckt, int restart)
         printf(">>> restart : %d\n", restart);
 #endif
 
+    /* an output that was named as a node is a node of the circuit */
+    if (job->output_volt) {
+        error = CKTnamedNode(job->output_pos, "sens");
+        if (!error)
+            error = CKTnamedNode(job->output_neg, "sens");
+        if (error)
+            return error;
+    }
+
     /* get to work */
 
     restart = 1;

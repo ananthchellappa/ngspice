@@ -1,0 +1,9 @@
+* tests/osdi: a net of a module that the instance has or has not
+va in 0 dc 1 ac 1
+r1 in a 100
+* n2: the divider of instance-net.cir. The command file changes tie of
+* the model: with 0 the instance has the net n2#mid, with 1 its one
+* unknown is n2#f0 and it has no net n2#mid.
+.model m1 unconn_eight
+n2 a 0 m1
+.end

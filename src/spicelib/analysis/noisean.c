@@ -77,6 +77,13 @@ NOISEan(CKTcircuit* ckt, int restart)
     GENinstance* inst = CKTfndDev(ckt, job->input);
     bool frequequal = AlmostEqualUlps(job->NstartFreq, job->NstopFreq, 3);
 
+    /* the output and its reference are nodes of the circuit */
+    error = CKTnamedNode(job->output, "noise");
+    if (!error)
+        error = CKTnamedNode(job->outputRef, "noise");
+    if (error)
+        return error;
+
     posOutNode = (job->output)->number;
     negOutNode = (job->outputRef)->number;
 

@@ -1,0 +1,9 @@
+* tests/osdi: a net inside an instance as the output of an analysis, on a card
+* instance-net.cir with the analysis on a card of the deck, which is read
+* before the instance exists
+.tf v(n1#mid) va
+va in 0 dc 1 ac 1
+r1 in a 100
+.model m1 unconn_eight
+n1 a 0 m1
+.end

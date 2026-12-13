@@ -1,0 +1,9 @@
+* tests/osdi: a net of a module that the instance does not have
+va in 0 dc 1 ac 1
+r1 in a 100
+* n1: as in instance-net.cir, with tie = 1: the eight nets f0 to f7 are
+* mid, the one unknown of the instance is n1#f0, and the instance has no
+* net n1#mid
+.model m1 unconn_eight tie=1
+n1 a 0 m1
+.end

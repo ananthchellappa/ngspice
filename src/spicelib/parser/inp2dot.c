@@ -56,13 +56,13 @@ dot_noise(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
                parse, where a miss can still be told from a forward reference.
                doc/claude/decisions/0008-undefined-node-diagnostic.md */
             INPgetNetTok(&line, &nname1, 0);
-            INPtermInsertRef(ckt, &nname1, tab, &node1);
+            INPtermInsertAnalysis(ckt, &nname1, tab, &node1);
             ptemp.nValue = node1;
             GCA(INPapName, (ckt, which, foo, "output", &ptemp));
 
             if (*line != ')') {
                 INPgetNetTok(&line, &nname2, 1);
-                INPtermInsertRef(ckt, &nname2, tab, &node2);
+                INPtermInsertAnalysis(ckt, &nname2, tab, &node2);
                 ptemp.nValue = node2;
             } else {
                 ptemp.nValue = gnode;
@@ -538,12 +538,12 @@ dot_tf(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
         }
         /* a resolved name, not a definition; see dot_noise() above */
         INPgetNetTok(&line, &nname1, 0);
-        INPtermInsertRef(ckt, &nname1, tab, &node1);
+        INPtermInsertAnalysis(ckt, &nname1, tab, &node1);
         ptemp.nValue = node1;
         GCA(INPapName, (ckt, which, foo, "outpos", &ptemp));
         if (*line != ')') {
             INPgetNetTok(&line, &nname2, 1);
-            INPtermInsertRef(ckt, &nname2, tab, &node2);
+            INPtermInsertAnalysis(ckt, &nname2, tab, &node2);
             ptemp.nValue = node2;
             GCA(INPapName, (ckt, which, foo, "outneg", &ptemp));
             ptemp.sValue = tprintf("V(%s,%s)", nname1, nname2);
@@ -663,13 +663,13 @@ dot_sens(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
         }
         /* a resolved name, not a definition; see dot_noise() above */
         INPgetNetTok(&line, &nname1, 0);
-        INPtermInsertRef(ckt, &nname1, tab, &node1);
+        INPtermInsertAnalysis(ckt, &nname1, tab, &node1);
         ptemp.nValue = node1;
         GCA(INPapName, (ckt, which, foo, "outpos", &ptemp));
 
         if (*line != ')') {
             INPgetNetTok(&line, &nname2, 1);
-            INPtermInsertRef(ckt, &nname2, tab, &node2);
+            INPtermInsertAnalysis(ckt, &nname2, tab, &node2);
             ptemp.nValue = node2;
             GCA(INPapName, (ckt, which, foo, "outneg", &ptemp));
             ptemp.sValue = tprintf("V(%s,%s)", nname1, nname2);
@@ -846,7 +846,7 @@ dot_pss(char *line, void *ckt, INPtables *tab, struct card *current,
 
     /* a resolved name, not a definition; see dot_noise() above */
     INPgetNetTok(&line, &nname, 0);
-    INPtermInsertRef(ckt, &nname, tab, &nnode);
+    INPtermInsertAnalysis(ckt, &nname, tab, &nnode);
     ptemp.nValue = nnode;
     GCA(INPapName, (ckt, which, foo, "oscnode", &ptemp));	/* OscNode given as string */
 

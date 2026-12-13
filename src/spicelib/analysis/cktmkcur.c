@@ -35,6 +35,16 @@ CKTmkCur(CKTcircuit *ckt, CKTnode **node, IFuid basename, char *suffix)
         if(node) *node = checknode;
         return(error);
     }
+    if(checknode != mynode && checknode->refOnly) {
+        /* as in CKTmkVolt(): a card or a command has named this unknown
+         * before the instance made it, and it is the node that the parser
+         * made for the name */
+        FREE(mynode);
+        checknode->type = SP_CURRENT;
+        checknode->instNet = 1;
+        if(node) *node = checknode;
+        return(OK);
+    }
     mynode->name = uid;
     mynode->type = SP_CURRENT;
     if(node) *node = mynode;

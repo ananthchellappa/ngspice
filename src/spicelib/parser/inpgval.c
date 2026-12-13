@@ -110,7 +110,7 @@ INPgetValue(CKTcircuit *ckt, char **line, int type, INPtables *tab)
            is reported by INPtermCaseCheck() at the end of the parse.
            doc/claude/decisions/0008-undefined-node-diagnostic.md */
         INPgetNetTok(line, &word, 1);
-        INPtermInsertRef(ckt, &word, tab, &(temp.nValue));
+        INPtermInsertAnalysis(ckt, &word, tab, &(temp.nValue));
     } else if (type == IF_INSTANCE) {
         INPgetNetTok(line, &word, 1);
         INPinsert(&word, tab);

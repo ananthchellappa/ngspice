@@ -365,6 +365,22 @@
 ## which ngspice calls a singular matrix as it does for two sources side
 ## by side, with the next circuit solved. All of them run with KLU and
 ## with Sparse.
+##
+## instance-net.cmd is for a net inside an instance that an analysis is
+## given as its output, n1#mid of the divider of unconn.va: tf, sens and
+## noise, with KLU and with Sparse, as the first analysis of the circuit,
+## behind an operating point and behind a sweep, and tf on a card. It
+## fails on a ngspice that makes the name into a node of the netlist
+## beside the net of the instance, where the analysis works on a node that
+## nothing is connected to (a transfer function of 0 and 1 Ohm), and on
+## one whose analysis reads the net through what a command found before
+## the circuit was set up again. With the nets of the module tied the
+## instance has no net of that name: the analysis ends with an error that
+## names it, which the .once file holds, and the circuit is solved behind
+## it. The same holds where altermod ties the nets between two analyses,
+## and the analysis works again when it unties them.
+## tests/regression/pipe/instance-net-analysis.cmd holds the same for a
+## diode, with the pole-zero analysis.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -407,7 +423,8 @@ TESTS = \
 	collapse-ref.cmd collapse-twice.cmd collapse-param.cmd \
 	collapse-reactive.cmd collapse-terminal.cmd collapse-open.cmd \
 	collapse-branch-alter.cmd collapse-branch-analyses.cmd \
-	collapse-branch-name.cmd collapse-branch-loop.cmd
+	collapse-branch-name.cmd collapse-branch-loop.cmd \
+	instance-net.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -516,7 +533,9 @@ EXTRA_DIST = \
 	collapse-branch-alter.cir collapse-branch-analyses.cir \
 	collapse-branch-pz.cir collapse-branch-name.cir collapse-branch-loop.cir \
 	collapse-branch-name.once collapse-branch-name.absent \
-	collapse-branch-name.expect collapse-branch-loop.expect
+	collapse-branch-name.expect collapse-branch-loop.expect \
+	instance-net.cir instance-net-card.cir instance-net-tied.cir \
+	instance-net-alter.cir instance-net.once
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

@@ -43,6 +43,13 @@ void INP2Y(CKTcircuit *ckt, INPtables *tab, struct card *current);
 void INP2Z(CKTcircuit *ckt, INPtables *tab, struct card *current);
 
 
+/* inpsymt.c */
+
+/* as INPtermInsertRef(), for a node that the card of an analysis names */
+int INPtermInsertAnalysis(CKTcircuit *ckt, char **token, INPtables *tab,
+                          CKTnode **node);
+
+
 /* ptfuncs.c */
 
 double PTabs(double arg);

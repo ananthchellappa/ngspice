@@ -58,6 +58,7 @@ CDHW*/
 #include "ngspice/devdefs.h"
 
 #include "circuits.h"
+#include "inpcom.h"
 #include "spiceif.h"
 #include "variable.h"
 
@@ -281,6 +282,20 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
         s = wl_flatten(args); /* va: tfree char's tmalloc'ed in wl_flatten */
         (void) sprintf(buf, ".%s", s);
         tfree(s);
+        /* A command that takes a node is read as the card of a deck is:
+           gnd on it is ground, which the reader of a deck has seen to on
+           every card and which nothing has on a command. The line does not
+           get longer by it. */
+        if (eq(what, "tf") || eq(what, "sens") || eq(what, "noise") ||
+            eq(what, "pz")
+#ifdef WITH_PSS
+            || eq(what, "pss")
+#endif
+            ) {
+            s = inp_fix_gnd_command(copy(buf));
+            (void) strcpy(buf, s);
+            tfree(s);
+        }
         deck.nextcard = deck.actualLine = NULL;
         deck.error = NULL;
         deck.linenum = 0;

@@ -1,0 +1,14 @@
+* an oscillator for the periodic steady state analysis: on a card
+*
+* instance-net-pss.cir with the analysis on a card of the deck, as
+* examples/pss/vdp_osc_pss.cir has it: the node 1 is no node of the
+* circuit.
+.pss 0.5e6 100e-6 1 50 10 50 5e-3 uic
+ba gib 0 i=-1e-2*v(gib,0)+1e-2*v(gib,0)^3
+rla gib gib1 1m
+la gib1 0 1.2e-6
+ra gib 0 158.113
+ca gib 0 1e-9 ic=-1
+vnew 0 gr 1
+rnew gr gib 5k
+.end

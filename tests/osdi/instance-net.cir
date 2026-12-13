@@ -1,0 +1,9 @@
+* tests/osdi: a net inside an instance as the output of an analysis
+va in 0 dc 1 ac 1
+r1 in a 100
+* n1: the divider of unconn.va, 2 mS from a to its net mid and 3 mS from
+* mid to ground. mid is a net inside the instance, n1#mid, which the
+* instance makes when the circuit is set up.
+.model m1 unconn_eight
+n1 a 0 m1
+.end

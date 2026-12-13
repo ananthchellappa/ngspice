@@ -209,6 +209,18 @@ Ngspice-47, June ??, 2026
       braces.
 
 - Bug fixes:
+    + tf, sens, noise and pz work on a net inside an instance that
+      a card or a command gives them as a node: d1#internal of a diode
+      with a series resistance, n1#mid of a Verilog-A module,
+      v(v1#branch). As the first analysis of a circuit and on a card
+      the result was 0, with no message; behind another analysis the
+      command read a node that was freed, and the result was undefined
+      or a segmentation fault. One of these on a node that no card
+      defines and no instance has ends with an error that names it,
+      where it gave 0, and such a command behind another analysis no
+      longer ends ngspice; nor does a pss command, which keeps its
+      node and does not use it. gnd on such a command is ground, as
+      it is on a card. doc/codex/issues/0107
     + .options defas=<area> sets the default source area of the MOS
       devices. It was stored as the default drain area: a device
       without AS had a source area of 0, and one without AD the drain

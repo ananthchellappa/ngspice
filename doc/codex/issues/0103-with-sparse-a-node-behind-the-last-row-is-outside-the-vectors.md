@@ -301,7 +301,10 @@ with Sparse, as before the change; KLU refuses the analysis.
   1 Ohm with Sparse before the change and after it, and -1.2e-03 for
   both numbers with KLU. As the first analysis of a circuit the
   command frees nothing, valgrind is silent, and the result is 0 and
-  1 Ohm, not those of mid. Not traced further.
+  1 Ohm, not those of mid. Not traced further here: `0107` has the
+  cause, which is the same for `sens`, `noise` and `pss` and for the
+  inner nets of the plain devices, and the change. The command now
+  gives the numbers of mid in each of these sequences.
 - A pole-zero analysis with a differential output whose negative node
   has no element (`pz a 0 a w vol pz`, with `b1 0 0 i=v(w)` and w
   last) ends with a segmentation fault with Sparse, before the change

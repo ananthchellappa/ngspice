@@ -478,6 +478,11 @@ CKTunsetup(CKTcircuit *ckt)
         if(node->icGiven || node->nsGiven) {
             node->ptr=NULL;
         }
+        /* No instance has a net once the circuit is taken down. A device
+         * whose unsetup leaves the nodes of the netlist alone, as that of
+         * an OSDI instance does, never hands the node that CKTmkVolt() took
+         * for its net to CKTdltNNum(), so it is said here for all. */
+        node->instNet = 0;
     }
 
     for (i=0;i<DEVmaxnum;i++) {

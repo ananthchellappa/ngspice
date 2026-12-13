@@ -104,6 +104,17 @@ PZinit(CKTcircuit *ckt)
     if (i != -1 && ckt->CKThead[i] != NULL)
 	MERROR(E_XMISSIONLINE, "Transmission lines not supported");
 
+    /* the four nodes are nodes of the circuit */
+    i = CKTnamedNode(CKTnum2nod(ckt, job->PZin_pos), "pz");
+    if (!i)
+	i = CKTnamedNode(CKTnum2nod(ckt, job->PZin_neg), "pz");
+    if (!i)
+	i = CKTnamedNode(CKTnum2nod(ckt, job->PZout_pos), "pz");
+    if (!i)
+	i = CKTnamedNode(CKTnum2nod(ckt, job->PZout_neg), "pz");
+    if (i)
+	return(i);
+
     job->PZpoleList = NULL;
     job->PZzeroList = NULL;
     job->PZnPoles = 0;

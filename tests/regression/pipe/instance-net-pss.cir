@@ -1,0 +1,14 @@
+* an oscillator for the periodic steady state analysis
+*
+* The Van der Pol oscillator of examples/pss/vdp_osc_pss.cir: 1.2 uH and
+* 1 nF, about 4.6 MHz. No card connects anything to a node 1, which the
+* card of the analysis in that example names as the node of the
+* oscillation.
+ba gib 0 i=-1e-2*v(gib,0)+1e-2*v(gib,0)^3
+rla gib gib1 1m
+la gib1 0 1.2e-6
+ra gib 0 158.113
+ca gib 0 1e-9 ic=-1
+vnew 0 gr 1
+rnew gr gib 5k
+.end

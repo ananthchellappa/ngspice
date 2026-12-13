@@ -54,6 +54,11 @@ struct CKTnode {
     CKTnode *next;              /* pointer to the next node */
     unsigned int icGiven:1;     /* FLAG ic given */
     unsigned int nsGiven:1;     /* FLAG nodeset given */
+    unsigned int refOnly:1;     /* FLAG a card or a command has named it and
+                                 * no card connects anything to it: the
+                                 * parser made it for the name */
+    unsigned int instNet:1;     /* FLAG of such a node: an instance has it
+                                 * as one of its nets in this set-up */
 };
 
 /* defines for node parameters */
@@ -416,6 +421,7 @@ extern int CKTmkVolt(CKTcircuit  *, CKTnode **, IFuid , char *);
 extern int CKTmodAsk(CKTcircuit *, GENmodel *, int , IFvalue *, IFvalue *);
 extern int CKTmodCrt(CKTcircuit *, int , GENmodel **, IFuid);
 extern int CKTmodParam(CKTcircuit *, GENmodel *, int , IFvalue *, IFvalue *);
+extern int CKTnamedNode(CKTnode *, const char *);
 extern int CKTnames(CKTcircuit *, int *, IFuid **);
 #ifdef RFSPICE
 extern int CKTSPnames(CKTcircuit*, int*, IFuid**);

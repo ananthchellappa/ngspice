@@ -3289,6 +3289,27 @@ static void inp_fix_gnd_name(struct card *c)
     }
 }
 
+
+/* The card that if_run() makes of a command which takes a node, tf
+   v(out,gnd) vin: gnd on it is ground under the rule above, as on the
+   card of a deck, and with no_auto_gnd it is a name as any other.  Takes
+   the line, a string of its own, and returns it or the string that has
+   taken its place, which is not longer. */
+
+char *inp_fix_gnd_command(char *line)
+{
+    struct card c;
+
+    if (cp_getvar("no_auto_gnd", CP_BOOL, NULL, 0))
+        return line;
+
+    memset(&c, 0, sizeof(c));
+    c.line = line;
+    inp_fix_gnd_name(&c);
+
+    return c.line;
+}
+
 /*
  * transform a VCVS "gate" instance into a XSPICE instance
  *

@@ -24,6 +24,15 @@ CKTdltNNum(CKTcircuit* ckt, int num)
     int	error;
 
     if (!ckt->prev_CKTlastNode->number || num <= ckt->prev_CKTlastNode->number) {
+        /* A node that the parser made for a name, and that the instance
+         * took for its net of that name (CKTmkVolt()), is a node of the
+         * netlist: it stays, as what named it still holds it, and it is no
+         * net of an instance until the next set-up. */
+        node = CKTnum2nod(ckt, num);
+        if (node && node->refOnly) {
+            node->instNet = 0;
+            return OK;
+        }
         fprintf(stderr, "Internal Error: CKTdltNNum() removing a non device-local node, this will cause serious problems, please report this issue !\n");
         controlled_exit(EXIT_FAILURE);
     }
