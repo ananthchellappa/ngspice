@@ -1,0 +1,27 @@
+`include "disciplines.vams"
+
+// A module whose evaluation is as expensive as its parameter says: the
+// conductance g between its two terminals, with a correction of a
+// thousandth that is the mean of `terms` terms, each of which calls exp,
+// ln, tanh, sqrt and pow. Every term depends on V(a,b), so the loop runs,
+// with its derivative, in every evaluation and in none of the code that
+// sets an instance up. Not a device: it is for the tests of the way the
+// loader evaluates the instances of a module, which goes by what an
+// evaluation costs.
+module costly(a, b);
+    inout a, b;
+    electrical a, b;
+    parameter real g = 1e-4 from (0:inf);
+    parameter integer terms = 400 from [1:inf);
+    real v, x, s;
+    integer k;
+    analog begin
+        v = V(a, b);
+        s = 0.0;
+        for (k = 0; k < terms; k = k + 1) begin
+            x = ln(1.0 + exp(v - 0.001 * k));
+            s = s + tanh(x) * sqrt(1.0 + x * x) / pow(1.0 + x * x, 0.25);
+        end
+        I(a, b) <+ g * (v + 1.0e-3 * s / terms);
+    end
+endmodule

@@ -172,42 +172,105 @@ typedef struct OsdiExtraInstData {
 
   /* The instances of the lists that OSDIsetup() was handed, those of all
    * the models in the order of the lists: what OSDIload() divides among
-   * its threads. OSDIsetup() makes the array where the lists have enough
-   * instances for that, see OSDI_THREADS_FROM, and their first instance
-   * keeps it for all of them. The pointer is NULL in an instance that
-   * keeps none.
+   * its threads. OSDIsetup() makes the array where the lists have two
+   * instances or more, or as many as the variable osdi_threads_from says
+   * where that is set to a number, and their first instance keeps it for
+   * all of them. The pointer is NULL in an instance that keeps none.
    *
    * In the setup of the circuit the lists are those of the module, whole.
    * The sensitivity analysis has one instance at a time set up again, in
    * lists that it has cut down to that instance (cktsens.c, cktsgen.c):
-   * the instance gives up an array that it kept and, where one instance
-   * is enough for the threads, keeps one of itself. So an array is that
-   * of the lists of the setup that made it, more than one instance of a
-   * module can keep one, and OSDIload() looks whether the array it finds
-   * is that of the lists it is to load. */
+   * the instance gives up an array that it kept and, where the variable
+   * says that one instance is enough for the threads, keeps one of
+   * itself. So an array is that of the lists of the setup that made it,
+   * more than one instance of a module can keep one, and OSDIload() looks
+   * whether the array it finds is that of the lists it is to load. */
   GENinstance **load_insts;
   int num_load_insts;
 
+  /* In the instance that keeps an array: whether OSDIload() divides the
+   * array among the threads, and what that rests on. Where the variable
+   * said so, or the clock cannot measure, the setup that made the array
+   * has set load_threads. Otherwise OSDIload() times the evaluations of
+   * the array in its first OSDI_TIMED_LOADS loads behind that setup,
+   * which it runs on the thread that called: load_timed counts them,
+   * load_cost is the smallest time that one evaluation took in any of
+   * them, in seconds, and the last of them sets load_threads, see
+   * OSDI_THREADS_COST. The setup that makes an array starts the three
+   * over. */
+  int load_timed;
+  double load_cost;
+  bool load_threads;
+
 } ALIGN(MAX_ALIGN) OsdiExtraInstData;
 
-/* From how many instances of a module in one circuit on OSDIload() divides
- * the evaluations of the module among the OpenMP threads, where the
- * variable osdi_threads_from does not say. A module with fewer instances
- * is evaluated by the thread that called, and no team is started for it.
- * OSDIsetup() reads the variable, in every setup of the circuit, which is
- * where num_threads is read. A number below 1 gives no module to the
- * threads and 1 gives them every module.
+/* Whether OSDIload() divides the evaluations of a module among the OpenMP
+ * threads, where the variable osdi_threads_from is not set: it goes by
+ * what an evaluation costs, which a descriptor does not say and the
+ * loader therefore measures. In the first OSDI_TIMED_LOADS loads behind a
+ * setup it evaluates the module on the thread that called, reads the
+ * clock before and after, and keeps the smallest time per instance of
+ * those loads. From the next load on the module is divided among the
+ * threads if that time is OSDI_THREADS_COST seconds or more, and stays on
+ * the thread that called, with no team started for it, if it is less.
+ * That holds until the next setup, and no clock is read in between. A
+ * module with one instance in the circuit is not timed: one instance
+ * gains nothing from a team. Nor is any module where num_threads is 1:
+ * there is no team to give it to.
  *
- * The number is one for all modules, because a descriptor does not say
- * what an evaluation costs, and it is taken from a module that is cheap:
- * crossdet of tests/osdi/cross.va, about 0.05 us per evaluation. With two
- * threads its transient took 1.3 to 1.5 times as long as with one at 2 to
- * 600 instances, 1.14 times at 1200, and the same within the spread of the
- * runs from 1500 on. A module of 0.7 us and more (EKV 2.6, PSP 103)
- * gains from two threads at 10 to 50 instances already, so below this
- * number it is slower than it could be: it has to be given the threads
- * with the variable. doc/codex/issues/0100 has the numbers. */
-#define OSDI_THREADS_FROM 1500
+ * The clock is that of the OpenMP runtime, omp_get_wtime(). Where its
+ * tick, omp_get_wtick(), is longer than OSDI_THREADS_COST it cannot tell
+ * a cheap evaluation from an expensive one (the runtime of GCC for MinGW
+ * counts in milliseconds). Nothing is timed there, and every module with
+ * two instances or more is divided among the threads from its first load
+ * on. The time that a reading of the clock takes is part of what is
+ * measured, divided by the number of instances: a clock whose reading
+ * took half a microsecond would have two cheap instances taken for
+ * expensive ones.
+ *
+ * The smallest time is kept because a load that was interrupted, or ran
+ * on cold caches, took longer and never shorter: a module with an
+ * expensive evaluation is not taken for a cheap one, and a cheap one is
+ * taken for an expensive one only if every timed load was disturbed. A
+ * module whose cost is near OSDI_THREADS_COST can go one way in one run
+ * and the other way in the next. Only the time of the run differs then:
+ * its values are the same either way (tests/osdi/threads-results.cmd).
+ *
+ * Where the variable is set to a number, nothing is timed: a module with
+ * that many instances or more in the circuit is divided among the threads
+ * from its first load on, and no other module is. 1 gives every module to
+ * the threads and a number below 1 none. OSDIsetup() reads the variable,
+ * in every setup of the circuit, which is where num_threads is read.
+ *
+ * Where the two numbers come from: one machine, 2 threads, times of the
+ * evaluation as the loader measures them; doc/codex/issues/0100 has the
+ * tables.
+ *
+ * OSDI_THREADS_COST. The module of tests/osdi/costly.va, whose cost is a
+ * parameter, was run at 10 to 600 instances on one thread and divided
+ * among two. 10 instances ask for the most: at 0.17 us per evaluation two
+ * threads took 1.2 times as long as one, at 0.22 to 0.30 us the same
+ * within the spread of the runs, at 0.38 us 0.88 times. 0.25 us is the
+ * first of these at which two threads were no slower, rounded. crossdet
+ * of tests/osdi/cross.va, which is slower with threads up to 1200
+ * instances, is measured at 0.02 to 0.04 us, 6 to 12 times below; EKV 2.6
+ * at 0.57 to 0.60 us and PSP 103 at 1.4 to 1.5 us, 2.3 and 6 times above,
+ * and both gain from 10 instances on. What decides is not the cost of an
+ * evaluation alone: the module of 0.07 us gains from 150 instances on,
+ * and with fewer than 10 instances one of 0.3 us loses.
+ *
+ * OSDI_TIMED_LOADS. The first two loads behind a setup run on code and
+ * data that the processor has not seen: two instances of crossdet took
+ * 0.11 to 0.15 and 0.06 to 0.10 us per evaluation in them and 0.03 us in
+ * most of the loads behind them. The smallest time of the first 4 loads
+ * was at most 1.4 times that of the first 24 in each of 27 runs, that of
+ * the first 8 within 5 % of it in 23 of them and at most a third above
+ * it in the others. 8 is twice 4, so that some loads may be disturbed.
+ * A larger number keeps a module with an expensive evaluation on one
+ * thread for longer, and an analysis with this many loads or fewer never
+ * gives it to the threads. */
+#define OSDI_TIMED_LOADS 8
+#define OSDI_THREADS_COST 0.25e-6
 
 typedef struct OsdiModelData {
   GENmodel gen;

@@ -4,29 +4,34 @@
 * matrix behind that, on one thread and in the order of the instance
 * lists. Whether the evaluations ran on the thread that called or were
 * divided among several, and which thread took which instance, must not
-* show in a single bit of what is computed. threads-below.cmd says which
+* show in a single bit of what is computed. threads-cheap.cmd says which
 * way a load goes.
 *
-* Two decks, one on each side of the 1500 instances from which a module
-* is divided among the threads: threads-1499.cir and threads-1500.cir,
+* Three decks. threads-few.cir and threads-1500.cir, 3 and 1500
 * threshold detectors on a sine, of which those of one model have their
-* event and the ramp of their transition() in the 12 ns that are run.
-* Each deck is run four times:
+* event and the ramp of their transition() in the 12 ns that are run:
+* a module with a cheap evaluation, which stays on one thread unless the
+* variable says otherwise. And threads-costly.cir, five conductances with
+* an expensive evaluation: with nothing set the loader evaluates them on
+* one thread in the first loads of a run, which it times, and divides
+* them among the threads in the others, so that one run has both ways in
+* it: its transient is the one of threads-costly.cmd, which holds that
+* the team is started in it. Each deck is run four times:
 *   run 1  num_threads = 1
 *   run 2  num_threads = 2, osdi_threads_from not set
 *   run 3  num_threads = 2, osdi_threads_from = 1: every module is divided
 *   run 4  num_threads = 2, osdi_threads_from = 0: no module is divided
 * Every run is written to a binary rawfile with all its vectors, the
-* 12000 unknowns of the circuit. The file of runs 2 to 4 has to be the
-* file of run 1 byte for byte behind its first two lines, the title and
-* the date: 'cksum' gives the checksum and the length of what follows
-* them. That a run was made and is the one in the file is asserted first:
-* it has a plot of its own, and the header of the file announces the
-* number of its points.
+* unknowns of the circuit, 12000 of them in the second deck. The file of
+* runs 2 to 4 has to be the file of run 1 byte for byte behind its first
+* two lines, the title and the date: 'cksum' gives the checksum and the
+* length of what follows them. That a run was made and is the one in the
+* file is asserted first: it has a plot of its own, and the header of the
+* file announces the number of its points.
 *
 * A loader in which the threads leave an instance out, or evaluate one
-* twice with something of another, fails here in run 3 of both decks and
-* in run 2 of the second one.
+* twice with something of another, fails here in run 3 of every deck and
+* in run 2 of the third one.
 *
 * See transition-ramp.cmd for how this directory asserts.
 
@@ -34,6 +39,7 @@ set prompt = ""
 set noinit
 set filetype = binary
 osdi cross_hs.osdi
+osdi costly_compact.osdi
 
 * defined before the first analysis, each with a value that fails
 let deck = 1
@@ -41,11 +47,15 @@ let run = 1
 let points = 0
 let announced = -1
 
-while deck <= 2
+while deck <= 3
   if deck eq 1
-    source threads-1499.cir
-  else
+    source threads-few.cir
+  end
+  if deck eq 2
     source threads-1500.cir
+  end
+  if deck eq 3
+    source threads-costly.cir
   end
 
   let run = 1
@@ -67,7 +77,11 @@ while deck <= 2
 * a file that an earlier run has left is not the file of this one
     shell rm -f threads-results.raw
     set plotbefore = $curplot
-    tran 1n 12n
+    if deck eq 3
+      tran 1n 60n
+    else
+      tran 1n 12n
+    end
     set same = 0
     strcmp same "$curplot" "$plotbefore"
     if $same eq 0
@@ -112,5 +126,5 @@ while deck <= 2
 end
 
 shell rm -f threads-results.raw
-echo "INFO: 1499 and 1500 instances give the same rawfile on one thread, on two, and with osdi_threads_from at 1 and at 0"
+echo "INFO: 3 and 1500 cheap instances and 5 expensive ones give the same rawfile on one thread, on two, and with osdi_threads_from at 1 and at 0"
 quit 0

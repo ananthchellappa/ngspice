@@ -283,21 +283,30 @@
 ## point is solved behind it.
 ##
 ## threads-*.cmd are for the way the loader evaluates the instances of a
-## module: on the thread that called where the module has fewer than 1500
-## instances in the circuit, divided among the OpenMP threads from 1500
-## on, and as the variable osdi_threads_from says where that is set. The
-## first four count the threads of their own process in /proc/self/status
-## and pass, with a note, where there is none and in a build without
-## OpenMP, which 'version -f' tells them; each needs a process that has
-## not started a team before, and the driver takes the OpenMP variables
-## out of its environment. threads-below.cmd (1499 instances) and
-## threads-none.cmd (osdi_threads_from = 0) fail on a loader that hands
-## every module to the threads, threads-from.cmd (1500 instances) and
-## threads-all.cmd (osdi_threads_from = 1) on one that hands them none,
-## and all four but threads-from.cmd on one that does not read the
-## variable. threads-results.cmd holds that a run gives the same rawfile,
-## byte for byte behind its date, whichever way its instances were
-## evaluated.
+## module with OpenMP. With nothing set it times the evaluations of the
+## module in its first loads behind a setup, on the thread that called,
+## and divides the module among the threads from then on if one
+## evaluation took long enough to gain from them; where the variable
+## osdi_threads_from is set to a number, that number of instances decides
+## and nothing is timed. The first four count the threads of their own
+## process in /proc/self/status and pass, with a note, where there is
+## none and in a build without OpenMP, which 'version -f' tells them;
+## each needs a process that has not started a team before, and the
+## driver takes the OpenMP variables out of its environment.
+## threads-cheap.cmd (3 and 1500 threshold detectors) fails on a loader
+## that goes by the number of instances, on one that hands every module
+## to the threads, and on one that leaves a module with the threads that
+## the variable gave it to in the analysis before. threads-costly.cmd
+## (five instances of the module costly.va, whose evaluation is a loop
+## of 400 rounds, in three analyses of the one circuit with 1, 2 and 3
+## threads) fails on one that goes by the number of instances, on one
+## that hands them none, and on one that does not measure anew in every
+## analysis.
+## threads-all.cmd (osdi_threads_from = 1) and threads-none.cmd (0, and
+## the numbers on both sides of the instances of a deck) fail on a loader
+## that does not read the variable. threads-results.cmd holds that a run
+## gives the same rawfile, byte for byte behind its date, whichever way
+## its instances were evaluated.
 ##
 ## unconn-op.cmd and unconn-eight.cmd are for the nets of a module that
 ## nothing is connected to in the instance: unknowns of the circuit that no
@@ -345,7 +354,7 @@ TESTS = \
 	nline-parens.cmd \
 	save-text-array.cmd \
 	fatal-setup.cmd fatal-load.cmd fatal-event.cmd \
-	threads-below.cmd threads-from.cmd threads-all.cmd threads-none.cmd \
+	threads-cheap.cmd threads-costly.cmd threads-all.cmd threads-none.cmd \
 	threads-results.cmd \
 	unconn-op.cmd unconn-eight.cmd
 
@@ -443,7 +452,8 @@ EXTRA_DIST = \
 	fatal-setup.once fatal-setup.absent fatal-setup.expect \
 	fatal-load.once fatal-load.absent \
 	fatal-event.once fatal-event.absent \
-	threads-1499.cir threads-1500.cir \
+	costly.va costly_compact.osdi \
+	threads-few.cir threads-1500.cir threads-costly.cir \
 	unconn.va unconn_compact.osdi \
 	unconn-mid.cir unconn-last.cir unconn-eight.cir unconn-eight-tied.cir
 
@@ -453,7 +463,7 @@ EXTRA_DIST = \
 # the first four threads-*.cmd that of 'version -f'.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	save-text-array.raw threads-results.raw \
-	threads-below.tmp threads-from.tmp threads-all.tmp threads-none.tmp
+	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

@@ -25,6 +25,10 @@
 #include <string.h>
 #include <sys/types.h>
 
+#ifdef USE_OMP
+#include <omp.h>
+#endif
+
 /* -----------------------------------------------------------------------
  * absdelay transient stamping helpers
  * -----------------------------------------------------------------------
@@ -554,24 +558,25 @@ static GENinstance *next_in_lists(const GENinstance *gen_inst) {
   return NULL;
 }
 
-/* The array of the instances of the lists that OSDIsetup() made, see
- * OsdiExtraInstData, and their number. NULL if the first instance keeps
- * none: the lists have too few instances for the threads, or none at all.
+/* The instance data that keeps the array of the instances of the lists,
+ * which OSDIsetup() made, see OsdiExtraInstData. NULL if the first
+ * instance keeps none: the lists have one instance, or fewer than the
+ * variable osdi_threads_from asks for, or none at all.
  *
  * NULL also if the array is not that of the lists as they are now, and
  * the instances are then evaluated in a walk of the lists, which is right
  * for any lists. The sensitivity analysis cuts the lists down to one
  * instance, has that one set up and loaded, and joins them again
  * (cktsens.c, cktsgen.c). An instance that was set up alone keeps an
- * array of itself, where one instance is enough for the threads, and the
- * first instance of the module still keeps it when all are loaded again:
- * a loop over that array would leave every other instance with the values
- * of an earlier evaluation. The array is taken for that of the lists if
- * its first two entries follow each other in them and nothing follows its
- * last one: that turns away an array of fewer instances than the lists
- * have, and one of more. */
-static GENinstance **load_insts(const OsdiRegistryEntry *entry,
-                                GENmodel *inModel, int *num) {
+ * array of itself, where the variable says that one instance is enough
+ * for the threads, and the first instance of the module still keeps it
+ * when all are loaded again: a loop over that array would leave every
+ * other instance with the values of an earlier evaluation. The array is
+ * taken for that of the lists if its first two entries follow each other
+ * in them and nothing follows its last one: that turns away an array of
+ * fewer instances than the lists have, and one of more. */
+static OsdiExtraInstData *load_insts(const OsdiRegistryEntry *entry,
+                                     GENmodel *inModel) {
   for (GENmodel *gen_model = inModel; gen_model;
        gen_model = gen_model->GENnextModel) {
     if (gen_model->GENinstances) {
@@ -587,8 +592,7 @@ static GENinstance **load_insts(const OsdiRegistryEntry *entry,
           (num_insts > 1 && next_in_lists(insts[0]) != insts[1])) {
         return NULL;
       }
-      *num = num_insts;
-      return insts;
+      return extra;
     }
   }
   return NULL;
@@ -637,15 +641,30 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
 
 #ifdef USE_OMP
   int ret = OK;
-  int num_insts = 0;
-  GENinstance **insts = load_insts(entry, inModel, &num_insts);
+  OsdiExtraInstData *array = load_insts(entry, inModel);
 
   /* Every instance is evaluated into its own storage, and the matrix is
-   * loaded behind that, by this thread and in the order of the lists. A
-   * module that has an array of its instances is divided among the
-   * threads, one block of the array for each. One that has none is
-   * evaluated by this thread alone, and no team is started for it. */
-  if (insts) {
+   * loaded behind that, by this thread and in the order of the lists.
+   *
+   * A module whose array of instances is given to the threads is divided
+   * among them, one block of the array for each. Any other module is
+   * evaluated by this thread alone, in a walk of the lists, and no team
+   * is started for it: one that has no array, and one whose array is not
+   * given to the threads, or not yet. The array is given to them by the
+   * setup, where the variable osdi_threads_from said so. Where it is not
+   * set, the walk is timed in the first OSDI_TIMED_LOADS loads behind the
+   * setup, with two readings of the clock in each, and the last of these
+   * loads gives the array to the threads if the smallest time that one
+   * evaluation took in any of them is OSDI_THREADS_COST or more
+   * (osdidefs.h has why). After that no clock is read.
+   *
+   * The loader allocates nothing in a load, takes no lock and keeps what
+   * it measured in the instance that keeps the array. The OpenMP runtime
+   * does allocate: it makes and frees its team in every parallel region,
+   * about 1576 bytes per load as valgrind saw it with one thread. */
+  if (array && array->load_threads) {
+    GENinstance **insts = array->load_insts;
+    int num_insts = array->num_load_insts;
     int i;
 
 #pragma omp parallel for schedule(static)
@@ -654,11 +673,24 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
                 num_trans);
     }
   } else {
+    bool timed = array && array->load_timed < OSDI_TIMED_LOADS;
+    double start = timed ? omp_get_wtime() : 0.0;
+
     for (gen_model = inModel; gen_model; gen_model = gen_model->GENnextModel) {
       for (gen_inst = gen_model->GENinstances; gen_inst;
            gen_inst = gen_inst->GENnextInstance) {
         load_eval(entry, gen_inst, &sim_info, &sim_info_swept, is_sweep,
                   num_trans);
+      }
+    }
+    if (timed) {
+      double cost = (omp_get_wtime() - start) / array->num_load_insts;
+
+      if (!array->load_timed || cost < array->load_cost) {
+        array->load_cost = cost;
+      }
+      if (++array->load_timed == OSDI_TIMED_LOADS) {
+        array->load_threads = array->load_cost >= OSDI_THREADS_COST;
       }
     }
   }

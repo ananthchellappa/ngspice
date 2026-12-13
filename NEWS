@@ -365,18 +365,28 @@ Ngspice-47, June ??, 2026
       evaluation: a transient of 2 to 600 threshold detectors took 2.2
       to 4 times as long with num_threads at 2 as with 1, and 2.9 to
       6.4 times as long with 3 (rough timings). The instances of a
-      module are now divided among the threads in blocks, and a module
-      with fewer than 1500 instances in a circuit, those of all its
-      model cards together, is evaluated on one thread, whatever
-      num_threads is. The new variable osdi_threads_from sets another
-      number, for the analyses that start behind it: "set
-      osdi_threads_from = 1" gives every module to the threads and 0
-      gives none. A model whose evaluation is expensive gains from the
-      threads at far fewer instances (EKV 2.6 and PSP 103 at 10 to 600
-      instances: about 1.1 to 1.5 times faster with 2 threads and 1.3
-      to 1.75 times with 3) and has to be given them with the
-      variable. The results of a run are the same, bit for bit, either
-      way. See doc/codex/issues/0100.
+      module are now divided among the threads in blocks, and only
+      those of a module whose evaluation costs enough to gain from
+      it, which the loader measures: in the first 8 loads behind a
+      setup of the circuit it evaluates the module on one thread and
+      times the evaluations, and from then on it divides the module
+      among the threads if the shortest time of one evaluation was
+      0.25 microseconds or more. A module with a cheaper evaluation
+      stays on one thread whatever num_threads is, and so does one
+      with a single instance in the circuit. With num_threads at 1
+      nothing is timed and no team is started. A threshold detector
+      (0.03 microseconds) stays; EKV 2.6 and PSP 103 (0.6 and 1.4
+      microseconds) are divided, and at 10 to 600 instances take 0.76
+      to 0.92 and 0.66 to 0.72 of their one-thread time with 2
+      threads. A module whose cost is near the 0.25 microseconds can
+      go one way in one run and the other way in the next: the time
+      of the run differs then, its results do not. The new variable
+      osdi_threads_from puts a number of instances in the place of
+      the measuring, for the analyses that start behind it: "set
+      osdi_threads_from = 1" gives every module to the threads from
+      its first load on, 0 gives none, N those with N instances or
+      more. The results of a run are the same, bit for bit, whichever
+      way its instances were evaluated. See doc/codex/issues/0100.
     + option klu: a circuit with a node that no device has a matrix
       element for had 0 V at every node, with no message, where the
       node was not the last equation of the circuit: a net of a

@@ -79,11 +79,15 @@ the run before it.
     cycles-threads.play      The three kinds of cycle with the variable
                              osdi_threads_from at 1, with which a setup
                              makes an array of the instances of each module
-                             for the OpenMP threads. The first run is
-                             without the variable, and every run with it
-                             has to give those numbers. (A build without
-                             OpenMP makes no array; the script then holds
-                             what the three before it hold.)
+                             for the OpenMP threads and the loader divides
+                             it from the first load on. The first run is
+                             without the variable, where a setup makes the
+                             array for a module with two instances or more
+                             and the loader times that module first; every
+                             run with the variable has to give the numbers
+                             of that run. (A build without OpenMP makes no
+                             array; the script then holds what the three
+                             before it hold.)
     warning-once.play        A warning that is printed once in a run,
                              "absdelay() is given a delay", is printed
                              once in every run of every kind of cycle, and

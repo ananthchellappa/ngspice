@@ -1,0 +1,13 @@
+* tests/osdi: three threshold detectors on one sine
+* V(in) = 0.5 + 0.4 sin(2 pi 1 MHz t). The detectors have three thresholds
+* and a model for each: the instances of the module are spread over the
+* lists of three models. The first one has its event 5 ns into the run.
+* A module with a cheap evaluation and few instances.
+vin in 0 dc 0.5 sin(0.5 0.4 1meg)
+.model d0 crossdet vth=0.513 dir=0
+.model d1 crossdet vth=0.573 dir=0
+.model d2 crossdet vth=0.633 dir=0
+n0 in o0 t0 v0 c0 d0
+n1 in o1 t1 v1 c1 d1
+n2 in o2 t2 v2 c2 d2
+.end

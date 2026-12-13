@@ -2,8 +2,7 @@
 * V(in) = 0.5 + 0.4 sin(2 pi 1 MHz t). The detectors have ten thresholds,
 * 0.213 V to 0.753 V, and a model for each: the instances of the module
 * are spread over the lists of ten models.
-* 3 * 500 = 1500, the number of instances from which the loader divides
-* a module among its threads (OSDI_THREADS_FROM in src/osdi/osdidefs.h).
+* 3 * 500 = 1500: a module with a cheap evaluation and many instances.
 vin in 0 dc 0.5 sin(0.5 0.4 1meg)
 .model d0 crossdet vth=0.213 dir=0
 .model d1 crossdet vth=0.273 dir=0

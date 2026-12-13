@@ -1,13 +1,13 @@
 * osdi_threads_from = 1 gives every module to the threads
 *
-* threads-below.cmd says what is counted and why. cross-lte.cir has one
-* instance of crossdet, far below the 1500 from which a module is divided
-* among the threads when nothing is set. With osdi_threads_from = 1 the
+* threads-cheap.cmd says what is counted and why. cross-lte.cir has one
+* instance of crossdet: a module with a cheap evaluation, which the loader
+* keeps on the thread that called when nothing is set, and with one
+* instance, which it does not even time. With osdi_threads_from = 1 the
 * loader starts the team for it: the process has one thread more behind
-* the transient than before, with num_threads at 2. That is what a user
-* sets for a model whose evaluation is expensive, which gains from the
-* threads at any number of instances. A loader that does not read the
-* variable fails here, with the number of threads it started with.
+* the transient than before, with num_threads at 2. A loader that does
+* not read the variable fails here, with the number of threads it started
+* with.
 *
 * In a build without OpenMP, and where there is no /proc/self/status or
 * no line "Threads:" in it, the test says so and passes.

@@ -1,0 +1,22 @@
+* tests/osdi: five conductances with an expensive evaluation
+* V(in) = 0.5 + 0.4 sin(2 pi 1 MHz t), and five instances of costly
+* (costly.va) behind a resistor each, on two model cards: the instances of
+* the module are spread over the lists of two models. No two instances
+* have the same resistor and conductance, so each has a voltage of its
+* own. With terms = 400 one evaluation is a loop of 400 rounds of exp, ln,
+* tanh, sqrt and pow: a module with an expensive evaluation and few
+* instances.
+vin in 0 dc 0.5 sin(0.5 0.4 1meg)
+.model ca costly g=1e-4 terms=400
+.model cb costly g=2e-4 terms=400
+r0 in a0 1k
+n0 a0 0 ca
+r1 in a1 2k
+n1 a1 0 ca
+r2 in a2 3k
+n2 a2 0 ca
+r3 in a3 1k
+n3 a3 0 cb
+r4 in a4 2k
+n4 a4 0 cb
+.end

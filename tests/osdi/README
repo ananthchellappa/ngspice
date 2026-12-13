@@ -402,6 +402,29 @@ with entries for the net would give its row elements that are 0 in
 numbers, which is another matrix than the one these tests are for; no
 such file was made.
 
+costly.va, at the same commit and with the same compiler binary (sha256
+a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba),
+without '-s':
+
+    openvaf-r --target_cpu generic -o costly_compact.osdi costly.va
+
+That binary builds it to the same bytes again, also in another
+directory, 27040 (sha256
+cef06e67ea6fa2e65e5afa21f02a4782161b6833848d9f8d5f7f7887e293887d), and
+has no warning for it; the name of the output file is part of them. The
+file has the mode 755. The module is a conductance with a correction of
+a thousandth, the mean of as many terms as its parameter terms says,
+which a loop computes with exp, ln, tanh, sqrt and pow. What
+threads-costly.cmd, threads-none.cmd and threads-results.cmd need of the
+file is that the loop is in eval() and runs in every evaluation, so that
+an evaluation costs what the parameter says: on 2026-12-12 the loader
+measured 0.066 us per evaluation with terms = 1, 0.40 us with 8 and 19
+to 26 us with the 400 of the decks, which is 75 times the cost from
+which it gives a module to the threads (OSDI_THREADS_COST in
+src/osdi/osdidefs.h, 0.25 us). A file whose loop does not run in every
+evaluation has a cheap evaluation, and threads-costly.cmd fails on it,
+with the number of threads it started with.
+
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
 
@@ -1103,21 +1126,30 @@ What the tests hold
                               the task, once, where it said "impossible
                               error"; an operating point is solved in the
                               same session
-    threads-below.cmd         1499 instances of a module are evaluated on
-                              one thread: the process has no thread more
-                              behind the transient than before it; with
-                              osdi_threads_from = 1499 it has one more
-    threads-from.cmd          1500 instances are divided among the
-                              threads: the process has one thread more
+    threads-cheap.cmd         3 and 1500 instances of a module with a
+                              cheap evaluation are evaluated on one
+                              thread: the process has no thread more
+                              behind the transient than before it, also
+                              behind an analysis in which the variable
+                              had given the module to the threads
+    threads-costly.cmd        5 instances of a module with an expensive
+                              evaluation are divided among the threads,
+                              in every analysis of the circuit anew: no
+                              thread more behind a transient with
+                              num_threads at 1, one more behind the
+                              next one with 2, two more behind the third
+                              with 3
     threads-all.cmd           with osdi_threads_from = 1 a module of one
                               instance is given to the threads
-    threads-none.cmd          with osdi_threads_from at 0 and at 1501,
-                              1500 instances are evaluated on one thread,
+    threads-none.cmd          with osdi_threads_from at 0 and at 6, the
+                              5 expensive instances are evaluated on one
+                              thread; with 1501 the 1500 cheap ones are,
                               and with 1500 on two, in one session
-    threads-results.cmd       1499 and 1500 instances: the rawfile of a
-                              transient is the same bytes behind its
-                              date with num_threads at 1 and at 2, and
-                              with osdi_threads_from at 1 and at 0
+    threads-results.cmd       3 and 1500 cheap instances and 5 expensive
+                              ones: the rawfile of a transient is the
+                              same bytes behind its date with
+                              num_threads at 1 and at 2, and with
+                              osdi_threads_from at 1 and at 0
     unconn-op.cmd             a net of a module that nothing is connected
                               to, ahead of the other unknown of the
                               instance and behind it: the operating point,
@@ -1262,27 +1294,76 @@ missing.
 The threads of the loader
 -------------------------
 
-With OpenMP the loader evaluates the instances of a module on the threads
-of num_threads and loads the matrix on one of them. A module with fewer
-than 1500 instances in the circuit, those of all its models together, is
-evaluated on the thread that called, and no team of threads is started
-for it (OSDI_THREADS_FROM in src/osdi/osdidefs.h). The variable
-osdi_threads_from puts another number in the place of the 1500: 1 gives
+With OpenMP the loader evaluates the instances of a module on the
+threads of num_threads and loads the matrix on one of them, if an
+evaluation of the module costs enough to gain from that. It measures the
+cost: in the first 8 loads behind a setup of the circuit
+(OSDI_TIMED_LOADS in src/osdi/osdidefs.h) it evaluates the module on the
+thread that called and reads the clock before and after, and from the
+next load on it divides the module among the threads if the smallest
+time of one evaluation in those loads was 0.25 us or more
+(OSDI_THREADS_COST). A module with a cheaper evaluation stays on the
+thread that called, and no team of threads is started for it; a module
+with one instance in the circuit, those of all its models together, is
+not timed and stays there too. So does every module where num_threads is
+1: there is no team to give it to, and nothing is timed. Where the clock
+of the OpenMP runtime counts in steps longer than that cost
+(omp_get_wtick()), nothing can be measured, and a module with two
+instances or more is divided among the threads from its first load on.
+The variable osdi_threads_from, set to a number, takes the place of the
+measuring: a module with that many instances or more is divided among
+the threads from its first load on and no other module is, so 1 gives
 every module to the threads and 0 none. The loader reads it in the setup
 of the circuit, which every analysis begins with.
 
-What the tests hold. threads-below.cmd, threads-from.cmd, threads-all.cmd
-and threads-none.cmd hold which way a load goes, by the number of threads
-of their process: the line "Threads:" of /proc/self/status, read with
-fopen, fread and strslice. The OpenMP runtime starts the threads of a
-team at the first load that asks for one and keeps them, so each of the
-four is a process of its own, and a run that starts the team is the last
-one of its test. threads-1499.cir and threads-1500.cir are on the two
-sides of the number, made of subcircuits of 10, 100 and 500 detectors: a
-change of OSDI_THREADS_FROM needs two other decks and the numbers in
-these tests. threads-results.cmd holds that the rawfile of a run is the
-same bytes behind its date on one thread, on two, and with the variable
-at 1 and at 0.
+What the tests hold. threads-cheap.cmd, threads-costly.cmd,
+threads-all.cmd and threads-none.cmd hold which way a load goes, by the
+number of threads of their process: the line "Threads:" of
+/proc/self/status, read with fopen, fread and strslice. The OpenMP
+runtime starts the threads of a team at the first load that asks for one
+and keeps them, so each of the four is a process of its own, and a run
+that starts the team is the last one of its test. The decks:
+threads-few.cir and threads-1500.cir, 3 and 1500 detectors of cross.va,
+the second made of subcircuits of 10, 100 and 500; threads-costly.cir,
+five instances of costly.va with terms = 400. Every transient that has to
+show what the loader decided has 30 points or more, which the tests
+assert: several times the loads that are timed. threads-costly.cmd runs
+its transient three times on the one circuit: with num_threads at 1,
+where there is no team and the count stays, then at 2, where the count
+goes up by one, then at 3, where it goes up by one more. The third run
+holds that the loader measures anew behind every setup: a loader that
+kept the count of its timed loads from the analysis before times nothing
+in the third, decides nothing and stays on one thread, and the process
+keeps the threads of the second. Such a loader was built on 2026-12-12
+(the two lines of list_instances() that start the count and the smallest
+time over taken out of src/osdi/osdisetup.c): it failed this test in run
+3 and passed threads-cheap.cmd. Run 3 of threads-cheap.cmd holds that the
+decision itself starts over, the third thing a setup sets. A transient
+with the variable at 1 and num_threads at 1 gives the detectors to a
+team that is the thread that called and no other, and the next one, with
+the variable unset and num_threads at 2, has to take them back. A loader
+that kept the decision of the analysis before was built on the same day
+(the line of list_instances() that sets it made to set it only where the
+variable is set): it failed that run with one thread more, and passed
+threads-costly.cmd. threads-results.cmd holds that the rawfile of a run
+is the same bytes behind its date on one thread, on two, and with the
+variable at 1 and at 0, for the three decks. For threads-costly.cir the
+four runs are no team, a team of two behind eight timed loads, a team of
+two from the first load, and no team again, by the variable.
+
+The first two of these tests rest on a time that the loader measured,
+and so on the machine. On 2026-12-12 (one machine, 20 processors that
+other jobs were using) the loader measured 0.023 to 0.038 us per
+evaluation for the detectors of threads-cheap.cmd, a seventh to an
+eleventh of OSDI_THREADS_COST, and 19 to 26 us for costly, 75 to 100
+times that cost. threads-cheap.cmd passed 30 times in a row, and 10 times
+more with its process on one processor that a busy loop of the same
+priority was using (taskset): the smallest of eight loads was 0.026 to
+0.035 us there. It fails where an evaluation of crossdet takes 0.25 us
+or longer in every one of the eight loads: on a machine about eight
+times slower than that one, and under valgrind, where the loader
+measured 1.6 and 2.2 us for it and started the team. No test asserts a
+time.
 
 Where a count says nothing the four say so in a line that begins with
 NOTE, count nothing and pass. That is a build without OpenMP (configure
@@ -1300,23 +1381,46 @@ without OpenMP was made to see the note: it was seen once, on 2026-12-12,
 on a copy of the built program in which the line of 'version -f' was made
 unrecognisable, run with a GOMP_parallel in front of the runtime's that
 starts no team. The built program itself, run with that GOMP_parallel,
-fails the four.
+failed the four tests of that day.
 
 What they do not hold. No test measures a time: which way is faster
 depends on the model and on the machine, and doc/codex/issues/0100 has
-what was measured. The other tests of this directory have decks of at
-most 1000 instances, so 'make check' evaluates them on one thread, also
-the 28 that leave num_threads at its default of 2: the threads have the
-five tests above and no other. On 2026-12-12 the other 86 passed with
-"set osdi_threads_from = 1" put in front of each command file, run by the
-driver from copies. The decks of cross-sine.cmd, timer.cmd,
-named-tran.cmd, above-tran.cmd, log-messages.cmd, analysis-values.cmd and
-initstep-list.cmd, with the analyses of those tests, gave the same
-rawfiles and the same printed lines with num_threads at 1, 2 and 3 and
-every module given to the threads, and with nothing set. Neither is
-repeated by 'make check'. Both were run before the loader looked whether
-an array is that of the lists (next paragraph); with that in it the 86
-passed once more, with "set num_threads = 1" in front as well.
+what was measured. No test holds that one thread starts no team and
+reads no clock where nothing is set, or what the loader does with a
+coarse clock: a team of one adds no thread to count, and a test cannot
+change the clock of the runtime. Both were seen on 2026-12-12 with a
+library loaded in front of the runtime that counts the parallel regions
+and the readings of the clock in OSDIload() and can report another tick.
+The transient of threads-costly.cir, 139 loads: with 2 threads 131
+regions and 16 readings; with 1 thread none of either, where a loader
+that did not ask for the number of threads had 131 and 16; with 2
+threads and a tick of 1 ms 139 regions and no reading, where a loader
+that did not ask for the tick had 131 and 16; with the variable at 1 and
+1 thread 139 regions and no reading. The other 88 tests of this
+directory leave the variable alone, and 35 of them have a deck with two
+instances or more of a module. 63 of the 93 command files set
+num_threads to 1, and in those nothing is timed now. The numbers that
+follow are from a loader that timed with one thread as well: in 33 of
+the 35 an analysis has the eight loads that decide. On 2026-12-12 that
+loader measured 0.012 to 0.045 us per evaluation for every such module
+in one run of the directory, a fifth of OSDI_THREADS_COST and less, and
+gave none of them to the threads: the threads have the five tests above
+and no other. What the other tests do on the threads was looked at by
+hand on that day, and 'make check' repeats none of it. With a loader
+that had 0 in the place of OSDI_THREADS_COST, so that every module of
+two instances or more is timed for eight loads and then divided, the 88
+passed, 33 of them with a module on the threads, and threads-cheap.cmd
+failed, as it has to. With "set osdi_threads_from = 1" put in front of
+each command file, run by the driver from copies, the 86 other tests
+that the directory had then passed. The decks of cross-sine.cmd,
+timer.cmd, named-tran.cmd, above-tran.cmd, log-messages.cmd,
+analysis-values.cmd and initstep-list.cmd, with the analyses of those
+tests, gave the same rawfiles and the same printed lines with
+num_threads at 1, 2 and 3 and every module given to the threads by the
+variable, and with nothing set. The last two were run before the loader
+looked whether an array is that of the lists (next paragraph), and
+before it timed anything; with that check in it the 86 passed once more,
+with "set num_threads = 1" in front as well.
 
 The sensitivity analysis has one instance at a time set up and loaded,
 alone in lists that it has cut down to it, and with osdi_threads_from = 1
@@ -1344,4 +1448,12 @@ detectable dynamic on voltages nodes or currents branches".
 Under valgrind (the command is under "A message that is not freed") a run
 that has started a team has one block of 336 bytes "possibly lost": the
 thread-local storage of the thread that the OpenMP runtime keeps until
-the process ends. It is not a block of the loader.
+the process ends. It is not a block of the loader. threads-costly.cmd,
+which times eight loads and then starts the team in each of its two
+analyses, has that block, no invalid read or write and nothing definitely
+lost, and passes; two operating points of threads-few.cir, whose loads
+are all timed and decide nothing, have nothing definitely or possibly
+lost. Under valgrind the loader gives the detectors to the threads as
+well, because an evaluation takes 60 to 80 times as long there: a run
+that times a module and then leaves it on one thread was not had under it
+with this loader.

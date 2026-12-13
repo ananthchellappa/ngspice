@@ -23,6 +23,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifdef USE_OMP
+#include <omp.h>
+#endif
+
 /*
  * Handles any errors raised by the setup_instance and setup_model functions
  */
@@ -323,29 +327,33 @@ static int instance_new_matrix(SMPmatrix *matrix,
 }
 
 #ifdef USE_OMP
-/* From how many instances of a module on OSDIload() gives the module to
- * the threads: what the variable osdi_threads_from says, and
- * OSDI_THREADS_FROM where it is not set or is not a number. */
-static int threads_from(void) {
-  int from;
-
-  if (!cp_getvar("osdi_threads_from", CP_NUM, &from, 0)) {
-    from = OSDI_THREADS_FROM;
-  }
-  return from;
-}
-
 /* The array that OSDIload() divides among its threads, see
- * OsdiExtraInstData: made of the lists that were handed in, if they have
- * `from` instances or more, and not at all if `from` is below 1. In the
- * setup of the circuit the lists are those of the module, whole. The
- * sensitivity analysis comes with one instance, alone in its lists. An
- * instance of the lists that kept the array of an earlier setup gives it
- * up first: the lists and the variable may have changed since. */
-static void list_instances(const OsdiRegistryEntry *entry, GENmodel *inModel,
-                           int from) {
+ * OsdiExtraInstData: made of the lists that were handed in.
+ *
+ * Where the variable osdi_threads_from is set to a number, the array is
+ * made if the lists have that many instances or more, and not at all if
+ * the number is below 1: OSDIload() divides it among the threads from its
+ * first load on. Where the variable is not set, or is not a number, the
+ * array is made of two instances or more, since one instance gains
+ * nothing from a team, and only where num_threads is 2 or more: with one
+ * thread there is no team to give a module to, and it is evaluated in
+ * the walk of the lists with no clock read. OSDIload() times the first
+ * loads of such an array before it gives it to the threads or leaves it.
+ * A clock whose tick is longer than OSDI_THREADS_COST cannot tell the two
+ * apart, and nothing is timed with it: the array is given to the threads
+ * from its first load on, as with the variable at 2. The variable is
+ * read here, in every setup of the circuit, which is where num_threads
+ * is read.
+ *
+ * In the setup of the circuit the lists are those of the module, whole.
+ * The sensitivity analysis comes with one instance, alone in its lists.
+ * An instance of the lists that kept the array of an earlier setup gives
+ * it up first: the lists and the variable may have changed since. */
+static void list_instances(const OsdiRegistryEntry *entry, GENmodel *inModel) {
   GENinstance *first = NULL;
   int num = 0;
+  int from = 0;
+  bool is_set = cp_getvar("osdi_threads_from", CP_NUM, &from, 0);
 
   for (GENmodel *gen_model = inModel; gen_model;
        gen_model = gen_model->GENnextModel) {
@@ -360,7 +368,8 @@ static void list_instances(const OsdiRegistryEntry *entry, GENmodel *inModel,
       num++;
     }
   }
-  if (!first || from < 1 || num < from) {
+  if (!first || (is_set ? (from < 1 || num < from)
+                        : (num < 2 || omp_get_max_threads() < 2))) {
     return;
   }
 
@@ -377,6 +386,9 @@ static void list_instances(const OsdiRegistryEntry *entry, GENmodel *inModel,
   OsdiExtraInstData *extra = osdi_extra_instance_data(entry, first);
   extra->load_insts = insts;
   extra->num_load_insts = num;
+  extra->load_threads = is_set || omp_get_wtick() > OSDI_THREADS_COST;
+  extra->load_timed = 0;
+  extra->load_cost = 0.0;
 }
 #endif
 
@@ -569,7 +581,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   free(node_ids);
 
 #ifdef USE_OMP
-  list_instances(entry, inModel, threads_from());
+  list_instances(entry, inModel);
 #endif
 
   return res;

@@ -12,12 +12,13 @@ set x11lineararcs
 ** set the number of threads in openmp
 ** default (if compiled with --enable-openmp) is: 2
 set num_threads=8
-** a Verilog-A module (OSDI) with fewer than 1500 instances in a circuit,
-** those of all its model cards together, is evaluated on one thread,
-** whatever num_threads is: the threads cost a module with a cheap
-** evaluation more than they save. osdi_threads_from sets another number:
-** 1 gives every module to the threads, which is faster for a compact
-** model with an expensive evaluation, and 0 gives none
+** a Verilog-A module (OSDI) is divided among the threads only if its
+** evaluation costs enough to gain from them: the loader times the first
+** loads of a module and keeps one with a cheap evaluation on one thread,
+** whatever num_threads is. osdi_threads_from puts a number of instances
+** in the place of that measuring: 1 gives every module to the threads,
+** 0 gives none, N those with N instances or more in the circuit, all
+** its model cards together
 *set osdi_threads_from=1
 ** keep the case of node, instance, model and subcircuit names as written **
 ** the default, fold, lower cases every card as it is read **

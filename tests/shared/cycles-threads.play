@@ -1,13 +1,17 @@
 # tests/shared: the cycles with an array of instances for the threads
 #
-# With the variable osdi_threads_from at 1 a setup makes, for every module
-# of the circuit, an array of its instances, which OSDIload() divides among
-# the OpenMP threads. The array is storage of the setup like the history of
-# a delay line: the end of a circuit has to free it, and the next setup
-# has to make its own. The first run is without the variable and is the one
-# all others are compared with: the array changes how the instances are
-# gone through, not what they compute. Then two cycles of each kind, in the
-# foreground and in the background thread. The thread count stays at 1.
+# A setup makes an array of the instances of a module for the OpenMP
+# threads. With nothing set it makes one for every module with two
+# instances or more in the circuit, and OSDIload() times the module in its
+# first loads before it decides whether to divide the array among the
+# threads. With the variable osdi_threads_from at 1 it makes one for every
+# module of the circuit, and OSDIload() divides it from the first load on.
+# The array is storage of the setup like the history of a delay line: the
+# end of a circuit has to free it, and the next setup has to make its own.
+# The first run is without the variable and is the one all others are
+# compared with: the array changes how the instances are gone through, not
+# what they compute. Then two cycles of each kind, in the foreground and in
+# the background thread. The thread count stays at 1.
 
 set num_threads=1
 osdi cross_hs.osdi
