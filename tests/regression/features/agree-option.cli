@@ -1,0 +1,73 @@
+# ngspice --features: its defaults are those the simulator runs with.
+#
+# The first run is an operating point on a deck that sets no option, then
+# the command option, which lists what the circuit was given. The second
+# is ngspice --features. For every option of the listing the value there
+# and option.<name>.default are the same number: the switch reads the
+# defaults from CKTnewTask(), and a default that is changed there cannot
+# leave it behind.
+#
+# The listing writes some numbers with six decimals (7.000000, 0.000100):
+# what stands behind the default in the expression takes the zeros.
+# doc/claude/specs/features-switch.md
+args -b
+deck op.cir
+args2 --features
+
+out once ^MaxOrder = @out2:option.maxord.default@$
+out once ^xmu = @out2:option.xmu.default@$
+out once ^indverbosity = @out2:option.indverbosity.default@$
+out once ^epsmin = @out2:option.epsmin.default@$
+out once ^accuracy = @out2:option.accuracy.default@$
+out once ^abstol      \(current\) = @out2:option.abstol.default@$
+out once ^chgtol      \(charge\)  = @out2:option.chgtol.default@$
+out once ^vntol       \(voltage\) = @out2:option.vntol.default@$
+out once ^pivtol      \(pivot\)   = @out2:option.pivtol.default@$
+out once ^reltol      \(current\) = @out2:option.reltol.default@$
+out once ^pivrel      \(pivot\)   = @out2:option.pivrel.default@$
+out once ^itl1 \(DC iterations\) = @out2:option.itl1.default@$
+out once ^itl2 \(DC transfer curve iterations\) = @out2:option.itl2.default@$
+out once ^itl4 \(transient iterations\) = @out2:option.itl4.default@$
+out once ^gminsteps = @out2:option.gminsteps.default@$
+out once ^srcsteps = @out2:option.srcsteps.default@$
+out once ^srcsteps = @out2:option.itl6.default@$
+out once ^trtol = @out2:option.trtol.default@(\.0+)?$
+out once ^gmin     \(devices\)  = @out2:option.gmin.default@$
+out once ^gshunt = @out2:option.gshunt.default@$
+out once ^Default M: @out2:option.defm.default@(\.0+)?$
+out once ^Default L: @out2:option.defl.default@0*$
+out once ^Default W: @out2:option.defw.default@0*$
+out once ^Default AD: @out2:option.defad.default@(\.0+)?$
+out once ^Default AS: @out2:option.defas.default@(\.0+)?$
+
+# The listing has the method by its name in the code and the switch by
+# the word that .options takes.
+out once ^Integration Method = TRAPEZOIDAL$
+out2 once ^option\.method\.default=trap$
+
+# The listing has the temperatures in kelvin, .options takes them in
+# degrees Celsius: 300.15 K is 27 degrees.
+out once ^temp = 300\.150000$
+out2 once ^option\.temp\.default=27$
+out once ^tnom = 300\.150000$
+out2 once ^option\.tnom\.default=27$
+
+# cshunt has no default: the listing shows the -1 that stands for "not
+# given", the switch an empty value.
+out once ^cshunt = -1$
+out2 once ^option\.cshunt\.default=$
+
+# The solver of the listing is Sparse, which an executable with KLU has
+# as the options sparse (on) and klu (off).
+out once ^Sparse 1\.3$
+out2 count @out2:feature.klu@ @out2:feature.klu@ ^option\.sparse\.default=1$
+out2 count @out2:feature.klu@ @out2:feature.klu@ ^option\.klu\.default=0$
+
+# Every line of the listing that has a value is named above, but two that
+# are no options: diaggmin and delmin. 24 lines of "name = value", the
+# method and the five MOS defaults. A line that is added to the listing
+# has to be added here.
+out once ^diaggmin \(stepping\) = 0$
+out once ^delmin = 0$
+out count 24 24 ^[A-Za-z0-9]+ *(\([A-Za-z ]+\))? *= [^ ]+$
+out count 5 5 ^Default [A-Z]+: [^ ]+$

@@ -1,0 +1,14 @@
+# option.method.words: a word that is not among them is not taken.
+#
+# The message stands on the standard error and the transient is made
+# with the default. This is what method-trap.cli, method-trapezoidal.cli
+# and method-gear.cli would see if their word were not taken.
+# doc/claude/specs/features-switch.md
+args -b
+deck method-euler.cir
+args2 --features
+
+err once ^setAnalysisParm\(options\) ci_curOpt: unsupported integration method$
+out once ^Run: \+ accuracy moderate, method trap, trtol 7,
+out2 once ^option\.method\.words=
+out2 lacks ^option\.method\.words=.*euler

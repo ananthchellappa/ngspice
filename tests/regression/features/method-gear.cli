@@ -1,0 +1,8 @@
+# option.method.words: a deck with the word gear runs, with that method.
+# doc/claude/specs/features-switch.md
+args -b
+deck method-gear.cir
+
+out once ^Run: \+ accuracy moderate, method gear \(default trap\), trtol 7,
+out once ^Run: end tran, accepted [1-9][0-9]*,
+err lacks ^

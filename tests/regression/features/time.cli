@@ -1,0 +1,10 @@
+# ngspice --features answers at once.
+#
+# Measured on the machine it was written on: 10 runs, the longest a few
+# hundredths of a second (doc/claude/specs/features-switch.md). The bound
+# here is wide, for a machine that is busy; what it catches is a switch
+# that hangs. That it reads no init file is held by reads-nothing.cli.
+args --features
+seconds 10
+
+out first ^format=1$

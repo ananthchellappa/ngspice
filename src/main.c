@@ -37,6 +37,7 @@ extern int rl_catch_signals;        /* missing from editline/readline.h */
 
 #include "ngspice/iferrmsg.h"
 #include "ngspice/ftedefs.h"
+#include "ngspice/features.h"
 #include "ngspice/devdefs.h"
 #include "spicelib/devices/dev.h"
 #include "spicelib/analysis/analysis.h"
@@ -836,6 +837,8 @@ show_help(void)
            "  -v, --version             output version information and exit\n"
            "  -f, --version-full        output full version information\n"
            "      --version-small       output small version information\n"
+           "      --features            output what this executable has, as lines\n"
+           "                            key=value, and exit\n"
            "\n"
            "Report bugs to %s.\n", cp_program, Bug_Addr);
 }
@@ -1014,6 +1017,26 @@ int main(int argc, char **argv)
     }
 
     cp_program = ft_sim->simulator;
+
+#ifdef SIMULATOR
+    /* ngspice --features: what this executable has, and nothing else. The
+       word is looked for before the options are taken from the command
+       line, so that no other word of it has an effect: no init file and
+       no deck is read, no file is opened and no mode is entered. */
+    {
+        int i;
+
+        for (i = 1; i < argc && !eq(argv[i], "--"); i++)
+            if (eq(argv[i], "--features")) {
+                if (!features_print(stdout)) {
+                    fprintf(stderr, "%s: --features: the facts could not "
+                            "be written whole\n", cp_program);
+                    sp_shutdown(EXIT_BAD);
+                }
+                sp_shutdown(EXIT_INFO);
+            }
+    }
+#endif
 
     /* initialze random number generator with seed = 1 */
     int ii = 1;

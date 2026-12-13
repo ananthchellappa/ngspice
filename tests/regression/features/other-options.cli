@@ -1,0 +1,64 @@
+# ngspice --features: accuracy, the options without a default, the rules.
+#
+# accuracy takes three words and is moderate. cshunt has no default, and
+# rshunt, which only an executable with XSPICE has, has none either: the
+# line is there and its value is empty. A rule is given where what runs is
+# not what is set: an iteration limit below 100 runs as 100 (NIiter), so
+# the defaults of itl2 and itl4 do; trtol runs as 1 in a circuit with a
+# code model, in an executable with XSPICE; a transient has the orders 1
+# and 2, so maxord above 2 runs as 2; and under a preset of accuracy a
+# transient runs another reltol and, conservative, another method. An
+# option that .options does not take (itl3, itl5, acct) has no line.
+# doc/claude/specs/features-switch.md
+args --features
+
+out once ^option\.accuracy\.type=word$
+out once ^option\.accuracy\.words=conservative,moderate,liberal$
+out once ^option\.accuracy\.default=moderate$
+out once ^option\.accuracy\.description=.
+
+out once ^option\.cshunt\.type=real$
+out once ^option\.cshunt\.unit=F$
+out once ^option\.cshunt\.default=$
+
+out count @out:feature.xspice@ @out:feature.xspice@ ^option\.rshunt\.type=real$
+out count @out:feature.xspice@ @out:feature.xspice@ ^option\.rshunt\.unit=Ohm$
+out count @out:feature.xspice@ @out:feature.xspice@ ^option\.rshunt\.default=$
+
+out once ^option\.itl1\.rule=.*below 100 runs as 100
+out once ^option\.itl2\.rule=.*below 100 runs as 100
+out once ^option\.itl4\.rule=.*below 100 runs as 100
+out once ^option\.itl2\.default=50$
+out count @out:feature.xspice@ @out:feature.xspice@ ^option\.trtol\.rule=.*runs as 1 .*code model.*xtrtol
+
+out once ^option\.maxord\.rule=.*above 2 runs as 2
+out lacks ^option\.maxord\.rule=.*as 6
+out once ^option\.reltol\.rule=.*accuracy=liberal.*10 times.*accuracy=conservative.*a tenth
+out once ^option\.method\.rule=.*accuracy=conservative.*gear
+
+# a rule is one line of words, and only these options have one for
+# certain; abstol and gmin run as they are set
+out lacks ^option\.[a-z0-9_]+\.rule=$
+out lacks ^option\.(abstol|vntol|chgtol|gmin|gminsteps|srcsteps)\.rule=
+
+out lacks ^option\.(itl3|itl5|acct|list|numdgt|totiter)\.
+
+# a real, an integer and a flag that are not among the twelve
+out once ^option\.temp\.type=real$
+out once ^option\.temp\.unit=degC$
+out once ^option\.temp\.default=27$
+out once ^option\.bypass\.type=integer$
+out once ^option\.bypass\.default=0$
+out once ^option\.noopiter\.type=flag$
+out once ^option\.noopiter\.default=0$
+
+# the options of an executable with KLU, and only there
+out count @out:feature.klu@ @out:feature.klu@ ^option\.klu\.type=flag$
+out count @out:feature.klu@ @out:feature.klu@ ^option\.klu\.default=0$
+out count @out:feature.klu@ @out:feature.klu@ ^option\.sparse\.default=1$
+out count @out:feature.klu@ @out:feature.klu@ ^option\.klu_memgrow_factor\.default=1\.2$
+
+# 47 options in an executable without XSPICE and without KLU
+out count 47 999 ^option\.[a-z0-9_]+\.type=(real|integer|flag|word)$
+out count 47 999 ^option\.[a-z0-9_]+\.default=
+out count 47 999 ^option\.[a-z0-9_]+\.description=.

@@ -1,0 +1,13 @@
+# The statement 'env none' of check_cli.sh: the run has no environment.
+#
+# home.cir prints $HOME, which ngspice takes from the environment when no
+# variable of that name is set. In a run without an environment there is
+# none. The variable no_spinit keeps the run from the init file of the
+# directory ngspice was configured for, which a build tree need not have.
+# reads-nothing-env.cli runs ngspice --features in this way.
+args -b -D no_spinit
+deck home.cir
+env none
+
+err once ^Error: HOME: no such variable\.$
+out once ^featchk home is$

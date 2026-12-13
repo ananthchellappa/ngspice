@@ -1,0 +1,12 @@
+# option.method.words: a deck with the word trapezoidal runs.
+#
+# The transient is made with the trapezoidal rule, which is the default,
+# so the proof that the word was taken is that nothing is said on the
+# standard error: method-euler.cli has what a word that is not taken gets.
+# doc/claude/specs/features-switch.md
+args -b
+deck method-trapezoidal.cir
+
+out once ^Run: \+ accuracy moderate, method trap, trtol 7,
+out once ^Run: end tran, accepted [1-9][0-9]*,
+err lacks ^

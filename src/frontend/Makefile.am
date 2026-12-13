@@ -125,6 +125,7 @@ libfte_la_SOURCES = \
     error.c     \
     evaluate.c  \
     evaluate.h  \
+    features.c  \
     fourier.c   \
     fourier.h   \
     gens.c      \

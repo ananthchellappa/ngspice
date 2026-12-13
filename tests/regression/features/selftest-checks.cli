@@ -1,0 +1,20 @@
+# The driver: its checks distinct, all, first and as fail when they should.
+#
+# Each check below is wrong for what the switch prints: the first word of
+# a key stands on many lines, not every line is an option, the first line
+# is the format and the help text is another output. A 'mustfail'
+# statement names the failure that each of them has to cause; the test
+# passes when exactly these four are reported.
+# tests/bin/check_cli.sh
+args --features
+args2 -h
+
+mustfail out distinct: on more than one line
+mustfail out all: a line does not match
+mustfail out first: the first line does not match
+mustfail out as: differs from out2
+
+out distinct ^[a-z]+\.
+out all ^option\.
+out first ^version=
+out as out2

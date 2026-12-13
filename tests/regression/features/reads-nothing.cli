@@ -1,0 +1,17 @@
+# ngspice --features reads no init file.
+#
+# The run has no -n. Its system init file and the init file of its user
+# are quit3.init, which prints a line and ends the run with status 3.
+# What it prints is byte for byte what ngspice -n --features prints with
+# the init files of the tests, and its status is 0. init-spinit.cli and
+# init-spiceinit.cli show that a run which reads init files reads these.
+# doc/claude/specs/features-switch.md
+args --features
+spinit quit3.init
+spiceinit quit3.init
+args2 --features
+
+out as out2
+out first ^format=1$
+out lacks featchk
+err lacks ^

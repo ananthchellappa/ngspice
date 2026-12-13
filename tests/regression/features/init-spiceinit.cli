@@ -1,0 +1,12 @@
+# The statement 'spiceinit' of check_cli.sh: the run reads that file.
+#
+# A batch run without -n whose HOME holds quit3.init as .spiceinit prints
+# its line and ends with status 3 before the deck is read.
+# reads-nothing.cli gives the same file to ngspice --features.
+args -b
+deck op.cir
+spiceinit quit3.init
+status 3
+
+out once ^featchk an init file was read$
+out lacks ^Circuit:

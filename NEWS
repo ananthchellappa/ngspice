@@ -150,6 +150,22 @@ Ngspice-47, June ??, 2026
       ends early (ngspice -b -r file deck | head -3) is still made:
       it prints into nothing from there on and writes its rawfile.
       doc/claude/specs/run-log.md
+    + ngspice --features: what this executable has, for a program that
+      starts it. One fact on a line of the standard output, key=value,
+      the first line format=1: the version and the date of the build;
+      feature.<name>=0|1 for klu, osdi, xspice, cider, openmp,
+      predictor and pss; capability.<name>=<number> for what this fork
+      adds (pipe-server, savedeck, probe, casemode, accuracy, runlog,
+      features, stb, safereset, opvmax, rebin); for every option that .options takes its type, the
+      words it takes, the default of this executable, its unit, its
+      description and, where what runs is not what is set, a rule
+      ("option.itl4.rule=a value below 100 runs as 100"); the analyses
+      and the built-in devices. The defaults are read back from the
+      code that sets them. The run reads no deck and no init file,
+      loads no code model, needs no terminal and no HOME, ignores the
+      other words of the command line and returns 0. A key can be
+      added without a new format number; a key that changes its
+      meaning or goes away raises it. doc/claude/specs/features-switch.md
     + "Maximum ngspice program size" of the rusage command and of the
       accounting of a batch run is the largest resident size the
       process has had, on Linux too. There it was the whole virtual

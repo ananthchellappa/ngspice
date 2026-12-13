@@ -1,0 +1,65 @@
+# ngspice --features: the twelve options a schematic editor shows first.
+#
+# For each its type, its unit or the absence of one, and its default as it
+# is typed in .options; the words of method. As measured on ngspice 45.2
+# and on this fork before the switch existed.
+# doc/claude/specs/features-switch.md
+args --features
+
+out once ^option\.reltol\.type=real$
+out lacks ^option\.reltol\.unit=
+out once ^option\.reltol\.default=0\.001$
+
+out once ^option\.abstol\.type=real$
+out once ^option\.abstol\.unit=A$
+out once ^option\.abstol\.default=1e-12$
+
+out once ^option\.vntol\.type=real$
+out once ^option\.vntol\.unit=V$
+out once ^option\.vntol\.default=1e-06$
+
+out once ^option\.chgtol\.type=real$
+out once ^option\.chgtol\.unit=C$
+out once ^option\.chgtol\.default=1e-14$
+
+out once ^option\.trtol\.type=real$
+out lacks ^option\.trtol\.unit=
+out once ^option\.trtol\.default=7$
+
+out once ^option\.gmin\.type=real$
+out once ^option\.gmin\.unit=S$
+out once ^option\.gmin\.default=1e-12$
+
+out once ^option\.method\.type=word$
+out once ^option\.method\.words=trap,trapezoidal,gear$
+out lacks ^option\.method\.unit=
+out once ^option\.method\.default=trap$
+
+out once ^option\.maxord\.type=integer$
+out lacks ^option\.maxord\.unit=
+out once ^option\.maxord\.default=2$
+
+out once ^option\.itl1\.type=integer$
+out lacks ^option\.itl1\.unit=
+out once ^option\.itl1\.default=100$
+
+out once ^option\.itl4\.type=integer$
+out lacks ^option\.itl4\.unit=
+out once ^option\.itl4\.default=10$
+
+out once ^option\.gminsteps\.type=integer$
+out lacks ^option\.gminsteps\.unit=
+out once ^option\.gminsteps\.default=1$
+
+out once ^option\.srcsteps\.type=integer$
+out lacks ^option\.srcsteps\.unit=
+out once ^option\.srcsteps\.default=1$
+
+# each of the twelve has the description of the option table
+out once ^option\.reltol\.description=Relative error tolerence$
+out once ^option\.method\.description=Integration method$
+out count 12 12 ^option\.(reltol|abstol|vntol|chgtol|trtol|gmin|method|maxord|itl1|itl4|gminsteps|srcsteps)\.description=.
+
+# words are for the type word only: method and accuracy
+out count 2 2 ^option\.[a-z0-9_]+\.words=
+out count 2 2 ^option\.[a-z0-9_]+\.type=word$

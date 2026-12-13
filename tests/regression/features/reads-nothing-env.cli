@@ -1,0 +1,14 @@
+# ngspice --features needs no environment.
+#
+# The run has no variable at all: no HOME, no SPICE_SCRIPTS, no PATH, no
+# DISPLAY, no TERM. What it prints is byte for byte what it prints in the
+# environment of the tests. env-none.cli shows that such a run has no
+# HOME.
+# doc/claude/specs/features-switch.md
+args --features
+env none
+args2 --features
+
+out as out2
+out first ^format=1$
+err lacks ^

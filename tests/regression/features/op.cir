@@ -1,0 +1,12 @@
+* features: an operating point with no option set, and the option listing
+*
+* The deck of agree-option.cli and of the two init-*.cli.
+* doc/claude/specs/features-switch.md
+v1 a 0 1
+r1 a 0 1k
+.control
+set num_threads=1
+op
+option
+.endc
+.end

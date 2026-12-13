@@ -1,0 +1,7 @@
+* features: an init file that ends the run that reads it
+*
+* reads-nothing.cli gives it to ngspice --features as spinit and as the
+* .spiceinit of the user; init-spinit.cli and init-spiceinit.cli show
+* that a run that reads init files prints the line and ends with 3.
+echo featchk an init file was read
+quit 3

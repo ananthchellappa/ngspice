@@ -292,6 +292,238 @@ CKTaccuracyWord(int accuracy)
     }
 }
 
+    /*
+     *  CKTgetOpt(ckt,task,opt,value)
+     *  get the value that the option 'opt' has in 'task' or, for an
+     *  option that CKTsetOpt() keeps in the circuit, in 'ckt': what
+     *  CKTsetOpt() has written, in the form that it reads. In a task that
+     *  CKTnewTask() has just made and a circuit that CKTinit() has, that
+     *  is the default of the option. E_BADPARM for an option that has no
+     *  value: one that is not kept, and one that nothing has set.
+     */
+
+int
+CKTgetOpt(CKTcircuit *ckt, TSKtask *task, int opt, IFvalue *val)
+{
+#ifndef XSPICE
+    NG_IGNORE(ckt);
+#endif
+
+    switch(opt) {
+
+    case OPT_NOOPITER:
+        val->iValue = task->TSKnoOpIter;
+        break;
+    case OPT_GMIN:
+        val->rValue = task->TSKgmin;
+        break;
+    case OPT_GSHUNT:
+        val->rValue = task->TSKgshunt;
+        break;
+    case OPT_OPVMAX:
+        val->rValue = task->TSKopvmax;
+        break;
+    case OPT_RELTOL:
+        val->rValue = task->TSKreltol;
+        break;
+    case OPT_ABSTOL:
+        val->rValue = task->TSKabstol;
+        break;
+    case OPT_VNTOL:
+        val->rValue = task->TSKvoltTol;
+        break;
+    case OPT_TRTOL:
+        val->rValue = task->TSKtrtol;
+        break;
+    case OPT_CHGTOL:
+        val->rValue = task->TSKchgtol;
+        break;
+    case OPT_PIVTOL:
+        val->rValue = task->TSKpivotAbsTol;
+        break;
+    case OPT_PIVREL:
+        val->rValue = task->TSKpivotRelTol;
+        break;
+    case OPT_TNOM:
+        val->rValue = task->TSKnomTemp - CONSTCtoK; /* Kelvin to Centegrade */
+        break;
+    case OPT_TEMP:
+        val->rValue = task->TSKtemp - CONSTCtoK; /* Kelvin to Centegrade */
+        break;
+    case OPT_ITL1:
+        val->iValue = task->TSKdcMaxIter;
+        break;
+    case OPT_ITL2:
+        val->iValue = task->TSKdcTrcvMaxIter;
+        break;
+    case OPT_ITL4:
+        val->iValue = task->TSKtranMaxIter;
+        break;
+    case OPT_SRCSTEPS:
+        val->iValue = task->TSKnumSrcSteps;
+        break;
+    case OPT_GMINSTEPS:
+        val->iValue = task->TSKnumGminSteps;
+        break;
+    case OPT_GMINFACT:
+        val->rValue = task->TSKgminFactor;
+        break;
+    case OPT_DEFM:
+        val->rValue = task->TSKdefaultMosM;
+        break;
+    case OPT_DEFL:
+        val->rValue = task->TSKdefaultMosL;
+        break;
+    case OPT_DEFW:
+        val->rValue = task->TSKdefaultMosW;
+        break;
+    case OPT_DEFAD:
+        val->rValue = task->TSKdefaultMosAD;
+        break;
+    case OPT_DEFAS:
+        /* the area that a device takes for its source */
+        val->rValue = task->TSKdefaultMosAS;
+        break;
+    case OPT_BYPASS:
+        val->iValue = task->TSKbypass;
+        break;
+    case OPT_INDVERBOSITY:
+        val->iValue = task->TSKindverbosity;
+        break;
+    case OPT_XMU:
+        val->rValue = task->TSKxmu;
+        break;
+    case OPT_MAXORD:
+        val->iValue = task->TSKmaxOrder;
+        break;
+    case OPT_OLDLIMIT:
+        val->iValue = task->TSKfixLimit;
+        break;
+    case OPT_MINBREAK:
+        val->rValue = task->TSKminBreak;
+        break;
+    case OPT_METHOD:
+        val->sValue = (task->TSKintegrateMethod == GEAR) ? "gear" : "trap";
+        break;
+    case OPT_ACCURACY:
+        val->sValue = (char *) CKTaccuracyWord(task->TSKaccuracy);
+        break;
+    case OPT_TRYTOCOMPACT:
+        val->iValue = task->TSKtryToCompact;
+        break;
+    case OPT_BADMOS3:
+        val->iValue = task->TSKbadMos3;
+        break;
+    case OPT_KEEPOPINFO:
+        val->iValue = task->TSKkeepOpInfo;
+        break;
+    case OPT_COPYNODESETS:
+        val->iValue = task->TSKcopyNodesets;
+        break;
+    case OPT_NODEDAMPING:
+        val->iValue = task->TSKnodeDamping;
+        break;
+    case OPT_ABSDV:
+        val->rValue = task->TSKabsDv;
+        break;
+    case OPT_RELDV:
+        val->rValue = task->TSKrelDv;
+        break;
+    case OPT_NOOPAC:
+        val->iValue = task->TSKnoopac;
+        break;
+    case OPT_EPSMIN:
+        val->rValue = task->TSKepsmin;
+        break;
+    case OPT_CSHUNT:
+        /* a negative value stands for "not given" */
+        if (task->TSKcshunt < 0)
+            return(E_BADPARM);
+        val->rValue = task->TSKcshunt;
+        break;
+
+#ifdef KLU
+    case OPT_SPARSE:
+        val->iValue = !task->TSKkluMODE;
+        break;
+    case OPT_KLU:
+        val->iValue = task->TSKkluMODE;
+        break;
+    case OPT_KLU_MEMGROW_FACTOR:
+        val->rValue = task->TSKkluMemGrowFactor;
+        break;
+#endif
+    case OPT_LTERELTOL:
+        val->rValue = task->TSKlteReltol;
+        break;
+    case OPT_LTEABSTOL:
+        val->rValue = task->TSKlteAbstol;
+        break;
+    case OPT_LTETRTOL:
+        val->rValue = task->TSKlteTrtol;
+        break;
+    case OPT_NEWTRUNC:
+        val->iValue = task->TSKnewtrunc;
+        break;
+#ifdef XSPICE
+    case OPT_EVT_MAX_OP_ALTER:
+    case OPT_EVT_MAX_EVT_PASSES:
+        /* worked out for each circuit from its event outputs (EVTinit) */
+        return(E_BADPARM);
+
+    case OPT_ENH_NOOPALTER:
+        val->iValue = (ckt->evt->options.op_alternate == MIF_FALSE);
+        break;
+
+    case OPT_ENH_RAMPTIME:
+        val->rValue = ckt->enh->ramp.ramptime;
+        break;
+
+    case OPT_ENH_CONV_LIMIT:
+        val->iValue = (ckt->enh->conv_limit.enabled != MIF_FALSE);
+        break;
+
+    case OPT_ENH_CONV_STEP:
+        val->rValue = ckt->enh->conv_limit.step;
+        break;
+
+    case OPT_ENH_CONV_ABS_STEP:
+        val->rValue = ckt->enh->conv_limit.abs_step;
+        break;
+
+    case OPT_MIF_AUTO_PARTIAL:
+        val->iValue = (g_mif_info.auto_partial.global != MIF_FALSE);
+        break;
+
+    case OPT_ENH_RSHUNT:
+        /* no shunt resistance unless one is given */
+        if (!ckt->enh->rshunt_data.enabled)
+            return(E_BADPARM);
+        val->rValue = 1.0 / ckt->enh->rshunt_data.gshunt;
+        break;
+#endif
+    default:
+        return(E_BADPARM);
+    }
+    return(OK);
+}
+
+/* the words that an option of the type IF_STRING takes, as CKTsetOpt()
+   reads them, with a comma between them; NULL for any other option */
+const char *
+CKToptWords(int opt)
+{
+    switch(opt) {
+    case OPT_METHOD:
+        /* a word that begins with "trap", and "gear" */
+        return("trap,trapezoidal,gear");
+    case OPT_ACCURACY:
+        return("conservative,moderate,liberal");
+    default:
+        return(NULL);
+    }
+}
+
 static IFparm OPTtbl[] = {
 #ifdef XSPICE
 /* gtri - begin - wbk - add new options */

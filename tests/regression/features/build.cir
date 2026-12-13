@@ -1,0 +1,29 @@
+* features: what a run says about its build
+*
+* The deck of agree-build.cli: an operating point, so that the run has
+* made an analysis and returns 0; then the full version, the variable
+* that an executable with OSDI sets, the help of the command pss, which
+* only an executable with that analysis has, and the variables that
+* announce a capability.
+* doc/claude/specs/features-switch.md
+v1 a 0 1
+r1 a 0 1k
+.control
+set num_threads=1
+op
+version -f
+if $?osdi_enabled
+  echo featchk osdi 1
+else
+  echo featchk osdi 0
+end
+help pss
+echo featchk server_version $server_version
+echo featchk savedeck_version $savedeck_version
+echo featchk probe_version $probe_version
+echo featchk stb_version $stb_version
+echo featchk safereset_version $safereset_version
+echo featchk opvmax_version $opvmax_version
+echo featchk rebin_version $rebin_version
+.endc
+.end

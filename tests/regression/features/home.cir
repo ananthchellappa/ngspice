@@ -1,0 +1,12 @@
+* features: the HOME of the run, if it has one
+*
+* The deck of env-none.cli. A variable that is not set is looked for in
+* the environment.
+v1 a 0 1
+r1 a 0 1k
+.control
+set num_threads=1
+op
+echo featchk home is $HOME
+.endc
+.end

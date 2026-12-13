@@ -42,6 +42,7 @@ noinst_HEADERS = \
 	evttypes.h	\
 	evtshared.h	\
 	evtudn.h	\
+	features.h	\
 	ftedbgra.h	\
 	ftedebug.h	\
 	ftedefs.h	\

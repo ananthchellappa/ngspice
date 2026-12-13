@@ -1,0 +1,13 @@
+* features: a transient under .options method=trap
+*
+* The deck of method-trap.cli. doc/claude/specs/features-switch.md
+v1 in 0 pulse(0 1 0 1n 1n 10n 20n)
+r1 in out 1k
+c1 out 0 1p
+.options method=trap
+.tran 0.1n 5n
+.print tran v(out)
+.control
+set num_threads=1
+.endc
+.end

@@ -1,0 +1,92 @@
+# ngspice --features: the grammar of what it prints.
+#
+# The first line is format=1. Every line is key=value: a key of letters,
+# digits and . _ -, then '=', then the value to the end of the line, in
+# plain ASCII. No key twice. Nothing on the standard error, status 0.
+# doc/claude/specs/features-switch.md
+args --features
+
+out first ^format=1$
+out once ^format=
+out all ^(format=1|version=[1-9][0-9]*|build\.date=.*|feature\.[a-z]+=[01]|capability\.[a-z-]+=[1-9][0-9]*|option\.[a-z0-9_]+\.(type=(real|integer|flag|word)|words=[a-z]+(,[a-z]+)*|default=.*|unit=[A-Za-z^0-9]+|description=.+|rule=.+)|analysis\.[a-z0-9]+=1|device\.[A-Za-z0-9]+=.+)$
+out lacks [^ -~]
+out distinct ^[^=]*=
+err lacks ^
+
+# The order: version, build, features, capabilities, the options in the
+# order of the option table (cktsopt.c) and the lines of one option in
+# theirs, analyses, devices.
+out seq ^format=1$
+out seq ^version=[1-9][0-9]*$
+out seq ^build\.date=
+out seq ^feature\.[a-z]+=[01]$
+out seq ^capability\.[a-z-]+=[1-9][0-9]*$
+out seq ^option\.cshunt\.type=
+out seq ^option\.gmin\.type=
+out seq ^option\.reltol\.type=
+out seq ^option\.abstol\.type=
+out seq ^option\.abstol\.default=
+out seq ^option\.abstol\.unit=
+out seq ^option\.abstol\.description=
+out seq ^option\.vntol\.type=
+out seq ^option\.trtol\.type=
+out seq ^option\.chgtol\.type=
+out seq ^option\.itl1\.type=
+out seq ^option\.itl4\.type=
+out seq ^option\.itl4\.default=
+out seq ^option\.itl4\.description=
+out seq ^option\.itl4\.rule=
+out seq ^option\.srcsteps\.type=
+out seq ^option\.gminsteps\.type=
+out seq ^option\.method\.type=
+out seq ^option\.method\.words=
+out seq ^option\.method\.default=
+out seq ^option\.method\.description=
+out seq ^option\.accuracy\.type=
+out seq ^option\.maxord\.type=
+out seq ^analysis\.[a-z0-9]+=1$
+out seq ^device\.[A-Za-z0-9]+=.
+
+# the features and the capabilities by name, seven and eleven
+out once ^feature\.klu=
+out once ^feature\.osdi=
+out once ^feature\.xspice=
+out once ^feature\.cider=
+out once ^feature\.openmp=
+out once ^feature\.predictor=
+out once ^feature\.pss=
+out count 7 7 ^feature\.
+out once ^capability\.pipe-server=
+out once ^capability\.savedeck=
+out once ^capability\.probe=
+out once ^capability\.casemode=
+out once ^capability\.accuracy=
+out once ^capability\.runlog=
+out once ^capability\.features=
+out once ^capability\.stb=
+out once ^capability\.safereset=
+out once ^capability\.opvmax=
+out once ^capability\.rebin=
+out count 11 11 ^capability\.
+
+# the analyses as they are typed, the option table not among them; pss
+# where the executable has it
+out once ^analysis\.op=1$
+out once ^analysis\.dc=1$
+out once ^analysis\.ac=1$
+out once ^analysis\.tran=1$
+out once ^analysis\.pz=1$
+out once ^analysis\.tf=1$
+out once ^analysis\.disto=1$
+out once ^analysis\.noise=1$
+out once ^analysis\.sens=1$
+out once ^analysis\.stb=1$
+out count @out:feature.pss@ @out:feature.pss@ ^analysis\.pss=1$
+out lacks ^analysis\.options=
+
+# the device families with the description of the device table
+out once ^device\.Resistor=Simple linear resistor$
+out once ^device\.Capacitor=Fixed capacitor$
+out once ^device\.Vsource=Independent voltage source$
+out once ^device\.BSIM4=Berkeley Short Channel IGFET Model-4$
+out count 40 999 ^device\.

@@ -1,0 +1,342 @@
+# Spec: `ngspice --features`, what this executable has
+
+## Status
+
+Implemented on `ver_55`. This file describes the switch as built. It is
+written from the code; where it and the code could disagree the code decides
+and the difference is a defect of this file.
+
+Built and tested on Linux only, in a tree configured with XSPICE, KLU, OSDI,
+CIDER, OpenMP and PSS and without the predictor. The branches for an
+executable without XSPICE, without KLU or with the predictor have been
+through the compiler's syntax check and through no test. Section 9 names
+what is not covered.
+
+Files:
+
+| file | part |
+| --- | --- |
+| `src/frontend/features.c` | every line that is printed; the table of what was compiled in; the table of units and rules |
+| `src/include/ngspice/features.h` | the format number, the numbers of the capabilities, the table of build features |
+| `src/main.c` | the switch: the word is looked for before the options are read; the line of `-h` |
+| `src/spicelib/analysis/cktsopt.c` | `CKTgetOpt()`, which reads an option back from a task and a circuit, and `CKToptWords()`, the words of `method` and `accuracy` |
+| `src/frontend/runlog.c` | the `features` item of the run log, from the same table |
+| `src/frontend/cpitf.c` | the variables `probe_version`, `server_version`, `savedeck_version`, from the same numbers |
+| `tests/regression/features/`, `tests/bin/check_cli.sh` | the tests and their driver |
+
+## 1. What it is
+
+A program that starts ngspice, such as a schematic editor that shows each
+simulator option with its default, has to know what the executable it found
+can do. Until now it ran small decks and read what was printed. The switch
+answers at once and without a deck:
+
+    ngspice --features
+
+prints one fact on a line of the standard output, `key=value`, and returns 0.
+296 lines in the build named above, in 10 to 15 ms (section 8).
+
+## 2. What the run does and does not do
+
+- It prints to the standard output and writes nothing to the standard error.
+  When the lines cannot be written whole (a full disk, a standard output
+  that is closed) or the options cannot be read, it says so in one line on
+  the standard error and returns 1, so that a cut file is not taken for
+  the facts. Measured with `> /dev/full` and with `>&-`.
+- It reads no deck, no `spinit` and no `.spiceinit`, loads no code model and
+  no OSDI library, opens no display, and needs no terminal, no `HOME` and no
+  other variable of the environment.
+- It prints no line of the run log, with `-b` on the command line too.
+- No other word of the command line has an effect. `main()` looks for the
+  word `--features` before it reads the options, so `-b`, `-h`, `-v`, `-o
+  file`, `-c file` and a deck that does not exist change nothing, in front
+  of the word or behind it. The search ends at a word `--`, behind which
+  getopt takes every word for a file name.
+- The word is taken where it stands, also where getopt would read it as the
+  argument of an option: `ngspice -r --features` prints the facts and writes
+  no rawfile of that name.
+- The word has to be written in full. `--feat` is not the switch.
+
+An ngspice without the switch says `unrecognized option '--features'` on the
+standard error and goes on as if the word were not there: it reads its
+standard input. A program that asks gives `/dev/null` as the standard input
+and takes a first line that is not `format=<n>` for "no switch".
+
+## 3. The grammar
+
+- The first line is `format=1`.
+- Every line is `key=value`. The key holds letters, digits and `.`, `_`,
+  `-`. The value is what follows the first `=`, to the end of the line. It
+  may be empty and may hold `=` and blanks. It never ends in a blank.
+- Plain ASCII. A character of a description that is not printable ASCII
+  would be printed as a blank; the tables have none today.
+- No key stands twice.
+- The order is fixed: `format`, `version`, `build.date`, the features, the
+  capabilities, the options in the order of the option table and the lines
+  of one option in the order of section 4, the analyses, the devices. A
+  reader should go by the key and not by the place.
+
+## 4. The keys
+
+| key | value |
+| --- | --- |
+| `format` | the number of this grammar and of the meaning of the keys, see section 7 |
+| `version` | the number that `ngspice -v` reports for this fork: `55` for `ngspice-55` |
+| `build.date` | the date of the build, as the banner has it behind `Creation Date:`; empty in a build that has none |
+| `feature.<name>` | `1` when it is compiled in, `0` when not. The names, always all seven, in this order: `klu`, `osdi`, `xspice`, `cider`, `openmp`, `predictor`, `pss` |
+| `capability.<name>` | a number, for something the fork adds; it goes up when what a program relies on changes. The names: `pipe-server`, `savedeck`, `probe`, `casemode`, `accuracy`, `runlog`, `features`, `stb`, `safereset`, `opvmax`, `rebin` |
+| `option.<name>.type` | `real`, `integer`, `flag` or `word` |
+| `option.<name>.words` | for the type `word` only: the words the option takes, with commas between them |
+| `option.<name>.default` | the default of this executable, as it is typed in `.options`; empty when the option has none |
+| `option.<name>.unit` | the unit of the value, only where the option has one |
+| `option.<name>.description` | the one line of the option table |
+| `option.<name>.rule` | one line of plain words, only where what runs is not what is set |
+| `analysis.<name>` | `1`, for each analysis of this executable; the name is the command that starts it |
+| `device.<name>` | the description of a built-in device family; the name as the device table spells it |
+
+### 4.1 Features
+
+`feature.klu`, `feature.osdi`, `feature.xspice`, `feature.cider` and
+`feature.openmp` are what the run log names on its first line (`features KLU
+OSDI XSPICE CIDER OpenMP`) and are printed from the same table,
+`build_features[]`. `feature.predictor` is the macro `PREDICTOR`
+(`--enable-predictor`), without which the option `newtrunc` is ignored.
+`feature.pss` is the periodic steady state analysis (`--enable-pss`).
+
+### 4.2 Capabilities
+
+| name | what it stands for | the number is also |
+| --- | --- | --- |
+| `pipe-server` | `ngspice --pipe-server` and the command `endreply` | the variable `server_version` |
+| `savedeck` | the commands `savedeck` and `loaddeck` | the variable `savedeck_version` |
+| `probe` | `.probe I(...)` of a terminal of any instance | the variable `probe_version` |
+| `casemode` | the variable `casemode`: fold, preserve, distinguish | |
+| `accuracy` | `.options accuracy=conservative\|moderate\|liberal` | |
+| `runlog` | the run log, the lines `Run: ` | |
+| `features` | this switch; the number is the format number | |
+| `stb` | the loop-gain analysis `stb` | the variable `stb_version` |
+| `safereset` | a `reset` that fails leaves the circuit as it was | the variable `safereset_version` |
+| `opvmax` | `.options opvmax`, and an interrupt that ends an operating point | the variable `opvmax_version` |
+| `rebin` | `alter` of `w` or `l` of a MOS device finds the model bin | the variable `rebin_version` |
+
+Each number stands once, in `features.h`. The three variables are set from
+the same macros, so a variable and its line cannot differ. The variables
+`stb_version`, `safereset_version`, `opvmax_version` and `rebin_version`
+exist too and have no line here; a line can be added without a new format
+number.
+
+### 4.3 Options
+
+An option has lines when `.options` takes it: the entries of the option
+table (`OPTtbl`, `cktsopt.c`) that can be set, 59 in the build named above,
+47 in one without XSPICE and KLU. `itl3`, `itl5`, `acct`, `list` and the
+other entries that are only known by name, and the statistics (`totiter`,
+`time`), have none. `itl6` and `srcsteps` are two names of one option and
+each has its lines.
+
+The lines of one option, in this order: `type`, `words` (type `word`),
+`default`, `unit` (if any), `description`, `rule` (if any).
+
+**type.** `real` and `integer` are numbers. A `flag` is set by its name
+alone (`.options noopiter`); its default is `0` for off and `1` for on. A
+`word` takes one of the words of its `words` line.
+
+**words.** `method`: `trap,trapezoidal,gear`. The code takes every word that
+begins with `trap`, and `gear`; the two spellings in use are listed.
+`accuracy`: `conservative,moderate,liberal`. The lists are in
+`CKToptWords()`, next to the code that reads the words.
+
+**default.** Not a table: `features.c` makes a task with `CKTnewTask()` and
+a circuit with `CKTinit()`, as they are when no option has been given, and
+reads each option back with `CKTgetOpt()`, from the field that `CKTsetOpt()`
+writes. A default that is changed where it is set changes here. Numbers are
+written with `%.15g`: `0.001`, `1e-12`, `1e-06`, `27`. `temp` and `tnom` are
+in degrees Celsius, as they are typed, and are kept in kelvin.
+
+The value is empty for an option that has no default:
+
+| option | why |
+| --- | --- |
+| `cshunt` | no capacitors are added unless it is given; the task holds -1 for "not given" |
+| `rshunt` (XSPICE) | no shunt resistance unless it is given |
+| `maxopalter`, `maxevtiter` (XSPICE) | worked out for each circuit from the number of its event outputs (`EVTinit`) |
+
+`minbreak` and `opvmax` have the default `0`, which stands for "worked out
+by the transient analysis" and "no limit"; typing `0` gives just that.
+
+**unit.** `A`, `V`, `C`, `S`, `F`, `Ohm`, `s`, `m`, `m^2`, `degC`. In this
+build: `abstol` A; `vntol`, `opvmax`, `absdv`, `lteabstol` V; `chgtol` C;
+`gmin`, `gshunt` S; `cshunt` F; `rshunt` Ohm; `ramptime`, `minbreak` s;
+`defl`, `defw` m; `defad`, `defas` m^2; `temp`, `tnom` degC. An option
+without the line has no unit.
+
+**rule.** Where the value that an analysis runs with is not the value that
+is set:
+
+| option | rule | from |
+| --- | --- | --- |
+| `itl1`, `itl2`, `itl4` | a value below 100 runs as 100 | `NIiter()` raises the limit it is given, and every one of the three is given to it: `itl1` by the operating point, `itl2` by the DC sweep and by gmin and source stepping, `itl4` by the transient. So the defaults of `itl2` (50) and `itl4` (10) run as 100 |
+| `trtol` (XSPICE) | a value above 1, the default too, runs as 1 in a circuit that holds a code model, or as the variable xtrtol says when that is set | `CKTdoJob()` |
+| `maxord` | a value above 2 runs as 2: a transient has the orders 1 and 2 | `DCtran()` raises the order from 1 to 2 and nowhere further, for trap and for gear. `CKTsetOpt()` takes 1 to 6 |
+| `reltol` | a transient under accuracy=liberal runs 10 times the value, up to 0.01, and under accuracy=conservative a tenth of it | `accuracy_put_on()`, `cktdojob.c` |
+| `method` | a transient under accuracy=conservative runs gear unless a method is given | the same |
+| `minbreak` | 0 runs as a time that the transient analysis works out | `DCtran()` |
+| `newtrunc` (no predictor) | runs as off: this executable was built without the predictor | `CKTsetOpt()` |
+
+The step-size control of gmin stepping compares the iterations it needed
+with a quarter and three quarters of `itl2` as it is set; only the limit
+itself is raised.
+
+The units and the rules are the one table that is new text
+(`option_notes[]`, `features.c`), keyed by the number of the option.
+
+### 4.4 Analyses and devices
+
+`analysis.<name>`: the table of analyses in lower case and in its order,
+without its entry for the options: `ac`, `dc`, `op`, `tran`, `pz`, `tf`,
+`disto`, `noise`, `sens`, then `pss` and `sp` where they are compiled in
+(`WITH_PSS`, `RFSPICE`), then `stb`. An analysis that is not compiled in
+has no line; there is no `analysis.<name>=0`.
+
+`device.<name>`: the device table as it is before any code model or OSDI
+model is loaded, 57 families in the build named above. The name is spelled
+as the table has it (`Resistor`, `BSIM4`, `hicum2`).
+
+## 5. The option listing and the switch
+
+The command `option` without arguments lists what the circuit was last
+run with. After an operating point on a deck that sets no option it shows
+the defaults, and `tests/regression/features/agree-option.cli` holds every
+value of it against the switch. Four lines differ in form:
+
+| the listing | the switch | why |
+| --- | --- | --- |
+| `temp = 300.150000`, `tnom = 300.150000` | `option.temp.default=27` | the listing is in kelvin, `.options` in degrees Celsius |
+| `Integration Method = TRAPEZOIDAL` | `option.method.default=trap` | the name in the code, the word that is typed |
+| `cshunt = -1` | `option.cshunt.default=` | -1 stands for "not given" |
+| `trtol = 7.000000`, `Default L: 0.000100` | `7`, `0.0001` | six decimals in the listing |
+
+## 6. An example
+
+The first lines, one option and the last line of the build named above:
+
+```
+format=1
+version=55
+build.date=Sun Dec 13 13:02:24 UTC 2026
+feature.klu=1
+feature.osdi=1
+feature.xspice=1
+feature.cider=1
+feature.openmp=1
+feature.predictor=0
+feature.pss=1
+capability.pipe-server=1
+capability.savedeck=1
+capability.probe=1
+capability.casemode=1
+capability.accuracy=1
+capability.runlog=1
+capability.features=1
+capability.stb=1
+capability.safereset=1
+capability.opvmax=1
+capability.rebin=1
+option.maxopalter.type=integer
+option.maxopalter.default=
+option.maxopalter.description=Maximum analog/event alternations in DCOP
+ ...
+option.method.type=word
+option.method.words=trap,trapezoidal,gear
+option.method.default=trap
+option.method.description=Integration method
+ ...
+option.itl4.type=integer
+option.itl4.default=10
+option.itl4.description=Upper transient iteration limit
+option.itl4.rule=a value below 100 runs as 100
+ ...
+analysis.ac=1
+ ...
+device.NUMOS=2D Numerical MOS Field Effect Transistor model
+```
+
+## 7. Stability
+
+- A key can be added without a new format number. A reader passes over a
+  key it does not know.
+- A key that changes its meaning, or that goes away, raises the number of
+  `format`, and `capability.features` with it.
+- A value changes with the executable: that is what the switch is for.
+- The order of section 3 is kept, but is no part of the promise.
+
+## 8. Measured
+
+Two series of ten runs in a row on the machine the switch was written on,
+each run with an empty environment and the standard output to `/dev/null`,
+at the lowest priority and with a load average of 13 to 14 on 20
+processors: 12.6 ms to 15.2 ms and 10.3 ms to 11.5 ms from the start of
+the process to its end; the longest of the twenty 15.2 ms. `time.cli`
+asserts 10 seconds, which is a bound on a run that hangs and not on the
+speed.
+
+## 9. Limits
+
+- The Windows build with its own window (`HAS_WINGUI`) has no standard
+  output of this kind; what the switch does there has not been tried.
+- The shared library has no command line and no switch. `features.c` is
+  part of it, for the run log.
+- `features_print()` is for `main()`, before anything is loaded: the circuit
+  it makes with `CKTinit()` resets the global data of XSPICE, and is not
+  taken down again.
+- The device families that a code model or an OSDI file adds are not
+  listed: the switch loads none.
+- `.options` also takes words that are not in the option table and so
+  have no lines here: `acct`, `noacct`, `noinit`, `norefvalue`, `list`,
+  `node`, `opts`, `nopage`, `nomod`, which the front end acts on, and any
+  other word, which becomes a variable of the front end.
+- The option `defas` has the default 0, read from the field that a device
+  uses. `CKTsetOpt()` writes a `defas` that is given into the field of
+  `defad`; the switch does not say so, and the option table is not changed
+  here.
+
+## 10. Tests
+
+`tests/regression/features/`, 18 tests, with `tests/bin/check_cli.sh`. The
+driver was written for the run log; the statements and checks below were
+added for this directory, and its header describes them.
+
+| statement or check | what it does |
+| --- | --- |
+| `args2 <words>` | a second run, `ngspice -n <words>`, whose standard output is the stream `out2` |
+| `@out:<key>@`, `@out2:<key>@` | in an expression, and in the two integers of `count`: the value of the line `<key>=<value>` of that stream |
+| `as <stream>` | the stream is byte for byte the other stream |
+| `first <ERE>`, `all <ERE>` | the first line matches; every line matches |
+| `distinct <ERE>` | what the expression matches is the same on no two lines |
+| `spinit <file>`, `spiceinit <file>` | the run has this file as its system init file, as the init file of its user (and no `-n`) |
+| `env none` | the run has an empty environment |
+| `seconds <n>` | the runs of the test have to end within so many seconds |
+| `mustfail <text>` | the spec shows checks failing: the test passes when exactly the failures it names are reported |
+
+| test | what it holds |
+| --- | --- |
+| `format` | the first line; every line by one expression that is the grammar of sections 3 and 4; plain ASCII; no key twice; nothing on the standard error; the order of the groups and of the lines of an option; the seven features and the eleven capabilities by name; the analyses; four devices |
+| `twelve` | type, unit or its absence, default and description of `reltol`, `abstol`, `vntol`, `chgtol`, `trtol`, `gmin`, `method`, `maxord`, `itl1`, `itl4`, `gminsteps`, `srcsteps`; the words of `method` |
+| `other-options` | `accuracy` with its words and `moderate`; the empty default of `cshunt` and `rshunt`; the rules of `itl1`, `itl2`, `itl4`, `trtol`, `maxord`, `reltol` and `method`; no rule for the options that run as set; no line for `itl3`, `itl5`, `acct`; the options of KLU; at least 47 options |
+| `agree-option` | section 5: every value of the option listing after an operating point against `option.<name>.default`, and the number of lines of the listing, so that a line that is added there has to be added to the test |
+| `agree-build` | `version`, `build.date`; each feature against the line of `version -f`, the variable or the command that only an executable with it has; the words of the run log against the features; the seven variables against their capabilities |
+| `method-trap`, `method-trapezoidal`, `method-gear` | a deck with each word of `option.method.words` runs, and nothing is said on the standard error |
+| `method-euler` | a word that is not among them is refused on the standard error |
+| `reads-nothing` | with a `spinit` and a `.spiceinit` that print a line and end the run with status 3, and without `-n`: byte for byte the same output, status 0 |
+| `reads-nothing-env` | with an empty environment: the same |
+| `ignored` | `-b -h -c <no such file> --features -v <no such deck>`: the same, and no line of the run log |
+| `init-spinit`, `init-spiceinit`, `env-none` | the statements of the driver do what they say: a batch run reads those init files and ends with 3; a run without environment has no `HOME` |
+| `help` | `-h` names the switch |
+| `time` | the answer within 10 seconds |
+| `selftest-checks` | the checks `distinct`, `all`, `first` and `as` of the driver fail when they should |
+
+On the source before the switch 11 of the first 17 fail; the six that
+pass are the three decks with a word of `method`, which ran before, and
+the three that show a statement of the driver. `seconds` is the time
+limit that every run of the driver has, with another number; no test
+shows it ending a run.

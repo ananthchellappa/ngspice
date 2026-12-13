@@ -10,6 +10,7 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #include "ngspice/dvec.h"
 #include "ngspice/fteparse.h"
 #include "ngspice/stringskip.h"
+#include "ngspice/features.h"
 #include "cpitf.h"
 #include "com_let.h"
 #include "com_set.h"
@@ -179,7 +180,7 @@ ft_cpinit(void)
     /* the loop-gain (stability) analysis "stb" exists; the number goes up
        when what it writes changes */
     {
-        int stbv = 1;
+        int stbv = CAPABILITY_STB;
         cp_vset("stb_version", CP_NUM, &stbv);
     }
 
@@ -187,7 +188,7 @@ ft_cpinit(void)
        (inpc_stb.c); the number goes up when the names or the sign of the
        vectors change */
     {
-        int probev = 1;
+        int probev = CAPABILITY_PROBE;
         cp_vset("probe_version", CP_NUM, &probev);
     }
 
@@ -195,14 +196,14 @@ ft_cpinit(void)
        number goes up when the line of endreply or what it counts changes
        (doc/claude/specs/pipe-server.md) */
     {
-        int serverv = 1;
+        int serverv = CAPABILITY_PIPE_SERVER;
         cp_vset("server_version", CP_NUM, &serverv);
     }
 
     /* a reset that fails leaves the circuit as it was (inp_reset(), inp.c;
        doc/claude/specs/pipe-server.md) */
     {
-        int safev = 1;
+        int safev = CAPABILITY_SAFERESET;
         cp_vset("safereset_version", CP_NUM, &safev);
     }
 
@@ -210,14 +211,14 @@ ft_cpinit(void)
        an older ngspice is no longer read, or when what loaddeck checks
        changes (doc/claude/specs/saved-deck.md) */
     {
-        int savev = 1;
+        int savev = CAPABILITY_SAVEDECK;
         cp_vset("savedeck_version", CP_NUM, &savev);
     }
 
     /* .option opvmax exists, and an interrupt ends an operating point that
        is being sought (doc/claude/specs/opvmax.md) */
     {
-        int opvmaxv = 1;
+        int opvmaxv = CAPABILITY_OPVMAX;
         cp_vset("opvmax_version", CP_NUM, &opvmaxv);
     }
 
@@ -225,7 +226,7 @@ ft_cpinit(void)
        sizes in the unit of the deck, and leaves the device as it is when
        no bin covers the new size (doc/claude/specs/alter-rebin.md) */
     {
-        int rebinv = 1;
+        int rebinv = CAPABILITY_REBIN;
         cp_vset("rebin_version", CP_NUM, &rebinv);
     }
 

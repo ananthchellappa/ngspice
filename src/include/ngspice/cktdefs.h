@@ -371,6 +371,8 @@ extern int CKTacLoad(CKTcircuit *);
 extern int CKTaccept(CKTcircuit *);
 extern int CKTacct(CKTcircuit *, JOB *, int , IFvalue *);
 extern const char *CKTaccuracyWord(int);
+extern int CKTgetOpt(CKTcircuit *, TSKtask *, int , IFvalue *);
+extern const char *CKToptWords(int);
 extern int CKTask(CKTcircuit *, GENinstance *, int , IFvalue *, IFvalue *);
 extern int CKTaskAnalQ(CKTcircuit *, JOB *, int , IFvalue *, IFvalue *);
 extern int CKTaskNodQst(CKTcircuit *, CKTnode *, int , IFvalue *, IFvalue *);

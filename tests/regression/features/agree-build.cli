@@ -1,0 +1,37 @@
+# ngspice --features: its features and capabilities are those of the run.
+#
+# The first run prints the full version and what build.cir asks for, the
+# second is ngspice --features. A line of the version that only an
+# executable with a feature prints is there as often as feature.<name>
+# says, 0 times or once. The run log names its features from the same
+# table. The capabilities have the numbers of the variables that announce
+# them to a deck.
+# doc/claude/specs/features-switch.md
+args -b
+deck build.cir
+args2 --features
+
+out once ^\*\* ngspice-@out2:version@ : Circuit level simulation program$
+out once ^\*\* Creation Date: @out2:build.date@$
+
+out count @out2:feature.klu@ @out2:feature.klu@ ^\*\* Compiled with KLU Direct Linear Solver$
+out count @out2:feature.cider@ @out2:feature.cider@ ^\*\* CIDER 1\.b1 \(CODECS simulator\) included$
+out count @out2:feature.xspice@ @out2:feature.xspice@ ^\*\* XSPICE extensions included$
+out count @out2:feature.openmp@ @out2:feature.openmp@ ^\*\* OpenMP multithreading for BSIM3, BSIM4 enabled$
+out count @out2:feature.predictor@ @out2:feature.predictor@ ^\*\* --enable-predictor$
+out once ^featchk osdi @out2:feature.osdi@$
+out count @out2:feature.pss@ @out2:feature.pss@ ^pss .*: Do a periodic state analysis\.$
+
+out count @out2:feature.klu@ @out2:feature.klu@ ^Run: version .*, features( [A-Za-z]+)* KLU( |$)
+out count @out2:feature.osdi@ @out2:feature.osdi@ ^Run: version .*, features( [A-Za-z]+)* OSDI( |$)
+out count @out2:feature.xspice@ @out2:feature.xspice@ ^Run: version .*, features( [A-Za-z]+)* XSPICE( |$)
+out count @out2:feature.cider@ @out2:feature.cider@ ^Run: version .*, features( [A-Za-z]+)* CIDER( |$)
+out count @out2:feature.openmp@ @out2:feature.openmp@ ^Run: version .*, features( [A-Za-z]+)* OpenMP( |$)
+
+out once ^featchk server_version @out2:capability.pipe-server@$
+out once ^featchk savedeck_version @out2:capability.savedeck@$
+out once ^featchk probe_version @out2:capability.probe@$
+out once ^featchk stb_version @out2:capability.stb@$
+out once ^featchk safereset_version @out2:capability.safereset@$
+out once ^featchk opvmax_version @out2:capability.opvmax@$
+out once ^featchk rebin_version @out2:capability.rebin@$

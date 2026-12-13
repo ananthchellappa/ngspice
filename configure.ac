@@ -1498,6 +1498,7 @@ AC_CONFIG_FILES([Makefile
                  tests/regression/pipeserver/Makefile
                  tests/regression/userinit/Makefile
                  tests/regression/runlog/Makefile
+                 tests/regression/features/Makefile
                  tests/sensitivity/Makefile
                  tests/shared/Makefile
                  tests/transient/Makefile

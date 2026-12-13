@@ -1,0 +1,14 @@
+# ngspice --features looks at no other word of the command line.
+#
+# -b starts no batch run and no run log; the file of -c, which does not
+# exist, is not opened; the deck, which does not exist, is not read; -h
+# and -v behind it or in front of it print nothing. What is printed is
+# byte for byte what ngspice --features prints.
+# doc/claude/specs/features-switch.md
+args -b -h -c no-such-file.cir --features -v no-such-deck.cir
+args2 --features
+
+out as out2
+out first ^format=1$
+out lacks ^Run:
+err lacks ^

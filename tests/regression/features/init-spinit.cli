@@ -1,0 +1,12 @@
+# The statement 'spinit' of check_cli.sh: the run reads that file.
+#
+# A batch run whose system init file is quit3.init prints its line and
+# ends with status 3 before the deck is read. reads-nothing.cli gives the
+# same file to ngspice --features.
+args -b
+deck op.cir
+spinit quit3.init
+status 3
+
+out once ^featchk an init file was read$
+out lacks ^Circuit:

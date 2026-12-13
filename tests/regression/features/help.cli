@@ -1,0 +1,6 @@
+# ngspice -h names the switch --features.
+args -h
+
+out seq ^      --features +output what this executable has, as lines$
+out seq ^ +key=value, and exit$
+out once ^      --features [ ]*output

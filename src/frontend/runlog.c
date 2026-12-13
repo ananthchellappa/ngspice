@@ -24,6 +24,7 @@
 #include "ngspice/tskdefs.h"
 #include "ngspice/sperror.h"
 #include "ngspice/dstring.h"
+#include "ngspice/features.h"
 
 #include "inpcom.h"
 #include "resource.h"
@@ -565,23 +566,7 @@ runlog_batch(void)
 void
 runlog_start(void)
 {
-    static const char features[] = ""
-#ifdef KLU
-        " KLU"
-#endif
-#ifdef OSDI
-        " OSDI"
-#endif
-#ifdef XSPICE
-        " XSPICE"
-#endif
-#ifdef CIDER
-        " CIDER"
-#endif
-#ifdef USE_OMP
-        " OpenMP"
-#endif
-        ;
+    const struct build_feature *f;
     DS_CREATE(ds, 300);
     char buf[1025];
     char *s;
@@ -607,8 +592,14 @@ runlog_start(void)
         s[-1] = '\0';
     if (*buf)
         item(&ds, "built %s", buf);
-    if (*features)
-        item(&ds, "features%s", features);
+    /* what was compiled in: the words of the table of features.c */
+    buf[0] = '\0';
+    for (f = build_features; f->name; f++)
+        if (f->present && f->label)
+            snprintf(buf + strlen(buf), sizeof(buf) - strlen(buf),
+                     " %s", f->label);
+    if (*buf)
+        item(&ds, "features%s", buf);
     line_out(&ds);
 
     line_start(&ds, PREFIX);
