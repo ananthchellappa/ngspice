@@ -1,0 +1,9 @@
+* tests/regression/pipe: a .ic card on a node without a diagonal element
+*
+* nodeset-klu-refused-nodeset.cir with a .ic card in the place of the
+* .nodeset card.
+v1 in 0 dc 1
+v2 in a dc 0
+r1 a 0 1k
+.ic v(in)=1
+.end

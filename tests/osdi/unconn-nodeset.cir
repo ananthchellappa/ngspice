@@ -1,0 +1,9 @@
+* tests/osdi: eight nets without a connection beside a .nodeset card
+va in 0 dc 1
+r1 in a 1k
+* n1: as in unconn-eight.cir, 2 mS from a to mid and 3 mS from mid to the
+* reference node, 833.3 Ohm in all: a is at 5/11 V and mid at 2/11 V
+.model m1 unconn_eight
+n1 a 0 m1
+.nodeset v(a)=0.6
+.end

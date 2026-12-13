@@ -321,6 +321,11 @@
 ## row of the matrix are checked as well: a ngspice whose solution vectors
 ## end at that row reads them past the end, and unconn-eight.cmd fails on
 ## it where that storage does not hold 0.
+## unconn-nodeset.cmd has the eight nets beside a .nodeset card and beside
+## a .ic card, where the row of the node that the card names is emptied
+## column by column: it fails on a ngspice whose Sparse matrix is asked for
+## an element in the column of a net that has none, which ends with a
+## segmentation fault at the operating point.
 ##
 ## The collapse-*.cmd tests are for the ties of a module, V(n1, n2) <+ 0
 ## and V(n1) <+ 0, which the loader carries out by making the two nets one
@@ -441,7 +446,7 @@ TESTS = \
 	fatal-setup.cmd fatal-load.cmd fatal-event.cmd \
 	threads-cheap.cmd threads-costly.cmd threads-all.cmd threads-none.cmd \
 	threads-results.cmd \
-	unconn-op.cmd unconn-eight.cmd \
+	unconn-op.cmd unconn-eight.cmd unconn-nodeset.cmd \
 	collapse-ref.cmd collapse-twice.cmd collapse-param.cmd \
 	collapse-reactive.cmd collapse-terminal.cmd collapse-open.cmd \
 	collapse-branch-alter.cmd collapse-branch-analyses.cmd \
@@ -548,6 +553,7 @@ EXTRA_DIST = \
 	threads-few.cir threads-1500.cir threads-costly.cir \
 	unconn.va unconn_compact.osdi \
 	unconn-mid.cir unconn-last.cir unconn-eight.cir unconn-eight-tied.cir \
+	unconn-nodeset.cir unconn-ic.cir \
 	collapse.va collapse_compact.osdi \
 	collapse-ref.cir collapse-twice.cir collapse-param.cir \
 	collapse-reactive.cir collapse-terminal.cir collapse-open.cir \

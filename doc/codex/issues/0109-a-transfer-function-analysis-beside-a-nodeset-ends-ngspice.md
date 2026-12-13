@@ -222,7 +222,8 @@ Test: `tests/regression/pipe/tf-nodeset.cmd`, in two parts.
   NULL" twice and leaves a plot with the transfer function 0, exit
   status 0. Old: the build before this change does both, and an
   ngspice-45.2 of upstream ends with the assertion. Another cause, no
-  nodeset in it.
+  nodeset in it. Repaired since: the analysis ends with the error of
+  its operating point and leaves no plot, see `0111`.
 - `op` takes the values of a `.ic` card as its first guess (`CKTic()`
   writes them where the search starts, `cktic.c:70`), and a transfer
   function analysis does not, before this change and behind it. On a
@@ -240,7 +241,9 @@ Test: `tests/regression/pipe/tf-nodeset.cmd`, in two parts.
   a transient only. And the message for a `.nodeset` or a `.ic` on
   such a node ends with "doAnalyses: out of memory", which is not what
   happened: `CKTic()` returns `E_NOMEM` for it (`cktic.c:45`, `:68`),
-  and `tf_nodesets()` does the same, so that the two read alike.
+  and `tf_nodesets()` does the same, so that the two read alike. The
+  message is repaired since: both return `E_UNSUPP`, and the line reads
+  "doAnalyses: operation not supported", see `0111`.
 - With Sparse, an operating point on a circuit with a `.nodeset` card
   ends ngspice with a segmentation fault when the circuit has a node
   that the matrix has no column for. `ZeroNoncurRow()`
@@ -256,7 +259,9 @@ Test: `tests/regression/pipe/tf-nodeset.cmd`, in two parts.
   `unconn_eight`) beside a `.nodeset` card. `op` with Sparse ends with
   exit status 139, on the build before this change and on this one;
   with KLU it runs. Another cause than the one of this issue, and `op`
-  has it too; it would make an item of its own.
+  has it too; it would make an item of its own. Repaired since: the
+  matrix answers that a column which it does not have holds no
+  element, see `0111`.
 - With the tolerances of a deck that sets none, a nodeset near the
   solution moves the operating point within them. The diode of the
   test with RELTOL at 1e-3: v(a) is 0.6328846 V with the card and

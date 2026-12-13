@@ -1902,6 +1902,12 @@ SMPfindElt (SMPmatrix *eMatrix, int Row, int Col, int CreateIfMissing)
         assert (IS_SPARSE (Matrix)) ;
         Row = Matrix->ExtToIntRowMap [Row] ;
         Col = Matrix->ExtToIntColMap [Col] ;
+
+        /* No element available: no element was made in the column of
+           this node, and the matrix has no such column (as in spsmp.c) */
+        if (Col == -1)
+            return NULL ;
+
         Element = Matrix->FirstInCol [Col] ;
         Element = spcFindElementInCol (Matrix, &Element, Row, Col, CreateIfMissing) ;
         return (SMPelement *)Element ;

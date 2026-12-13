@@ -1,0 +1,15 @@
+* tests/regression/pipe: a node at which only a current source stands
+*
+* The diode of tf-nodeset-diode-with.cir with its .nodeset card, and a
+* current source of 0 A from ground to a node 'x' that nothing else is
+* connected to. A current source makes no element of the matrix, so the
+* node 'x' has no column in a Sparse matrix. It changes no equation of
+* the rest: v(a) is the 0.633 V of the deck without it.
+v1 in 0 dc 1
+r1 in a 1k
+d1 a 0 dser
+i1 0 x 0
+.model dser d(is=1e-14 rs=10)
+.options reltol=1e-6
+.nodeset v(a)=0.6
+.end

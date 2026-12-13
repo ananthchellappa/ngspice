@@ -1,0 +1,12 @@
+* tests/regression/pipe: a .nodeset card on a node without a diagonal element
+*
+* Every device at the node 'in' is a voltage source, and each of them has
+* a branch current: the row of the node has no diagonal element. Sparse
+* makes the element when the card asks for it. KLU makes no element behind
+* the set-up of the circuit and refuses the card.
+* v2 has 0 V, so v(a) is 1 V and the transfer function from v1 to a is 1.
+v1 in 0 dc 1
+v2 in a dc 0
+r1 a 0 1k
+.nodeset v(in)=1
+.end

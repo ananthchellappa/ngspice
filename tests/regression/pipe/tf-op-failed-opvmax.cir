@@ -1,0 +1,8 @@
+* tests/regression/pipe: an operating point beyond a limit of opvmax
+*
+* 1 A into 1 GOhm: the operating point is found, with the node at 1 GV.
+* Behind 'option opvmax=1000' it is refused, and an analysis that begins
+* with it has no operating point.
+i1 0 a 1
+r1 a 0 1g
+.end

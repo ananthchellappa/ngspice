@@ -1,0 +1,9 @@
+* tests/regression/pipe: a .ic card on a node with a capacitor
+*
+* The transient starts with v(a) at the 0.25 V of the card and ends at
+* the 1 V of the source; the time constant is 1 us.
+v1 in 0 dc 1
+r1 in a 1k
+c1 a 0 1n
+.ic v(a)=0.25
+.end

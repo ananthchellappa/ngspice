@@ -1360,6 +1360,12 @@ What the tests hold
                               too, which stand behind the last row of
                               Sparse's matrix; with tie = 1 the nets are
                               one node with the inner one
+    unconn-nodeset.cmd        the eight nets beside a .nodeset card and
+                              beside a .ic card: the operating point has
+                              5/11 V behind 1 kOhm and 2/11 V inside the
+                              divider, the transient starts at the 0.6 V
+                              of the card, and the eight nets are at 0,
+                              with KLU and with Sparse
     collapse-ref.cmd          a net that is tied to the reference node
                               and to another net: both are the
                               reference node, with the tie to the

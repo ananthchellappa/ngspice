@@ -60,7 +60,10 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	sens-note.cmd \
 	sens-phase.cmd \
 	sens-rows-oct.cmd \
-	tf-nodeset.cmd
+	tf-nodeset.cmd \
+	tf-op-failed.cmd \
+	nodeset-klu-refused.cmd \
+	nodeset-nocolumn.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -132,7 +135,14 @@ EXTRA_DIST = \
     tf-nodeset-icsource-with.cir \
     tf-nodeset-icsource-without.cir \
     tf-nodeset-icbistable-with.cir \
-    tf-nodeset-icbistable-without.cir
+    tf-nodeset-icbistable-without.cir \
+    tf-op-failed.cir \
+    tf-op-failed-opvmax.cir \
+    nodeset-klu-refused-nodeset.cir \
+    nodeset-klu-refused-ic.cir \
+    nodeset-nocolumn-ic.cir \
+    nodeset-nocolumn-isrc.cir \
+    nodeset-nocolumn-isrc-ic.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.
@@ -180,7 +190,8 @@ CLEANFILES = \
 	rdk_*.raw \
 	ers_*.txt \
 	ina_*.txt \
-	snt_*.txt
+	snt_*.txt \
+	nkr_*.txt
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

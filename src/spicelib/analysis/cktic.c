@@ -29,9 +29,11 @@ CKTic(CKTcircuit *ckt)
 #ifdef KLU
             if (ckt->CKTkluMODE) {
                 node->ptr = (double *) SMPfindElt (ckt->CKTmatrix, node->number, node->number, 0) ;
+                /* not a lack of memory: KLU makes no element behind the set-up */
                 if (node->ptr == NULL) {
                     printf ("Warning: The needed element doesn't exist in the matrix, but KLU mode cannot create a new element. ") ;
                     printf ("Please specify an existing element for .nodeset\n") ;
+                    return(E_UNSUPP);
                 }
             } else {
 #endif
@@ -55,6 +57,7 @@ CKTic(CKTcircuit *ckt)
                     if (node->ptr == NULL) {
                         printf ("Warning: The needed element doesn't exist in the matrix, but KLU mode cannot create a new element. ") ;
                         printf ("Please specify an existing element for .ic\n") ;
+                        return(E_UNSUPP);
                     }
                 } else {
 #endif

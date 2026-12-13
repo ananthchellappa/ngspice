@@ -654,6 +654,40 @@ Ngspice-47, June ??, 2026
       the message of the module, and ngspice goes on. What $simparam()
       returns is not changed.
       See doc/codex/issues/0110.
+    + tf: a transfer function analysis went on when its operating
+      point had failed. With Sparse ngspice then ended on an assertion
+      ("spSolve: Assertion `IS_VALID(Matrix) && IS_FACTORED(Matrix)'
+      failed"). With option klu the analysis printed "KLUnumeric
+      object is NULL" twice and left a plot with a transfer function
+      of 0, and no error. It now ends as op and ac do: "TF operating
+      point failed -", the last node voltages and the error of the
+      operating point. No plot is made, and ngspice goes on to the
+      next command.
+      The same holds for an operating point that option opvmax
+      refuses. Such an analysis printed the refusal and left a plot
+      with a result behind it. It now ends with "doAnalyses: no
+      operating point within opvmax" and has no plot.
+      See doc/codex/issues/0111.
+    + option klu: a .nodeset or .ic card on a node that has no
+      diagonal element in the matrix (every device at it has a branch
+      current) is refused, as before. The line behind the message read
+      "doAnalyses: out of memory", which is not what happened. It
+      reads "doAnalyses: operation not supported", for op and the
+      other analyses that take the cards, and for tf.
+      See doc/codex/issues/0111.
+    + Sparse, in a build with KLU: an operating point on a circuit
+      with a .nodeset card, and a transient on one with a .ic card,
+      ended ngspice with a segmentation fault where the circuit has a
+      node at which no device makes an element of the matrix: a node
+      at which only an independent current source stands (i1 0 x 1m),
+      the node that an analysis command leaves in the circuit when it
+      is refused because its node is not there (tf v(nope) v1, then
+      op), and the nets without a connection of a Verilog-A module.
+      To hold the node of the card, its row is emptied column by
+      column, and the matrix was asked for an element in a column
+      that it does not have. With option klu the same decks ran. They
+      now run with Sparse and have the values of KLU.
+      See doc/codex/issues/0111.
 
 
 Ngspice-46, March 29th, 2026

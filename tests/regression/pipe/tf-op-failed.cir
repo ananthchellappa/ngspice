@@ -1,0 +1,10 @@
+* tests/regression/pipe: two voltage sources on one node, and a .tf card
+*
+* v1 holds the node at 1 V and v2 holds it at 2 V. The equations of the
+* two sources contradict each other, the matrix is singular, and none of
+* the ways in which an operating point is looked for finds one.
+v1 a 0 dc 1
+v2 a 0 dc 2
+r1 a 0 1k
+.tf v(a) v1
+.end

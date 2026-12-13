@@ -37,9 +37,12 @@ tf_nodesets(CKTcircuit *ckt)
         if (ckt->CKTkluMODE) {
             node->ptr = (double *) SMPfindElt(ckt->CKTmatrix,
                                               node->number, node->number, 0);
-            if (!node->ptr)
+            /* not a lack of memory: KLU makes no element behind the set-up */
+            if (!node->ptr) {
                 printf("Warning: The needed element doesn't exist in the matrix, but KLU mode cannot create a new element. "
                        "Please specify an existing element for .nodeset\n");
+                return(E_UNSUPP);
+            }
         } else
 #endif
             node->ptr = SMPmakeElt(ckt->CKTmatrix, node->number, node->number);
@@ -103,6 +106,14 @@ TFanal(CKTcircuit *ckt, int restart)
             (ckt->CKTmode & MODEUIC) | MODEDCOP | MODEINITJCT,
             (ckt->CKTmode & MODEUIC) | MODEDCOP | MODEINITFLOAT,
             ckt->CKTdcMaxIter);
+
+    /* without it there is no factored matrix to solve for the transfer
+     * function, and no result */
+    if (converged != 0) {
+        fprintf(stdout, "\nTF operating point failed -\n");
+        CKTncDump(ckt);
+        return(converged);
+    }
 
     ptr = CKTfndDev(ckt, job->TFinSrc);
 
