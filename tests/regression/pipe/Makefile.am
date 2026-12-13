@@ -59,7 +59,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	sens-keep-dtemp.cmd \
 	sens-note.cmd \
 	sens-phase.cmd \
-	sens-rows-oct.cmd
+	sens-rows-oct.cmd \
+	tf-nodeset.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -123,7 +124,15 @@ EXTRA_DIST = \
     instance-net-analysis-card.cir \
     instance-net-pss.cmd \
     instance-net-pss.cir \
-    instance-net-pss-card.cir
+    instance-net-pss-card.cir \
+    tf-nodeset-divider-with.cir \
+    tf-nodeset-divider-without.cir \
+    tf-nodeset-diode-with.cir \
+    tf-nodeset-diode-without.cir \
+    tf-nodeset-icsource-with.cir \
+    tf-nodeset-icsource-without.cir \
+    tf-nodeset-icbistable-with.cir \
+    tf-nodeset-icbistable-without.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.

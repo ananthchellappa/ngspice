@@ -1,0 +1,12 @@
+* tests/regression/pipe: three operating points and a .tf card
+*
+* tf-nodeset-icbistable-with.cir without its .ic card.
+v1 in 0 dc 0
+b1 x 0 v = -tanh(3*v(b) + v(in))
+r1 x a 1k
+r3 a 0 100k
+b2 y 0 v = -tanh(3*v(a))
+r2 y b 1k
+r4 b 0 100k
+.tf v(a) v1
+.end

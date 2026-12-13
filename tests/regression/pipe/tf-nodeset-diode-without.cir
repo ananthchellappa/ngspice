@@ -1,0 +1,10 @@
+* tests/regression/pipe: a diode and a .tf card
+*
+* tf-nodeset-diode-with.cir without its .nodeset card.
+v1 in 0 dc 1
+r1 in a 1k
+d1 a 0 dser
+.model dser d(is=1e-14 rs=10)
+.options reltol=1e-6
+.tf v(a) v1
+.end

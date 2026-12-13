@@ -603,6 +603,28 @@ Ngspice-47, June ??, 2026
       wrote behind the list of the words, and a parameter that was
       asked for could be missing from the plot.
       See doc/codex/issues/0108.
+    + tf: a transfer function analysis on a circuit with a .nodeset
+      card ended ngspice with a segmentation fault where it was the
+      first analysis behind a set-up of the circuit: the command tf,
+      also behind an op, and at run a .tf card that stands alone or
+      beside cards of analyses that come behind it only (.disto,
+      .noise, .sens, .pss, .sp). With Sparse and with KLU. A deck
+      that also has an .op, .dc, .ac or .tran card ran. One with a
+      .pz card ran too, and wrote into freed memory on the way.
+      The analysis begins with an operating point as the others do,
+      and the nodes of the card were not made ready for it. It now
+      runs, and the card does what it does for op. On a circuit with
+      one operating point the analysis has the values of the deck
+      without the card: the same on a linear circuit, and as near as
+      the operating point is solved on a nonlinear one. Where a
+      circuit has more than one, the card chooses among them. With
+      option klu, a .nodeset on a node that has no diagonal element
+      in the matrix (every device at it has a branch current) is
+      refused with the message that op has for it.
+      A deck without a .nodeset card is as it was. A .ic card has no
+      part in the operating point that a transfer function analysis
+      solves, before and now.
+      See doc/codex/issues/0109.
 
 
 Ngspice-46, March 29th, 2026

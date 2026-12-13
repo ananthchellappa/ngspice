@@ -1,0 +1,16 @@
+* tests/regression/pipe: a .ic card on nodes without a diagonal element, and a .tf card
+*
+* Every device at the node 'in' is a voltage source, and the node 'n1'
+* lies between a voltage source and an inductor. Each of these devices
+* has a branch current, so neither node has a diagonal element in the
+* matrix. KLU makes no element behind the set-up: with it CKTic() refuses
+* a .ic card on such a node, and 'op' ends there. A transfer function
+* analysis does not go through CKTic() and runs.
+v1 in 0 dc 1
+v2 in n1 dc 0
+l1 n1 mid 1m
+r1 mid a 1k
+r2 a 0 1k
+.ic v(in)=1 v(n1)=1
+.tf v(a) v1
+.end

@@ -68,6 +68,11 @@ SPICEanalysis TFinfo  = {
     },
     sizeof(TFan),
     NODOMAIN,
+    /* No CKTic() in front of the analysis, although it begins with an
+     * operating point as the others do: CKTic() takes the .ic cards as
+     * well, which a transfer function analysis has never taken, and with
+     * KLU it refuses one on a node that has no diagonal element. TFanal()
+     * looks up the elements of the .nodeset cards itself. */
     0,
     TFsetParm,
     TFaskQuest,

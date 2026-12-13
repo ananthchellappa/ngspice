@@ -1,0 +1,10 @@
+* tests/regression/pipe: nodes without a diagonal element and a .tf card
+*
+* tf-nodeset-icsource-with.cir without its .ic card.
+v1 in 0 dc 1
+v2 in n1 dc 0
+l1 n1 mid 1m
+r1 mid a 1k
+r2 a 0 1k
+.tf v(a) v1
+.end

@@ -1,0 +1,16 @@
+* tests/regression/pipe: a diode, a .nodeset card and a .tf card
+*
+* The diode has a series resistance, so it has a node of its own. The
+* nodeset is near the solution: v(a) is 0.633 V. The operating point with
+* the nodeset and the one without it are found by other iterations. With
+* RELTOL at 1e-6 each ends within 2e-6 V of the solution (VNTOL is 1e-6),
+* and the conductance of the diode, which follows its voltage by 1/26 mV,
+* within 1e-4 of its value.
+v1 in 0 dc 1
+r1 in a 1k
+d1 a 0 dser
+.model dser d(is=1e-14 rs=10)
+.options reltol=1e-6
+.nodeset v(a)=0.6
+.tf v(a) v1
+.end

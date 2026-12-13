@@ -1,0 +1,8 @@
+* tests/regression/pipe: two resistors and a .tf card
+*
+* tf-nodeset-divider-with.cir without its .nodeset card.
+v1 in 0 dc 1
+r1 in a 1k
+r2 a 0 1k
+.tf v(a) v1
+.end

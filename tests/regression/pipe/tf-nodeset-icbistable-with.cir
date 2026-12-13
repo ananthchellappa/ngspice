@@ -1,0 +1,19 @@
+* tests/regression/pipe: three operating points, a .ic card and a .tf card
+*
+* Two inverting stages in a ring, each a source of -tanh(3 v) behind
+* 1 kOhm. The ring has an operating point with both nodes at 0 V, which
+* is where a search that starts at 0 V ends, and two with the nodes near
+* 0.98 V and -0.98 V. The .ic card names one of these two. 'op' takes
+* the values of a .ic card as its first guess and ends there. A transfer
+* function analysis has never taken them: it is done at 0 V, with the
+* card and without it.
+v1 in 0 dc 0
+b1 x 0 v = -tanh(3*v(b) + v(in))
+r1 x a 1k
+r3 a 0 100k
+b2 y 0 v = -tanh(3*v(a))
+r2 y b 1k
+r4 b 0 100k
+.ic v(a)=0.9 v(b)=-0.9
+.tf v(a) v1
+.end

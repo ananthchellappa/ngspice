@@ -13,6 +13,50 @@ Author: 1988 Thomas L. Quarles
 #include "ngspice/tfdefs.h"
 
 
+/* The nodes of the .nodeset cards are made ready for the operating point.
+ *
+ * CKTload() holds such a node at its voltage in the first iterations and
+ * writes the diagonal element of the node through node->ptr, which is
+ * null behind a set-up of the circuit. For the other analyses CKTdoJob()
+ * calls CKTic(), which looks the element up. This is what CKTic() does
+ * for a .nodeset card, with its message and its error, and nothing of
+ * what it does for a .ic card: a transfer function analysis has never
+ * taken one. Its values are no first guess here, and with KLU, which
+ * makes no element behind the set-up, a .ic on a node without a diagonal
+ * element stops the analyses that go through CKTic() and not this one. */
+static int
+tf_nodesets(CKTcircuit *ckt)
+{
+    CKTnode *node;
+
+    for (node = ckt->CKTnodes; node; node = node->next) {
+        if (!node->nsGiven)
+            continue;
+
+#ifdef KLU
+        if (ckt->CKTkluMODE) {
+            node->ptr = (double *) SMPfindElt(ckt->CKTmatrix,
+                                              node->number, node->number, 0);
+            if (!node->ptr)
+                printf("Warning: The needed element doesn't exist in the matrix, but KLU mode cannot create a new element. "
+                       "Please specify an existing element for .nodeset\n");
+        } else
+#endif
+            node->ptr = SMPmakeElt(ckt->CKTmatrix, node->number, node->number);
+
+        if (!node->ptr)
+            return(E_NOMEM);
+
+        /* NIiter() owes one more pass, and the search starts at the value */
+        ckt->CKThadNodeset = 1;
+        ckt->CKTrhsOld[node->number] = ckt->CKTrhs[node->number] =
+            node->nodeset;
+    }
+
+    return(OK);
+}
+
+
 /* ARGSUSED */
 int
 TFanal(CKTcircuit *ckt, int restart) 
@@ -48,6 +92,11 @@ TFanal(CKTcircuit *ckt, int restart)
         if (error)
             return(error);
     }
+
+    /* the operating point holds the nodes of the .nodeset cards */
+    error = tf_nodesets(ckt);
+    if (error)
+        return(error);
 
     /* first, find the operating point */
     converged = CKTop(ckt,
