@@ -18,14 +18,15 @@
 * behind them from the wrong place: v(a) = 0 at the operating point, with
 * no message.
 *
-* emptyrow-last.cir has w behind every element of the matrix, with KLU:
-* v(a) = 1 V and w at 2 mV, in an ac analysis 3 mV at every frequency, in a
-* transient 2 mV at every timepoint. It fails on a ngspice whose KLU matrix
-* ends at its last element: the right-hand side of w is then not cleared
-* between two loads, and w climbs with every frequency and every
-* timepoint. Sparse is not run on this circuit: its solution vectors end
-* with the last equation that has an element, and what it prints for w is
-* not defined.
+* emptyrow-last.cir has w behind every element of the matrix. It is solved
+* with KLU and with Sparse: v(a) = 1 V and w at 2 mV, in an ac analysis
+* 3 mV at every frequency, in a transient 2 mV at every timepoint, and
+* 1 mV, 2 mV and 3 mV in a sweep of its current source from 1 mA to 3 mA.
+* It fails on a ngspice whose matrix ends at its last element and whose
+* solution vectors have the length of that matrix, with either solver: w
+* is then read and loaded behind the end of the vectors, where no load
+* clears its right-hand side first, and w climbs with every frequency,
+* every timepoint and every point of the sweep.
 *
 * Every check is fail-fast with 'quit 1'. A check reads the plot that the
 * analysis before it made: that the plot is a new one is checked first, and
@@ -93,57 +94,77 @@ foreach solver klu sparse
   remcirc
 end
 
-source emptyrow-last.cir
-option klu
+foreach solver klu sparse
+  source emptyrow-last.cir
+  option $solver
 
 * --- the operating point
-set before = "$curplot"
-op
-set same = 0
-strcmp same "$curplot" "$before"
-if $same eq 0
-  echo "ERROR: emptyrow-last, klu: the operating point analysis left no plot"
-  quit 1
-end
-let const.c = 1
-let const.c = abs(v(a) - 1) + abs(v(w) - 2m)
-if not (const.c < 1e-9)
-  print all
-  echo "ERROR: emptyrow-last, klu, op: expected v(a) = 1, v(w) = 2m (off by $&const.c)"
-  quit 1
-end
+  set before = "$curplot"
+  op
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: emptyrow-last, $solver: the operating point analysis left no plot"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(v(a) - 1) + abs(v(w) - 2m)
+  if not (const.c < 1e-9)
+    print all
+    echo "ERROR: emptyrow-last, $solver, op: expected v(a) = 1, v(w) = 2m (off by $&const.c)"
+    quit 1
+  end
 
 * --- the ac analysis: every frequency
-set before = "$curplot"
-ac lin 3 1k 3k
-set same = 0
-strcmp same "$curplot" "$before"
-if $same eq 0
-  echo "ERROR: emptyrow-last, klu: the ac analysis left no plot"
-  quit 1
-end
-let const.c = 1
-let const.c = vecmax(abs(v(a))) + vecmax(abs(v(w) - 3m))
-if not (const.c < 1e-9)
-  print v(a) v(w)
-  echo "ERROR: emptyrow-last, klu, ac: expected v(a) = 0, v(w) = 3m at every frequency (off by $&const.c)"
-  quit 1
-end
+  set before = "$curplot"
+  ac lin 3 1k 3k
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: emptyrow-last, $solver: the ac analysis left no plot"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = vecmax(abs(v(a))) + vecmax(abs(v(w) - 3m))
+  if not (const.c < 1e-9)
+    print v(a) v(w)
+    echo "ERROR: emptyrow-last, $solver, ac: expected v(a) = 0, v(w) = 3m at every frequency (off by $&const.c)"
+    quit 1
+  end
 
 * --- the transient: every timepoint
-set before = "$curplot"
-tran 1u 4u
-set same = 0
-strcmp same "$curplot" "$before"
-if $same eq 0
-  echo "ERROR: emptyrow-last, klu: the transient left no plot"
-  quit 1
-end
-let const.c = 1
-let const.c = vecmax(abs(v(a) - 1)) + vecmax(abs(v(w) - 2m))
-if not (const.c < 1e-9)
-  echo "ERROR: emptyrow-last, klu, tran: expected v(a) = 1, v(w) = 2m at every timepoint (off by $&const.c)"
-  quit 1
+  set before = "$curplot"
+  tran 1u 4u
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: emptyrow-last, $solver: the transient left no plot"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = vecmax(abs(v(a) - 1)) + vecmax(abs(v(w) - 2m))
+  if not (const.c < 1e-9)
+    echo "ERROR: emptyrow-last, $solver, tran: expected v(a) = 1, v(w) = 2m at every timepoint (off by $&const.c)"
+    quit 1
+  end
+
+* --- the sweep of the current into w: every point
+  set before = "$curplot"
+  dc i2 1m 3m 1m
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: emptyrow-last, $solver: the sweep left no plot"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = vecmax(abs(v(a) - 1)) + abs(v(w)[0] - 1m) + abs(v(w)[1] - 2m) + abs(v(w)[2] - 3m)
+  if not (const.c < 1e-9)
+    print v(a) v(w)
+    echo "ERROR: emptyrow-last, $solver, dc: expected v(a) = 1 and v(w) = 1m, 2m, 3m (off by $&const.c)"
+    quit 1
+  end
+  remcirc
 end
 
 echo "INFO: a node without a row and a column of the matrix holds what was loaded into its right-hand side and the others are solved, with KLU and with Sparse"

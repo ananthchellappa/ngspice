@@ -1155,11 +1155,15 @@ What the tests hold
                               instance and behind it: the operating point,
                               an ac analysis and a transient have 1 V at
                               the source, 0.4 V inside the divider, 1.2 mA
-                              and the net at 0, with KLU and with Sparse
+                              and the net at 0, with KLU and with Sparse,
+                              also where the net is the last unknown of
+                              the circuit
     unconn-eight.cmd          eight such nets, four ahead and four behind:
                               the same values and the eight nets at 0,
-                              with KLU and with Sparse; with tie = 1 the
-                              nets are one node with the inner one
+                              with KLU and with Sparse, the last four
+                              too, which stand behind the last row of
+                              Sparse's matrix; with tie = 1 the nets are
+                              one node with the inner one
 
 A message that is not freed
 ---------------------------

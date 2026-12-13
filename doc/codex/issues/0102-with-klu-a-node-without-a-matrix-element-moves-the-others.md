@@ -229,20 +229,22 @@ Tests:
   a node that nothing drives (0) and one that a current source loads
   (2 mV for 2 mA, 3 mV in the ac analysis) between the other nodes,
   with both solvers, and the loaded node behind the last element of the
-  matrix with KLU, where a matrix that ends at its last element lets
-  the value climb from load to load.
+  matrix, with KLU when this issue was closed and with both solvers
+  since `0103`.
 - `tests/regression/pipe/emptyrow-singular.cmd`: a row that is zero in
   numbers, the same behind a node without an element, and a row
   without a column; both solvers say "singular matrix" and name x.
 - `tests/regression/pipe/emptyrow-only.cmd`: nine current sources, a
-  node each, and nothing else, with KLU: K mV at the node nK at the
+  node each, and nothing else, with KLU when this issue was closed and
+  with both solvers since `0103`: K mV at the node nK at the
   operating point and at every timepoint, ten times that at every
   frequency.
 
 A check of these tests passes where its sum is below the bound, so a
 sum that is not a number fails it; the storage behind a vector can hold
-one. Where a test does not assert on a net with Sparse it does not read
-the net.
+one. When this issue was closed, two of the tests did not assert on a
+net behind the last row of Sparse's matrix, and did not read it; since
+`0103` they do.
 
 The tests of the suite that run with KLU besides these five are the six
 of `tests/regression/stb/` with `.option klu` (`stb-klu.cir`,
@@ -257,23 +259,16 @@ checker.
 
 ## Also Met, Not Changed
 
-- Sparse and an equation behind its last row. The solution vectors have
-  the length of the matrix, with Sparse too, and Sparse's matrix ends
-  with the last equation that has an element. A node without an element
-  that stands behind it is read, and loaded by a device that drives it,
-  behind the end of the vectors: under valgrind one invalid read for one
-  such net ("0 bytes after a block of size 32") and four for the module
-  with eight nets, whose last three nets are printed with what stands in
-  that storage. And nothing clears the entry between two loads: `i2 0 w
-  dc 2m` with w last reads 2 mV at the operating point and climbs by
-  4 mV at every second point of a transient. Both come from the size
-  that Sparse reports for its matrix, which the vectors get and which
-  the loops that clear them run to. The tests above do not assert on
-  such a node with Sparse. A circuit without any element is the same
-  with every node: the nine current sources show multiples of their
-  currents with Sparse, and the run ends in the allocator ("corrupted
-  size vs. prev_size", exit status 134), on this build and on an
-  ngspice-45.2 of upstream.
+- Sparse and an equation behind its last row: fixed since, see `0103`.
+  The solution vectors had the length of the matrix, with Sparse too,
+  and Sparse's matrix ends with the last equation that has an element.
+  A node without an element that stood behind it was read, and loaded
+  by a device that drives it, behind the end of the vectors, and
+  nothing cleared the entry between two loads; a circuit without any
+  element was the same with every node. Sparse is now told the number
+  of equations of the circuit. The tests above assert on such a node
+  with Sparse too, and `emptyrow-values.cmd` and `emptyrow-only.cmd`
+  run `emptyrow-last.cir` and `emptyrow-only.cir` with both solvers.
 - `sens ... ac` with KLU ends with a segmentation fault on a network
   of six resistors, before the change and after it. Sparse runs it, and
   `sens ... dc` of the same network runs with KLU and has Sparse's

@@ -777,7 +777,8 @@ spWhereSingular(MatrixPtr Matrix, int *pRow, int *pCol)
  *      Pointer to matrix.
  *  External  <input>  (int)
  *      If External is set TRUE, the external size , i.e., the value of the
- *      largest external row or column number encountered is returned.
+ *      largest external row or column number encountered, or the number
+ *      that spSetExtSize() was given if that is larger, is returned.
  *      Otherwise the TRUE size of the matrix is returned.  These two sizes
  *      may differ if the TRANSLATE option is set TRUE.
  */

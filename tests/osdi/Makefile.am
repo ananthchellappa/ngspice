@@ -317,7 +317,10 @@
 ## and that gives the vectors of the solution the length of that matrix,
 ## which a module with several such nets reads and writes past. They hold
 ## the operating point, the ac analysis and the transient of the same
-## circuit with KLU and with Sparse.
+## circuit with KLU and with Sparse. With Sparse the nets behind the last
+## row of the matrix are checked as well: a ngspice whose solution vectors
+## end at that row reads them past the end, and unconn-eight.cmd fails on
+## it where that storage does not hold 0.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \

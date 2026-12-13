@@ -13,6 +13,10 @@ Copyright 1990 Regents of the University of California.  All rights reserved.
 #include "ngspice/cktdefs.h"
 #include "ngspice/devdefs.h"
 #include "ngspice/sperror.h"
+#include "ngspice/spmatrix.h"
+
+/* of the Sparse package (spbuild.c), which declares it in its spdefs.h */
+extern void spSetExtSize(MatrixPtr, int);
 
 int
 CKTpzSetup(CKTcircuit *ckt, int type)
@@ -149,6 +153,14 @@ CKTpzSetup(CKTcircuit *ckt, int type)
         fprintf (stdout, "Using SPARSE 1.3 as Direct Linear Solver\n") ;
     }
 #endif
+
+    /* as in CKTsetup(): the vectors that NIreinit() makes for this matrix
+     * have an entry for every equation, also for one behind its last
+     * element, which a device may read */
+#ifdef KLU
+    if (!matrix->CKTkluMODE)
+#endif
+        spSetExtSize (matrix->SPmatrix, ckt->CKTmaxEqNum - 1) ;
 
     error = NIreinit(ckt);
     if (error)

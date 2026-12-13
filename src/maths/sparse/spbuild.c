@@ -18,6 +18,7 @@
  *  spInstallInitInfo
  *  spGetInitInfo
  *  spInitialize
+ *  spSetExtSize
  *
  *  >>> Other functions contained in this file:
  *  spcFindElementInCol
@@ -1057,6 +1058,50 @@ ExpandTranslationArrays(MatrixPtr Matrix, int  NewSize)
         Matrix->ExtToIntRowMap[I] = -1;
         Matrix->ExtToIntColMap[I] = -1;
     }
+
+    return;
+}
+
+
+
+
+
+
+
+/*
+ *  SET EXTERNAL SIZE
+ *
+ *  Tells the matrix how many external rows and columns its user counts.
+ *  The external size, which spGetSize() reports, is otherwise the largest
+ *  external number that an element was asked for, so a row and column
+ *  without an element is not counted where it stands behind the last
+ *  element. The size is never made smaller.
+ *
+ *  Only the external size and the translation arrays change. The
+ *  internal size, the order and the elements of the matrix stay as they
+ *  are: a row and column without an element is not factored and not
+ *  solved, and the solve routines neither read nor write its entry of the
+ *  right-hand side and the solution.
+ *
+ *  >>> Arguments:
+ *  Matrix  <input>    (MatrixPtr)
+ *      Pointer to the matrix.
+ *  ExtSize  <input>  (int)
+ *     The largest external row or column number of the user.
+ *
+ *  >>> Possible errors:
+ *  spNO_MEMORY
+ *  Error is not cleared in this routine.
+ */
+
+void
+spSetExtSize(MatrixPtr Matrix, int ExtSize)
+{
+    /* Begin `spSetExtSize'. */
+    assert( IS_SPARSE( Matrix ) );
+
+    if (ExtSize > Matrix->ExtSize)
+        ExpandTranslationArrays( Matrix, ExtSize );
 
     return;
 }

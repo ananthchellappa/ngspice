@@ -24,8 +24,12 @@
 * no message, and in an ac analysis the 0.4 V of mid stand at f0.
 *
 * With Sparse the net of unconn-last.cir stands behind the last row of the
-* matrix, and the solution vector ends before it: its value is not checked
-* there.
+* matrix. A ngspice whose solution vectors have the length of that matrix
+* reads the net behind their end, and its value is what stands in that
+* storage: this test fails on such a ngspice only where that is not 0,
+* and the one entry behind the end often holds 0. unconn-eight.cmd has
+* four such nets, and tests/regression/pipe/emptyrow-values.cmd, where a
+* source drives such a node, fails on it whatever the storage holds.
 *
 * A file that is built by a compiler which leaves these nets out of the
 * unknowns has no vector n1#f0, and fails every check: the sum that a
@@ -35,7 +39,7 @@
 * plot that the analysis before it made: that the plot is a new one is
 * checked first. A check passes where its sums are below the bound, so a
 * sum that is not a number fails it; the storage behind a vector can hold
-* one. The value of a net that is not checked is not read.
+* one.
 
 set prompt = ""
 set num_threads = 1
@@ -47,13 +51,6 @@ foreach deck unconn-mid.cir unconn-last.cir
   foreach solver klu sparse
     source $deck
     option $solver
-* the net is behind the solution of Sparse where it is the last unknown
-    set held = 1
-    strcmp islast "$deck" "unconn-last.cir"
-    strcmp issparse "$solver" "sparse"
-    if $islast eq 0 and $issparse eq 0
-      set held = 0
-    end
 
 * --- the operating point
     set before = "$curplot"
@@ -66,11 +63,8 @@ foreach deck unconn-mid.cir unconn-last.cir
     end
     let const.c = 1
     let const.c = abs(v(a) - 1) + abs(v(n1#mid) - 0.4) + 1k * abs(i(va) + 1.2m)
-    let const.d = 0
-    if $held eq 1
-      let const.d = 1
-      let const.d = abs(v(n1#f0))
-    end
+    let const.d = 1
+    let const.d = abs(v(n1#f0))
     if not (const.c + const.d < 1e-9)
       print all
       echo "ERROR: $deck, $solver, op: expected v(a) = 1, v(n1#mid) = 0.4, v(n1#f0) = 0, i(va) = -1.2m (off by $&const.c, the net by $&const.d)"
@@ -88,11 +82,8 @@ foreach deck unconn-mid.cir unconn-last.cir
     end
     let const.c = 1
     let const.c = abs(v(a) - 1) + abs(v(n1#mid) - 0.4) + 1k * abs(i(va) + 1.2m)
-    let const.d = 0
-    if $held eq 1
-      let const.d = 1
-      let const.d = abs(v(n1#f0))
-    end
+    let const.d = 1
+    let const.d = abs(v(n1#f0))
     if not (const.c + const.d < 1e-9)
       print all
       echo "ERROR: $deck, $solver, ac: expected v(a) = 1, v(n1#mid) = 0.4, v(n1#f0) = 0, i(va) = -1.2m (off by $&const.c, the net by $&const.d)"
@@ -110,11 +101,8 @@ foreach deck unconn-mid.cir unconn-last.cir
     end
     let const.c = 1
     let const.c = vecmax(abs(v(a) - 1)) + vecmax(abs(v(n1#mid) - 0.4)) + 1k * vecmax(abs(i(va) + 1.2m))
-    let const.d = 0
-    if $held eq 1
-      let const.d = 1
-      let const.d = vecmax(abs(v(n1#f0)))
-    end
+    let const.d = 1
+    let const.d = vecmax(abs(v(n1#f0)))
     if not (const.c + const.d < 1e-9)
       echo "ERROR: $deck, $solver, tran: expected v(a) = 1, v(n1#mid) = 0.4, v(n1#f0) = 0, i(va) = -1.2m at every timepoint (off by $&const.c, the net by $&const.d)"
       quit 1

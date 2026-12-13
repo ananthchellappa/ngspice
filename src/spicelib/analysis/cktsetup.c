@@ -15,8 +15,12 @@ Author: 1985 Thomas L. Quarles
 #include "ngspice/devdefs.h"
 #include "ngspice/gendefs.h"
 #include "ngspice/sperror.h"
+#include "ngspice/spmatrix.h"
 #include "ngspice/fteext.h"
 #include "ngspice/cpextern.h"
+
+/* of the Sparse package (spbuild.c), which declares it in its spdefs.h */
+extern void spSetExtSize(MatrixPtr, int);
 
 /* device headers needed by CKTtopologyReduce() to mark dangling passives */
 #include "../devices/cap/capdefs.h"
@@ -381,6 +385,16 @@ CKTsetup(CKTcircuit *ckt)
 
     /* gtri - end - Setup for adding rshunt option resistors */
 #endif
+
+    /* Sparse reports as its size the largest equation number that an
+     * element was made for. The vectors of the solution get that size, and
+     * the devices and the output read and load them at every equation: so
+     * the size is made the number of the equations, also where the last
+     * ones have no element */
+#ifdef KLU
+    if (!ckt->CKTmatrix->CKTkluMODE)
+#endif
+        spSetExtSize (matrix->SPmatrix, ckt->CKTmaxEqNum - 1) ;
 
 #ifdef KLU
     if (ckt->CKTmatrix->CKTkluMODE)

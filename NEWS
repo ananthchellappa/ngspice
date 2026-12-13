@@ -406,6 +406,21 @@ Ngspice-47, June ??, 2026
       solved. A circuit in which no device has a matrix element at
       all, current sources alone, is solved where the run ended with
       a signal. Sparse is not changed. See doc/codex/issues/0102.
+    + Sparse, the solver of a deck that does not say klu: a node that
+      no device has a matrix element for was read and loaded behind
+      the end of the solution vectors where it was the last equation
+      of the circuit, or one of the last: a node with a current source
+      and nothing else, the last nets of a Verilog-A module that
+      nothing is connected to. Such a node showed what stood in that
+      storage. A current source into it showed 2 mV for 2 mA at the
+      operating point and a value that grew from point to point in a
+      transient, a DC sweep and an ac analysis, and a circuit of
+      current sources alone showed multiples of its currents and ended
+      with a signal. The solution vectors now have an entry for every
+      equation of the circuit: such a node holds what was loaded into
+      its right-hand side, 0 if nothing drives it, as with KLU. The
+      results of a circuit without such a node are as they were. See
+      doc/codex/issues/0103.
 
 
 Ngspice-46, March 29th, 2026

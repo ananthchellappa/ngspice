@@ -589,7 +589,8 @@ struct ElementListNodeStruct
  *  Error  (int)
  *      The error status of the sparse matrix package.
  *  ExtSize  (int)
- *      The value of the largest external row or column number encountered.
+ *      The value of the largest external row or column number encountered,
+ *      or the number that spSetExtSize() was given if that is larger.
  *  ExtToIntColMap  (int [])
  *      An array that is used to convert external columns number to internal
  *      external column numbers.  Present only if TRANSLATE option is set true.
@@ -804,6 +805,7 @@ extern void spcColExchange( MatrixPtr, int, int );
 extern void spcRowExchange( MatrixPtr, int, int );
 
 void spErrorMessage(MatrixPtr, FILE *, char *);
+void spSetExtSize(MatrixPtr, int);
 
 #endif
 
