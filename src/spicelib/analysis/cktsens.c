@@ -30,6 +30,73 @@ static int sens_temp(sgen* sg, CKTcircuit* ckt);
 static int count_steps(int type, double low, double high, int steps, double* stepsize);
 static double inc_freq(double freq, int type, double step_size);
 
+/* What an instance, or its model, holds while one parameter is perturbed.
+ *
+ * The routine of a device that sets a parameter does more than store a
+ * number. It notes that the parameter was given, and a parameter that is
+ * given is not one that is left out, whatever its value: a resistor with
+ * an ac resistance has two resistances, a bipolar model with ibe and ibc
+ * takes them for its saturation currents, a voltage source whose power or
+ * frequency is set is a port source. Setting the old value again undoes
+ * none of that, and for a parameter that was left out the old value is
+ * only what the device answers when it is asked, often 0. A device left
+ * like that is another one for every parameter and every frequency that
+ * follows, and for every analysis behind this one.
+ *
+ * So a perturbation is taken back by putting back the bits that the two
+ * calls of that routine changed, the one that set the new value and the
+ * one that set the old value again, and no other bit: the pointers into
+ * the matrix of this pass, and what DEVtemperature and the load keep in
+ * the device, belong to the device as it is now. A copy of all of it
+ * would bring back pointers to memory that DEVtemperature has freed.
+ *
+ * DEVtemperature writes into parameters too. It fills in what the deck
+ * leaves out, and what it fills in can hang on what is given: a resistor
+ * with a temperature of its own gets the dtemp 0, a level 14 model with
+ * toxe and no toxp gets its toxp from that. (A source with an ac phase
+ * and no amplitude gets the amplitude 1, but not in a pass of this
+ * analysis: see sens_temp().) While one parameter is perturbed it is
+ * given, so another one may get such a value, which no call of the set
+ * routine wrote and which DEVtemperature does not take back when the
+ * perturbed one is no longer given. So the parameters of
+ * an instance and of its model are asked before the first of them is
+ * set. Where the last DEVtemperature leaves a word as it was under the
+ * perturbed parameter, and not as it was before, they are asked once
+ * more: one that answers another value is set to what it answered, and
+ * the bits that this call changed are put back from the same copy. */
+struct kept {
+    void *place;            /* the instance or the model */
+    size_t size;            /* its bytes */
+    size_t words;           /* and the words that hold them */
+    unsigned long *before;  /* what it held before the parameter was set */
+    unsigned long *behind;  /* and before the last call that set one */
+    unsigned long *now;     /* what it holds */
+    unsigned long *changed; /* the bits that the calls changed */
+    unsigned long *perturbed; /* what it held behind DEVtemperature with
+                               * the new value */
+};
+
+static void keep(struct kept *k, void *place, int size);
+static void keep_note(struct kept *k, const unsigned long *then);
+static void keep_put_back(struct kept *k);
+static int keep_moved(struct kept *k);
+static void keep_free(struct kept *k);
+
+/* What the parameters of an instance and of its model answer: those of
+ * the instance first, those of the model behind them. */
+struct answers {
+    GENinstance *of;        /* the instance that was asked */
+    int n_inst;             /* its parameters */
+    int n;                  /* and with those of the model */
+    double *value;          /* what each answered */
+    char *has;              /* whether it is one to ask, and answered */
+};
+
+static void ask_all(sgen *sg, CKTcircuit *ckt, struct answers *a);
+static void ask_forget(struct answers *a);
+static int set_again(sgen *sg, CKTcircuit *ckt, const struct answers *then,
+                     struct kept *inst, struct kept *mod);
+
 char **Sens_filter;
 
 /* Match a potential vector name against a filter string. */
@@ -130,6 +197,8 @@ int sens_sens(CKTcircuit* ckt, int restart)
     double* saved_rhs = NULL,
           * saved_irhs = NULL;
     SMPmatrix* saved_matrix = NULL;
+    struct kept kept_inst, kept_mod;
+    struct answers asked = { NULL, 0, 0, NULL, NULL };
 
 #ifdef KLU
     int size_CSC;
@@ -322,6 +391,7 @@ int sens_sens(CKTcircuit* ckt, int restart)
         if (error) {
         err:
             FREE(output_names);
+            ask_forget(&asked);
             return error;
         }
         if (is_dc) {
@@ -431,7 +501,12 @@ int sens_sens(CKTcircuit* ckt, int restart)
                 ckt->CKTstates[j] = save_states[j];
             }
 #endif
+            /* the temperature pass of the analysis was made before its
+             * operating point; this one, for each frequency, has
+             * nothing new to say (see sens_temp()) */
+            ckt->CKTsensTemp = 1;
             error = CKTtemp(ckt);
+            ckt->CKTsensTemp = 0;
             if (error)
                 goto err;
             error = CKTload(ckt); /* INITSMSIGS */
@@ -491,6 +566,7 @@ int sens_sens(CKTcircuit* ckt, int restart)
         /* calc. effect of each param */
 
         k = 0;
+        ask_forget(&asked);
         for (sg = sgen_init(ckt, is_dc /* job->plist */);
             sg; sgen_next(&sg))
         {
@@ -629,9 +705,23 @@ int sens_sens(CKTcircuit* ckt, int restart)
                 printf("New value: %g\n", nvalue.rValue);
 #endif
 
+            /* what the instance and its model hold now, they hold
+             * again behind the load: see struct kept */
+            keep(&kept_inst, sg->instance, *DEVices[sg->dev]->DEVinstSize);
+            keep(&kept_mod, sg->model, *DEVices[sg->dev]->DEVmodSize);
+            if (asked.of != sg->instance)
+                ask_all(sg, ckt, &asked);
+
             sens_setp(sg, ckt, &nvalue);
-            if (error && error != E_BADPARM)
+            keep_note(&kept_inst, kept_inst.before);
+            keep_note(&kept_mod, kept_mod.before);
+            if (error && error != E_BADPARM) {
+                keep_put_back(&kept_inst);
+                keep_put_back(&kept_mod);
+                keep_free(&kept_inst);
+                keep_free(&kept_mod);
                 goto err;
+            }
 
             SMPconstMult(delta_Y, -1.0);
 
@@ -652,6 +742,8 @@ int sens_sens(CKTcircuit* ckt, int restart)
 
             /* XXX swap back to temp states ??   Naw ... */
             (void)sens_temp(sg, ckt);
+            memcpy(kept_inst.perturbed, kept_inst.place, kept_inst.size);
+            memcpy(kept_mod.perturbed, kept_mod.place, kept_mod.size);
 
 #ifdef ASDEBUG
             DEBUG(1) {
@@ -676,12 +768,32 @@ int sens_sens(CKTcircuit* ckt, int restart)
             }
 #endif
             /* Set the perturbed variable back to it's
-             * original value
+             * original value, for a device that keeps it outside its
+             * instance and its model, and put back what the two calls
+             * changed in these. DEVtemperature then computes what it
+             * derives from the parameters as they were.
              */
 
+            memcpy(kept_inst.behind, kept_inst.place, kept_inst.size);
+            memcpy(kept_mod.behind, kept_mod.place, kept_mod.size);
             value.rValue = sg->value;
             sens_setp(sg, ckt, &value);
-            (void)sens_temp(sg, ckt); /* XXX is this necessary? */
+            keep_note(&kept_inst, kept_inst.behind);
+            keep_note(&kept_mod, kept_mod.behind);
+            keep_put_back(&kept_inst);
+            keep_put_back(&kept_mod);
+            (void)sens_temp(sg, ckt);
+
+            /* What DEVtemperature wrote into another parameter while
+             * this one was given, and has not written back by now. */
+            if ((keep_moved(&kept_inst) || keep_moved(&kept_mod)) &&
+                set_again(sg, ckt, &asked, &kept_inst, &kept_mod)) {
+                keep_put_back(&kept_inst);
+                keep_put_back(&kept_mod);
+                (void)sens_temp(sg, ckt);
+            }
+            keep_free(&kept_inst);
+            keep_free(&kept_mod);
 
             /* Back to business . . . */
 
@@ -834,6 +946,7 @@ int sens_sens(CKTcircuit* ckt, int restart)
 
     }
     FREE(output_names);
+    ask_forget(&asked);
 
     SPfrontEnd->OUTendPlot(sen_data);
 
@@ -878,7 +991,7 @@ int sens_sens(CKTcircuit* ckt, int restart)
 double
 inc_freq(double freq, int type, double step_size)
 {
-    if (type != LINEAR)
+    if (type != SENS_LINEAR)
         freq *= step_size;
     else
         freq += step_size;
@@ -925,8 +1038,9 @@ count_steps(int type, double low, double high, int steps, double* stepsize)
         break;
 
     case SENS_LINEAR:
+        /* steps points from low to high, both among them */
         n = steps;
-        s = (high - low) / steps;
+        s = (steps > 1) ? (high - low) / (steps - 1) : 0.0;
         break;
 
     case SENS_DECADE:
@@ -943,7 +1057,8 @@ count_steps(int type, double low, double high, int steps, double* stepsize)
             low = 1e-3;
         if (high <= low)
             high = 2.0 * low;
-        n = (int)(steps * log(high / low) / M_LOG2E + 1.01);
+        /* steps points in each octave: the logarithm to the base 2 */
+        n = (int)(steps * log(high / low) * M_LOG2E + 1.01);
         s = pow(2.0, 1.0 / steps);
         break;
     }
@@ -952,6 +1067,185 @@ count_steps(int type, double low, double high, int steps, double* stepsize)
         n = 1;
 
     *stepsize = s;
+    return n;
+}
+
+/* Copy what is at place, before a parameter is set. The copies are
+ * arrays of words, so that a model of some thousand bytes is compared a
+ * word at a time; the bytes behind the end of the place stay 0 in each. */
+static void
+keep(struct kept *k, void *place, int size)
+{
+    k->place = place;
+    k->size = (size_t) size;
+    k->words = (k->size + sizeof(unsigned long) - 1) / sizeof(unsigned long);
+    k->before = TMALLOC(unsigned long, 5 * k->words);
+    k->behind = k->before + k->words;
+    k->now = k->behind + k->words;
+    k->changed = k->now + k->words;
+    k->perturbed = k->changed + k->words;
+    memcpy(k->before, k->place, k->size);
+}
+
+/* Note the bits in which the place differs from what it held then. */
+static void
+keep_note(struct kept *k, const unsigned long *then)
+{
+    size_t i;
+
+    memcpy(k->now, k->place, k->size);
+    for (i = 0; i < k->words; i++)
+        k->changed[i] |= then[i] ^ k->now[i];
+}
+
+/* Put back the bits that were noted. The notes begin anew. */
+static void
+keep_put_back(struct kept *k)
+{
+    size_t i;
+
+    memcpy(k->now, k->place, k->size);
+    for (i = 0; i < k->words; i++) {
+        k->now[i] = (k->now[i] & ~k->changed[i])
+                    | (k->before[i] & k->changed[i]);
+        k->changed[i] = 0;
+    }
+    memcpy(k->place, k->now, k->size);
+}
+
+/* Whether a word of the place is still what it was behind
+ * DEVtemperature with the new value, and not what it was before the
+ * parameter was set. A value that DEVtemperature derives from the
+ * parameters is what it was by now, and a pointer that it makes anew at
+ * each call is one more pointer. */
+static int
+keep_moved(struct kept *k)
+{
+    size_t i;
+
+    memcpy(k->now, k->place, k->size);
+    for (i = 0; i < k->words; i++)
+        if (k->now[i] != k->before[i] && k->now[i] == k->perturbed[i])
+            return 1;
+
+    return 0;
+}
+
+/* Let the copies go. */
+static void
+keep_free(struct kept *k)
+{
+    FREE(k->before);
+}
+
+/* Whether a parameter is one that the analysis perturbs: a real number
+ * that can be set and asked, as set_param() of cktsgen.c takes it. */
+static int
+is_perturbed(const IFparm *p)
+{
+    return p->keyword &&
+           (p->dataType & (IF_SET | IF_ASK | IF_REAL | IF_VECTOR
+                           | IF_REDUNDANT | IF_NONSENSE))
+               == (IF_SET | IF_ASK | IF_REAL);
+}
+
+/* Ask parameter i of the answers, without a word if the device has no
+ * answer. Returns 0 if it has one. */
+static int
+ask_one(sgen *sg, CKTcircuit *ckt, int n_inst, int i, double *answer)
+{
+    SPICEdev *dev = DEVices[sg->dev];
+    IFparm *p;
+    IFvalue v;
+    int err;
+
+    v.rValue = 0.0;
+    if (i < n_inst) {
+        p = dev->DEVpublic.instanceParms + i;
+        if (!dev->DEVask || !is_perturbed(p))
+            return 1;
+        err = dev->DEVask(ckt, sg->instance, p->id, &v, NULL);
+    }
+    else {
+        p = dev->DEVpublic.modelParms + (i - n_inst);
+        if (!dev->DEVmodAsk || !is_perturbed(p))
+            return 1;
+        err = dev->DEVmodAsk(ckt, sg->model, p->id, &v);
+    }
+    *answer = v.rValue;
+
+    return err;
+}
+
+/* Ask every parameter of the instance and of its model that the
+ * analysis perturbs. What they answer holds for all of them: each
+ * perturbation leaves the device as it was. */
+static void
+ask_all(sgen *sg, CKTcircuit *ckt, struct answers *a)
+{
+    SPICEdev *dev = DEVices[sg->dev];
+    int i;
+
+    ask_forget(a);
+    a->of = sg->instance;
+    a->n_inst = dev->DEVpublic.instanceParms ?
+                *dev->DEVpublic.numInstanceParms : 0;
+    a->n = a->n_inst + (dev->DEVpublic.modelParms ?
+                        *dev->DEVpublic.numModelParms : 0);
+    a->value = TMALLOC(double, a->n);
+    a->has = TMALLOC(char, a->n);
+
+    for (i = 0; i < a->n; i++)
+        a->has[i] = (char) !ask_one(sg, ckt, a->n_inst, i, &a->value[i]);
+}
+
+/* Let the answers go. */
+static void
+ask_forget(struct answers *a)
+{
+    a->of = NULL;
+    FREE(a->value);
+    FREE(a->has);
+}
+
+/* Set every parameter that answers another value than it answered then
+ * to that value, and note what each call changes in the instance and in
+ * the model. Returns how many were set. */
+static int
+set_again(sgen *sg, CKTcircuit *ckt, const struct answers *then,
+          struct kept *inst, struct kept *mod)
+{
+    SPICEdev *dev = DEVices[sg->dev];
+    IFvalue v;
+    double now;
+    int i, id, n = 0;
+
+    for (i = 0; i < then->n; i++) {
+        if (!then->has[i] || ask_one(sg, ckt, then->n_inst, i, &now))
+            continue;
+        /* bit by bit: a value that is no number is equal to itself */
+        if (!memcmp(&now, &then->value[i], sizeof(double)))
+            continue;
+
+        memcpy(inst->behind, inst->place, inst->size);
+        memcpy(mod->behind, mod->place, mod->size);
+        v.rValue = then->value[i];
+        if (i < then->n_inst) {
+            id = dev->DEVpublic.instanceParms[i].id;
+            if (dev->DEVparam)
+                (void) dev->DEVparam(id, &v, sg->instance, NULL);
+        }
+        else {
+            id = dev->DEVpublic.modelParms[i - then->n_inst].id;
+            /* not the rco of a bipolar transistor: see sens_setp() */
+            if (dev->DEVmodParam && !(sg->dev == 2 && id == 147))
+                (void) dev->DEVmodParam(id, &v, sg->model);
+        }
+        keep_note(inst, inst->behind);
+        keep_note(mod, mod->behind);
+        n++;
+    }
+
     return n;
 }
 
@@ -986,8 +1280,18 @@ sens_temp(sgen* sg, CKTcircuit* ckt)
 
     fn = DEVices[sg->dev]->DEVtemperature;
 
-    if (fn)
+    /* A device can read in CKTsensTemp that this is not the temperature
+     * pass of an analysis: a parameter may be given here only because
+     * it is perturbed, and the call comes three times for every
+     * parameter. A source says nothing of a value that it lacks then,
+     * and takes no amplitude for a phase that is perturbed (VSRCtemp(),
+     * ISRCtemp()). The flag is set around the call and nowhere else,
+     * so no way out of the analysis leaves it set. */
+    if (fn) {
+        ckt->CKTsensTemp = 1;
         error = fn(sg->model, ckt);
+        ckt->CKTsensTemp = 0;
+    }
     else
         return 1;
 

@@ -718,9 +718,10 @@ dot_sens(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
         line = cp;
         if (cieq(name, "ac") || cieq(name, "dc"))
             break;
-        if (fidx >= filters)
-            Sens_filter = TREALLOC(char *, Sens_filter, filters + 8);
-        filters += 8;
+        if (fidx >= filters) {
+            filters += 8;
+            Sens_filter = TREALLOC(char *, Sens_filter, filters + 1);
+        }
         Sens_filter[fidx++] = name;
         name = NULL;
     }

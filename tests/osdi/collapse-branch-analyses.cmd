@@ -47,11 +47,11 @@
 * factored by then.
 *
 * The sensitivity to a resistor is read at the first frequency of the ac
-* analysis only. At the later ones ngspice has 0 for a plain resistor in
-* any circuit, with either solver, which is not the subject here.
-*
-* The transient stands in front of the sensitivity analyses: behind one,
-* a transient has its plain voltage sources at 0 V.
+* analysis only, and the transient stands in front of the sensitivity
+* analyses. Neither has to be so: that a later frequency has the value
+* of a plain resistor, and a transient behind a sensitivity analysis its
+* sources, is held by tests/regression/pipe/sens-rows-dec.cmd and
+* sens-keep-tran.cmd.
 *
 * See transition-ramp.cmd for how this directory asserts, and
 * collapse-ref.cmd for the checks.

@@ -1,0 +1,12 @@
+* tests/regression/pipe: a low pass between a source and a supply
+*
+* The source has an ac value. The supply and the current source have
+* none: in an ac analysis the supply is 0 V and the current source
+* carries nothing.
+v1 in 0 dc 1 ac 1
+r1 in out 1k
+c1 out 0 100n
+r2 out dd 1k
+vdd dd 0 dc 2
+ib 0 out dc 1m
+.end

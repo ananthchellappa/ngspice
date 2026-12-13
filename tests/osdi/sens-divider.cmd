@@ -26,8 +26,7 @@
 * behind the second setups of the first.
 *
 * Not asserted, because the analysis has them wrong: the AC sensitivities
-* of V(y) are all 0, where an ac analysis has V(y) follow the source, and
-* that of the built-in r2 is 0 at the second frequency.
+* of V(y) are all 0, where an ac analysis has V(y) follow the source.
 *
 * The order: sens, sens, sens ac, op, pz, sens. The pole-zero analysis is
 * there for the setup it does (pz-lowpass.cmd): what it answers for this

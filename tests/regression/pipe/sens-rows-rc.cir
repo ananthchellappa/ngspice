@@ -1,0 +1,18 @@
+* tests/regression/pipe: three resistors and two capacitors behind a source
+*
+* Two low passes in a row and a load. Their corners lie near 1 kHz, so the
+* sensitivity of v(3) to every value is another number at each frequency
+* between 1 kHz and 100 kHz, with a real and an imaginary part.
+*
+* The load ends at a supply, and a current source feeds node 3. Neither
+* has an ac value: in an ac analysis the supply is 0 V and the current
+* source carries nothing, at every frequency.
+v1 1 0 dc 1 ac 1
+r1 1 2 1k
+c1 2 0 100n
+r2 2 3 2k
+c2 3 0 47n
+r3 3 9 3k
+vdd 9 0 dc 2
+ib 0 3 dc 1m
+.end

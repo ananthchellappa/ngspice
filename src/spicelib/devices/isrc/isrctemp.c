@@ -20,8 +20,6 @@ ISRCtemp(GENmodel *inModel, CKTcircuit *ckt)
     ISRCinstance *here;
     double radians;
 
-    NG_IGNORE(ckt);
-
     /*  loop through all the voltage source models */
     for( ; model != NULL; model = ISRCnextModel(model)) {
 
@@ -29,7 +27,12 @@ ISRCtemp(GENmodel *inModel, CKTcircuit *ckt)
         for (here = ISRCinstances(model); here != NULL ;
                 here=ISRCnextInstance(here)) {
 
-            if(here->ISRCacGiven && !here->ISRCacMGiven) {
+            /* The word ac alone is an amplitude of 1, which the pass
+             * of an analysis has taken. Not in a pass of the
+             * sensitivity analysis, which perturbs the parameters of
+             * the source: a phase that is given only there is the
+             * phase of a source that has no amplitude. */
+            if(here->ISRCacGiven && !here->ISRCacMGiven && !ckt->CKTsensTemp) {
                 here->ISRCacMag = 1;
             }
             if(here->ISRCacGiven && !here->ISRCacPGiven) {
@@ -37,9 +40,16 @@ ISRCtemp(GENmodel *inModel, CKTcircuit *ckt)
             }
             if (!here->ISRCdcGiven && !here->ISRCfuncTGiven) {
                 /* no DC value, no transient value */
-                SPfrontEnd->IFerrorf(ERR_INFO,
-                    "%s: has no value, DC 0 assumed",
-                    here->ISRCname);
+                if (!ckt->CKTsensTemp) {
+                    /* Keep quiet in a pass of the sensitivity
+                     * analysis: it comes here three times for every
+                     * parameter, and once more for every frequency.
+                     * The job of the circuit is not asked, which may
+                     * be one that has ended and is freed. */
+                    SPfrontEnd->IFerrorf(ERR_INFO,
+                        "%s: has no value, DC 0 assumed",
+                        here->ISRCname);
+                }
             }
             else if (here->ISRCdcGiven && here->ISRCfuncTGiven
                     && here->ISRCfunctionType != TRNOISE

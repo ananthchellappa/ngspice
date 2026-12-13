@@ -298,24 +298,35 @@ checker.
   not traced: the analysis takes the setup down and makes it again at
   every frequency, which clears the solution and the states, and loads
   the circuit once.
-- `sens ... ac` perturbs the parameter `ac` of every resistor, which
-  is a given value from then on, with either solver. The sensitivity
-  to the resistance is 0 from the second frequency on, and behind the
-  analysis `alter r4 = 8k` moves the operating point and not an ac
-  analysis: `show r4` has the resistance 8000 and `ac` 4000.
-- `sens ... ac lin` of more than one point does not have the
-  frequencies it was asked for, with either solver: `lin 3 1k 3k` is
-  1 kHz, 666.7 kHz and 444.4 MHz. `inc_freq()` of `cktsens.c` asks for
-  `LINEAR`, which is 3, where the steps of this analysis are
-  `SENS_LINEAR`, 15, and its neighbours, and so multiplies always.
-- Behind any sensitivity analysis, dc or ac, a transient has every
+- `sens ... ac` and the parameter `ac` of a resistor: fixed since, see
+  `0108`. The analysis perturbed the `ac` of every resistor and set
+  the old value again, and `RESparam()` notes a parameter that is set
+  as given: the resistor had an ac resistance of its own from then
+  on, with either solver. The sensitivity to the resistance was 0 from
+  the second frequency on, and behind the analysis `alter r4 = 8k`
+  moved the operating point and not an ac analysis: `show r4` had the
+  resistance 8000 and `ac` 4000. The analysis now puts back what
+  setting a parameter changed in the device, so every row has the
+  values of its frequency and the resistor follows `alter`:
+  `tests/regression/pipe/sens-rows-dec.cmd` and `sens-keep-alter.cmd`.
+- `sens ... ac lin` of more than one point: fixed since, see `0108`.
+  It did not have the frequencies it was asked for, with either
+  solver: `lin 3 1k 3k` was 1 kHz, 666.7 kHz and 444.4 MHz.
+  `inc_freq()` of `cktsens.c` asked for `LINEAR`, which is 3, where
+  the steps of this analysis are `SENS_LINEAR`, 15, and its
+  neighbours, and so multiplied always. The sweep is 1 kHz, 2 kHz and
+  3 kHz now: `tests/regression/pipe/sens-rows-lin.cmd`.
+- A transient behind a sensitivity analysis: fixed since, see `0108`.
+  Behind any sensitivity analysis, dc or ac, a transient had every
   plain voltage source at 0 V, with either solver, and upstream's 45.2
-  does the same. The analysis perturbs the parameters `pwr` and `freq`
-  of the source and sets them back, and `VSRCparam()` makes the source
-  a port source for either. The diode deck of `sens-klu.cmd`:
-  `tran 1u 2u` has 5 V at the source and 3.127 V at node 3 before
-  `sens v(3) dc`, and 0 V and 6e-19 V behind it. An operating point
-  and a dc sweep behind it have the 5 V.
+  does the same. The analysis perturbed the parameters `pwr` and
+  `freq` of the source and set the old values again, and `VSRCparam()`
+  makes the source a port source for either. The diode deck of
+  `sens-klu.cmd`: `tran 1u 2u` had 5 V at the source and 3.127 V at
+  node 3 before `sens v(3) dc`, and 0 V and 6e-19 V behind it. It is
+  the cause of the first of these three, and the same change: the
+  transient behind the analysis has the values of the one before it,
+  `tests/regression/pipe/sens-keep-tran.cmd`.
 - With an analog code model of XSPICE in the circuit a sensitivity
   analysis ends ngspice, dc and ac, with either solver: "Internal
   Error: node allocation in DEVsetup() during sensitivity analysis",

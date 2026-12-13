@@ -30,13 +30,13 @@
 * perturbs every other parameter of the devices too, with both solvers;
 * those vectors are not compared.
 *
-* Three things that the ac analysis does with both solvers shape the two
-* decks and the checks (doc/codex/issues/0102, "Also Met, Not Changed"):
-* it takes a diode at 0 V and without its capacitance, so the diode here
-* has a saturation current that lets it conduct there; from the second
-* frequency on the sensitivity to the value of a resistor is 0; and a
-* linear sweep of more than one point does not have the frequencies that
-* were asked for, so the sweep is one by decades.
+* One thing that the ac analysis does with both solvers shapes the diode
+* deck (doc/codex/issues/0102, "Also Met, Not Changed"): it takes a diode
+* at 0 V and without its capacitance, so the diode here has a saturation
+* current that lets it conduct there. The sweeps are by decades. That a
+* row behind the first has the values of its frequency, the resistors
+* too, and that a linear sweep has its frequencies, is held by
+* sens-rows-dec.cmd and sens-rows-lin.cmd.
 *
 * Every check is fail-fast with 'quit 1'. That an analysis left a plot of
 * its own is checked first. The two plots of an analysis are kept by name,

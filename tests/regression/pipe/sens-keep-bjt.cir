@@ -1,0 +1,13 @@
+* tests/regression/pipe: a transistor in its active region
+*
+* 0.68 V at the base of a transistor with 5 Ohm at its emitter and 1 kOhm
+* at its collector: about 0.25 mA, so v(c) lies between the supply and the
+* base and moves with every value of the circuit. The model gives is, bf
+* and vaf and leaves the other parameters at their defaults.
+v1 in 0 dc 2
+vb b 0 dc 0.68
+rc in c 1k
+q1 c b e qmod
+re e 0 5
+.model qmod npn(is=1e-15 bf=100 vaf=20)
+.end

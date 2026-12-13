@@ -1,0 +1,11 @@
+* tests/regression/pipe: three sources without a dc value
+*
+* A voltage source and a current source with an ac value only, and a
+* voltage source without any value between them and the divider.
+v1 in 0 ac 1
+vs in a
+r1 a out 1k
+r2 out 0 1k
+c1 out 0 100n
+ib 0 out ac 0.5
+.end

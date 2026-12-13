@@ -58,8 +58,9 @@
 * 0.4998750 at every frequency, and changes with the 1 kOhm at b as the
 * divider says, which it does not at all where a and b are left apart.
 * That analysis is run with Sparse. The two resistors are read at the
-* first frequency: at the later ones ngspice has 0 for a plain resistor
-* in any circuit, which is not the subject here.
+* first frequency. It need not be that one: that a later frequency has
+* the value of a plain resistor is held by
+* tests/regression/pipe/sens-rows-dec.cmd.
 *
 * The test fails on a loader that leaves such a tie open (n1 to n5 have
 * 0.9995002 V at a), on one that makes a branch where the circuit has

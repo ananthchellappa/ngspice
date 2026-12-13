@@ -283,6 +283,10 @@ struct CKTcircuit {
     unsigned int CKTkeepOpInfo:1; /* flag for small signal analyses */
     unsigned int CKTcopyNodesets:1; /* NodesetFIX */
     unsigned int CKTnodeDamping:1; /* flag for node damping fix */
+    unsigned int CKTsensTemp:1; /* DEVtemperature is called from inside
+                                   the sensitivity analysis: for a
+                                   device of which it perturbs a
+                                   parameter, or anew for a frequency */
     double CKTabsDv;            /* abs limit for iter-iter voltage change */
     double CKTrelDv;            /* rel limit for iter-iter voltage change */
     int CKTtroubleNode;         /* Non-convergent node number */

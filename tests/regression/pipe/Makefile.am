@@ -48,7 +48,18 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	accuracy-tran-only.cmd \
 	option-defas.cmd \
 	accuracy-xspice.cmd \
-	instance-net-analysis.cmd
+	instance-net-analysis.cmd \
+	sens-keep-tran.cmd \
+	sens-keep-alter.cmd \
+	sens-keep-model.cmd \
+	sens-rows-lin.cmd \
+	sens-rows-dec.cmd \
+	sens-filter-words.cmd \
+	sens-keep-ac.cmd \
+	sens-keep-dtemp.cmd \
+	sens-note.cmd \
+	sens-phase.cmd \
+	sens-rows-oct.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -98,6 +109,11 @@ EXTRA_DIST = \
     emptyrow-only.cir \
     sens-klu-resistors.cir \
     sens-klu-diode.cir \
+    sens-rows-rc.cir \
+    sens-keep-bjt.cir \
+    sens-keep-supply.cir \
+    sens-keep-dtemp.cir \
+    sens-note.cir \
     accuracy-rc.inc \
     accuracy-ran.sp \
     accuracy-equal.sp \
@@ -154,7 +170,8 @@ CLEANFILES = \
 	radc_*.raw \
 	rdk_*.raw \
 	ers_*.txt \
-	ina_*.txt
+	ina_*.txt \
+	snt_*.txt
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

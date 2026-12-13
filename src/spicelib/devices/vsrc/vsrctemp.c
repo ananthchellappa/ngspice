@@ -20,8 +20,6 @@ VSRCtemp(GENmodel *inModel, CKTcircuit *ckt)
     VSRCinstance *here;
     double radians;
 
-    NG_IGNORE(ckt);
-
 #ifdef RFSPICE
     ckt->CKTportCount = 0;
     int* portIDs;
@@ -35,7 +33,12 @@ VSRCtemp(GENmodel *inModel, CKTcircuit *ckt)
         for (here = VSRCinstances(model); here != NULL ;
                 here=VSRCnextInstance(here)) {
 
-            if(here->VSRCacGiven && !here->VSRCacMGiven) {
+            /* The word ac alone is an amplitude of 1, which the pass
+             * of an analysis has taken. Not in a pass of the
+             * sensitivity analysis, which perturbs the parameters of
+             * the source: a phase that is given only there is the
+             * phase of a source that has no amplitude. */
+            if(here->VSRCacGiven && !here->VSRCacMGiven && !ckt->CKTsensTemp) {
                 here->VSRCacMag = 1;
             }
             if(here->VSRCacGiven && !here->VSRCacPGiven) {
@@ -43,9 +46,16 @@ VSRCtemp(GENmodel *inModel, CKTcircuit *ckt)
             }
             if (!here->VSRCdcGiven && !here->VSRCfuncTGiven) {
                 /* no DC value, no transient value */
-                SPfrontEnd->IFerrorf(ERR_INFO,
-                    "%s: has no value, DC 0 assumed",
-                    here->VSRCname);
+                if (!ckt->CKTsensTemp) {
+                    /* Keep quiet in a pass of the sensitivity
+                     * analysis: it comes here three times for every
+                     * parameter, and once more for every frequency.
+                     * The job of the circuit is not asked, which may
+                     * be one that has ended and is freed. */
+                    SPfrontEnd->IFerrorf(ERR_INFO,
+                        "%s: has no value, DC 0 assumed",
+                        here->VSRCname);
+                }
             }
             else if (here->VSRCdcGiven && here->VSRCfuncTGiven
                      && here->VSRCfunctionType != TRNOISE

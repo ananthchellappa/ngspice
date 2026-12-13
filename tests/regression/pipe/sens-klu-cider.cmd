@@ -18,9 +18,7 @@
 *   KLU     sens v(a) ac   refused: no plot
 *   KLU     sens v(a) dc   on the same circuit: runs, rs has a value
 *   Sparse  sens v(a) ac   on the circuit read anew: three rows, and rs
-*                          has a value (in the first row: behind it the
-*                          analysis has 0 for a resistor with both
-*                          solvers, doc/codex/issues/0102)
+*                          has a value
 *
 * It fails on a ngspice that runs into the factorization (exit status
 * 139) and on one that ends itself at the refusal. If the small signal

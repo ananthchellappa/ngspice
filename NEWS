@@ -575,6 +575,34 @@ Ngspice-47, June ??, 2026
       segmentation fault by another way. It now ends with a message
       that names option sparse, and ngspice goes on. See
       doc/codex/issues/0102, "Also Met, Not Changed".
+    + sens: behind a sensitivity analysis, dc or ac, the circuit was
+      another one, with Sparse and with KLU alike. A transient had
+      every voltage source at 0 V; alter of a resistor no longer moved
+      an ac analysis; a bipolar transistor carried no current; a
+      resistor no longer followed the temperature of the circuit, and
+      one with a dtemp had lost it.
+      Inside the analysis the sensitivity to every resistor was 0 from
+      the second frequency on, and a parameter of a transistor could
+      have 0 or a wrong number in the first row too (w of a level 14
+      transistor was 15 % off). The analysis sets every parameter of
+      every device, also one that the deck does not give, and setting
+      the old value again left the parameter given, a voltage source
+      a port source, a resistor with an ac resistance of its own. It
+      now puts back what setting a parameter changed in the device,
+      and what the device filled in for its other parameters while
+      that one was set.
+      What it answers in its first row for the value of a capacitor
+      or a source is as it was, and for a resistor too, but for one
+      with a temperature coefficient at a temperature away from the
+      nominal one, which was off (tc1=0.001 at 85 degrees: by 6 %).
+      sens ... ac lin has the frequencies it was asked for: lin 3 1k
+      3k was 1 kHz, 666.7 kHz and 444.4 MHz. sens ... ac oct has a
+      row for each octave up to the stop frequency: oct 1 1k 8k ended
+      at 2 kHz.
+      sens with seven or more filter words (sens v(4) r1 r2 ... dc)
+      wrote behind the list of the words, and a parameter that was
+      asked for could be missing from the plot.
+      See doc/codex/issues/0108.
 
 
 Ngspice-46, March 29th, 2026
