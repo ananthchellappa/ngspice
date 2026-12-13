@@ -209,6 +209,10 @@ Ngspice-47, June ??, 2026
       braces.
 
 - Bug fixes:
+    + .options defas=<area> sets the default source area of the MOS
+      devices. It was stored as the default drain area: a device
+      without AS had a source area of 0, and one without AD the drain
+      area that defas named. doc/codex/issues/0106
     + OSDI: absdelay() remains at the input of the operating point
       until the delay has passed; its output was 0 V from the first
       timestep until then. In an operating point found by optran it

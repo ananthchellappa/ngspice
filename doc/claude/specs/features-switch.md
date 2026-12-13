@@ -295,10 +295,6 @@ speed.
   have no lines here: `acct`, `noacct`, `noinit`, `norefvalue`, `list`,
   `node`, `opts`, `nopage`, `nomod`, which the front end acts on, and any
   other word, which becomes a variable of the front end.
-- The option `defas` has the default 0, read from the field that a device
-  uses. `CKTsetOpt()` writes a `defas` that is given into the field of
-  `defad`; the switch does not say so, and the option table is not changed
-  here.
 
 ## 10. Tests
 

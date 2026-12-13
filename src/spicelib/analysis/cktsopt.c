@@ -112,7 +112,7 @@ CKTsetOpt(CKTcircuit *ckt, JOB *anal, int opt, IFvalue *val)
         task->TSKdefaultMosAD = val->rValue;
         break;
     case OPT_DEFAS:
-        task->TSKdefaultMosAD = val->rValue;
+        task->TSKdefaultMosAS = val->rValue;
         break;
     case OPT_BYPASS:
         task->TSKbypass = val->iValue;

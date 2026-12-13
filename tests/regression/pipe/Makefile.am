@@ -46,6 +46,7 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	accuracy-preset.cmd \
 	accuracy-precedence.cmd \
 	accuracy-tran-only.cmd \
+	option-defas.cmd \
 	accuracy-xspice.cmd
 
 # A value of a device that is a complex number: only the numerical devices
