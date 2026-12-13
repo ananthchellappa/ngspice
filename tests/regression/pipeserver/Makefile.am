@@ -8,10 +8,21 @@
 ## .watch).  pipe-noterm.srv is 'ngspice -p' in the same surroundings, where
 ## it used to end in a segmentation fault.
 ## doc/claude/specs/pipe-server.md
+##
+## serve-accuracy.srv is here for its standard output, which the tests of
+## the option accuracy in tests/regression/pipe cannot see: the line
+## "Note: accuracy=..." at the start of a transient with a preset, with the
+## values the preset came to, and the listing of the option command. The
+## one listing stands behind a conservative transient and an
+## "option accuracy=liberal": it has the preset as it is set now, and RELTOL
+## and the method as they are set again behind the transient, not the
+## 0.0001 and the gear it was run with. It has a .lines, because the filter
+## of a .out takes every "Note: " line out.
+## doc/claude/specs/accuracy.md
 
 TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-fatal.srv serve-watch.srv serve-savedeck.srv pipe-noterm.srv \
-	serve-fatal-binmodel.srv
+	serve-fatal-binmodel.srv serve-accuracy.srv
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_server.sh $(top_builddir)/src/ngspice
 
@@ -20,7 +31,8 @@ EXTRA_DIST = \
 	serve-basic.out serve-eof.out serve-errors.out serve-circuit.out \
 	serve-fatal.out serve-watch.out serve-watch.watch \
 	serve-savedeck.out serve-fatal-binmodel.out \
-	pipe-noterm.flags pipe-noterm.lines
+	pipe-noterm.flags pipe-noterm.lines \
+	serve-accuracy.lines
 
 CLEANFILES = *.stdout *.stderr srv_*.deck
 

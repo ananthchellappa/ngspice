@@ -1,0 +1,22 @@
+set num_threads=1
+circbyline * srv accuracy
+circbyline v1 in 0 dc 5 pulse(5 0 1 1 1 20 50)
+circbyline r1 in out 1k
+circbyline c1 out 0 1m
+circbyline .options accuracy=liberal
+circbyline .end
+tran 1 200
+endreply A
+option accuracy=conservative
+tran 5 200
+endreply B
+option accuracy=liberal
+option
+endreply C
+option accuracy=conservative method=trap reltol=1e-2
+tran 5 200 0 8
+endreply D
+option accuracy=moderate
+tran 5 200
+endreply E
+quit

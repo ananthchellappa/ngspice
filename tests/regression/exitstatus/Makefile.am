@@ -161,6 +161,11 @@
 ## value short. It holds the last arm of the rule, "not a number". Their
 ## .invoke is load-bearing: no -r, no rawfile. Such files are read back in
 ## tests/regression/pipe.
+##
+## accuracy-bad-word.cir is the option accuracy with a word that is none of
+## its three: the message, which is on the standard error, and the run that
+## goes on with status 0. What the option does to a transient is in
+## tests/regression/pipe, accuracy-*.cmd.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -174,7 +179,8 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	model-typeless-if-dead-behav.cir model-typeless-if-live-behav.cir \
 	interp-save-unknown.cir rawfile-ac-device.cir \
 	rawfile-op-complex.cir rawfile-device-flag.cir \
-	rawfile-device-instance.cir
+	rawfile-device-instance.cir \
+	accuracy-bad-word.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) \
 	$(SHELL) $(top_srcdir)/tests/bin/check_status.sh $(top_builddir)/src/ngspice
@@ -252,7 +258,9 @@ EXTRA_DIST = \
 	rawfile-device-instance.status \
 	rawfile-device-instance.invoke \
 	rawfile-device-instance.err \
-	rawfile-device-instance.files
+	rawfile-device-instance.files \
+	accuracy-bad-word.status \
+	accuracy-bad-word.err
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -347,6 +355,8 @@ CLEANFILES = \
 	rawfile-device-instance.stderr.filtered \
 	rawfile-device-instance.stderr.expected \
 	rawfile-device-instance.raw \
+	accuracy-bad-word.stdout accuracy-bad-word.stderr \
+	accuracy-bad-word.stderr.filtered accuracy-bad-word.stderr.expected \
 	mtai_if.cir mtai_bad.cir \
 	op-empty-raw.raw \
 	rawspice.raw core core.*

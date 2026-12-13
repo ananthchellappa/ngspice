@@ -42,7 +42,11 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	emptyrow-values.cmd \
 	emptyrow-singular.cmd \
 	emptyrow-only.cmd \
-	sens-klu.cmd
+	sens-klu.cmd \
+	accuracy-preset.cmd \
+	accuracy-precedence.cmd \
+	accuracy-tran-only.cmd \
+	accuracy-xspice.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -84,7 +88,12 @@ EXTRA_DIST = \
     emptyrow-nocolumn.cir \
     emptyrow-only.cir \
     sens-klu-resistors.cir \
-    sens-klu-diode.cir
+    sens-klu-diode.cir \
+    accuracy-rc.inc \
+    accuracy-ran.sp \
+    accuracy-equal.sp \
+    accuracy-differ.sp \
+    accuracy-init.sp
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.

@@ -1,0 +1,20 @@
+* option accuracy with a word that is none of conservative, moderate, liberal
+*
+* .options accuracy=<word> is a preset of the transient analysis
+* (doc/claude/specs/accuracy.md). A word that is none of the three is
+* refused with a message that names it and the three, as a method that is
+* neither trap nor gear is refused: the option stays as it was, moderate
+* here, the other options of the card are taken, and the run goes on.
+*
+* Asserted: status 0 and the two lines on the standard error, the message
+* of the option and the line that the reader of the options adds to every
+* option it could not set (accuracy-bad-word.err). That the transient is
+* the one of a deck without the option is held by
+* tests/regression/pipe/accuracy-precedence.cmd.
+v1 in 0 dc 5 pulse(5 0 1 1 1 20 50)
+r1 in out 1k
+c1 out 0 1m
+.options accuracy=fast noacct
+.tran 5 200
+.print tran v(out)
+.end

@@ -87,6 +87,8 @@ CKTnewTask(CKTcircuit *ckt, TSKtask **taskPtr, IFuid taskName, TSKtask **defPtr)
         tsk->TSKlteAbstol       = def->TSKlteAbstol;
         tsk->TSKlteTrtol       = def->TSKlteTrtol;
         tsk->TSKnewtrunc       = def->TSKnewtrunc;
+        tsk->TSKaccuracy       = def->TSKaccuracy;
+        tsk->TSKmethodGiven    = def->TSKmethodGiven;
     } else {
 #endif /*CDHW*/
 
@@ -141,6 +143,8 @@ CKTnewTask(CKTcircuit *ckt, TSKtask **taskPtr, IFuid taskName, TSKtask **defPtr)
         tsk->TSKrelDv           = 2.0;
         tsk->TSKepsmin          = 1e-28;
         tsk->TSKminBreak        = 0; /* unset: the analysis picks it from its step */
+        tsk->TSKaccuracy        = ACCURACY_MODERATE;
+        tsk->TSKmethodGiven     = 0;
 #ifdef KLU
         tsk->TSKkluMODE         = CKTkluOFF;
         tsk->TSKkluMemGrowFactor = 1.2 ;

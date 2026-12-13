@@ -147,6 +147,23 @@ CKTsetOpt(CKTcircuit *ckt, JOB *anal, int opt, IFvalue *val)
         else if (strcmp(val->sValue,"gear")==0)
             task->TSKintegrateMethod=GEAR;
         else return(E_METHOD);
+        /* a method that was given is kept by every preset of accuracy */
+        task->TSKmethodGiven = 1;
+        break;
+    case OPT_ACCURACY:
+        /* Only the word is kept. What it stands for is worked out when a
+           transient starts (CKTdoJob, TRANinit), from the other options
+           as they are then: it does not matter which was given first. */
+        if (cieq(val->sValue, "moderate"))
+            task->TSKaccuracy = ACCURACY_MODERATE;
+        else if (cieq(val->sValue, "liberal"))
+            task->TSKaccuracy = ACCURACY_LIBERAL;
+        else if (cieq(val->sValue, "conservative"))
+            task->TSKaccuracy = ACCURACY_CONSERVATIVE;
+        else {
+            fprintf(stderr, "Error: option accuracy: '%s' is none of conservative, moderate, liberal; the option is left as it was\n", val->sValue);
+            return(E_PARMVAL);
+        }
         break;
     case OPT_TRYTOCOMPACT:
         task->TSKtryToCompact = (val->iValue != 0);
@@ -260,6 +277,21 @@ CKTsetOpt(CKTcircuit *ckt, JOB *anal, int opt, IFvalue *val)
     }
     return(0);
 }
+
+/* the word of a preset of the option accuracy, for a message or a listing */
+const char *
+CKTaccuracyWord(int accuracy)
+{
+    switch(accuracy) {
+    case ACCURACY_LIBERAL:
+        return("liberal");
+    case ACCURACY_CONSERVATIVE:
+        return("conservative");
+    default:
+        return("moderate");
+    }
+}
+
 static IFparm OPTtbl[] = {
 #ifdef XSPICE
 /* gtri - begin - wbk - add new options */
@@ -311,6 +343,7 @@ static IFparm OPTtbl[] = {
  { "lvlcod", 0, IF_INTEGER,"Generate machine code" },
  { "lvltim", 0, IF_INTEGER,"Type of timestep control" },
  { "method", OPT_METHOD, IF_SET|IF_STRING,"Integration method" },
+ { "accuracy", OPT_ACCURACY, IF_SET|IF_STRING,"Preset of the transient analysis" },
  { "maxord", OPT_MAXORD, IF_SET|IF_INTEGER,"Maximum integration order" },
  { "indverbosity", OPT_INDVERBOSITY, IF_SET|IF_INTEGER,"Control Inductive Systems Check (coupling)" },
  { "xmu", OPT_XMU, IF_SET|IF_REAL,"Coefficient for trapezoidal method" },

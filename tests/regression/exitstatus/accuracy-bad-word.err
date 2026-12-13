@@ -1,0 +1,2 @@
+Error: option accuracy: 'fast' is none of conservative, moderate, liberal; the option is left as it was
+setAnalysisParm(options) ci_curOpt: parameter value out of range or the wrong type

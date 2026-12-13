@@ -25,12 +25,19 @@ int TRANinit(CKTcircuit	*ckt, JOB *anal)
 
     /*  Maximum step size is limited to tstep given by .tran tstep tstop <tstart <tmax>>.
         May be overridden to a value (tstop - tstart)/50 by 'set nostepsizelimit'.
-        Both may be overriden by setting tmax. */
+        Both may be overriden by setting tmax.
+        Option accuracy: liberal overrides the limit to tstep as 'set nostepsizelimit'
+        does, conservative has (tstop - tstart)/100 in the place of (tstop - tstart)/50. */
     if(ckt->CKTmaxStep == 0) {
-        if ((ckt->CKTstep < ( ckt->CKTfinalTime - ckt->CKTinitTime )/50.0) && !cp_getvar("nostepsizelimit", CP_BOOL, NULL, 0))
+        double bound;
+        if (ckt->CKTaccuracy == ACCURACY_CONSERVATIVE)
+            bound = ( ckt->CKTfinalTime - ckt->CKTinitTime )/100.0;
+        else
+            bound = ( ckt->CKTfinalTime - ckt->CKTinitTime )/50.0;
+        if ((ckt->CKTstep < bound) && ckt->CKTaccuracy != ACCURACY_LIBERAL && !cp_getvar("nostepsizelimit", CP_BOOL, NULL, 0))
             ckt->CKTmaxStep = ckt->CKTstep;
         else
-            ckt->CKTmaxStep = ( ckt->CKTfinalTime - ckt->CKTinitTime )/50.0;
+            ckt->CKTmaxStep = bound;
     }
 
     ckt->CKTdelmin = 1e-11*ckt->CKTmaxStep;	/* XXX */

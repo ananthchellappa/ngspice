@@ -1,5 +1,6 @@
 #include "ngspice/ngspice.h"
 #include "ngspice/cktdefs.h"
+#include "ngspice/tskdefs.h"
 #include "ngspice/ftedefs.h"
 #include "ngspice/bool.h"
 #include "circuits.h"
@@ -86,6 +87,10 @@ com_option(wordlist *wl)
         printf("xmu = %g\n", circuit->CKTxmu);
         printf("indverbosity = %d\n", circuit->CKTindverbosity);
         printf("epsmin = %g\n", circuit->CKTepsmin);
+        /* as it is set now, which the next transient takes; the lines
+           around it have what the analysis that ran last was given */
+        printf("accuracy = %s\n",
+               CKTaccuracyWord(ft_curckt->ci_defTask->TSKaccuracy));
 
         printf("\nMatrix solver:\n");
 #ifdef KLU

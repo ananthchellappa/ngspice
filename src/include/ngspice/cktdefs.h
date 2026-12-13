@@ -340,6 +340,17 @@ struct CKTcircuit {
     double CKTopvmax;   /* .options OPVMAX: a solution with a node voltage
                            beyond it is no operating point; 0 is no limit */
 
+    int CKTaccuracy;    /* .options ACCURACY: the preset of the transient
+                           analysis. TRANinit() takes the largest time step
+                           from it. The RELTOL and the method of the preset
+                           are in CKTreltol and CKTintegrateMethod while a
+                           transient runs, and at no other time. */
+/* The presets. Moderate is 0, which a task and a circuit that were never
+   given the option hold, and changes nothing. */
+#define ACCURACY_MODERATE 0
+#define ACCURACY_LIBERAL 1
+#define ACCURACY_CONSERVATIVE 2
+
     int CKTeventRequest;    /* what the statement of a Verilog-A event asked
                                for at the point that was solved last:
                                $finish, $stop (src/osdi/osdievent.c). The
@@ -359,6 +370,7 @@ extern int CKTacDump(CKTcircuit *, double , runDesc *);
 extern int CKTacLoad(CKTcircuit *);
 extern int CKTaccept(CKTcircuit *);
 extern int CKTacct(CKTcircuit *, JOB *, int , IFvalue *);
+extern const char *CKTaccuracyWord(int);
 extern int CKTask(CKTcircuit *, GENinstance *, int , IFvalue *, IFvalue *);
 extern int CKTaskAnalQ(CKTcircuit *, JOB *, int , IFvalue *, IFvalue *);
 extern int CKTaskNodQst(CKTcircuit *, CKTnode *, int , IFvalue *, IFvalue *);

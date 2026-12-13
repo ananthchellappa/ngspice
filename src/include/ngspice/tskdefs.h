@@ -81,6 +81,13 @@ struct TSKtask {
 
     double TSKopvmax;   /* .options OPVMAX */
 
+    int TSKaccuracy;    /* .options ACCURACY: the preset of the transient
+                           analysis, an ACCURACY_ value of cktdefs.h. Only
+                           the word is kept here; what it stands for is
+                           worked out when a transient starts. */
+    unsigned int TSKmethodGiven:1; /* .options METHOD was given, so a
+                                      preset leaves the method alone */
+
 };
 
 #endif

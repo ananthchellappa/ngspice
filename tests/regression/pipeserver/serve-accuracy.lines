@@ -1,0 +1,11 @@
+Note: accuracy=liberal: reltol=0.01 method=trap maxstep=4
+A status=ok errors=0
+Note: accuracy=conservative: reltol=0.0001 method=gear maxstep=2
+B status=ok errors=0
+Integration Method = TRAPEZOIDAL
+reltol      (current) = 0.001
+accuracy = liberal
+C status=ok errors=0
+Note: accuracy=conservative: reltol=0.001 method=trap maxstep=8
+D status=ok errors=0
+E status=ok errors=0

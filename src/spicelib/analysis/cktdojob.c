@@ -29,6 +29,48 @@ Modified: 2000 AlansFixes
 
 extern SPICEanalysis* analInfo[];
 
+/* The option accuracy is a preset of the transient analysis and of no
+ * other job. The jobs of a task share the circuit, and those that run
+ * before and behind a transient have RELTOL and the method as they are
+ * set. So the preset is not written into the task: it is put on the
+ * circuit when the transient job starts, from what the task holds then,
+ * and taken off when the job has ended. RELTOL is scaled whatever was
+ * set, the method is changed only if none was given. The largest time
+ * step is TRANinit()'s, which has read CKTaccuracy before this is called. */
+static void
+accuracy_put_on(CKTcircuit* ckt, TSKtask* task, int reset)
+{
+    double reltol = task->TSKreltol;
+
+    switch (task->TSKaccuracy) {
+    case ACCURACY_LIBERAL:
+        /* ten times as loose, up to 1e-2, and never tighter than it is set */
+        ckt->CKTreltol = MAX(reltol, MIN(10 * reltol, 1e-2));
+        break;
+    case ACCURACY_CONSERVATIVE:
+        ckt->CKTreltol = 0.1 * reltol;
+        if (!task->TSKmethodGiven)
+            ckt->CKTintegrateMethod = GEAR;
+        break;
+    default:
+        return;
+    }
+
+    /* at the start of a transient, not when one that was stopped goes on */
+    if (reset)
+        fprintf(stdout, "Note: accuracy=%s: reltol=%g method=%s maxstep=%g\n",
+            CKTaccuracyWord(task->TSKaccuracy), ckt->CKTreltol,
+            ckt->CKTintegrateMethod == GEAR ? "gear" : "trap",
+            ckt->CKTmaxStep);
+}
+
+static void
+accuracy_take_off(CKTcircuit* ckt, TSKtask* task)
+{
+    ckt->CKTreltol = task->TSKreltol;
+    ckt->CKTintegrateMethod = task->TSKintegrateMethod;
+}
+
 int
 CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
 {
@@ -123,6 +165,7 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
     ckt->CKTlteAbstol = task->TSKlteAbstol;
     ckt->CKTlteTrtol = task->TSKlteTrtol;
     ckt->CKTnewtrunc = task->TSKnewtrunc;
+    ckt->CKTaccuracy = task->TSKaccuracy;
 
     fprintf(stdout, "Doing analysis at TEMP = %f and TNOM = %f\n\n",
         ckt->CKTtemp - CONSTCtoK, ckt->CKTnomTemp - CONSTCtoK);
@@ -225,8 +268,15 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                     if (reset)
                         error = OSDIanalysisStart(ckt);
 #endif
-                    if (!error)
+                    if (!error) {
+                        int preset = analInfo[i]->an_func == DCtran &&
+                            task->TSKaccuracy != ACCURACY_MODERATE;
+                        if (preset)
+                            accuracy_put_on(ckt, task, reset);
                         error = analInfo[i]->an_func(ckt, reset);
+                        if (preset)
+                            accuracy_take_off(ckt, task);
+                    }
                     /* txl, cpl addition */
                     if (error == 1111) break;
                 }

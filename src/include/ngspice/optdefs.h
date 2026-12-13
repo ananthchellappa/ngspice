@@ -137,6 +137,7 @@ enum {
     OPT_LTETRTOL,
     OPT_NEWTRUNC,
     OPT_OPVMAX,
+    OPT_ACCURACY,
 };
 
 #ifdef XSPICE

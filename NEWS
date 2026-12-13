@@ -114,6 +114,19 @@ Ngspice-47, June ??, 2026
       print @m1[region], show m1 : region, save @m1[region].
     + ngspice -v, the banner, the version command and the Command: line
       of a rawfile name the branch of this fork: ngspice-55.
+    + .option accuracy=conservative|moderate|liberal: a preset of the
+      transient analysis, after errpreset of Spectre. moderate is the
+      default and changes nothing. liberal has RELTOL ten times as
+      loose, 1e-2 at most, and a largest time step of (tstop-tstart)/50
+      also when tstep is smaller. conservative has a tenth of RELTOL,
+      method gear unless a method is given, and a largest time step of
+      (tstop-tstart)/100 or tstep, whichever is smaller. A tmax on the
+      .tran card stays. Only the transient is changed, with its
+      operating point: op, dc, ac and the other analyses run with the
+      options as they are set. A transient with a preset prints the
+      values it came to ("Note: accuracy=liberal: reltol=0.01
+      method=trap maxstep=..."), and the option command lists the
+      preset. doc/claude/specs/accuracy.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models
