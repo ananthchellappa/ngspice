@@ -18,7 +18,7 @@ TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/che
 
 ## the samples: a file for the drivers that are given commands, a file and
 ## its answer for the pipe server, a specification and its reference for the
-## model QA
+## model QA, a command line for the driver of the run log
 
 EXTRA_DIST = \
 	$(TESTS) \
@@ -27,6 +27,7 @@ EXTRA_DIST = \
 	$(TESTS:.cir=-pipe.cmd) \
 	$(TESTS:.cir=-server.srv) \
 	$(TESTS:.cir=-server.out) \
+	$(TESTS:.cir=-cli.cli) \
 	$(TESTS:.cir=-qa)
 
 # what a failing run leaves behind

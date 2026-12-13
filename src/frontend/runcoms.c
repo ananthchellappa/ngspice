@@ -388,6 +388,9 @@ static int dosim(
         }
         else {
             (void) fclose(rawfileFp);
+            if (wl) {
+                runlog_rawfile(wl->wl_word);
+            }
         }
     }
     ft_curckt->ci_runonce = TRUE;

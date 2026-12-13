@@ -1,0 +1,10 @@
+# ngspice -b -D norunlog prints no run log, and what it prints is byte for
+# byte what a ngspice without the run log prints for the deck:
+# batch-norunlog.ref is the output of the build before the run log.
+# doc/claude/specs/run-log.md
+args -b -D norunlog
+deck op-control.cir
+
+out same batch-norunlog.ref
+out lacks ^Run:
+err lacks ^Run:

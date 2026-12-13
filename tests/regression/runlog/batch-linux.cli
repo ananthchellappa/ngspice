@@ -1,0 +1,14 @@
+# The start of the run log on Linux, where every datum has a source:
+# five lines, the executable and the host among them, in this order.
+# doc/claude/specs/run-log.md
+requires linux
+args -b
+deck rc-control.cir
+
+out seq ^Run: version ngspice-[0-9]+, built [^,]+, features [A-Za-z ]+$
+out seq ^Run: exe /.+$
+out seq ^Run: host [^ ,]+, cpus [1-9][0-9]*, load [0-9]+\.[0-9]{2} [0-9]+\.[0-9]{2} [0-9]+\.[0-9]{2}, memory [0-9]+\.[0-9] GB, available [0-9]+\.[0-9] GB$
+out seq ^Run: start [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}, pid [1-9][0-9]*, cwd /.+$
+out seq ^Run: cmd .+ -n -b .*rc-control\.cir$
+out seq ^Circuit: \*
+out count 5 5 ^Run: (version|exe|host|start|cmd) .

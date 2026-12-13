@@ -25,7 +25,9 @@ export SPICE_SCRIPTS
 SPICE=$1
 TEST=$2
 
-FILTER="SPARSE|KLU|CPU|Dynamic|Note|Circuit|Trying|Reference|Date|Doing|---|v-sweep|time|est|Error|Warning|Data|Index|trans|acan|oise|nalysis|ole|Total|memory|urrent|Got|Added|BSIM|bsim|B4SOI|b4soi|codemodel|^binary raw file|^ngspice.*done|Operating"
+# "^Run: " is the run log of a batch run (doc/claude/specs/run-log.md):
+# its lines carry the host, the date and the load.
+FILTER="SPARSE|KLU|CPU|Dynamic|Note|Circuit|Trying|Reference|Date|Doing|---|v-sweep|time|est|Error|Warning|Data|Index|trans|acan|oise|nalysis|ole|Total|memory|urrent|Got|Added|BSIM|bsim|B4SOI|b4soi|codemodel|^binary raw file|^ngspice.*done|Operating|^Run: "
 
 testname=`basename $TEST .cir`
 testdir=`dirname $TEST`

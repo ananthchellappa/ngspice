@@ -154,6 +154,7 @@ com_resume(wordlist *wl)
             (void) unlink(last_used_rawfile);
         } else {
             (void) fclose(rawfileFp);
+            runlog_rawfile(last_used_rawfile);
         }
     }
     /*end saj*/

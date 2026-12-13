@@ -1,0 +1,30 @@
+# The run log of a deck that is run from its .control section. Such a run
+# prints no accounting, and it has the lines of the log all the same: two
+# analyses with their settings and their end, and the end of the run.
+# An operating point has one settings line and no time points. Its
+# iterations are its own, one digit, not what the circuit has counted
+# since the transient before it, which has more than a hundred.
+# The deck sets accuracy=moderate, which is the simulator without the
+# option: no note of a preset.
+# doc/claude/specs/run-log.md
+args -b
+deck rc-control.cir
+
+out seq ^Run: version ngspice-[0-9]+
+out seq ^Circuit: \*
+out seq ^Run: begin tran, temp 27, tnom 27, reltol 1e-03, abstol 1e-12, vntol 1e-06, gmin 1e-12, solver sparse, threads 1( \(default 2\))?$
+out seq ^Run: \+ accuracy moderate, method trap, trtol 7, chgtol 1e-14, maxstep 1e-10$
+out seq ^Run: end tran, accepted [1-9][0-9]*, rejected [0-9]+, iterations [1-9][0-9]*, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s$
+out seq ^Run: begin op, temp 27, tnom 27, reltol 1e-03, abstol 1e-12, vntol 1e-06, gmin 1e-12, solver sparse, threads 1( \(default 2\))?$
+out seq ^Run: end op, iterations [1-9], elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s$
+out seq ^Note: Simulation executed from \.control section
+out seq ^Run: end run, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s, peak ([1-9][0-9]*\.[0-9]|0\.[1-9]) MB$
+
+out once ^Run: \+ [a-z]
+out count 2 2 ^Run: .*threads 1( |,|$)
+out count 2 2 ^Run: begin [a-z]
+out count 3 3 ^Run: end [a-z]
+out lacks ^Run: rawfile
+out lacks ^Run: .* =( |$)
+out lacks ^Total analysis time
+out lacks ^Note: accuracy

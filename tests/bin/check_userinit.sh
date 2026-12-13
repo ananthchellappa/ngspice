@@ -52,6 +52,8 @@
 #                                             <base>-pipe.cmd
 #                 check_cmc.sh                <base>-qa/qaSpec, with
 #                                             <base>-qa/reference
+#                 check_cli.sh                <base>-cli.cli, which runs
+#                                             the deck
 #             The driver has to pass, there must be no witness after it, and
 #             HOME must hold nothing but the .spiceinit. (A history is
 #             written only by a simulator that was built with readline or
@@ -183,6 +185,7 @@ for driver in $drivers ; do
         check_server.sh)             sample=$testdir/$testname-server.srv ;;
         check_pipe.sh|check_osdi.sh) sample=$testdir/$testname-pipe.cmd ;;
         check_cmc.sh)                sample=$testdir/$qa/qaSpec ;;
+        check_cli.sh)                sample=$testdir/$testname-cli.cli ;;
         # this driver
         check_userinit.sh)           continue ;;
         # starts no simulator

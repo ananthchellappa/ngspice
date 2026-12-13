@@ -989,6 +989,10 @@ int main(int argc, char **argv)
 
     ivars(argv[0]); /* Create internal variables */
 
+    /* the run log names the command line as it was given: getopt_long()
+       below puts the options in front of the other words */
+    runlog_command_line(argc, argv);
+
     /* Set default data sources */
     cp_in  = stdin;
     cp_out = stdout;
@@ -1441,6 +1445,14 @@ int main(int argc, char **argv)
 
 
 #ifdef SIMULATOR
+
+    /* The run log of a batch run starts here: the init files, which may
+       hold 'set norunlog', have been read, and the deck has not. Server
+       mode has the rawfile on its standard output and no log. */
+    if (ft_servermode)
+        runlog_server();
+    else if (ft_batchmode)
+        runlog_batch();
 
     /* Pass 2 -- get the filenames. If we are spice, then this means
      * build a circuit for this file. If this is in server mode, don't

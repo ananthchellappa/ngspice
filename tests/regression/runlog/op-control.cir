@@ -1,0 +1,14 @@
+* run log: a divider, an operating point by command
+*
+* The deck of batch-norunlog.cli. What it prints has no time, no date and
+* no size in it, so the whole of it can be compared.
+* doc/claude/specs/run-log.md
+v1 in 0 dc 1
+r1 in out 1k
+r2 out 0 1k
+.control
+set num_threads=1
+op
+echo the operating point is done
+.endc
+.end

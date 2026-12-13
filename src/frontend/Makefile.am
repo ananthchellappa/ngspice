@@ -182,6 +182,7 @@ libfte_la_SOURCES = \
     runcoms.h   \
     runcoms2.c  \
     runcoms2.h  \
+    runlog.c    \
     shyu.c      \
     shyu.h      \
     signal_handler.c \

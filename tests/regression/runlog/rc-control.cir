@@ -1,0 +1,17 @@
+* run log: an RC stage, a transient and an operating point by command
+*
+* The deck of batch-control.cli. A deck that is run from its .control
+* section prints no accounting; the run log has its lines all the same.
+* accuracy=moderate is the simulator without the option: no "Note:
+* accuracy" line.
+* doc/claude/specs/run-log.md
+v1 in 0 pulse(0 1 0 1n 1n 10n 20n)
+r1 in out 1k
+c1 out 0 1p
+.options accuracy=moderate
+.control
+set num_threads=1
+tran 0.1n 5n
+op
+.endc
+.end

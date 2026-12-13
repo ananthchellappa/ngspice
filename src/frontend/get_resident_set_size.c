@@ -44,6 +44,21 @@ unsigned long long getPeakRSS(void)
     /* Linux ---------------------------------------------------- */
     unsigned long long rss = 0L;
     FILE* fp = NULL;
+    char line[256];
+    /* "VmHWM: n kB" in /proc/self/status: the largest resident set size
+       the process has had */
+    if ( (fp = fopen( "/proc/self/status", "r" )) != NULL )
+    {
+        while ( fgets( line, sizeof(line), fp ) != NULL )
+            if ( sscanf( line, "VmHWM: %llu", &rss ) == 1 )
+            {
+                fclose( fp );
+                return rss * 1024;
+            }
+        fclose( fp );
+    }
+    /* A /proc without that line (Cygwin): the size of the program as it
+       is now, which is no peak. */
     if ( (fp = fopen( "/proc/self/statm", "r" )) == NULL )
             return (unsigned long long) 0L; /* Can't open? */
     if ( fscanf( fp, "%llu", &rss ) != 1 )

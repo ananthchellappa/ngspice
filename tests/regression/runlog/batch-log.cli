@@ -1,0 +1,22 @@
+# The run log of a batch run with -o: the lines are in the log file, and
+# none is on the standard output. Without a rawfile the run ends with one
+# line.
+# doc/claude/specs/run-log.md
+args -b -o batch-log.log
+deck rc-tran.cir
+writes batch-log.log
+
+file=batch-log.log seq ^Run: version ngspice-[0-9]+
+file=batch-log.log seq ^Run: start [0-9]
+file=batch-log.log seq ^Run: cmd .+ -n -b -o batch-log\.log .*rc-tran\.cir$
+file=batch-log.log seq ^Circuit: \*
+file=batch-log.log seq ^Run: begin tran, temp 27, tnom 27, reltol 1e-03, abstol 1e-12, vntol 1e-06, gmin 1e-12, solver sparse, threads 1( \(default 2\))?$
+file=batch-log.log seq ^Run: \+ accuracy moderate, method trap, trtol 7, chgtol 1e-14, maxstep 1e-10$
+file=batch-log.log seq ^Run: end tran, accepted [1-9][0-9]*, rejected [0-9]+, iterations [1-9][0-9]*, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s$
+file=batch-log.log seq ^Index +time +v\(out\)
+file=batch-log.log seq ^Run: end run, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s, peak ([1-9][0-9]*\.[0-9]|0\.[1-9]) MB$
+file=batch-log.log count 7 9 ^Run:
+file=batch-log.log lacks ^Run: rawfile
+file=batch-log.log lacks ^Run: .* =( |$)
+out lacks ^Run:
+err lacks ^Run:

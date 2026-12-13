@@ -1,0 +1,11 @@
+# The settings lines of a circuit with a code model: it is run with
+# TRTOL 1, and the line has the 1 and marks it. The line of today that
+# tells of it is there as it was.
+# doc/claude/specs/run-log.md
+args -b
+deck rc-codemodel.cir
+
+out seq ^Reducing trtol to 1 for xspice 'A' devices$
+out seq ^Run: begin tran, temp 27
+out seq ^Run: \+ accuracy moderate, method trap, trtol 1 \(default 7\), chgtol 1e-14, maxstep 1e-10$
+out seq ^Run: end tran, accepted

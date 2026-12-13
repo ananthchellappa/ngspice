@@ -1,0 +1,18 @@
+# The run log of a transient that ends well, with the standard output and
+# the standard error in one pipe: the end line of the analysis stands
+# behind what the analysis printed, and before the table of the .print
+# card, which is printed after the run.
+# doc/claude/specs/run-log.md
+args -b
+deck rc-tran.cir
+
+both seq ^Run: cmd .
+both seq ^Circuit: \*
+both seq ^Doing analysis at TEMP = 27
+both seq ^Run: begin tran, temp 27
+both seq ^Run: \+ accuracy moderate, method trap
+both seq ^No\. of Data Rows : [0-9]
+both seq ^Run: end tran, accepted
+both seq ^Index +time +v\(out\)
+both seq ^Total analysis time \(seconds\) = [0-9]
+both seq ^Run: end run, elapsed

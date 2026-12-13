@@ -127,6 +127,33 @@ Ngspice-47, June ??, 2026
       values it came to ("Note: accuracy=liberal: reltol=0.01
       method=trap maxstep=..."), and the option command lists the
       preset. doc/claude/specs/accuracy.md
+    + A run log: ngspice -b prints about ten lines that start with
+      "Run: " on its standard output (the log file with -o), so that a
+      run can be traced afterwards. At the start the version and the
+      build, the executable, the host with its processors, load and
+      memory, the start time, the process id, the directory and the
+      command line. For every analysis the settings it is run with
+      (temp, tnom, reltol, abstol, vntol, gmin, solver, threads; for a
+      transient also accuracy, method, trtol, chgtol and the largest
+      step), a value that is not the default marked "reltol 1e-04
+      (default 1e-03)", and when it has returned its time points,
+      iterations, elapsed and processor time. At the end the time and
+      the peak memory of the run, and the size of the rawfile with the
+      free space of its file system. "set norunlog" in an init file or
+      -D norunlog turns the log off. Every other mode (interactive, -p,
+      --pipe-server, the shared library) prints it only when the
+      variable runlog is set, and prints what it printed before when
+      it is not; server mode (-s) never prints it. The lines are
+      written one by one, so a program that reads the run through a
+      pipe has them when they are printed. A batch run whose reader
+      ends early (ngspice -b -r file deck | head -3) is still made:
+      it prints into nothing from there on and writes its rawfile.
+      doc/claude/specs/run-log.md
+    + "Maximum ngspice program size" of the rusage command and of the
+      accounting of a batch run is the largest resident size the
+      process has had, on Linux too. There it was the whole virtual
+      size of the program at the moment of the question: no maximum,
+      and not the memory in use.
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

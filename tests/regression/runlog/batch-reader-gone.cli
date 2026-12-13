@@ -1,0 +1,22 @@
+# The run log does not end a run whose output nobody reads.
+#
+# 'ngspice -b -r file deck | head -3' is a run whose reader ends while it
+# runs. A write into such a pipe raises SIGPIPE, which ends the process.
+# Without the log the output of a short run is written at its end, behind
+# the rawfile. The log writes each of its lines at once, the first of them
+# before the deck is read: were the signal left alone, the run would end
+# there, with no simulation and an empty rawfile. So a line that cannot be
+# written is lost and the run goes on.
+# doc/claude/specs/run-log.md, section 4
+args -b -D filetype=ascii -r batch-reader-gone.raw
+deck rc-tran.cir
+reader gone
+writes batch-reader-gone.raw
+status 0
+
+# the transient was run and its rawfile is whole
+file=batch-reader-gone.raw seq ^Plotname: Transient Analysis
+file=batch-reader-gone.raw seq ^No\. Points: +[1-9][0-9]
+file=batch-reader-gone.raw seq ^Values:
+file=batch-reader-gone.raw seq ^[[:space:]]*[0-9]+[[:space:]]+5\.0+e-09$
+err lacks ^Run: 

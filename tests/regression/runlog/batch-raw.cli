@@ -1,0 +1,45 @@
+# The run log of a batch run with a rawfile: every line, in order.
+#
+# ngspice -b prints the log by default. Its start, five lines at most,
+# stands before the deck is read; each analysis has its settings before it
+# and one line after it; the run ends with its time and memory and with
+# the rawfile. Every line starts with "Run: ", none has " = " in it, and
+# the size it gives for the rawfile is the size of the file.
+# The items that only some platforms have are held in batch-linux.cli.
+# doc/claude/specs/run-log.md
+args -b -r batch-raw.raw
+deck rc-tran.cir
+writes batch-raw.raw
+
+out seq ^Run: version ngspice-[0-9]+(, built [^,]+)?(, features [A-Za-z ]+)?$
+out seq ^Run: start [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}, pid [1-9][0-9]*, cwd .+$
+out seq ^Run: cmd .+ -n -b -r batch-raw\.raw .*rc-tran\.cir$
+out seq ^Circuit: \*
+out seq ^Run: begin tran, temp 27, tnom 27, reltol 1e-03, abstol 1e-12, vntol 1e-06, gmin 1e-12, solver sparse, threads 1( \(default 2\))?$
+out seq ^Run: \+ accuracy moderate, method trap, trtol 7, chgtol 1e-14, maxstep 1e-10$
+out seq ^No\. of Data Rows : [0-9]
+out seq ^Run: end tran, accepted [1-9][0-9]*, rejected [0-9]+, iterations [1-9][0-9]*, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s$
+out seq ^Run: end run, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s, peak ([1-9][0-9]*\.[0-9]|0\.[1-9]) MB$
+out seq ^Run: rawfile @size:batch-raw.raw@ bytes, free [0-9]+\.[0-9] GB, name batch-raw\.raw$
+
+# each of them once, the start in five lines at most, and no other line
+out once ^Run: version ngspice-
+out once ^Run: start [0-9]
+out once ^Run: cmd .
+out once ^Run: begin [a-z]
+out once ^Run: \+ [a-z]
+out once ^Run: .*threads 1( |,|$)
+out once ^Run: end tran, accepted
+out once ^Run: end run, elapsed
+out once ^Run: rawfile
+out count 3 5 ^Run: (version|exe|host|start|cmd) .
+out count 8 10 ^Run:
+out lacks ^Run: .* =( |$)
+err lacks ^Run:
+
+# the accounting of a batch run is there as it was
+out once ^Total analysis time \(seconds\) = [0-9]
+out once ^Maximum ngspice program size =
+
+# a transient without the option accuracy has no note of a preset
+out lacks ^Note: accuracy

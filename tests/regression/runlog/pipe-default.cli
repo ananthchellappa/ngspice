@@ -1,0 +1,8 @@
+# ngspice -p prints no run log unless the variable runlog is set.
+# doc/claude/specs/run-log.md
+args -p
+stdin tran.cmd
+
+out has ^No\. of Data Rows : [0-9]
+out lacks ^Run:
+err lacks ^Run:

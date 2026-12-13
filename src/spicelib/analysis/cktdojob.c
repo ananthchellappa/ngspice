@@ -273,7 +273,12 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                             task->TSKaccuracy != ACCURACY_MODERATE;
                         if (preset)
                             accuracy_put_on(ckt, task, reset);
+                        /* the run log: the settings the analysis is
+                           run with, and what it took */
+                        runlog_begin(ckt, analInfo[i]->if_analysis.name,
+                            analInfo[i]->an_func == DCtran);
                         error = analInfo[i]->an_func(ckt, reset);
+                        runlog_end(ckt, error);
                         if (preset)
                             accuracy_take_off(ckt, task);
                     }

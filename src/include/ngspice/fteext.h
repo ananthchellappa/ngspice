@@ -345,6 +345,33 @@ extern int measure_precision;
 
 extern void ft_ckspace(void);
 
+/* runlog.c: the lines "Run: ..." on the standard output,
+   doc/claude/specs/run-log.md */
+
+/* set by the variables runlog and norunlog (options.c) */
+extern bool ft_runlog;
+extern bool ft_norunlog;
+/* main(): the command line as it was given; then, in batch mode, the
+   start of the log */
+extern void runlog_command_line(int argc, char **argv);
+extern void runlog_batch(void);
+/* server mode: no log, the standard output is the rawfile */
+extern void runlog_server(void);
+/* a circuit is loaded: the start of the log in the modes that print it
+   only when the variable runlog is set */
+extern void runlog_start(void);
+/* CKTdoJob(): before and behind the function of an analysis */
+extern void runlog_begin(CKTcircuit *ckt, const char *analysis, bool tran);
+extern void runlog_end(CKTcircuit *ckt, int error);
+/* the message of an analysis that failed has been printed: its end line,
+   which runlog_end() has held back, follows */
+extern void runlog_release(void);
+/* a rawfile has been written and closed */
+extern void runlog_rawfile(const char *name);
+/* the end of the log: when the process ends, and in the 'quit' of the
+   shared library, which does not end the process */
+extern void runlog_finish(void);
+
 /* runcoms.c */
 
 extern int ft_dorun(char *file);

@@ -1,0 +1,23 @@
+# The run log of a transient that fails, with the standard output and the
+# standard error in one pipe, as a program has them that shows both in one
+# window. Each line of the log is on the pipe when it is printed, so the
+# settings stand before the messages of the analysis. A failed analysis has
+# its end line, behind the message of the failure. The run returns 1.
+# doc/claude/specs/run-log.md
+args -b
+deck tran-fails.cir
+status 1
+
+both seq ^Run: version ngspice-[0-9]+
+both seq ^Circuit: \*
+both seq ^Run: begin tran, temp 27
+both seq ^Run: \+ accuracy moderate, method trap
+both seq ^doAnalyses: TRAN:  Timestep too small; time = 1\.25e-09
+both seq ^Run: end tran, accepted [1-9][0-9]*, rejected [1-9][0-9]*, iterations [1-9][0-9]*, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s$
+both seq ^run simulation\(s\) aborted$
+both seq ^Run: end run, elapsed
+both once ^Run: end tran, accepted
+
+err once ^doAnalyses: TRAN:  Timestep too small; time = 1\.25e-09
+err lacks ^Run:
+out once ^Run: end tran, accepted

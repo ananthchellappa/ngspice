@@ -1,0 +1,14 @@
+# A peak that is a peak. The process grows by a vector of 128 MB and gives
+# the memory back. "Maximum ngspice program size" of 'rusage space' is
+# then the largest size the process had, above 100 MB, while the size it
+# has is below 100 MB again; and the peak of the run log is that largest
+# size. On Linux the figure used to be the size the process has when it
+# is asked for.
+# doc/claude/specs/run-log.md
+requires linux
+args -p
+stdin peak.cmd
+
+out has ^Maximum ngspice program size = +[1-9][0-9][0-9]+\.[0-9]+ MB\.$
+out has ^Current ngspice program size = +[1-9]?[0-9]\.[0-9]+ MB\.$
+out has ^Run: end run, .*, peak [1-9][0-9][0-9]+\.[0-9] MB$

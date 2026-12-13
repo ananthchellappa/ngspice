@@ -1,0 +1,10 @@
+# a test driver keeps the account of the user out of the run it starts
+#
+# tests/bin/check_userinit.sh gives this file to check_cli.sh, with a HOME
+# whose .spiceinit ends the run with status 3 and with SPICE_SCRIPTS naming
+# a directory with another init script. Neither is read, so the deck is
+# run to its end and the status is 0.
+args -b
+deck userinit-ignored.cir
+
+out has ^userinit 1 the deck ran$

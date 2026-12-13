@@ -1,0 +1,17 @@
+# 'set runlog' and ngspice -p: the log is printed. Its start stands where
+# the first circuit is loaded, behind the command that set the variable.
+# doc/claude/specs/run-log.md
+args -p
+stdin tran-runlog.cmd
+
+out seq ^Run: version ngspice-[0-9]+
+out seq ^Run: start [0-9]
+out seq ^Run: cmd .+ -n -p$
+out seq ^Circuit: \*
+out seq ^Run: begin tran, temp 27, tnom 27, reltol 1e-03, abstol 1e-12, vntol 1e-06, gmin 1e-12, solver sparse, threads 1( \(default 2\))?$
+out seq ^Run: \+ accuracy moderate, method trap, trtol 7, chgtol 1e-14, maxstep 1e-10$
+out seq ^Run: end tran, accepted [1-9][0-9]*, rejected [0-9]+, iterations [1-9][0-9]*, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s$
+out seq ^Run: end run, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s, peak ([1-9][0-9]*\.[0-9]|0\.[1-9]) MB$
+out count 3 5 ^Run: (version|exe|host|start|cmd) .
+out count 7 9 ^Run:
+out lacks ^Run: .* =( |$)

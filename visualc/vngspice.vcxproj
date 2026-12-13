@@ -1599,6 +1599,7 @@
     <ClCompile Include="..\src\frontend\resource.c" />
     <ClCompile Include="..\src\frontend\runcoms.c" />
     <ClCompile Include="..\src\frontend\runcoms2.c" />
+    <ClCompile Include="..\src\frontend\runlog.c" />
     <ClCompile Include="..\src\frontend\shyu.c" />
     <ClCompile Include="..\src\frontend\signal_handler.c" />
     <ClCompile Include="..\src\frontend\sndprint.c" />

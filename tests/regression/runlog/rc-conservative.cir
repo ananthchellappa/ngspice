@@ -1,0 +1,15 @@
+* run log: an RC stage, a transient with accuracy=conservative
+*
+* The deck of batch-conservative.cli: the settings lines have the values
+* the transient is run with, RELTOL 1e-4 and gear, and mark them as other
+* than the defaults.
+* doc/claude/specs/run-log.md, doc/claude/specs/accuracy.md
+v1 in 0 pulse(0 1 0 1n 1n 10n 20n)
+r1 in out 1k
+c1 out 0 1p
+.options accuracy=conservative
+.control
+set num_threads=1
+tran 0.1n 5n
+.endc
+.end

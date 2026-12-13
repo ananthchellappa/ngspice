@@ -725,6 +725,7 @@ com_write(wordlist *wl)
         }
 
         raw_write(file, &newplot, appendwrite, !ascii);
+        runlog_rawfile(file);
 
         for (vv = newplot.pl_dvecs; vv;) {
             struct dvec *next_vv = vv->v_next;

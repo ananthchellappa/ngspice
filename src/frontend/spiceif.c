@@ -418,6 +418,9 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
         ft_curckt->ci_curOpt = ft_curckt->ci_defOpt;
         if ((err = ft_sim->doAnalyses (ckt, 1, ft_curckt->ci_curTask)) != OK) {
             ft_sperror(err, "doAnalyses");
+            /* the run log: the end line of the analysis that failed
+               stands behind the message */
+            runlog_release();
             /* wrd_end(); */
             if (err == E_PAUSE)
                 return (1);
@@ -427,6 +430,7 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
     } else if (eq(what, "resume")) {
         if ((err = ft_sim->doAnalyses (ckt, 0, ft_curckt->ci_curTask)) != OK) {
             ft_sperror(err, "doAnalyses");
+            runlog_release();
             /* wrd_end(); */
             if (err == E_PAUSE)
                 return (1);

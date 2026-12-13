@@ -1,0 +1,10 @@
+# ngspice -s -D runlog: in server mode the standard output is the rawfile,
+# and no line of the log goes into it, also with the variable runlog set.
+# doc/claude/specs/run-log.md
+args -s -D runlog
+stdin rc-tran.cir
+
+out has ^No\. Variables: 
+out lacks ^Run: 
+out lacks Run: (version|exe|host|start|cmd|begin|end|rawfile|\+) 
+err lacks ^Run: 

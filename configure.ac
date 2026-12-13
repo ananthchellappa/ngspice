@@ -908,6 +908,18 @@ fi
 AC_CHECK_FUNCS([utimes])
 AC_CHECK_FUNCS([getrlimit ulimit], [break])
 
+# The run log (src/frontend/runlog.c) names the host and its load, the
+# executable, and the free space of the file system of the rawfile.
+AC_CHECK_HEADERS([sys/statvfs.h])
+AC_CHECK_FUNCS([getloadavg gethostname statvfs readlink])
+# It takes the processor time of the process from getrusage(), whatever the
+# clock of the simulator is. HAVE_GETRUSAGE above says that getrusage() is
+# that clock and adds a line to 'rusage all'; it is not looked for under
+# OpenMP, and stays so.
+AC_CHECK_FUNC([getrusage],
+    [AC_DEFINE([HAVE_GETRUSAGE_CPUTIME], [1],
+        [Define to 1 if getrusage() gives the processor time of the process])])
+
 AC_CHECK_FUNCS([endpwent gethostbyname memset select socket strdup strerror strncasecmp strstr strtol])
 
 # Look for termios first (posix)
@@ -1485,6 +1497,7 @@ AC_CONFIG_FILES([Makefile
                  tests/regression/opserver/Makefile
                  tests/regression/pipeserver/Makefile
                  tests/regression/userinit/Makefile
+                 tests/regression/runlog/Makefile
                  tests/sensitivity/Makefile
                  tests/shared/Makefile
                  tests/transient/Makefile

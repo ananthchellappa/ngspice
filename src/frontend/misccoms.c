@@ -111,6 +111,10 @@ com_quit(wordlist *wl)
 #endif
 
     tfree(errMsg);
+#ifdef SHARED_MODULE
+    /* the library does not end the process: the run log ends here */
+    runlog_finish();
+#endif
     byemesg();
 
 #ifdef SHARED_MODULE

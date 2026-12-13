@@ -786,6 +786,11 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
     if (ciprefix("*ng_script", deck->line))
         comfile = TRUE;
 
+    /* The run log starts with the first circuit, if it is on and has
+       not started: a batch run has started it before the deck was read. */
+    if (!comfile)
+        runlog_start();
+
     /* A circuit is going to be built: from here to the return of
        inp_dodeck() a failure puts the current circuit back. */
     if (comfile)

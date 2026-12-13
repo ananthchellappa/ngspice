@@ -25,6 +25,7 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 bool ft_acctprint = FALSE, ft_noacctprint = FALSE, ft_listprint = FALSE;
 bool ft_nodesprint = FALSE, ft_optsprint = FALSE, ft_noinitprint = FALSE;
 bool ft_norefprint = FALSE;
+bool ft_runlog = FALSE, ft_norunlog = FALSE;
 bool ft_ngdebug = FALSE, ft_nginfo = FALSE, ft_stricterror = FALSE, ft_spiniterror = FALSE;
 bool ft_osdierror = FALSE;
 char* ft_codemodelerror = NULL;
@@ -363,6 +364,10 @@ cp_usrset(struct variable *var, bool isset)
         ft_acctprint = isset;
     } else if (eqc(var->va_name, "noacct")) {
         ft_noacctprint = isset;
+    } else if (eqc(var->va_name, "runlog")) {
+        ft_runlog = isset;
+    } else if (eqc(var->va_name, "norunlog")) {
+        ft_norunlog = isset;
     } else if (eqc(var->va_name, "ngdebug")) {
         ft_ngdebug = isset;
     } else if (eqc(var->va_name, "nginfo")) {

@@ -1,0 +1,16 @@
+# The settings lines of a transient with accuracy=conservative: the values
+# it is run with, RELTOL 1e-4, gear and the smaller largest step, and the
+# mark of a value that is not the default.
+# The settings of a transient are two lines and no more: what every
+# analysis has, to the number of threads, and what a transient has beside.
+# doc/claude/specs/run-log.md
+args -b
+deck rc-conservative.cir
+
+out seq ^Note: accuracy=conservative: reltol=0\.0001 method=gear maxstep=5e-11$
+out seq ^Run: begin tran, temp 27, tnom 27, reltol 1e-04 \(default 1e-03\), abstol 1e-12, vntol 1e-06, gmin 1e-12, solver sparse, threads 1( \(default 2\))?$
+out seq ^Run: \+ accuracy conservative \(default moderate\), method gear \(default trap\), trtol 7, chgtol 1e-14, maxstep 5e-11$
+out seq ^Run: end tran, accepted
+out once ^Note: accuracy
+out count 2 2 ^Run: (begin|\+) [a-z]
+out once ^Run: \+ [a-z]

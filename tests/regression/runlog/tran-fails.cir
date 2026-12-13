@@ -1,0 +1,18 @@
+* run log: a transient that ends with "Timestep too small"
+*
+* The deck of batch-fails.cli. The current of b1 leaves node x, so
+* v(x)^2 + v(x) + (time/1ns - 1) = 0 there, which has a solution up to
+* 1.25 ns and none behind it. A failed analysis has its end line, and the
+* line stands behind the message of the failure.
+* doc/claude/specs/run-log.md
+v1 in 0 pulse(0 1 0 1n 1n 10n 20n)
+r1 in out 1k
+c1 out 0 1p
+b1 x 0 i = v(x)*v(x) + (time*1e9 - 1)
+r2 x 0 1
+.tran 0.1n 5n
+.print tran v(out)
+.control
+set num_threads=1
+.endc
+.end

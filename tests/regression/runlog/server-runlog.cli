@@ -1,0 +1,14 @@
+# ngspice --pipe-server -D runlog: the variable set on the command line
+# turns the log on, in the server as in every mode.
+# doc/claude/specs/run-log.md
+args --pipe-server -D runlog
+stdin tran.cmd
+
+out seq ^Run: version ngspice-[0-9]+
+out seq ^Run: cmd .+ -n --pipe-server -D runlog$
+out seq ^Circuit: \*
+out seq ^Run: begin tran, temp 27
+out seq ^Run: \+ accuracy moderate, method trap
+out seq ^Run: end tran, accepted
+out seq ^Run: end run, elapsed
+out count 7 9 ^Run:
