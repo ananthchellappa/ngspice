@@ -1,0 +1,21 @@
+* run log: an RC stage, analyses in a loop
+*
+* The deck of batch-loop.cli. Three times an operating point and a
+* transient, then the same two with another RELTOL, then a transient
+* that stops earlier and so has another largest step.
+* doc/claude/specs/run-log.md
+v1 in 0 pulse(0 1 0 1n 1n 10n 20n)
+r1 in out 1k
+c1 out 0 1p
+.control
+set num_threads=1
+repeat 3
+op
+tran 0.1n 5n
+end
+option reltol=1e-4
+op
+tran 0.1n 5n
+tran 0.1n 4n
+.endc
+.end

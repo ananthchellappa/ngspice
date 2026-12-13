@@ -1,0 +1,39 @@
+# The run log of analyses in a loop: the settings are not printed again.
+#
+# An analysis prints its settings when they are not those that were last
+# printed for an analysis of its kind. A loop of three operating points
+# and three transients has the settings of each kind once and seven end
+# lines; a hundred turns would have them once too. When an option has
+# changed, or the stop time and with it the largest step, the settings
+# are printed again, both lines of a transient.
+# doc/claude/specs/run-log.md
+args -b
+deck rc-loop.cir
+
+out count 2 2 ^Run: begin op, 
+out count 4 4 ^Run: end op, 
+out count 3 3 ^Run: begin tran, 
+out count 3 3 ^Run: \+ accuracy 
+out count 5 5 ^Run: end tran, 
+
+# the loop: each kind once, then the ends
+out seq ^Run: begin op, temp 27, tnom 27, reltol 1e-03, 
+out seq ^Run: end op, iterations [1-9]
+out seq ^Run: begin tran, temp 27, tnom 27, reltol 1e-03, 
+out seq ^Run: \+ accuracy moderate, method trap, trtol 7, chgtol 1e-14, maxstep 1e-10$
+out seq ^Run: end tran, accepted [1-9]
+out seq ^Run: end op, 
+out seq ^Run: end tran, 
+out seq ^Run: end op, 
+out seq ^Run: end tran, 
+# another RELTOL: both kinds again
+out seq ^Run: begin op, temp 27, tnom 27, reltol 1e-04 \(default 1e-03\), 
+out seq ^Run: end op, 
+out seq ^Run: begin tran, temp 27, tnom 27, reltol 1e-04 \(default 1e-03\), 
+out seq ^Run: \+ accuracy moderate, method trap, trtol 7, chgtol 1e-14, maxstep 1e-10$
+out seq ^Run: end tran, 
+# another largest step: the transient again, with both lines
+out seq ^Run: begin tran, temp 27, tnom 27, reltol 1e-04 \(default 1e-03\), 
+out seq ^Run: \+ accuracy moderate, method trap, trtol 7, chgtol 1e-14, maxstep 8e-11$
+out seq ^Run: end tran, 
+out seq ^Run: end run, 

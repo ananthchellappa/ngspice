@@ -665,14 +665,59 @@ runlog_start(void)
 
 /* ---- an analysis */
 
+/* The settings that were last printed for each kind of analysis of a
+   circuit. An analysis in a loop has the settings of the turn before it,
+   and prints them once. */
+#define KINDS 16
+static struct {
+    char name[sizeof(now.name)];
+    char *text;
+} shown[KINDS];
+static CKTcircuit *shown_ckt = NULL;    /* compared, never looked into */
+
+
+/* Are these settings other than those last printed for this kind of
+   analysis? They are remembered if so. */
+static bool
+settings_differ(CKTcircuit *ckt, const char *name, const char *text)
+{
+    int i;
+
+    if (ckt != shown_ckt) {
+        for (i = 0; i < KINDS; i++)
+            tfree(shown[i].text);
+        shown_ckt = ckt;
+    }
+
+    for (i = 0; i < KINDS && shown[i].text; i++)
+        /* case-lint: neither - the name of an analysis as this file wrote it */
+        if (strcmp(shown[i].name, name) == 0)
+            break;
+    if (i == KINDS)
+        return TRUE;        /* more kinds than there are: printed each time */
+
+    /* case-lint: neither - two lines as this file writes them, no names */
+    if (shown[i].text && strcmp(shown[i].text, text) == 0)
+        return FALSE;
+
+    tfree(shown[i].text);
+    shown[i].text = copy(text);
+    snprintf(shown[i].name, sizeof(shown[i].name), "%s", name);
+    return TRUE;
+}
+
+
 /* An analysis is about to run: the values it is run with, read from the
    circuit, where CKTdoJob() has put the options, the preset of the option
    accuracy and the TRTOL of a circuit with a code model. One line, and for
-   a transient a second with its five items more. */
+   a transient a second with its five items more. Nothing when they are
+   the settings that were last printed for an analysis of this kind. */
 void
 runlog_begin(CKTcircuit *ckt, const char *analysis, bool tran)
 {
     DS_CREATE(ds, 300);
+    DS_CREATE(more, 200);
+    DS_CREATE(both, 500);
     char value[32], def[32];
     TSKtask *task = NULL;
     int threads = 1, def_threads = 1;
@@ -685,6 +730,8 @@ runlog_begin(CKTcircuit *ckt, const char *analysis, bool tran)
     if (!started || !log_on() ||
             CKTnewTask(ckt, &task, "runlog", NULL) != OK) {
         ds_free(&ds);
+        ds_free(&more);
+        ds_free(&both);
         return;
     }
 
@@ -743,26 +790,36 @@ runlog_begin(CKTcircuit *ckt, const char *analysis, bool tran)
     /* what every analysis has is one line; what a transient has beside
        is a second one, which begins with "+" */
     if (tran) {
-        line_out(&ds);
-        line_start(&ds, PREFIX "+ ");
-        item_set(&ds, "accuracy", CKTaccuracyWord(ckt->CKTaccuracy),
+        line_start(&more, PREFIX "+ ");
+        item_set(&more, "accuracy", CKTaccuracyWord(ckt->CKTaccuracy),
             CKTaccuracyWord(task->TSKaccuracy));
-        item_set(&ds, "method", method_word(ckt->CKTintegrateMethod),
+        item_set(&more, "method", method_word(ckt->CKTintegrateMethod),
             method_word(task->TSKintegrateMethod));
-        item_set(&ds, "trtol",
+        item_set(&more, "trtol",
             num_text(value, sizeof(value), ckt->CKTtrtol),
             num_text(def, sizeof(def), task->TSKtrtol));
-        item_set(&ds, "chgtol",
+        item_set(&more, "chgtol",
             exp_text(value, sizeof(value), ckt->CKTchgtol),
             exp_text(def, sizeof(def), task->TSKchgtol));
         /* the largest step is worked out for each transient: no default */
         exp_text(value, sizeof(value), ckt->CKTmaxStep);
-        item_set(&ds, "maxstep", value, value);
+        item_set(&more, "maxstep", value, value);
     }
-    line_out(&ds);
+
+    /* both lines or neither: they are the settings of one analysis */
+    ds_cat_str(&both, ds_get_buf(&ds));
+    ds_cat_char(&both, '\n');
+    ds_cat_str(&both, ds_get_buf(&more));
+    if (settings_differ(ckt, now.name, ds_get_buf(&both))) {
+        line_out(&ds);
+        if (tran)
+            line_out(&more);
+    }
 
     tfree(task);
     ds_free(&ds);
+    ds_free(&more);
+    ds_free(&both);
 }
 
 

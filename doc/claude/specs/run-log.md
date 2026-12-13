@@ -144,6 +144,15 @@ Run: begin op, temp 27, tnom 27, reltol 1e-03, abstol 1e-12, vntol 1e-06, gmin 1
 
 PSS is no transient here and has the first eight items only.
 
+The settings are printed when they are not those that were last printed
+for an analysis of this kind in this circuit; a transient prints both of
+its lines or neither. So analyses in a loop print their settings once and
+then only their end lines, and print them again when an option, the
+temperature or, for a transient, the largest step has changed. A loop of
+300 operating points has 301 lines of them: one of settings and 300 ends.
+The settings of an analysis whose end line stands alone are those above
+it, at the last `Run: begin` of its kind.
+
 ### 3.3 An analysis: its end
 
 Printed when the analysis has returned: `end` and the name, then
@@ -394,7 +403,7 @@ Run: rawfile 2256 bytes, free 412.6 GB, name lpf.raw
 
 ## 9. Tests
 
-`tests/regression/runlog/`, 16 tests, one of them only in a build with
+`tests/regression/runlog/`, 17 tests, one of them only in a build with
 XSPICE. The lines carry the host, the date and times, so no reference file
 can hold them. `tests/bin/check_cli.sh` runs one command line that a
 `<name>.cli` file gives, in any mode, with a deck or with a file on the
@@ -410,6 +419,7 @@ run is a pipe whose reader has ended. The header of the driver has the statement
 | `batch-linux` | the five lines of the start with every item (Linux only) |
 | `batch-log` | with `-o` the lines are in the log file and none is on the standard output |
 | `batch-control` | a deck that runs from `.control`: two analyses, their settings and ends, no note of a preset for `accuracy=moderate`, one second line, that of the transient; the iterations of the second analysis are its own and not the sum |
+| `batch-loop` | analyses in a loop: the settings of each kind once, an end line for each analysis, and the settings again when RELTOL or the largest step has changed |
 | `batch-conservative` | the values of `accuracy=conservative`, the marks, the item `threads` at the end of the first line and the five items of the transient on the second |
 | `batch-codemodel` | `trtol 1 (default 7)` of a circuit with a code model |
 | `batch-fails`, `batch-merged` | the order of section 4, read from one pipe; the failing run returns 1 and has its `end tran` line once |

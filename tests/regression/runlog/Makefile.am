@@ -24,6 +24,7 @@
 ## second for a "Maximum ngspice program size" that is a peak.
 
 TESTS = batch-raw.cli batch-linux.cli batch-log.cli batch-control.cli \
+	batch-loop.cli \
 	batch-conservative.cli batch-fails.cli batch-merged.cli \
 	batch-norunlog.cli pipe-default.cli server-default.cli \
 	pipe-runlog.cli server-runlog.cli spiceserver-runlog.cli \
@@ -41,7 +42,7 @@ EXTRA_DIST = \
 	batch-codemodel.cli \
 	batch-norunlog.ref \
 	rc-tran.cir rc-control.cir rc-conservative.cir rc-codemodel.cir \
-	tran-fails.cir op-control.cir \
+	tran-fails.cir op-control.cir rc-loop.cir \
 	tran.cmd tran-runlog.cmd peak.cmd
 
 # what a failing run leaves behind

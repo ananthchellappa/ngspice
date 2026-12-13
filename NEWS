@@ -137,7 +137,8 @@ Ngspice-47, June ??, 2026
       transient also accuracy, method, trtol, chgtol and the largest
       step), a value that is not the default marked "reltol 1e-04
       (default 1e-03)", and when it has returned its time points,
-      iterations, elapsed and processor time. At the end the time and
+      iterations, elapsed and processor time. Analyses in a loop print
+      their settings once, and again when one has changed. At the end the time and
       the peak memory of the run, and the size of the rawfile with the
       free space of its file system. "set norunlog" in an init file or
       -D norunlog turns the log off. Every other mode (interactive, -p,
