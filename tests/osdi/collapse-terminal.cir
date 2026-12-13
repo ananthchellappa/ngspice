@@ -1,0 +1,44 @@
+* tests/osdi: a terminal among the nets of a tie
+* Every instance has a source of 1 V of its own at a.
+va1 a1 0 dc 1
+va2 a2 0 dc 1
+va3 a3 0 dc 1
+va4 a4 0 dc 1
+va5 a5 0 dc 1
+va6 a6 0 dc 1
+va7 a7 0 dc 1
+va8 a8 0 dc 1
+va9 a9 0 dc 1
+* n1 to n4: nets that are tied to b, which a source holds at 0.25 V
+vb1 b1 0 dc 0.25
+vb2 b2 0 dc 0.25
+vb3 b3 0 dc 0.25
+vb4 b4 0 dc 0.25
+.model m1 col_term_tie
+.model m2 col_tie_term
+.model m3 col_term_ring
+.model m4 col_term_chain
+n1 a1 b1 m1
+n2 a2 b2 m2
+n3 a3 b3 m3
+n4 a4 b4 m4
+* n5, n6: a net that is tied to b and to the reference node; b is behind
+* 1 kOhm from 0.25 V, and the module has no other statement for it
+vs5 s5 0 dc 0.25
+rs5 s5 b5 1k
+vs6 s6 0 dc 0.25
+rs6 s6 b6 1k
+.model m5 col_term_ref
+.model m6 col_ref_term
+n5 a5 b5 m5
+n6 a6 b6 m6
+* n7 to n9: one model whose terminal t is tied to the reference node. n7
+* leaves t out, n8 has it at the reference node, n9 behind 1 kOhm from
+* 0.25 V
+vs9 s9 0 dc 0.25
+rs9 s9 t9 1k
+.model mp col_port
+n7 a7 0 mp
+n8 a8 0 0 mp
+n9 a9 0 t9 mp
+.end

@@ -1,0 +1,538 @@
+// Ties: a potential of zero between two nets, V(n1, n2) <+ 0, or between
+// a net and the reference node, V(n1) <+ 0. The module has no equation for
+// such a branch. It names the two as a pair that the simulator collapses,
+// and its instance says which pairs are on: the simulator makes the nets
+// of a tie one node, and a net that is tied to the reference node is the
+// reference node. Each module here is one list of ties, with a name of its
+// own, so that one library and one process serve every test.
+//
+// A tie is carried out for the nets of the module that are not terminals,
+// and for a terminal that the instance line leaves out. A terminal that is
+// connected is a node of the circuit: a net that is tied to it is that
+// node, but ngspice does not make a terminal one node with another
+// terminal or with the reference node (see the last two parts).
+//
+// The pairs of a module stand in the order of its statements where the
+// compiler writes them so (README has the list of this library), and that
+// order is what the modules of the first two parts differ in.
+
+`include "disciplines.vams"
+
+// What a module of the first four parts has beside its ties: 1 mS from a
+// to each of its nets n1, n2 and n3, 1 mS from n3 to the reference node,
+// and 1 uS from a to b. With a at 1 V and b at 0 the source at a gives
+//   1 mA for each net that is the reference node,
+//   nothing for a net, or for nets that are one node, that n3 is not among,
+//   k / (k + 1) mA for k nets that are one node with n3 among them
+//     (0.5 mA for n3 alone, 0.75 mA for all three), that node being at
+//     k / (k + 1) V,
+//   and 1 uA.
+`define COL_LOADS \
+        I(a, n1) <+ 1m * V(a, n1); \
+        I(a, n2) <+ 1m * V(a, n2); \
+        I(a, n3) <+ 1m * V(a, n3); \
+        I(n3) <+ 1m * V(n3); \
+        I(a, b) <+ 1u * V(a, b);
+
+// A fourth net that no tie names, the last unknown of the instance: 1 mS
+// from a and 1 mS to the reference node, 0.5 mA more with n4 at 0.5 V.
+// The modules that tie all of n1, n2 and n3 have it: a simulator that
+// counts one node too few for the instance has no node for the last one.
+`define COL_TAIL \
+        I(a, n4) <+ 1m * V(a, n4); \
+        I(n4) <+ 1m * V(n4);
+
+// ---- 1. the reference node ahead of a tie between two nets ---------------
+// The pair with the reference node stands in front of a pair that names
+// one of its nets again, or between two such pairs. The second net is the
+// reference node as well.
+
+// n1 and n2 are the reference node: 1 + 1 + 0.5 mA + 1 uA = 2.501 mA
+module col_ref_tie(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1) <+ 0;
+        V(n1, n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// the same with the nets of the tie in the other order: 2.501 mA
+module col_ref_tie_rev(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1) <+ 0;
+        V(n2, n1) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// the reference node at the second net of the tie: 2.501 mA
+module col_ref_other(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n2) <+ 0;
+        V(n1, n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// a chain with the reference node at its start: n1, n2 and n3 are the
+// reference node, 3 mA + 0.5 mA of n4 + 1 uA = 3.501 mA
+module col_chain_start(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3, n4;
+    analog begin
+        V(n1) <+ 0;
+        V(n1, n2) <+ 0;
+        V(n2, n3) <+ 0;
+        `COL_LOADS
+        `COL_TAIL
+    end
+endmodule
+
+// a chain with the reference node in its middle: 3.501 mA
+module col_chain_mid(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3, n4;
+    analog begin
+        V(n1, n2) <+ 0;
+        V(n2) <+ 0;
+        V(n2, n3) <+ 0;
+        `COL_LOADS
+        `COL_TAIL
+    end
+endmodule
+
+// a net that is declared ground stands for the reference node: 2.501 mA
+module col_ground(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    electrical g;
+    ground g;
+    analog begin
+        V(n1, g) <+ 0;
+        V(n1, n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// The controls: the pair with the reference node is the last one that
+// names its nets, which a simulator that takes the pairs one after the
+// other has right.
+
+// 2.501 mA
+module col_tie_ref(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1, n2) <+ 0;
+        V(n1) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// 2.501 mA
+module col_tie_rev_ref(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n2, n1) <+ 0;
+        V(n1) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// a chain with the reference node at its end: 3.501 mA
+module col_chain_end(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3, n4;
+    analog begin
+        V(n1, n2) <+ 0;
+        V(n2, n3) <+ 0;
+        V(n3) <+ 0;
+        `COL_LOADS
+        `COL_TAIL
+    end
+endmodule
+
+// ---- 2. a tie that says what the ties before it say ----------------------
+// The last pair of each module joins two nets that are one node already,
+// or that are both the reference node. It changes nothing.
+
+// n1 and n2 are both the reference node, and tied: 2.501 mA
+module col_both_ref(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1) <+ 0;
+        V(n2) <+ 0;
+        V(n1, n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// The same tie twice, on two branches with a name, which makes two pairs
+// of it (V(n1, n2) and V(n2, n1) without the names are one pair). n1 and
+// n2 are one node that nothing else is connected to: 0.5 mA + 1 uA =
+// 0.501 mA
+module col_twice(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    branch (n1, n2) b1;
+    branch (n2, n1) b2;
+    analog begin
+        V(b1) <+ 0;
+        V(b2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// a ring of three ties: n1, n2 and n3 are one node at 0.75 V, 0.75 mA +
+// 1 uA = 0.751 mA
+module col_ring(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1, n2) <+ 0;
+        V(n2, n3) <+ 0;
+        V(n3, n1) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// a second tie to the reference node for nets that are there: 2.501 mA
+module col_ref_twice(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1, n2) <+ 0;
+        V(n1) <+ 0;
+        V(n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// ---- 3. a tie under a parameter ------------------------------------------
+// Which ties are on is the instance's to say, at its setup.
+
+// sw = 1: col_ref_tie, 2.501 mA. sw = 0: n1 is the reference node and n2
+// is left alone, 1 + 0.5 mA + 1 uA = 1.501 mA
+module col_sw_tie(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    parameter integer sw = 1 from [0:1];
+    analog begin
+        V(n1) <+ 0;
+        if (sw) V(n1, n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// sw = 1: col_ref_tie, 2.501 mA. sw = 0: n1 and n2 are one node that
+// nothing else is connected to, 0.5 mA + 1 uA = 0.501 mA
+module col_sw_ref(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    parameter integer sw = 1 from [0:1];
+    analog begin
+        if (sw) V(n1) <+ 0;
+        V(n1, n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// sw = 1: col_ring. sw = 0: the ring is open, and its nets are one node
+// all the same. 0.751 mA either way
+module col_sw_ring(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    parameter integer sw = 1 from [0:1];
+    analog begin
+        V(n1, n2) <+ 0;
+        V(n2, n3) <+ 0;
+        if (sw) V(n3, n1) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// col_sw_tie with sw a parameter of the instance: the instances of one
+// model differ in their ties
+module col_sw_inst(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    (* type = "instance" *) parameter integer sw = 1 from [0:1];
+    analog begin
+        V(n1) <+ 0;
+        if (sw) V(n1, n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// ---- 4. a capacitor at a net that is tied --------------------------------
+// The loads of the other modules with 1 uF in the place of the 1 mS from
+// a to n2.
+
+// col_ref_tie: n1 and n2 are the reference node. From a to the reference
+// node 1 mS, 1 uF, 0.5 mS over n3 and 1 uS:
+//   Y = 1.501 mS + jw 1 uF
+module col_cap_ref(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1) <+ 0;
+        V(n1, n2) <+ 0;
+        I(a, n1) <+ 1m * V(a, n1);
+        I(a, n2) <+ ddt(1u * V(a, n2));
+        I(a, n3) <+ 1m * V(a, n3);
+        I(n3) <+ 1m * V(n3);
+        I(a, b) <+ 1u * V(a, b);
+    end
+endmodule
+
+// col_ring: n1, n2 and n3 are one node. From a to it 2 mS and 1 uF, from
+// it to the reference node 1 mS, and 1 uS beside them:
+//   Y = (2 mS + jw 1 uF) 1 mS / (3 mS + jw 1 uF) + 1 uS
+module col_cap_ring(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1, n2) <+ 0;
+        V(n2, n3) <+ 0;
+        V(n3, n1) <+ 0;
+        I(a, n1) <+ 1m * V(a, n1);
+        I(a, n2) <+ ddt(1u * V(a, n2));
+        I(a, n3) <+ 1m * V(a, n3);
+        I(n3) <+ 1m * V(n3);
+        I(a, b) <+ 1u * V(a, b);
+    end
+endmodule
+
+// ---- 5. a terminal among the nets of a tie -------------------------------
+// The nets that are tied to a terminal are the node of the circuit that
+// the terminal is connected to, in whatever order the pairs stand. With a
+// at 1 V and b at 0.25 V a net at b takes 0.75 mA from a, and the 1 uS
+// takes 0.75 uA.
+
+// n1 and n2 are b: 0.75 + 0.75 + 0.5 mA + 0.75 uA = 2.00075 mA from a,
+// 1.50075 mA into b
+module col_term_tie(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1, b) <+ 0;
+        V(n1, n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// the same with the terminal behind the tie of the two nets, and first in
+// its pair
+module col_tie_term(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1, n2) <+ 0;
+        V(b, n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// the same with a third tie that says nothing new
+module col_term_ring(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1, b) <+ 0;
+        V(n2, b) <+ 0;
+        V(n1, n2) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// a chain that ends at the terminal: n1, n2 and n3 are b. 2.25 mA +
+// 0.75 uA from a, of which the 1 mS at n3 takes 0.25 mA to the reference
+// node: 2.00075 mA into b
+module col_term_chain(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1, n2) <+ 0;
+        V(n2, n3) <+ 0;
+        V(n3, b) <+ 0;
+        `COL_LOADS
+    end
+endmodule
+
+// A terminal and the reference node in the ties of one net. The net is the
+// reference node. The terminal is not: the tie between the two is not
+// made, and the simulator says so. b is in no other statement, so what a
+// gives does not depend on it: 1 mA into n1 and 0.5 mA over n3, 1.5 mA,
+// with n2 left alone.
+module col_term_ref(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1, b) <+ 0;
+        V(n1) <+ 0;
+        I(a, n1) <+ 1m * V(a, n1);
+        I(a, n2) <+ 1m * V(a, n2);
+        I(a, n3) <+ 1m * V(a, n3);
+        I(n3) <+ 1m * V(n3);
+    end
+endmodule
+
+// the same with the reference node in front
+module col_ref_term(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2, n3;
+    analog begin
+        V(n1) <+ 0;
+        V(n1, b) <+ 0;
+        I(a, n1) <+ 1m * V(a, n1);
+        I(a, n2) <+ 1m * V(a, n2);
+        I(a, n3) <+ 1m * V(a, n3);
+        I(n3) <+ 1m * V(n3);
+    end
+endmodule
+
+// A terminal that is tied to the reference node, as the temperature
+// terminal of a transistor model is with its self-heating switched off,
+// and an inner net that is tied to it. On an instance line that leaves t
+// out, t is a net like n1 and both are the reference node. Where t is
+// connected, n1 is the reference node and t is what the circuit makes of
+// it: the reference node if it is connected to that. From a: 1 mA into
+// n1, 0.5 mA over n2 and 1 uA to b at 0, 1.501 mA, whatever t is.
+module col_port(a, b, t);
+    inout a, b, t;
+    electrical a, b, t;
+    electrical n1, n2;
+    analog begin
+        V(t) <+ 0;
+        V(t, n1) <+ 0;
+        I(a, n1) <+ 1m * V(a, n1);
+        I(a, n2) <+ 1m * V(a, n2);
+        I(n2) <+ 1m * V(n2);
+        I(a, b) <+ 1u * V(a, b);
+    end
+endmodule
+
+// ---- 6. ties that are not made -------------------------------------------
+// Two terminals in the ties of one group of nets, or a terminal in a group
+// with the reference node. The module has a wire there and the circuit of
+// ngspice an open, which a warning says. The loads are 1 uS from a to n2
+// and 1 uS from n2 to the reference node.
+`define COL_OPEN_LOADS \
+        I(a, n2) <+ 1u * V(a, n2); \
+        I(n2) <+ 1u * V(n2);
+
+// two terminals
+module col_open_ab(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    analog begin
+        V(a, b) <+ 0;
+        `COL_OPEN_LOADS
+    end
+endmodule
+
+// two terminals over an inner net
+module col_open_n1ab(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    analog begin
+        V(n1, a) <+ 0;
+        V(n1, b) <+ 0;
+        `COL_OPEN_LOADS
+    end
+endmodule
+
+// a terminal and the reference node
+module col_open_a(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    analog begin
+        V(a) <+ 0;
+        `COL_OPEN_LOADS
+    end
+endmodule
+
+// a terminal and the reference node over an inner net
+module col_open_n1a_ref(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    analog begin
+        V(n1, a) <+ 0;
+        V(n1) <+ 0;
+        `COL_OPEN_LOADS
+    end
+endmodule
+
+// the same with the reference node in front
+module col_open_ref_n1a(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    analog begin
+        V(n1) <+ 0;
+        V(n1, a) <+ 0;
+        `COL_OPEN_LOADS
+    end
+endmodule
+
+// two terminals, with the tie a parameter of the instance
+module col_open_inst(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    (* type = "instance" *) parameter integer tie = 1 from [0:1];
+    analog begin
+        if (tie) V(a, b) <+ 0;
+        `COL_OPEN_LOADS
+    end
+endmodule
+
+// The control: a branch of 0 V with a current of its own, which is no tie.
+// The module has an equation for it, a and b are at one potential and no
+// warning names the instance.
+module col_branch_ab(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    analog begin
+        V(a, b) <+ 0.0 * I(a, b);
+        `COL_OPEN_LOADS
+    end
+endmodule

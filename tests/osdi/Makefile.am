@@ -321,6 +321,29 @@
 ## row of the matrix are checked as well: a ngspice whose solution vectors
 ## end at that row reads them past the end, and unconn-eight.cmd fails on
 ## it where that storage does not hold 0.
+##
+## The collapse-*.cmd tests are for the ties of a module, V(n1, n2) <+ 0
+## and V(n1) <+ 0, which the loader carries out by making the two nets one
+## node, or the net the reference node. collapse-ref.cmd fails on a loader
+## that takes a net that is the reference node already for a node like the
+## others when a later pair names it again, and collapse-twice.cmd on one
+## that takes a pair whose two nets are one node already for a new one:
+## the nets are at the wrong nodes, the instance is counted one node short
+## and its last net has none, with no message. collapse-param.cmd holds
+## both for ties under a parameter, on and off in one circuit, among them
+## three instances of one model, and behind alter and altermod;
+## collapse-reactive.cmd for a capacitor at a tied net, in an ac analysis
+## and a transient. collapse-terminal.cmd holds what a terminal among the
+## nets of a tie is: the nets are its node, in every order of the pairs,
+## and the reference node where the ties name that as well.
+## collapse-open.cmd fails on a loader that does not say which ties it
+## has not made, two terminals or a terminal and the reference node, on
+## one that says it for every instance, for every model (a model card
+## inside a subcircuit is one for each use of it) or in every setup of
+## an analysis that sets the circuit up again, and on one that says it
+## of a tie the circuit makes: once for a module and a run, through the
+## .once and .absent files. The others hold their currents with KLU and with
+## Sparse.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -359,7 +382,9 @@ TESTS = \
 	fatal-setup.cmd fatal-load.cmd fatal-event.cmd \
 	threads-cheap.cmd threads-costly.cmd threads-all.cmd threads-none.cmd \
 	threads-results.cmd \
-	unconn-op.cmd unconn-eight.cmd
+	unconn-op.cmd unconn-eight.cmd \
+	collapse-ref.cmd collapse-twice.cmd collapse-param.cmd \
+	collapse-reactive.cmd collapse-terminal.cmd collapse-open.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -458,7 +483,13 @@ EXTRA_DIST = \
 	costly.va costly_compact.osdi \
 	threads-few.cir threads-1500.cir threads-costly.cir \
 	unconn.va unconn_compact.osdi \
-	unconn-mid.cir unconn-last.cir unconn-eight.cir unconn-eight-tied.cir
+	unconn-mid.cir unconn-last.cir unconn-eight.cir unconn-eight-tied.cir \
+	collapse.va collapse_compact.osdi \
+	collapse-ref.cir collapse-twice.cir collapse-param.cir \
+	collapse-reactive.cir collapse-terminal.cir collapse-open.cir \
+	collapse-open-sens.cir \
+	collapse-terminal.expect collapse-terminal.absent \
+	collapse-open.once collapse-open.absent collapse-open.expect
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

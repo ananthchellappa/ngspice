@@ -1,0 +1,10 @@
+* tests/osdi: a tie that is not made, in an analysis that sets the
+* circuit up again
+* As n1 of collapse-open.cir: 1 V behind 1 kOhm at the terminal a and
+* 1 kOhm from the terminal b to the reference node.
+v1 x 0 dc 1 ac 1
+r1a x a1 1k
+r1b b1 0 1k
+.model ms col_open_ab
+ns1 a1 b1 ms
+.end

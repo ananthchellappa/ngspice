@@ -1,0 +1,9 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The ties that are not made, each named with its instance, its module and
+# its two nets. The circuit is set up twice, for KLU and for Sparse, and
+# each setup says it: collapse-open.once holds that one setup says it once.
+^Warning: n5: module col_term_ref: the tie between n1 and b is not made\.$
+^Warning: n6: module col_ref_term: the tie between n1 and b is not made\.$
+^Warning: n9: module col_port: the tie between t and the reference node is not made\.$

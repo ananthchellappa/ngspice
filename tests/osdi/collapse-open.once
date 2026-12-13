@@ -1,0 +1,21 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The first line of the warning: the instance, the module and the two nets
+# of the first tie of the instance that is not made.
+^Warning: n1: module col_open_ab: the tie between a and b is not made\.$
+^Warning: n2: module col_open_n1ab: the tie between n1 and b is not made\.$
+^Warning: n3: module col_open_a: the tie between a and the reference node is not made\.$
+^Warning: n4: module col_open_n1a_ref: the tie between n1 and a is not made\.$
+^Warning: n5: module col_open_ref_n1a: the tie between n1 and a is not made\.$
+# Three instances of one model, two of them with the tie: one warning,
+# which names the first of the two and says how many there are.
+^Warning: n8: module col_open_inst: the tie between a and b is not made\.$
+^    This is one of 2 instances of the module that have such a tie\.$
+# A subcircuit that has its model card inside, used three times, is three
+# models of one module: one warning, which names one of the three
+# instances and says how many there are.
+^Warning: n\.x[123]\.n1: module col_term_ref: the tie between n1 and b is not made\.$
+^    This is one of 3 instances of the module that have such a tie\.$
+# The sensitivity analysis sets the circuit up four times.
+^Warning: ns1: module col_open_ab: the tie between a and b is not made\.$

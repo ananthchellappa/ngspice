@@ -1,0 +1,33 @@
+* tests/osdi: ties under a parameter, on and off in one circuit
+* Every instance has a source of 1 V of its own at a, and b at the
+* reference node.
+v1 a1 0 dc 1
+v2 a2 0 dc 1
+v3 a3 0 dc 1
+v4 a4 0 dc 1
+v5 a5 0 dc 1
+v6 a6 0 dc 1
+v7 a7 0 dc 1
+v8 a8 0 dc 1
+v9 a9 0 dc 1
+* n1, n2: the tie between two nets, behind the one to the reference node
+.model mt1 col_sw_tie sw=1
+.model mt0 col_sw_tie sw=0
+n1 a1 0 mt1
+n2 a2 0 mt0
+* n3, n4: the tie to the reference node, ahead of the one between two nets
+.model mr1 col_sw_ref sw=1
+.model mr0 col_sw_ref sw=0
+n3 a3 0 mr1
+n4 a4 0 mr0
+* n5, n6: the tie that closes a ring
+.model mg1 col_sw_ring sw=1
+.model mg0 col_sw_ring sw=0
+n5 a5 0 mg1
+n6 a6 0 mg0
+* n7 to n9: three instances of one model, the tie on, off and on
+.model mi col_sw_inst
+n7 a7 0 mi sw=1
+n8 a8 0 mi sw=0
+n9 a9 0 mi sw=1
+.end

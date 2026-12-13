@@ -1,0 +1,17 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# n6 has a branch of 0 V between its terminals, which is no tie, and n7
+# ties nets of its own alone.
+^Warning: n6:
+^Warning: n7:
+# n9 has the tie switched off, and n10 is not the first instance of its
+# model that has it.
+^Warning: n9:
+^Warning: n10:
+# n11 has both terminals of its tie at one node of the circuit.
+^Warning: n11:
+# No other module has more than one such instance: n11 is of the module
+# of n1 and is not counted with it.
+This is one of [014-9]
+This is one of [23][0-9]

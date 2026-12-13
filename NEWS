@@ -421,6 +421,34 @@ Ngspice-47, June ??, 2026
       its right-hand side, 0 if nothing drives it, as with KLU. The
       results of a circuit without such a node are as they were. See
       doc/codex/issues/0103.
+    + Verilog-A (OSDI): the ties of a module, V(n1, n2) <+ 0 and
+      V(n1) <+ 0, which the loader carries out by making the two nets
+      one node, or the net the reference node, were made into the
+      wrong nodes in two cases, with no message. A tie that named a
+      net which an earlier tie had made the reference node made that
+      net the node of the other one again: behind "V(n1) <+ 0;
+      V(n1, n2) <+ 0;" the two nets were one node that floated, where
+      both are the reference node. And a tie between two nets that
+      were one node already, or both the reference node (the same tie
+      twice, a ring of three ties, a second tie to the reference
+      node), made one node of them and the net above them. In both
+      cases the instance was counted one node short, and its last net
+      was at the reference node, or at a node of the instance before
+      it. The nets of an instance are now put into groups by all its
+      ties and the groups are numbered afterwards: the order of the
+      ties has no part in it, and a tie that says nothing new changes
+      nothing. A model that was right before has the nodes, the node
+      names and the results it had. A net that is tied to a terminal
+      and to the reference node is the reference node, where it was
+      the node of the terminal. A tie between two terminals of an
+      instance, or between a terminal and the reference node, is
+      still not made: ngspice leaves a terminal the node of the
+      circuit it is connected to, so the instance has an open where
+      the module has a wire, unless the circuit connects the two. That
+      is no longer silent: for each module with such instances a
+      warning names one of them, the module and the two nets, and
+      says how many there are, once for a run. See
+      doc/codex/issues/0104.
 
 
 Ngspice-46, March 29th, 2026

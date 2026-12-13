@@ -1,0 +1,20 @@
+* tests/osdi: a tie that says what the ties before it say
+* Every instance has a source of 1 V of its own at a, and b at the
+* reference node.
+v1 a1 0 dc 1
+v2 a2 0 dc 1
+v3 a3 0 dc 1
+v4 a4 0 dc 1
+* n1: two nets at the reference node, and a tie between them
+.model m1 col_both_ref
+n1 a1 0 m1
+* n2: the same tie twice
+.model m2 col_twice
+n2 a2 0 m2
+* n3: a ring of three ties
+.model m3 col_ring
+n3 a3 0 m3
+* n4: a second tie to the reference node
+.model m4 col_ref_twice
+n4 a4 0 m4
+.end

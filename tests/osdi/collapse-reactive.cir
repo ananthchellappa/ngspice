@@ -1,0 +1,25 @@
+* tests/osdi: a capacitor at a net that is tied
+* Each source is 1 V for the operating point and the ac analysis, and
+* rises from there to 2 V in 1 ms in the transient.
+v1 a1 0 dc 1 ac 1 pwl(0 1 1m 2)
+v2 a2 0 dc 1 ac 1 pwl(0 1 1m 2)
+v3 a3 0 dc 1 ac 1 pwl(0 1 1m 2)
+v4 a4 0 dc 1 ac 1 pwl(0 1 1m 2)
+* n1: n1 and n2 are the reference node, the capacitor is between a and it
+.model m1 col_cap_ref
+n1 a1 0 m1
+* n2: n1, n2 and n3 are one node, the capacitor is between a and it
+.model m2 col_cap_ring
+n2 a2 0 m2
+* what n1 is with its ties carried out, of resistors and a capacitor
+r31 a3 0 1k
+c31 a3 0 1u
+r32 a3 x3 1k
+r33 x3 0 1k
+r34 a3 0 1meg
+* what n2 is
+r41 a4 x4 500
+c41 a4 x4 1u
+r42 x4 0 1k
+r43 a4 0 1meg
+.end

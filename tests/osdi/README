@@ -425,6 +425,81 @@ src/osdi/osdidefs.h, 0.25 us). A file whose loop does not run in every
 evaluation has a cheap evaluation, and threads-costly.cmd fails on it,
 with the number of threads it started with.
 
+collapse.va, at the same commit and with the same compiler binary (sha256
+a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba),
+without '-s':
+
+    openvaf-r --target_cpu generic -o collapse_compact.osdi collapse.va
+
+That binary builds it to the same bytes again, also in another
+directory, 232232 (sha256
+c301b345e61118324e81015c0639f970362f2cf83e6a26d3704382a1dfada87f), and
+has no warning for it. The file has the mode 755. Its 33 modules are
+one list of ties each, V(n1, n2) <+ 0 and V(n1) <+ 0; the head of
+collapse.va says what they have beside the ties. What the
+collapse-*.cmd tests need of the file is the list of the pairs of each
+module, OsdiDescriptor.collapsible, in the order of the statements:
+collapse-ref.cmd holds nothing unless the pair with the reference node
+stands in front of a pair that names one of its nets again, and
+collapse-twice.cmd nothing unless the pair that says nothing new is in
+the list. This compiler writes them so. A compiler of the fork from
+its commit 090cb666 on (2026-12-12) writes the pairs between two nets
+first, in front of those with the reference node. The file has not
+been built with it here. By that order it would have the pairs of the
+first six modules as the controls have them, with the reference node
+last, and collapse-ref.cmd, the first rows of collapse-param.cmd and
+col_cap_ref of collapse-reactive.cmd would pass on a loader that has
+the order wrong: the list has to be read again when the file is built
+again. It is read with a few lines of C that load the file with
+dlopen() and walk OSDI_DESCRIPTORS by OSDI_DESCRIPTOR_SIZE, with
+src/osdi/osdi.h; R is the reference node (node_2 == UINT32_MAX):
+
+    module            nodes behind a, b  pairs
+    col_ref_tie       n1 n2 n3           (n1, R) (n1, n2)
+    col_ref_tie_rev   n1 n2 n3           (n1, R) (n2, n1)
+    col_ref_other     n1 n2 n3           (n2, R) (n1, n2)
+    col_chain_start   n1 n2 n3 n4        (n1, R) (n1, n2) (n2, n3)
+    col_chain_mid     n1 n2 n3 n4        (n1, n2) (n2, R) (n2, n3)
+    col_ground        n1 n2 n3 g         (n1, R) (n1, n2)
+    col_tie_ref       n1 n2 n3           (n1, n2) (n1, R)
+    col_tie_rev_ref   n1 n2 n3           (n2, n1) (n1, R)
+    col_chain_end     n1 n2 n3 n4        (n1, n2) (n2, n3) (n3, R)
+    col_both_ref      n1 n2 n3           (n1, R) (n2, R) (n1, n2)
+    col_twice         n1 n2 n3           (n1, n2) (n2, n1)
+    col_ring          n1 n2 n3           (n1, n2) (n2, n3) (n3, n1)
+    col_ref_twice     n1 n2 n3           (n1, n2) (n1, R) (n2, R)
+    col_sw_tie        n1 n2 n3           (n1, R) (n1, n2)
+    col_sw_ref        n1 n2 n3           (n1, R) (n1, n2)
+    col_sw_ring       n1 n2 n3           (n1, n2) (n2, n3) (n3, n1)
+    col_sw_inst       n1 n2 n3           (n1, R) (n1, n2)
+    col_cap_ref       n1 n2 n3           (n1, R) (n1, n2)
+    col_cap_ring      n1 n2 n3           (n1, n2) (n2, n3) (n3, n1)
+    col_term_tie      n1 n2 n3           (n1, b) (n1, n2)
+    col_tie_term      n1 n2 n3           (n1, n2) (b, n2)
+    col_term_ring     n1 n2 n3           (n1, b) (n2, b) (n1, n2)
+    col_term_chain    n1 n2 n3           (n1, n2) (n2, n3) (n3, b)
+    col_term_ref      n1 n2 n3           (n1, b) (n1, R)
+    col_ref_term      n1 n2 n3           (n1, R) (n1, b)
+    col_port          t n1 n2            (t, R) (t, n1)
+    col_open_ab       n1 n2              (a, b)
+    col_open_n1ab     n1 n2              (n1, a) (n1, b)
+    col_open_a        n1 n2              (a, R)
+    col_open_n1a_ref  n1 n2              (n1, a) (n1, R)
+    col_open_ref_n1a  n1 n2              (n1, R) (n1, a)
+    col_open_inst     n1 n2              (a, b)
+    col_branch_ab     n1 n2 flow(a,b)    none
+
+The nodes stand in the order of their declaration behind the terminals
+(col_port has three, a, b and t), and the loader numbers the nodes of
+an instance in that order. Three things in the list are the
+compiler's. V(n1, n2) <+ 0 and V(n2, n1) <+ 0 are one pair, so
+col_twice has its tie on two branches with a name, which makes two.
+The net g of col_ground, declared ground, is a node of the module
+beside the reference node that its pair names: an unknown of the
+circuit that nothing is connected to, n6#g in collapse-ref.cir. And
+the branch of col_branch_ab, 0 V with a current, is no pair: its
+current is a node of the module.
+
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
 
@@ -1164,6 +1239,64 @@ What the tests hold
                               too, which stand behind the last row of
                               Sparse's matrix; with tie = 1 the nets are
                               one node with the inner one
+    collapse-ref.cmd          a net that is tied to the reference node
+                              and to another net: both are the
+                              reference node, with the tie to the
+                              reference node ahead of the other one, with
+                              the nets of that one in both orders, in a
+                              chain of ties with the reference node at
+                              its start and in its middle, and with a net
+                              that is declared ground; 2.501 mA and
+                              3.501 mA from 1 V, the net that is left at
+                              0.5 V, with KLU and with Sparse; three
+                              controls with the reference node last
+    collapse-twice.cmd        a tie that says what the ties before it
+                              say changes nothing: a tie between two
+                              nets at the reference node, the same tie
+                              twice, a ring of three ties, a second tie
+                              to the reference node; 2.501, 0.501 and
+                              0.751 mA, with KLU and with Sparse
+    collapse-param.cmd        ties under a parameter, on and off in one
+                              circuit, in the lists of both tests above,
+                              and three instances of one model with the
+                              parameter on the instance line: each has
+                              the nodes of its own ties, and has them
+                              anew behind alter and altermod
+    collapse-reactive.cmd     1 uF at a net that is tied to the
+                              reference node, and at one of three nets
+                              in a ring: the operating point, the ac
+                              analysis at 1 kHz against the admittance,
+                              and a transient against the same network
+                              of resistors and a capacitor at every
+                              timepoint, with KLU and with Sparse
+    collapse-terminal.cmd     nets that are tied to a terminal are the
+                              node it is connected to, in four orders of
+                              the ties; a net that is tied to a terminal
+                              and to the reference node is the reference
+                              node, in both orders, and the warning
+                              names the tie to the terminal; a terminal
+                              that is tied to the reference node, on an
+                              instance line that leaves it out, with it
+                              at the reference node, and with it
+                              elsewhere, where the warning names it
+    collapse-open.cmd         a tie between two terminals, or between a
+                              terminal and the reference node, is not
+                              made, and a warning names an instance,
+                              the module and the two nets, once for a
+                              module: five lists of ties, three
+                              instances of one model, of which the
+                              first is named and two are counted, and
+                              three uses of a subcircuit that has its
+                              model card inside, which are three
+                              models and one warning; no
+                              warning for a branch of 0 V with a
+                              current, for ties among the nets of the
+                              module, for an instance with the tie off
+                              and for two terminals that the circuit
+                              has at one node; the operating point is
+                              solved; in a sensitivity analysis of
+                              three frequencies the warning is there
+                              once
 
 A message that is not freed
 ---------------------------

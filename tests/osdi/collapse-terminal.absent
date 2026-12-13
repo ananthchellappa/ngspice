@@ -1,0 +1,10 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The instances whose ties are all made: nets that are tied to one
+# terminal, a terminal that the instance line leaves out, and one that the
+# circuit has at the reference node.
+^Warning: n[1-4]:
+^Warning: n[78]:
+# No module has a second instance with such a tie.
+This is one of
