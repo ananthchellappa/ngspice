@@ -1,0 +1,7 @@
+* tests/osdi: a net of a module that nothing is connected to, ahead of mid
+va a 0 dc 1 ac 1
+* n1: 2 mS from a to mid, 3 mS from mid to the reference node; its net f0
+* is declared ahead of mid and has no connection (tie = 0)
+.model m1 unconn_mid
+n1 a 0 m1
+.end

@@ -1,0 +1,9 @@
+* tests/regression/pipe: a row of the matrix that is zero in numbers at DC
+*
+* x hangs on two capacitors: its row and its column have elements, and at
+* DC every one of them is 0.
+v1 a 0 1
+r1 a 0 1k
+c1 x 0 1p
+c2 x a 1p
+.end

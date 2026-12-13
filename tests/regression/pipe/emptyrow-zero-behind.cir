@@ -1,0 +1,10 @@
+* tests/regression/pipe: a row that is zero in numbers behind an empty one
+*
+* x as in emptyrow-zero.cir. s, the controlling node of a source whose
+* output is grounded, has no matrix element at all and stands ahead of x.
+v1 a 0 1
+r1 a 0 1k
+g1 0 0 s 0 1m
+c1 x 0 1p
+c2 x a 1p
+.end

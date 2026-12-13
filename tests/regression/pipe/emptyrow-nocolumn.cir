@@ -1,0 +1,11 @@
+* tests/regression/pipe: a node with a row and no column of the matrix
+*
+* x is the output of a controlled current source and of nothing else: its
+* row has the element of the controlling node a, its column has none. No
+* voltage of x solves the circuit.
+v1 a 0 1
+r1 a 0 1k
+g1 x 0 a 0 1m
+v2 b 0 2
+r2 b 0 1k
+.end

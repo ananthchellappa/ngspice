@@ -377,6 +377,25 @@ Ngspice-47, June ??, 2026
       to 1.75 times with 3) and has to be given them with the
       variable. The results of a run are the same, bit for bit, either
       way. See doc/codex/issues/0100.
+    + option klu: a circuit with a node that no device has a matrix
+      element for had 0 V at every node, with no message, where the
+      node was not the last equation of the circuit: a net of a
+      Verilog-A module that nothing is connected to, the controlling
+      node of a source whose output is grounded, the temperature node
+      of a transistor whose self-heating is switched off. A 1 V source
+      read 0 V at the operating point and in a transient, an ac
+      analysis had its values at the wrong nodes, and a module with
+      several such nets could end ngspice with a segmentation fault.
+      The KLU matrix left the equation out and took the right-hand
+      side of the rows around it from the wrong place. It now has a
+      row and a column for every equation, and such a node holds what
+      was loaded into its right-hand side, 0 if nothing drives it, as
+      with Sparse. A singular matrix behind such a node is reported
+      with the name of the right node, and a node with a row and no
+      column is reported as singular where another circuit was
+      solved. A circuit in which no device has a matrix element at
+      all, current sources alone, is solved where the run ended with
+      a signal. Sparse is not changed. See doc/codex/issues/0102.
 
 
 Ngspice-46, March 29th, 2026

@@ -298,6 +298,17 @@
 ## variable. threads-results.cmd holds that a run gives the same rawfile,
 ## byte for byte behind its date, whichever way its instances were
 ## evaluated.
+##
+## unconn-op.cmd and unconn-eight.cmd are for the nets of a module that
+## nothing is connected to in the instance: unknowns of the circuit that no
+## row and no column of the matrix belongs to. They fail on a ngspice whose
+## KLU matrix is made of the rows and columns that have elements: one that
+## hands the solver the right-hand side of another row where such a net is
+## not the last unknown, so that a source of 1 V reads 0 V with no message,
+## and that gives the vectors of the solution the length of that matrix,
+## which a module with several such nets reads and writes past. They hold
+## the operating point, the ac analysis and the transient of the same
+## circuit with KLU and with Sparse.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -335,7 +346,8 @@ TESTS = \
 	save-text-array.cmd \
 	fatal-setup.cmd fatal-load.cmd fatal-event.cmd \
 	threads-below.cmd threads-from.cmd threads-all.cmd threads-none.cmd \
-	threads-results.cmd
+	threads-results.cmd \
+	unconn-op.cmd unconn-eight.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -431,7 +443,9 @@ EXTRA_DIST = \
 	fatal-setup.once fatal-setup.absent fatal-setup.expect \
 	fatal-load.once fatal-load.absent \
 	fatal-event.once fatal-event.absent \
-	threads-1499.cir threads-1500.cir
+	threads-1499.cir threads-1500.cir \
+	unconn.va unconn_compact.osdi \
+	unconn-mid.cir unconn-last.cir unconn-eight.cir unconn-eight-tied.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

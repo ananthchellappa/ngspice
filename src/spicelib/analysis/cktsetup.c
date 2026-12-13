@@ -387,6 +387,9 @@ CKTsetup(CKTcircuit *ckt)
     {
         fprintf (stdout, "Using KLU as Direct Linear Solver\n") ;
 
+        /* The matrix has a row for every equation, also for those behind the last element */
+        matrix->SMPkluMatrix->KLUmatrixN = (unsigned int)(ckt->CKTmaxEqNum - 1) ;
+
         /* Convert the COO Storage to CSC for KLU and Fill the Binding Table */
         SMPconvertCOOtoCSC (matrix) ;
 

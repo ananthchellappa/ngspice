@@ -1,0 +1,16 @@
+* tests/regression/pipe: nodes without a row and a column of the matrix
+*
+* x is the controlling node of a source whose output is the reference node
+* on both sides, w has a current source and nothing else: no device has a
+* matrix element in the row or the column of either. They are the second
+* and the third node of the circuit, so their equations stand between
+* those of a and b. The current source loads the right-hand side of w, and
+* the unknown of an equation without an element is what was loaded there:
+* 2 mA read as 2 mV, 3 mV in an ac analysis.
+v1 a 0 dc 1 ac 1
+r1 a 0 1k
+g1 0 0 x 0 1m
+i2 0 w dc 2m ac 3m
+v2 b 0 dc 2 ac 0.5
+r2 b 0 1k
+.end

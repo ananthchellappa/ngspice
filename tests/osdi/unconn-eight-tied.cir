@@ -1,0 +1,7 @@
+* tests/osdi: eight nets of a module that are tied to its net mid
+va a 0 dc 1 ac 1
+* n1: as in unconn-eight.cir, with tie = 1: each of the eight nets is mid,
+* and the one unknown of the instance is n1#f0
+.model m1 unconn_eight tie=1
+n1 a 0 m1
+.end

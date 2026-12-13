@@ -1,0 +1,61 @@
+// Nets of a module that nothing is connected to in the instance: each is
+// an unknown of the circuit without a row and a column of its matrix.
+//
+// The only connection of such a net is a potential of zero that the
+// parameter tie switches. With tie = 0, the default, the statement is not
+// there and nothing is connected to the net. With tie = 1 the net is mid,
+// which is the control of unconn-eight.cmd. A net that no statement names
+// at all is the same kind of unknown where the compiler keeps it.
+//
+// The three modules are the same divider, 2 mS from a to mid and 3 mS from
+// mid to b: with 1 V over it 1.2 mA flows and mid is 0.4 V above b. They
+// differ in where the nets stand among the unknowns of the instance, which
+// follow the order of the declaration:
+//   unconn_mid    one net, ahead of mid
+//   unconn_last   one net, behind mid: the last unknown of the instance
+//   unconn_eight  eight nets, four ahead of mid and four behind
+
+`include "disciplines.vams"
+
+module unconn_mid(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical f0, mid;
+    parameter integer tie = 0 from [0:1];
+    analog begin
+        I(a, mid) <+ 2m * V(a, mid);
+        I(mid, b) <+ 3m * V(mid, b);
+        if (tie) V(f0, mid) <+ 0;
+    end
+endmodule
+
+module unconn_last(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical mid, f0;
+    parameter integer tie = 0 from [0:1];
+    analog begin
+        I(a, mid) <+ 2m * V(a, mid);
+        I(mid, b) <+ 3m * V(mid, b);
+        if (tie) V(f0, mid) <+ 0;
+    end
+endmodule
+
+module unconn_eight(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical f0, f1, f2, f3, mid, f4, f5, f6, f7;
+    parameter integer tie = 0 from [0:1];
+    analog begin
+        I(a, mid) <+ 2m * V(a, mid);
+        I(mid, b) <+ 3m * V(mid, b);
+        if (tie) V(f0, mid) <+ 0;
+        if (tie) V(f1, mid) <+ 0;
+        if (tie) V(f2, mid) <+ 0;
+        if (tie) V(f3, mid) <+ 0;
+        if (tie) V(f4, mid) <+ 0;
+        if (tie) V(f5, mid) <+ 0;
+        if (tie) V(f6, mid) <+ 0;
+        if (tie) V(f7, mid) <+ 0;
+    end
+endmodule

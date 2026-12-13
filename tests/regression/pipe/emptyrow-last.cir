@@ -1,0 +1,9 @@
+* tests/regression/pipe: a node without a row and a column, the last one
+*
+* w as in emptyrow-middle.cir. The circuit has no branch current, so the
+* equation of w is the last one: it stands behind every element of the
+* matrix.
+i1 0 a dc 1m
+r1 a 0 1k
+i2 0 w dc 2m ac 3m
+.end

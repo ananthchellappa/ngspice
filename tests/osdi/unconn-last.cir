@@ -1,0 +1,7 @@
+* tests/osdi: a net of a module that nothing is connected to, behind mid
+va a 0 dc 1 ac 1
+* n1: as in unconn-mid.cir; its net f0 is declared behind mid and is the
+* last unknown of the circuit
+.model m1 unconn_last
+n1 a 0 m1
+.end

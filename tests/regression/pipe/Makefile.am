@@ -38,7 +38,10 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	showmod-cpl.cmd \
 	snsave-no-analysis.cmd \
 	disto-one-frequency.cmd \
-	rawfile-device-kinds.cmd
+	rawfile-device-kinds.cmd \
+	emptyrow-values.cmd \
+	emptyrow-singular.cmd \
+	emptyrow-only.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances.
@@ -70,7 +73,13 @@ EXTRA_DIST = \
     rawfile-device-kinds.cir \
     showmod-cpl.cir \
     rawfile-ac-device-cider.cmd \
-    rawfile-ac-device-cider.cir
+    rawfile-ac-device-cider.cir \
+    emptyrow-middle.cir \
+    emptyrow-last.cir \
+    emptyrow-zero.cir \
+    emptyrow-zero-behind.cir \
+    emptyrow-nocolumn.cir \
+    emptyrow-only.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.
@@ -115,7 +124,8 @@ CLEANFILES = \
 	isa_*.raw \
 	rad_*.raw \
 	radc_*.raw \
-	rdk_*.raw
+	rdk_*.raw \
+	ers_*.txt
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

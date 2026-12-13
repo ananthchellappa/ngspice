@@ -1,0 +1,7 @@
+* tests/osdi: eight nets of a module that nothing is connected to
+va a 0 dc 1 ac 1
+* n1: as in unconn-mid.cir; f0 to f3 are declared ahead of mid, f4 to f7
+* behind it, and none has a connection (tie = 0)
+.model m1 unconn_eight
+n1 a 0 m1
+.end

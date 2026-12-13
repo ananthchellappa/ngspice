@@ -1,0 +1,17 @@
+* tests/regression/pipe: a circuit without any matrix element
+*
+* Nine current sources, each into a node of its own, and nothing else: no
+* device has a matrix element, so no equation of the circuit has a row or
+* a column. The unknown of such an equation is what was loaded into its
+* right-hand side: K mA read as K mV at the node nK, ten times that in an
+* ac analysis.
+i1 0 n1 dc 1m ac 10m
+i2 0 n2 dc 2m ac 20m
+i3 0 n3 dc 3m ac 30m
+i4 0 n4 dc 4m ac 40m
+i5 0 n5 dc 5m ac 50m
+i6 0 n6 dc 6m ac 60m
+i7 0 n7 dc 7m ac 70m
+i8 0 n8 dc 8m ac 80m
+i9 0 n9 dc 9m ac 90m
+.end

@@ -379,6 +379,29 @@ on the solution and is in eval(), which fatal-load.cmd needs. The timer
 is enabled by the parameter evt alone; fatal-event.cmd needs its
 statement to run at the event.
 
+unconn.va, at the same commit and with the same compiler binary (sha256
+a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba),
+without '-s':
+
+    openvaf-r --target_cpu generic -o unconn_compact.osdi unconn.va
+
+That binary builds it to the same bytes again, also in another
+directory, 42552 (sha256
+e8ff36f4a44e1b51bf7bd7d604f9fc7be3cf90db217150ba08db68ed7673da3c), and
+has no warning for it. The file has the mode 755. Its three modules are
+one divider with nets that nothing is connected to, one net ahead of the
+inner net of the divider (unconn_mid), one behind it (unconn_last), four
+and four (unconn_eight). What unconn-op.cmd and unconn-eight.cmd need of
+the file is that such a net is a node of the module, so that the circuit
+has an unknown for it (the vector n1#f0), and that the module has no
+entry of the Jacobian in its row or its column while the parameter tie is
+0: the only statement that names the net, 'if (tie) V(f0, mid) <+ 0;',
+then leaves it alone, and with tie = 1 the net and mid are one node. A
+file without the node fails both tests, which read the vector. A file
+with entries for the net would give its row elements that are 0 in
+numbers, which is another matrix than the one these tests are for; no
+such file was made.
+
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
 
@@ -1095,6 +1118,16 @@ What the tests hold
                               transient is the same bytes behind its
                               date with num_threads at 1 and at 2, and
                               with osdi_threads_from at 1 and at 0
+    unconn-op.cmd             a net of a module that nothing is connected
+                              to, ahead of the other unknown of the
+                              instance and behind it: the operating point,
+                              an ac analysis and a transient have 1 V at
+                              the source, 0.4 V inside the divider, 1.2 mA
+                              and the net at 0, with KLU and with Sparse
+    unconn-eight.cmd          eight such nets, four ahead and four behind:
+                              the same values and the eight nets at 0,
+                              with KLU and with Sparse; with tie = 1 the
+                              nets are one node with the inner one
 
 A message that is not freed
 ---------------------------

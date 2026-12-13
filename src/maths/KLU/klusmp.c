@@ -37,6 +37,8 @@ CircuitIsDigital (void)
 
 static void LoadGmin_CSC (double **diag, unsigned int n, double Gmin) ;
 static void LoadGmin (SMPmatrix *eMatrix, double Gmin) ;
+static void LoadEmptyRows (KLUmatrix *Matrix) ;
+static void LoadEmptyRowsComplex (KLUmatrix *Matrix) ;
 
 typedef struct sElement {
     unsigned int row ;
@@ -138,9 +140,11 @@ void SMPconvertCOOtoCSC (SMPmatrix *Matrix)
 {
     Element *MatrixCOO ;
     KluLinkedListCOO *current, *temp ;
-    unsigned int *Ap_COO, current_group, i, j ;
+    unsigned int *Ap_COO, current_group, i, j, n ;
+    char *HasElement ;
 
-    if (Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ == 0) {
+    /* A circuit without an equation has no matrix. One with equations and without an element has the matrix of them, below */
+    if (Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ == 0 && Matrix->SMPkluMatrix->KLUmatrixN == 0) {
         /* Assign N and NZ */
         Matrix->SMPkluMatrix->KLUmatrixN = 0 ;
         Matrix->SMPkluMatrix->KLUmatrixNrhs = 0 ;
@@ -187,6 +191,51 @@ void SMPconvertCOOtoCSC (SMPmatrix *Matrix)
         i++ ;
     }
 
+    /* The matrix has a row and a column for every equation of the circuit, so that the number of an equation is the number
+     * of its row and of its column in every routine of this file and in the vectors of the right-hand side. Its size is the
+     * largest number that an element has, or KLUmatrixN as SMPnewMatrix or the caller left it where that is larger: a circuit
+     * may have equations behind its last element */
+    n = Matrix->SMPkluMatrix->KLUmatrixN ;
+    for (i = 0 ; i < Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ ; i++) {
+        if (MatrixCOO [i].row >= n) {
+            n = MatrixCOO [i].row + 1 ;
+        }
+        if (MatrixCOO [i].col >= n) {
+            n = MatrixCOO [i].col + 1 ;
+        }
+    }
+
+    /* An equation that no device has an element for, neither in its row nor in its column, would make that matrix singular
+     * by structure: the controlling node of a source whose output is grounded, the temperature node of a transistor without
+     * self-heating, a net of a Verilog-A module that a parameter leaves unconnected. Sparse never makes a row for one
+     * (Translate in spbuild.c) and returns what was loaded into its right-hand side. Here it gets an element on its diagonal
+     * that has no COO pointer, which LoadEmptyRows sets to 1 before a factorization: the same result.
+     * An equation with elements in its row and none in its column, or the reverse, is left as it is: the matrix is singular,
+     * and the factorization says so */
+    HasElement = (char *) calloc (n, sizeof (char)) ;
+    for (i = 0 ; i < Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ ; i++) {
+        HasElement [MatrixCOO [i].row] = 1 ;
+        HasElement [MatrixCOO [i].col] = 1 ;
+    }
+    for (i = 0, j = 0 ; i < n ; i++) {
+        if (!HasElement [i]) {
+            j++ ;
+        }
+    }
+    if (j > 0) {
+        MatrixCOO = (Element *) realloc (MatrixCOO, (Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ + j) * sizeof (Element)) ;
+        for (i = 0 ; i < n ; i++) {
+            if (!HasElement [i]) {
+                j = Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ++ ;
+                MatrixCOO [j].row = i ;
+                MatrixCOO [j].col = i ;
+                MatrixCOO [j].pointer = NULL ;
+                MatrixCOO [j].group = 0 ;
+            }
+        }
+    }
+    free (HasElement) ;
+
     /* Order the MatrixCOO along the columns */
     qsort (MatrixCOO, Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ, sizeof (Element), CompareColumn) ;
 
@@ -208,51 +257,6 @@ void SMPconvertCOOtoCSC (SMPmatrix *Matrix)
         i = j ;
     }
 
-    /* Look for columns with all structural zeroes, not numerical zeroes - Circuits Matrix are NxN, so checking for columns is sufficient */
-    unsigned int n = MatrixCOO [Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ - 1].col + 1 ;
-//    Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingOldToNew = (unsigned int *) malloc ((n + 1) * sizeof (unsigned int)) ;
-    Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingNewToOld = (unsigned int *) malloc ((n + 1) * sizeof (unsigned int)) ;
-    for (i = 0 ; i < Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ ; i++) {
-        // Initialization
-//        Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingOldToNew [MatrixCOO [i].col] = MatrixCOO [i].col ;
-        Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingNewToOld [MatrixCOO [i].col] = MatrixCOO [i].col ;
-    }
-//    Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingOldToNew [n] = n ;
-    Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingNewToOld [n] = n ;
-
-    unsigned int search_index = 0 ;
-    while (search_index < Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ - 1)
-    {
-        int col_index = -1 ;
-        unsigned int col_diff = 0 ;
-        for (i = search_index, j = search_index + 1 ; i < Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ - 1 ; i++, j++)
-        {
-            col_diff = MatrixCOO [j].col - MatrixCOO [i].col ;
-            if (col_diff > 1)
-            {
-                col_index = (int)(MatrixCOO [i].col) ;
-                break ;
-            }
-        }
-        search_index = i ;
-
-        /* If col_index != -1 --> Row/Col elimination of all nodes greater than this one - compact by col_diff */
-        if (col_index != -1)
-        {
-            for (i = 0 ; i < Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ ; i++)
-            {
-                if (MatrixCOO [i].col > (unsigned int)col_index) {
-//                    Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingOldToNew [MatrixCOO [i].col] = MatrixCOO [i].col - col_diff + 1 ;
-                    Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingNewToOld [MatrixCOO [i].col - col_diff + 1] = MatrixCOO [i].col ;
-                    MatrixCOO [i].col = MatrixCOO [i].col - col_diff + 1 ;
-                }
-                if (MatrixCOO [i].row > (unsigned int)col_index) {
-                    MatrixCOO [i].row = MatrixCOO [i].row - col_diff + 1 ;
-                }
-            }
-        }
-    }
-
     /* Assign labels to avoid duplicates */
     for (i = 0, j = 1 ; i < Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ - 1 ; i++, j++) {
         if ((MatrixCOO [i].col == MatrixCOO [j].col) && (MatrixCOO [i].row == MatrixCOO [j].row)) {
@@ -267,7 +271,7 @@ void SMPconvertCOOtoCSC (SMPmatrix *Matrix)
     }
 
     /* Assign N and NZ */
-    Matrix->SMPkluMatrix->KLUmatrixN = (unsigned int)MatrixCOO [Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ - 1].col + 1 ;
+    Matrix->SMPkluMatrix->KLUmatrixN = n ;
     Matrix->SMPkluMatrix->KLUmatrixNrhs = Matrix->SMPkluMatrix->KLUmatrixN + 1 ;
     Matrix->SMPkluMatrix->KLUmatrixNZ = MatrixCOO [Matrix->SMPkluMatrix->KLUmatrixLinkedListNZ - 1].group + 1 ;
 
@@ -301,7 +305,8 @@ void SMPconvertCOOtoCSC (SMPmatrix *Matrix)
         Matrix->SMPkluMatrix->KLUmatrixBindStructCOO [i].COO = MatrixCOO [i].pointer ;
         Matrix->SMPkluMatrix->KLUmatrixBindStructCOO [i].CSC = &(Matrix->SMPkluMatrix->KLUmatrixAx [current_group]) ;
         Matrix->SMPkluMatrix->KLUmatrixBindStructCOO [i].CSC_Complex = &(Matrix->SMPkluMatrix->KLUmatrixAxComplex [2 * current_group]) ;
-        if (MatrixCOO [i].col == MatrixCOO [i].row) {
+        if ((MatrixCOO [i].col == MatrixCOO [i].row) && (MatrixCOO [i].pointer != NULL)) {
+            /* Gmin is loaded where a device has an element, not onto the 1 of an equation without one */
             Matrix->SMPkluMatrix->KLUmatrixDiag [MatrixCOO [i].col] = Matrix->SMPkluMatrix->KLUmatrixBindStructCOO [i].CSC ;
         }
     }
@@ -530,6 +535,8 @@ SMPcLUfac (SMPmatrix *Matrix, double PivTol)
           return 0 ;
         }
 
+        LoadEmptyRowsComplex (Matrix->SMPkluMatrix) ;
+
         ret = klu_z_refactor (Matrix->SMPkluMatrix->KLUmatrixAp, Matrix->SMPkluMatrix->KLUmatrixAi, Matrix->SMPkluMatrix->KLUmatrixAxComplex,
                               Matrix->SMPkluMatrix->KLUmatrixSymbolic, Matrix->SMPkluMatrix->KLUmatrixNumeric, Matrix->SMPkluMatrix->KLUmatrixCommon) ;
 
@@ -587,6 +594,7 @@ SMPluFac (SMPmatrix *Matrix, double PivTol, double Gmin)
         if (Matrix->SMPkluMatrix->KLUloadDiagGmin) {
             LoadGmin_CSC (Matrix->SMPkluMatrix->KLUmatrixDiag, Matrix->SMPkluMatrix->KLUmatrixN, Gmin) ;
         }
+        LoadEmptyRows (Matrix->SMPkluMatrix) ;
 
         ret = klu_refactor (Matrix->SMPkluMatrix->KLUmatrixAp, Matrix->SMPkluMatrix->KLUmatrixAi, Matrix->SMPkluMatrix->KLUmatrixAx,
                             Matrix->SMPkluMatrix->KLUmatrixSymbolic, Matrix->SMPkluMatrix->KLUmatrixNumeric, Matrix->SMPkluMatrix->KLUmatrixCommon) ;
@@ -707,6 +715,7 @@ SMPcReorder (SMPmatrix *Matrix, double PivTol, double PivRel, int *NumSwaps)
           return 0 ;
         }
 
+        LoadEmptyRowsComplex (Matrix->SMPkluMatrix) ;
         Matrix->SMPkluMatrix->KLUmatrixCommon->tol = PivRel ;
 
         if (Matrix->SMPkluMatrix->KLUmatrixNumeric != NULL) {
@@ -766,6 +775,7 @@ SMPreorder (SMPmatrix *Matrix, double PivTol, double PivRel, double Gmin)
         if (Matrix->SMPkluMatrix->KLUloadDiagGmin) {
             LoadGmin_CSC (Matrix->SMPkluMatrix->KLUmatrixDiag, Matrix->SMPkluMatrix->KLUmatrixN, Gmin) ;
         }
+        LoadEmptyRows (Matrix->SMPkluMatrix) ;
         Matrix->SMPkluMatrix->KLUmatrixCommon->tol = PivRel ;
 
         if (Matrix->SMPkluMatrix->KLUmatrixNumeric != NULL) {
@@ -976,9 +986,7 @@ SMPsolve (SMPmatrix *Matrix, double RHS[], double Spare[])
         }
 
         for (i = 0 ; i < Matrix->SMPkluMatrix->KLUmatrixN ; i++) {
-            if (Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingNewToOld [i + 1] != 0) {
-                Matrix->SMPkluMatrix->KLUmatrixIntermediate [i] = RHS [Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingNewToOld [i + 1]] ;
-            }
+            Matrix->SMPkluMatrix->KLUmatrixIntermediate [i] = RHS [i + 1] ;
         }
 
         ret = klu_solve (Matrix->SMPkluMatrix->KLUmatrixSymbolic, Matrix->SMPkluMatrix->KLUmatrixNumeric, (int)Matrix->SMPkluMatrix->KLUmatrixN, 1,
@@ -1009,14 +1017,11 @@ SMPsolve (SMPmatrix *Matrix, double RHS[], double Spare[])
             }
         }
 
-        for (i = 0 ; i < Matrix->SMPkluMatrix->KLUmatrixNrhs ; i++) {
-            RHS [i] = 0 ;
-        }
+        /* the reference node */
+        RHS [0] = 0 ;
 
         for (i = 0 ; i < Matrix->SMPkluMatrix->KLUmatrixN ; i++) {
-            if (Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingNewToOld [i + 1] != 0) {
-                RHS [Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingNewToOld [i + 1]] = Matrix->SMPkluMatrix->KLUmatrixIntermediate [i] ;
-            }
+            RHS [i + 1] = Matrix->SMPkluMatrix->KLUmatrixIntermediate [i] ;
         }
     } else {
         spSolve (Matrix->SPmatrix, RHS, RHS, NULL, NULL) ;
@@ -1785,6 +1790,45 @@ LoadGmin_CSC (double **diag, unsigned int n, double Gmin)
                 // Not all the elements on the diagonal are present, when the circuit is parsed
                 *(diag [i]) += Gmin ;
             }
+        }
+    }
+}
+
+/*
+ *  LOAD EMPTY ROWS
+ *
+ *  SMPconvertCOOtoCSC gave every equation that no device has an element
+ *  for an element on its diagonal. These are the elements of the binding
+ *  table without a COO pointer, which the sort put first. After a load
+ *  such an element is 0, and with 1 the unknown is what was loaded into
+ *  its right-hand side. An element that is not 0 holds what a .nodeset or
+ *  an .ic loaded there and stays.
+ *  A matrix in which every equation has an element ends the loop at its
+ *  first comparison.
+ */
+
+static void
+LoadEmptyRows (KLUmatrix *Matrix)
+{
+    BindElement *Bind = Matrix->KLUmatrixBindStructCOO ;
+    unsigned int i ;
+
+    for (i = 0 ; i < Matrix->KLUmatrixLinkedListNZ && Bind [i].COO == NULL ; i++) {
+        if (*(Bind [i].CSC) == 0.0) {
+            *(Bind [i].CSC) = 1.0 ;
+        }
+    }
+}
+
+static void
+LoadEmptyRowsComplex (KLUmatrix *Matrix)
+{
+    BindElement *Bind = Matrix->KLUmatrixBindStructCOO ;
+    unsigned int i ;
+
+    for (i = 0 ; i < Matrix->KLUmatrixLinkedListNZ && Bind [i].COO == NULL ; i++) {
+        if (Bind [i].CSC_Complex [0] == 0.0 && Bind [i].CSC_Complex [1] == 0.0) {
+            Bind [i].CSC_Complex [0] = 1.0 ;
         }
     }
 }
