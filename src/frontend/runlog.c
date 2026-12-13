@@ -22,6 +22,7 @@
 #include "ngspice/ftedefs.h"
 #include "ngspice/cktdefs.h"
 #include "ngspice/tskdefs.h"
+#include "ngspice/sperror.h"
 #include "ngspice/dstring.h"
 
 #include "inpcom.h"
