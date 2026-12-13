@@ -1,0 +1,44 @@
+* tests/osdi: module, instance and path of $simparam$str
+* The instances are simstr and simkeep of simstr.va, each with the name
+* that ngspice has for it in the parameter iname. The outputs that a test
+* reads have 1 kOhm to ground and a number behind their name: 1 for the
+* instances of the top level, 2 for those inside X1, 3 for N3. The other
+* outputs end at ground.
+*   N1      asks for "instance" by the parameter ask and by the variable
+*   NK1     keeps what it was given at the first point
+*   X1      the subcircuit cell, with one instance of each module: they
+*           are n.x1.n1 and n.x1.nk1. The first asks for "path" by the
+*           parameter and by the variable.
+*   N3      a second model card of simstr; asks for "module" both ways,
+*           which is what ask and pick are when they are not given
+vin drive 0 dc 1
+.model ms simstr
+.model ms3 simstr
+.model mk simkeep
+
+N1 drive 0 0 own1 0 req1 par1 ms iname="n1" ask="instance" want="n1" pick=1
+NK1 drive kin1 kty1 kpa1 mk iname="nk1"
+ro1 own1 0 1k
+rq1 req1 0 1k
+rp1 par1 0 1k
+rk1 kin1 0 1k
+rt1 kty1 0 1k
+ra1 kpa1 0 1k
+
+.subckt cell drive own req par kin kty kpa
+N1 drive 0 0 own 0 req par ms iname="n.x1.n1" ask="path" want="n.x1.n1" pick=2
+NK1 drive kin kty kpa mk iname="n.x1.nk1"
+.ends
+X1 drive own2 req2 par2 kin2 kty2 kpa2 cell
+ro2 own2 0 1k
+rq2 req2 0 1k
+rp2 par2 0 1k
+rk2 kin2 0 1k
+rt2 kty2 0 1k
+ra2 kpa2 0 1k
+
+N3 drive 0 0 own3 0 req3 par3 ms3 iname="n3"
+ro3 own3 0 1k
+rq3 req3 0 1k
+rp3 par3 0 1k
+.end

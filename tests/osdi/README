@@ -543,6 +543,84 @@ instance all the same. The current of a branch that
 the loader makes has a name of another kind, n1#tie:a:b#branch, see
 collapse-branch-name.cmd.
 
+simstr.va, at fcfa7469 of the fork. The compiler binary has the sha256
+d42671a7cff99499ac9f6d89ce607feef0a4d323460c909e3d35389da570478d. The
+model is built with '-s' and without:
+
+    openvaf-r --target_cpu generic -s -o simstr_hs.osdi simstr.va
+    openvaf-r --target_cpu generic -o simstr_compact.osdi simstr.va
+
+That binary builds both to the same bytes again, also in another
+directory, 52632 (sha256
+2317c6c67eedac7a924d9c21b9ff2f4ef293b85ccd02150598751a80cd0d924f) and
+52616 (sha256
+fe4a3f258afb7484b813dd1f82ff4ea713ffcaf3b2dc7f82dba3c48a29b5deb4). Both
+files have the mode 755. Each build has four warnings, L015 "call to
+$simparam in a constant is evaluated before the simulation": one for
+each parameter whose default is $simparam$str("analysis_type") or
+$simparam$str("analysis_name"), two of simstr and two of simkeep. It has
+none for the defaults that are "instance", "path" and "cwd".
+
+The three modules turn the strings that $simparam$str gives them into
+numbers at their outputs; the head of simstr.va says which. What the
+simparamstr-*.cmd tests need of the files:
+
+- This compiler takes one argument for $simparam$str. A second one, a
+  value for a string that the simulator does not have, is refused:
+  "invalid argument count: expected 1 arguments but found 2". So a
+  module cannot ask for a string that may be missing: it ends the call
+  in which it asks, with "unknown $simparam_str" and the name, which is
+  the text of the compiler, without a blank and without an end of line.
+  simnone does, in every evaluation, and simparamstr-unknown.cmd holds
+  the message.
+- Where a module reads the list of the strings. A use in the analog
+  block reads it in every evaluation. The default of a parameter of the
+  model is read in setup_model, and the default of an instance parameter
+  in setup_model and in setup_instance: on a ngspice that hands a module
+  no strings the run ends with one line for the six defaults of simstr
+  that names the model card and "OSDI setup_model".
+- A module does not copy a string. A variable or a parameter holds the
+  pointer that the simulator handed over, and a later evaluation reads
+  through it: kin and kty of simkeep, and pinst and pdir of simstr.
+- The module_flags, read as for initstep_hs.osdi: 'nm -D' has
+  OSDI_DESCRIPTORS at 0x8ca0 in both files, 'readelf -S' shows that the
+  section it is in has its address for file offset, and
+
+      for k in 0 1 2; do
+          od -A n -t u4 -j $((0x8ca0 + 416 * k + 344)) -N 4 simstr_hs.osdi
+      done
+
+  prints 0, 6 and 0. simstr and simnone keep nothing and wait for
+  nothing. simkeep has MODULEFLAG_HIDDEN_STATE (2) and
+  MODULEFLAG_INITIAL_STEP (4): its two strings are kept from the first
+  point of an analysis, and the loader sets such a module up again when
+  an analysis starts, which is the setup that kpa is for. For
+  simstr_compact.osdi the loop prints 16, 20 and 16, with
+  MODULEFLAG_COMPACT: there the statement under @(initial_step) runs in
+  every evaluation, kin and kty are what that evaluation was given, and
+  no module is set up again. With a file in which simkeep has no hidden
+  state simparamstr-names.cmd and simparamstr-threads.cmd pass and hold
+  nothing about a string that is kept or about that setup: the flags
+  have to be read again when the files are built again.
+
+Under valgrind (the command is under "A message that is not freed") the
+three analyses op, ac and tran on simparamstr-names.cir with
+simstr_hs.osdi have nothing lost indirectly or possibly, no invalid read
+or write, and 52 bytes in 9 blocks definitely lost, in one record. The
+same three done three times over have the same 52 bytes. They are the
+nine texts of string parameters on the instance lines of the deck, which
+the parser does not free (doc/codex/issues/0090, at its end): a ngspice
+that hands a module no strings, on which every one of these analyses
+ends in the setup, loses the same nine. One transient on
+simparamstr-threads.cir with num_threads = 3 and osdi_threads_from = 2
+loses 237 bytes in 48 blocks, the 48 texts of its instance lines, and has
+672 bytes in 2 blocks possibly lost, which is the 336 bytes of each of
+the two threads that the OpenMP runtime keeps (see the end of this
+file). The texts that the loader keeps for the strings,
+the names and types of jobs and the working directories, are reachable
+when ngspice ends; there is one for each different text, however many
+analyses ran.
+
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
 
@@ -1395,6 +1473,42 @@ What the tests hold
                               of the two currents, as it does of two
                               sources side by side, and solves the next
                               circuit
+    simparamstr-analyses.cmd  analysis_type and analysis_name of
+                              $simparam$str are those of the analysis
+                              that runs: op, dc, ac, tran and noise one
+                              after the other and then once more, at
+                              every point, the first of a transient
+                              included, with Sparse and with KLU
+    simparamstr-names.cmd     module, instance and path: the name that
+                              'show' prints, for instances at the top
+                              level and inside a subcircuit, two of
+                              them of one model card; the string asked
+                              for by a name that is a parameter or a
+                              variable; as the default of a parameter
+                              the instance is the instance's, and the
+                              type and the name of an analysis are
+                              empty, also in a module that is set up
+                              again when an analysis starts; as the
+                              default of a parameter of the model the
+                              instance and the path are empty, on two
+                              model cards of one module; a string
+                              that a module keeps in a variable is
+                              still its own at every later timepoint
+    simparamstr-cwd.cmd       cwd is the working directory in which
+                              the circuit was set up, in an evaluation
+                              and as the default of a parameter: the
+                              directory of the test; the same in a
+                              transient that is resumed behind the
+                              command cd; the other one in the next
+                              analysis
+    simparamstr-threads.cmd   twelve instances of a module are each
+                              told their own name and keep it, on one
+                              thread and on three; the threads of the
+                              process are counted
+    simparamstr-unknown.cmd   a string that ngspice does not have ends
+                              the analysis of the module that asks,
+                              with the text of the module; ngspice goes
+                              on and solves the next circuit
 
 A message that is not freed
 ---------------------------

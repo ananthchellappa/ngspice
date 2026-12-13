@@ -826,7 +826,8 @@ static int occur(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
   long mode = at_start
                   ? ((ckt->CKTmode & MODEUIC) | MODETRANOP | MODEINITFLOAT)
                   : ckt->CKTmode;
-  OsdiSimInfo info = osdi_sim_info(ckt, entry, mode);
+  char *sim_str[OSDI_NUM_STR];
+  OsdiSimInfo info = osdi_sim_info(ckt, entry, mode, sim_str);
   info.abstime = ckt->CKTtime;
   /* CKTdelta already holds the proposal for the next step */
   info.dt = at_start ? 0.0 : ckt->CKTdeltaOld[0];

@@ -1,0 +1,8 @@
+* tests/osdi: a string that $simparam$str does not have
+* NN is simnone of simstr.va, which asks for the string "no_such_string"
+* in every evaluation. No simulator has it and the module names no value
+* for that case: it ends the evaluation that asks.
+vin a 0 dc 1
+.model mn simnone
+NN a mn
+.end

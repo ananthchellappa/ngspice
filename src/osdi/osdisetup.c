@@ -786,6 +786,19 @@ static int instance_new_matrix(SMPmatrix *matrix,
   return (OK);
 }
 
+/* Is `inModel` the first list of an OSDI module that CKTsetup() comes to
+ * in this circuit? CKTsetup() calls OSDIsetup() once for every module
+ * that has models in the circuit, in the order of the device types. */
+static bool first_osdi_module(const CKTcircuit *ckt, const GENmodel *inModel) {
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (head && ft_sim->devices[type]->registry_entry) {
+      return head == inModel;
+    }
+  }
+  return false;
+}
+
 #ifdef USE_OMP
 /* The array that OSDIload() divides among its threads, see
  * OsdiExtraInstData: made of the lists that were handed in.
@@ -865,7 +878,15 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
 
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
-  OsdiSimParas sim_params_ = get_simparams(ckt);
+
+  /* cwd of $simparam$str is the working directory of this setup of the
+   * circuit: the first module of the circuit reads it for all of them. */
+  if (first_osdi_module(ckt, inModel)) {
+    osdi_simparams_cwd();
+  }
+
+  char *sim_str[OSDI_NUM_STR];
+  OsdiSimParas sim_params_ = get_simparams(ckt, entry, false, sim_str);
   OsdiSimParas *sim_params = &sim_params_;
 
   /* setup a temporary buffer: behind the nodes of an instance, the groups
@@ -891,6 +912,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
     /* setup model parameter (setup_model)*/
     handle = (OsdiNgspiceHandle){.kind = 1, .name = gen_model->GENmodName};
     init_info = new_init_info(0, 0);
+    osdi_simparams_inst(sim_params, NULL);
     descr->setup_model((void *)&handle, model, sim_params, &init_info);
     res = handle_init_info(init_info, descr);
     if (res) {
@@ -948,6 +970,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       /* a setup starts an analysis: the hidden state starts over with it */
       init_info =
           new_init_info(INIT_HIDDEN_STATE, entity_seed(gen_inst->GENname));
+      osdi_simparams_inst(sim_params, gen_inst);
       descr->setup_instance((void *)&handle, inst, model, temp,
                             connected_terminals, sim_params, &init_info);
       res = handle_init_info(init_info, descr);
@@ -1141,7 +1164,8 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
 
-  OsdiSimParas sim_params_ = get_simparams(ckt);
+  char *sim_str[OSDI_NUM_STR];
+  OsdiSimParas sim_params_ = get_simparams(ckt, entry, false, sim_str);
   OsdiSimParas *sim_params = &sim_params_;
 
   for (gen_model = inModel; gen_model != NULL;
@@ -1150,6 +1174,7 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
 
     handle = (OsdiNgspiceHandle){.kind = 4, .name = gen_model->GENmodName};
     init_info = new_init_info(0, 0);
+    osdi_simparams_inst(sim_params, NULL);
     descr->setup_model((void *)&handle, model, sim_params, &init_info);
     res = handle_init_info(init_info, descr);
     if (res) {
@@ -1186,6 +1211,7 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
       }
 
       init_info = new_init_info(inst_flags, entity_seed(gen_inst->GENname));
+      osdi_simparams_inst(sim_params, gen_inst);
       descr->setup_instance((void *)&handle, inst, model, temp,
                             connected_terminals, sim_params, &init_info);
       res = handle_init_info(init_info, descr);

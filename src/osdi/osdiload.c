@@ -18,6 +18,8 @@
 #include "osdi.h"
 #include "osdidefs.h"
 
+#include <ctype.h>
+#include <errno.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -278,12 +280,100 @@ char *sim_params[NUM_SIM_PARAMS + 1] = {
     "simulatorVersion", "sourceScaleFactor", 
     "epsmin", "reltol", "vntol", "abstol", 
     NULL};
-char *sim_params_str[1] = {NULL};
+/* the names of $simparam$str, see osdidefs.h */
+char *sim_params_str[OSDI_NUM_STR + 1] = {
+    [OSDI_STR_ANALYSIS_NAME] = "analysis_name",
+    [OSDI_STR_ANALYSIS_TYPE] = "analysis_type",
+    [OSDI_STR_CWD] = "cwd",
+    [OSDI_STR_MODULE] = "module",
+    [OSDI_STR_INSTANCE] = "instance",
+    [OSDI_STR_PATH] = "path",
+    [OSDI_NUM_STR] = NULL};
 
 double sim_param_vals[NUM_SIM_PARAMS] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-/* values returned by $simparam*/
-OsdiSimParas get_simparams(const CKTcircuit *ckt) {
+/* The texts that $simparam$str has handed out and that belong to nobody
+ * who keeps them long enough: the names of jobs, the types of analyses
+ * and working directories. A module keeps the pointer it is handed
+ * (osdidefs.h), so a text is kept here once, in a block of its own that
+ * is never written again and never freed. There are as many as there are
+ * different texts: a handful of names and types, and one for each
+ * directory in which a circuit was set up. Nothing is added by an
+ * evaluation or an analysis that hands out a text which is here. */
+static char **kept_texts;
+static int num_kept_texts;
+
+static char *keep_text(const char *text) {
+  for (int i = 0; i < num_kept_texts; i++) {
+    /* case-lint: neither - whether a text is kept already, byte for byte */
+    if (strcmp(kept_texts[i], text) == 0) {
+      return kept_texts[i];
+    }
+  }
+  kept_texts = TREALLOC(char *, kept_texts, num_kept_texts + 1);
+  kept_texts[num_kept_texts] = copy(text);
+  return kept_texts[num_kept_texts++];
+}
+
+/* cwd of $simparam$str: the working directory when OSDIsetup() last asked
+ * for it, "" before that and where it cannot be had. */
+static char *sim_cwd = "";
+
+/* For OSDIsetup(): the working directory is read, once in a setup of a
+ * circuit. No evaluation asks the system for it. */
+void osdi_simparams_cwd(void) {
+#ifdef HAVE_GETCWD
+  size_t size = 256;
+  char *buf = TMALLOC(char, size);
+
+  while (!getcwd(buf, size)) {
+    if (errno != ERANGE) {
+      buf[0] = '\0';
+      break;
+    }
+    size *= 2;
+    buf = TREALLOC(char, buf, size);
+  }
+  sim_cwd = keep_text(buf);
+  tfree(buf);
+#endif
+}
+
+/* analysis_name and analysis_type of $simparam$str for the job that runs.
+ * Every load asks, and the job is the one of the load before in all but
+ * the first load of an analysis: the texts of the last job that asked are
+ * remembered, and what is done for a job that has them is one comparison
+ * of its name and one of its number. */
+static void job_texts(const JOB *job, char **name, char **type) {
+  static char *last_name;
+  static char *last_type;
+  static int last_jobtype;
+  const char *job_name = job->JOBname ? job->JOBname : "";
+
+  /* case-lint: neither - the name of a job against the text kept of one */
+  if (!last_name || strcmp(last_name, job_name) != 0) {
+    last_name = keep_text(job_name);
+  }
+  if (!last_type || job->JOBtype != last_jobtype) {
+    const char *upper = spice_analysis_get_name(job->JOBtype);
+    char lower[32];
+    size_t i;
+
+    for (i = 0; upper[i] && i < sizeof(lower) - 1; i++) {
+      lower[i] = (char)tolower((unsigned char)upper[i]);
+    }
+    lower[i] = '\0';
+    last_type = keep_text(lower);
+    last_jobtype = job->JOBtype;
+  }
+  *name = last_name;
+  *type = last_type;
+}
+
+/* values returned by $simparam and by $simparam$str, see osdidefs.h */
+OsdiSimParas get_simparams(const CKTcircuit *ckt,
+                           const OsdiRegistryEntry *entry, bool in_job,
+                           char **vals_str) {
   double simulatorVersion = strtod(PACKAGE_VERSION, NULL);
   double gdev = ckt->CKTgmin;
   double sourceScaleFactor = ckt->CKTsrcFact;
@@ -296,22 +386,38 @@ OsdiSimParas get_simparams(const CKTcircuit *ckt) {
       initializeLimiting, gmin, gdev, ckt->CKTnomTemp-CONSTCtoK, simulatorVersion, sourceScaleFactor, 
       ckt->CKTepsmin, ckt->CKTreltol, ckt->CKTvoltTol, ckt->CKTabstol };
   memcpy(&sim_param_vals, &sim_param_vals_, sizeof(double) * NUM_SIM_PARAMS);
+
+  vals_str[OSDI_STR_ANALYSIS_NAME] = "";
+  vals_str[OSDI_STR_ANALYSIS_TYPE] = "";
+  if (in_job && ckt->CKTcurJob) {
+    job_texts(ckt->CKTcurJob, &vals_str[OSDI_STR_ANALYSIS_NAME],
+              &vals_str[OSDI_STR_ANALYSIS_TYPE]);
+  }
+  vals_str[OSDI_STR_CWD] = sim_cwd;
+  vals_str[OSDI_STR_MODULE] = ((const OsdiDescriptor *)entry->descriptor)->name;
+  vals_str[OSDI_STR_INSTANCE] = "";
+  vals_str[OSDI_STR_PATH] = "";
+
   OsdiSimParas sim_params_ = {.names = sim_params,
                               .vals = (double *)&sim_param_vals,
                               .names_str = sim_params_str,
-                              .vals_str = NULL};
+                              .vals_str = vals_str};
   return sim_params_;
 }
 
 /* One evaluation of one instance. OSDIload calls it in every iteration;
  * osdievent.c calls it once more on an accepted timepoint at which an event
- * occurs. */
+ * occurs. The name of the instance is written into the list of strings of
+ * `sim_info`, which therefore is the caller's own: no other thread has
+ * that list. */
 void osdi_eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
                void *inst, OsdiExtraInstData *extra_inst_data, void *model,
                OsdiSimInfo *sim_info, uint32_t num_trans) {
 
   OsdiNgspiceHandle handle =
       (OsdiNgspiceHandle){.kind = 3, .name = gen_inst->GENname};
+
+  osdi_simparams_inst(&sim_info->paras, gen_inst);
 
   /* The output of a transition() call site comes from the simulator: what
    * the waveform is at the time being solved. The model reads it only in a
@@ -448,9 +554,10 @@ static uint32_t job_analysis(const CKTcircuit *ckt) {
  * the last iteration and the flags. All of it follows from the mode of the
  * solve, but for one thing: which analysis a module that waits for
  * INITIAL_STEP is told beside that flag, see below. `mode` is CKTmode for
- * the solve that is running. */
+ * the solve that is running. `vals_str` is the caller's, for the strings
+ * of $simparam$str: see get_simparams(). */
 OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt, const OsdiRegistryEntry *entry,
-                          long mode) {
+                          long mode, char **vals_str) {
   bool is_init_smsig = mode & MODEINITSMSIG;
   bool is_dc = mode & (MODEDCOP | MODEDCTRANCURVE);
   bool is_ac = mode & (MODEAC | MODEINITSMSIG);
@@ -460,7 +567,7 @@ OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt, const OsdiRegistryEntry *entry,
   bool is_init_junc = mode & MODEINITJCT;
 
   OsdiSimInfo sim_info = {
-      .paras = get_simparams(ckt),
+      .paras = get_simparams(ckt, entry, true, vals_str),
       .abstime = is_tran ? ckt->CKTtime : 0.0,
       .prev_solve = ckt->CKTrhsOld,
       .prev_state = ckt->CKTstates[0],
@@ -644,7 +751,8 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
 
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
-  OsdiSimInfo sim_info = osdi_sim_info(ckt, entry, ckt->CKTmode);
+  char *sim_str[OSDI_NUM_STR];
+  OsdiSimInfo sim_info = osdi_sim_info(ckt, entry, ckt->CKTmode, sim_str);
   uint32_t eval_flags = 0;
   uint32_t num_trans = osdi_num_transitions(entry);
   const uint32_t *ref_off = osdi_react_ref(entry);
@@ -675,19 +783,37 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
    * evaluation took in any of them is OSDI_THREADS_COST or more
    * (osdidefs.h has why). After that no clock is read.
    *
-   * The loader allocates nothing in a load, takes no lock and keeps what
-   * it measured in the instance that keeps the array. The OpenMP runtime
-   * does allocate: it makes and frees its team in every parallel region,
-   * about 1576 bytes per load as valgrind saw it with one thread. */
+   * The loader allocates nothing in a load, but for the text of a job
+   * whose name or type $simparam$str has not handed out before
+   * (keep_text()), takes no lock and keeps what it measured in the
+   * instance that keeps the array. The OpenMP runtime does allocate: it
+   * makes and frees its team in every parallel region, about 1576 bytes
+   * per load as valgrind saw it with one thread.
+   *
+   * osdi_eval() writes the name of the instance into the list of strings
+   * of what it is handed. So each thread hands on copies of its own, of
+   * the list and of the two that point to it: with one list for all, a
+   * thread would write a name while the module of another reads one. */
   if (array && array->load_threads) {
     GENinstance **insts = array->load_insts;
     int num_insts = array->num_load_insts;
-    int i;
 
-#pragma omp parallel for schedule(static)
-    for (i = 0; i < num_insts; i++) {
-      load_eval(entry, insts[i], &sim_info, &sim_info_swept, is_sweep,
-                num_trans);
+#pragma omp parallel
+    {
+      char *own_str[OSDI_NUM_STR];
+      OsdiSimInfo own_info = sim_info;
+      OsdiSimInfo own_info_swept = sim_info_swept;
+      int i;
+
+      memcpy(own_str, sim_str, sizeof(own_str));
+      own_info.paras.vals_str = own_str;
+      own_info_swept.paras.vals_str = own_str;
+
+#pragma omp for schedule(static)
+      for (i = 0; i < num_insts; i++) {
+        load_eval(entry, insts[i], &own_info, &own_info_swept, is_sweep,
+                  num_trans);
+      }
     }
   } else {
     bool timed = array && array->load_timed < OSDI_TIMED_LOADS;

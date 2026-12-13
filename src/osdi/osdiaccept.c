@@ -80,8 +80,11 @@ static int break_at(CKTcircuit *ckt, double time) {
 }
 
 /* What accept() is told of the point that has been accepted: a timepoint of
- * a transient, or a point of a DC sweep. */
-static OsdiSimInfo accept_info(const CKTcircuit *ckt) {
+ * a transient, or a point of a DC sweep. `vals_str` is the caller's, for
+ * the strings of $simparam$str: see get_simparams(). */
+static OsdiSimInfo accept_info(const CKTcircuit *ckt,
+                               const OsdiRegistryEntry *entry,
+                               char **vals_str) {
   bool is_tran = (ckt->CKTmode & MODETRAN) != 0;
 
   /* The first accept of a transient is its operating point, where no time
@@ -93,7 +96,7 @@ static OsdiSimInfo accept_info(const CKTcircuit *ckt) {
   bool at_op = !is_tran || (ckt->CKTmode & MODEINITTRAN) != 0;
 
   OsdiSimInfo info = {
-      .paras = get_simparams(ckt),
+      .paras = get_simparams(ckt, entry, true, vals_str),
       .abstime = is_tran ? ckt->CKTtime : 0.0,
       .prev_solve = ckt->CKTrhsOld,
       .prev_state = ckt->CKTstates[0],
@@ -113,6 +116,7 @@ static int accept_instance(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
   void *inst = osdi_instance_data(entry, gen_inst);
   OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
 
+  osdi_simparams_inst(&info->paras, gen_inst);
   descr->accept(inst, model, info);
 
   if (!extra->trans) {
@@ -165,7 +169,8 @@ static int accept_instance(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
 static int accept_hidden_state(CKTcircuit *ckt, GENmodel *inModel,
                                const OsdiRegistryEntry *entry,
                                const OsdiDescriptor *descr) {
-  OsdiSimInfo info = accept_info(ckt);
+  char *sim_str[OSDI_NUM_STR];
+  OsdiSimInfo info = accept_info(ckt, entry, sim_str);
 
   for (GENmodel *gen_model = inModel; gen_model;
        gen_model = gen_model->GENnextModel) {
@@ -193,7 +198,8 @@ static int accept_hidden_state(CKTcircuit *ckt, GENmodel *inModel,
  * of the first evaluation posted would be gone by then. */
 int osdi_accept_instance(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
                          GENinstance *gen_inst, void *model) {
-  OsdiSimInfo info = accept_info(ckt);
+  char *sim_str[OSDI_NUM_STR];
+  OsdiSimInfo info = accept_info(ckt, entry, sim_str);
   return accept_instance(ckt, entry, entry->descriptor, gen_inst, model,
                          &info);
 }

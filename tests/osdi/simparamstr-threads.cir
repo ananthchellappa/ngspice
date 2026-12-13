@@ -1,0 +1,40 @@
+* tests/osdi: instance of $simparam$str for many instances of one module
+* Twelve instances of simstr and twelve of simkeep (simstr.va), each with
+* the name that ngspice has for it in the parameter iname. The instances
+* of a module share their outputs, which have 1 kOhm to ground: an output
+* is the sum of what the twelve say. Each instance of simstr asks for
+* "instance" by the parameter ask and by the variable as well.
+vin drive 0 dc 1
+ro own 0 1k
+rq req 0 1k
+rp par 0 1k
+rk kin 0 1k
+rt kty 0 1k
+ra kpa 0 1k
+.model ms simstr
+.model mk simkeep
+N1 drive 0 0 own 0 req par ms iname="n1" ask="instance" want="n1" pick=1
+N2 drive 0 0 own 0 req par ms iname="n2" ask="instance" want="n2" pick=1
+N3 drive 0 0 own 0 req par ms iname="n3" ask="instance" want="n3" pick=1
+N4 drive 0 0 own 0 req par ms iname="n4" ask="instance" want="n4" pick=1
+N5 drive 0 0 own 0 req par ms iname="n5" ask="instance" want="n5" pick=1
+N6 drive 0 0 own 0 req par ms iname="n6" ask="instance" want="n6" pick=1
+N7 drive 0 0 own 0 req par ms iname="n7" ask="instance" want="n7" pick=1
+N8 drive 0 0 own 0 req par ms iname="n8" ask="instance" want="n8" pick=1
+N9 drive 0 0 own 0 req par ms iname="n9" ask="instance" want="n9" pick=1
+N10 drive 0 0 own 0 req par ms iname="n10" ask="instance" want="n10" pick=1
+N11 drive 0 0 own 0 req par ms iname="n11" ask="instance" want="n11" pick=1
+N12 drive 0 0 own 0 req par ms iname="n12" ask="instance" want="n12" pick=1
+NK1 drive kin kty kpa mk iname="nk1"
+NK2 drive kin kty kpa mk iname="nk2"
+NK3 drive kin kty kpa mk iname="nk3"
+NK4 drive kin kty kpa mk iname="nk4"
+NK5 drive kin kty kpa mk iname="nk5"
+NK6 drive kin kty kpa mk iname="nk6"
+NK7 drive kin kty kpa mk iname="nk7"
+NK8 drive kin kty kpa mk iname="nk8"
+NK9 drive kin kty kpa mk iname="nk9"
+NK10 drive kin kty kpa mk iname="nk10"
+NK11 drive kin kty kpa mk iname="nk11"
+NK12 drive kin kty kpa mk iname="nk12"
+.end

@@ -485,9 +485,11 @@ extern int osdi_accept_instance(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
 extern int osdi_reset_hidden_state(GENmodel *inModel, CKTcircuit *ckt);
 
 /* osdiload.c: what eval() is told in a solve of mode `mode`, and one
- * evaluation of one instance. */
+ * evaluation of one instance. `vals_str` is the caller's, see
+ * get_simparams(). */
 extern OsdiSimInfo osdi_sim_info(const CKTcircuit *ckt,
-                                 const OsdiRegistryEntry *entry, long mode);
+                                 const OsdiRegistryEntry *entry, long mode,
+                                 char **vals_str);
 extern void osdi_eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
                       void *inst, OsdiExtraInstData *extra_inst_data,
                       void *model, OsdiSimInfo *sim_info, uint32_t num_trans);
@@ -500,8 +502,79 @@ typedef struct OsdiNgspiceHandle {
   char *name;
 } OsdiNgspiceHandle;
 
-/* values returned by $simparam*/
-OsdiSimParas get_simparams(const CKTcircuit *ckt);
+/* The strings that a module can ask for with $simparam$str, in the order
+ * of the list it is handed (names_str and vals_str of OsdiSimParas). They
+ * are the six that the Verilog-AMS LRM says shall be supported (2023,
+ * 9.15, the table of the string parameters):
+ *
+ *   analysis_name  the name ngspice gave the job that runs: "Operating
+ *                  Point", "AC Analysis", "Transient Analysis", ...
+ *   analysis_type  the name ngspice has for the analysis that the job is,
+ *                  in lower case: "op", "dc", "ac", "tran", "noise", "tf",
+ *                  "sens", "pz", "disto", "pss", "sp", "stb", ... An
+ *                  operating point analysis is "op" and a sweep is "dc".
+ *   cwd            the working directory of the process, as it was when
+ *                  a circuit was last set up
+ *   module         the name of the module, from its descriptor
+ *   instance       the name ngspice has for the instance, the one that
+ *                  'show' prints
+ *   path           the same: ngspice has no other name for an instance
+ *
+ * Both analysis strings go by the job and not by the mode of a load: the
+ * operating point of a transient is of "tran". They are "" in setup_model
+ * and setup_instance, where the defaults of parameters are computed,
+ * whoever asked for the setup. No job runs in the setup that serves the
+ * analyses of a run. One runs in a setup that an analysis makes for
+ * itself, and in a temperature update behind 'altermod' CKTcurJob can be
+ * the job of an analysis that is over, or one that is freed; a default
+ * must not hang on which of these came last. instance and path are "" in
+ * setup_model, which has no instance.
+ *
+ * Whose the strings are. A module does not copy a string: it keeps the
+ * pointer it read from the list, in a variable or a parameter, and reads
+ * through it in a later evaluation. So what stands behind a pointer that
+ * was handed out never changes, and stays for as long as the circuit
+ * does. The name of the module is the descriptor's, in an object file
+ * that stays mapped. The name of the instance is the circuit's
+ * (GENname), which goes when the circuit does. The other three are kept
+ * once for each text in osdiload.c and never freed: the name of a job
+ * goes with the job, when the next analysis is asked for.
+ *
+ * Whose the list is. A module does not keep the list. It is an array of
+ * the caller of get_simparams(), who hands it to one model or instance
+ * after the other and writes the name of each into it first
+ * (osdi_simparams_inst()). No two threads may do that to one array:
+ * OSDIload() gives each of its threads a copy. */
+enum {
+  OSDI_STR_ANALYSIS_NAME,
+  OSDI_STR_ANALYSIS_TYPE,
+  OSDI_STR_CWD,
+  OSDI_STR_MODULE,
+  OSDI_STR_INSTANCE,
+  OSDI_STR_PATH,
+  OSDI_NUM_STR
+};
+
+/* osdiload.c: the values returned by $simparam and by $simparam$str for a
+ * module. `vals_str` has room for OSDI_NUM_STR pointers and becomes the
+ * list of the strings, with "" for instance and path. `in_job` says that
+ * an analysis runs and evaluates the module; it is false in a setup. */
+OsdiSimParas get_simparams(const CKTcircuit *ckt,
+                           const OsdiRegistryEntry *entry, bool in_job,
+                           char **vals_str);
+
+/* osdiload.c, for OSDIsetup(): the working directory is read. */
+extern void osdi_simparams_cwd(void);
+
+/* What is handed to a module next is for `gen_inst`, or for no instance
+ * if that is NULL: instance and path of $simparam$str are its name. Two
+ * stores into the list of the caller, see above. */
+static inline void osdi_simparams_inst(OsdiSimParas *paras,
+                                       const GENinstance *gen_inst) {
+  char *name = gen_inst ? gen_inst->GENname : "";
+  paras->vals_str[OSDI_STR_INSTANCE] = name;
+  paras->vals_str[OSDI_STR_PATH] = name;
+}
 
 typedef void (*osdi_log_ptr)(void *handle, char *msg, uint32_t lvl);
 void osdi_log(void *handle_, char *msg, uint32_t lvl);

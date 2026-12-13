@@ -381,6 +381,28 @@
 ## and the analysis works again when it unties them.
 ## tests/regression/pipe/instance-net-analysis.cmd holds the same for a
 ## diode, with the pole-zero analysis.
+##
+## The simparamstr-*.cmd tests are for the strings that a module asks the
+## simulator for, $simparam$str(). All but the last fail on a ngspice that
+## hands a module no strings: the module ends its analysis. The modules of
+## simstr.va turn each string into a number at an output.
+## simparamstr-analyses.cmd holds analysis_type and analysis_name in an
+## operating point, a DC sweep, an AC analysis, a transient and a noise
+## analysis that follow each other, twice over, with Sparse and with KLU;
+## simparamstr-names.cmd module, instance and path for instances at the top
+## level and inside a subcircuit, by a name that is written out, that is a
+## parameter and that is a variable, as the default of a parameter, also
+## of a module that is set up again when an analysis starts, and in a
+## variable that a module keeps from the first point of an analysis;
+## simparamstr-cwd.cmd the working directory, which it finds out with a
+## command in backquotes, before and after the command cd and in a
+## transient that is resumed behind it. simparamstr-threads.cmd fails on a
+## loader whose threads tell their instances a name through one list, or
+## that tells all instances of a module one name: twelve instances, on one
+## thread and on three, and it counts the threads as threads-all.cmd does.
+## simparamstr-unknown.cmd holds that a string which ngspice does not have
+## ends the analysis of the module that asked, with the text of the
+## module, and that the next circuit is solved.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -424,7 +446,9 @@ TESTS = \
 	collapse-reactive.cmd collapse-terminal.cmd collapse-open.cmd \
 	collapse-branch-alter.cmd collapse-branch-analyses.cmd \
 	collapse-branch-name.cmd collapse-branch-loop.cmd \
-	instance-net.cmd
+	instance-net.cmd \
+	simparamstr-analyses.cmd simparamstr-names.cmd simparamstr-cwd.cmd \
+	simparamstr-threads.cmd simparamstr-unknown.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -535,15 +559,22 @@ EXTRA_DIST = \
 	collapse-branch-name.once collapse-branch-name.absent \
 	collapse-branch-name.expect collapse-branch-loop.expect \
 	instance-net.cir instance-net-card.cir instance-net-tied.cir \
-	instance-net-alter.cir instance-net.once
+	instance-net-alter.cir instance-net.once \
+	simstr.va simstr_hs.osdi simstr_compact.osdi \
+	simparamstr-analyses.cir simparamstr-names.cir simparamstr-threads.cir \
+	simparamstr-unknown.cir \
+	simparamstr-names.absent simparamstr-threads.absent \
+	simparamstr-unknown.expect
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
 # idtref-conv-floor.cmd that of 'rusage rejected' and 'rusage traniter',
-# the first four threads-*.cmd that of 'version -f'.
+# the first four threads-*.cmd and simparamstr-threads.cmd that of
+# 'version -f'.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	save-text-array.raw threads-results.raw \
-	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp
+	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp \
+	simparamstr-threads.tmp
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

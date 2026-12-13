@@ -625,6 +625,35 @@ Ngspice-47, June ??, 2026
       part in the operating point that a transfer function analysis
       solves, before and now.
       See doc/codex/issues/0109.
+    + Verilog-A (OSDI): $simparam$str() in a module ended its analysis
+      with "unknown $simparam_str" and the name that was asked for,
+      whichever name it was: ngspice handed a module no strings. It
+      now has the six that the Verilog-AMS standard says shall be
+      supported (2023, 9.15).
+      analysis_type is ngspice's word for the analysis that runs, in
+      lower case: op, dc, ac, tran, noise, tf, sens, pz, disto, pss,
+      sp, stb. An operating point analysis is op, not dc, and the
+      operating point of a transient is of tran.
+      analysis_name is the name ngspice gives the analysis: "Operating
+      Point", "DC transfer characteristic", "AC Analysis", "Transient
+      Analysis", "Noise Analysis" and so on.
+      cwd is the working directory as it was when the circuit was set
+      up: the next analysis behind the command cd has the new one, a
+      transient that is resumed has the one it began in.
+      module is the name of the module. instance and path are both the
+      name ngspice has for the instance, the one that show prints,
+      n.x1.n1 for N1 inside X1: ngspice has no other. Every instance
+      is told its own, also where the instances of a module are
+      evaluated by several threads at once, and a module that keeps a
+      string in a variable still has it at a later timepoint.
+      In the default of a parameter, which is computed when the
+      circuit is set up, analysis_type and analysis_name are empty
+      strings, and instance and path are empty in the default of a
+      parameter of the model.
+      A name that is none of the six ends the analysis as before, with
+      the message of the module, and ngspice goes on. What $simparam()
+      returns is not changed.
+      See doc/codex/issues/0110.
 
 
 Ngspice-46, March 29th, 2026

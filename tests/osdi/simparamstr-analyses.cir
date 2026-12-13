@@ -1,0 +1,11 @@
+* tests/osdi: analysis_type and analysis_name of $simparam$str
+* N1 is simstr of simstr.va. Its output typ has as many volts as the
+* number of the analysis_type it is given, times the potential of drive,
+* and nam the same for the analysis_name. The other outputs are not read
+* here and end at ground.
+vin drive 0 dc 1 ac 1
+rt typ 0 1k
+rn nam 0 1k
+.model ms simstr
+N1 drive typ nam 0 0 0 0 ms iname="n1"
+.end

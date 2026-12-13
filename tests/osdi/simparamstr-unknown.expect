@@ -1,0 +1,10 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The text of the module, behind the prefix of osdi_log. It has no end of
+# line of its own: what is printed next may stand behind it on its line.
+OSDI(fatal) nn: unknown \$simparam_strno_such_string
+# ngspice says which task of a module ended the analysis
+doAnalyses: a Verilog-A module ended the analysis with \$fatal$
+# the front end, behind the analysis that was ended
+^op simulation(s) aborted$

@@ -1,0 +1,210 @@
+`include "disciplines.vams"
+
+// tests/osdi: modules that say which strings $simparam$str gave them
+//
+// A test cannot read a string of a module, so each output is a number that
+// says which texts arrived. It is a current of 1 mA per volt at drive for
+// each count: with 1 V at drive and 1 kOhm from the output to ground the
+// output has as many volts as the number below, in an operating point, a DC
+// sweep and a transient; with an AC source of 1 at drive it has that number
+// in an AC analysis, and a noise analysis has it for the gain from drive to
+// the output. Instances that share their outputs add up.
+//
+// simstr asks in every evaluation and keeps nothing:
+//   typ  analysis_type: 1 "op", 2 "dc", 3 "ac", 4 "tran", 5 "noise", else 0
+//   nam  analysis_name: 1 "Operating Point", 2 "DC transfer characteristic",
+//        3 "AC Analysis", 4 "Transient Analysis", 5 "Noise Analysis", else 0.
+//        These are the names ngspice gives its jobs.
+//   own  1 if module is "simstr", 2 more if instance is the parameter
+//        iname, 4 more if path is
+//   dir  1 if cwd is the parameter dir_is; 2 more if the parameter pdir
+//        is, whose default is $simparam$str("cwd")
+//   req  1 if the string that the parameter ask names is the parameter
+//        want; 2 more if the string that the variable nm names is what it
+//        has to be. nm is "module" with pick = 0, "instance" with pick = 1
+//        and "path" with pick = 2.
+//   par  what the defaults of five more parameters were when the module
+//        was set up: 1 if pinst, an instance parameter whose default is
+//        $simparam$str("instance"), is iname; 2 more if ptype
+//        ("analysis_type") is empty, 4 more if pname ("analysis_name") is;
+//        8 more if pminst, a parameter of the model whose default is
+//        $simparam$str("instance"), is empty, and 16 more if pmpath
+//        ("path") is: a model is set up for no instance
+// The texts that an output compares with are a parameter that the deck
+// sets or a text that stands here. Both have come another way than the
+// string of the simulator.
+//
+// An instance that is told another name than iname says so, in every
+// evaluation in which it is: the line begins with "told".
+//
+// simkeep keeps what it was given while the first point of an analysis was
+// solved, in two variables, and compares them in every later evaluation:
+//   kin  1 if the instance that was kept is iname
+//   kty  the analysis_type that was kept, numbered as typ is
+//   kpa  what the defaults of two parameters were when the module was last
+//        set up: 1 if pitype, an instance parameter whose default is
+//        $simparam$str("analysis_type"), is empty; 2 more if pmname, a
+//        parameter of the model whose default is "analysis_name", is. A
+//        module that keeps variables is set up again when an analysis
+//        starts, which one that keeps none, as simstr, is not.
+// Compiled without -s the statement that stores the two runs in every
+// evaluation: kin and kty are then what that evaluation was given, and
+// nothing is kept.
+//
+// simnone asks for a string that no simulator has. It is a conductance of
+// 1 mS, or would be: the module ends the evaluation that asks.
+//
+// Build (see README):
+//   openvaf-r --target_cpu generic -s -o simstr_hs.osdi simstr.va
+//   openvaf-r --target_cpu generic -o simstr_compact.osdi simstr.va
+module simstr(drive, typ, nam, own, dir, req, par);
+    inout drive, typ, nam, own, dir, req, par;
+    electrical drive, typ, nam, own, dir, req, par;
+    (* type = "instance" *) parameter string iname = "none";
+    (* type = "instance" *) parameter string dir_is = "none";
+    (* type = "instance" *) parameter string ask = "module";
+    (* type = "instance" *) parameter string want = "simstr";
+    (* type = "instance" *) parameter integer pick = 0 from [0:2];
+    (* type = "instance" *) parameter string pinst = $simparam$str("instance");
+    parameter string pdir = $simparam$str("cwd");
+    parameter string ptype = $simparam$str("analysis_type");
+    parameter string pname = $simparam$str("analysis_name");
+    parameter string pminst = $simparam$str("instance");
+    parameter string pmpath = $simparam$str("path");
+    real tcode, ncode, ocode, dcode, rcode, pcode;
+    string at, an, nm, told;
+    analog begin
+        at = $simparam$str("analysis_type");
+        tcode = 0;
+        if (at == "op")
+            tcode = 1;
+        else if (at == "dc")
+            tcode = 2;
+        else if (at == "ac")
+            tcode = 3;
+        else if (at == "tran")
+            tcode = 4;
+        else if (at == "noise")
+            tcode = 5;
+
+        an = $simparam$str("analysis_name");
+        ncode = 0;
+        if (an == "Operating Point")
+            ncode = 1;
+        else if (an == "DC transfer characteristic")
+            ncode = 2;
+        else if (an == "AC Analysis")
+            ncode = 3;
+        else if (an == "Transient Analysis")
+            ncode = 4;
+        else if (an == "Noise Analysis")
+            ncode = 5;
+
+        told = $simparam$str("instance");
+        ocode = 0;
+        if ($simparam$str("module") == "simstr")
+            ocode = ocode + 1;
+        if (told == iname)
+            ocode = ocode + 2;
+        else
+            $strobe("told <%s>, the deck says <%s>", told, iname);
+        if ($simparam$str("path") == iname)
+            ocode = ocode + 4;
+
+        dcode = 0;
+        if ($simparam$str("cwd") == dir_is)
+            dcode = dcode + 1;
+        if (pdir == dir_is)
+            dcode = dcode + 2;
+
+        if (pick == 2)
+            nm = "path";
+        else if (pick == 1)
+            nm = "instance";
+        else
+            nm = "module";
+        rcode = 0;
+        if ($simparam$str(ask) == want)
+            rcode = rcode + 1;
+        if (pick == 0) begin
+            if ($simparam$str(nm) == "simstr")
+                rcode = rcode + 2;
+        end else begin
+            if ($simparam$str(nm) == iname)
+                rcode = rcode + 2;
+        end
+
+        pcode = 0;
+        if (pinst == iname)
+            pcode = pcode + 1;
+        if (ptype == "")
+            pcode = pcode + 2;
+        if (pname == "")
+            pcode = pcode + 4;
+        if (pminst == "")
+            pcode = pcode + 8;
+        if (pmpath == "")
+            pcode = pcode + 16;
+
+        I(typ) <+ -1m * tcode * V(drive);
+        I(nam) <+ -1m * ncode * V(drive);
+        I(own) <+ -1m * ocode * V(drive);
+        I(dir) <+ -1m * dcode * V(drive);
+        I(req) <+ -1m * rcode * V(drive);
+        I(par) <+ -1m * pcode * V(drive);
+    end
+endmodule
+
+module simkeep(drive, kin, kty, kpa);
+    inout drive, kin, kty, kpa;
+    electrical drive, kin, kty, kpa;
+    (* type = "instance" *) parameter string iname = "none";
+    (* type = "instance" *) parameter string pitype = $simparam$str("analysis_type");
+    parameter string pmname = $simparam$str("analysis_name");
+    real icode, tcode, pcode;
+    string kept_inst, kept_type;
+    analog begin
+        @(initial_step) begin
+            kept_inst = $simparam$str("instance");
+            kept_type = $simparam$str("analysis_type");
+        end
+
+        icode = 0;
+        if (kept_inst == iname)
+            icode = 1;
+
+        tcode = 0;
+        if (kept_type == "op")
+            tcode = 1;
+        else if (kept_type == "dc")
+            tcode = 2;
+        else if (kept_type == "ac")
+            tcode = 3;
+        else if (kept_type == "tran")
+            tcode = 4;
+        else if (kept_type == "noise")
+            tcode = 5;
+
+        pcode = 0;
+        if (pitype == "")
+            pcode = pcode + 1;
+        if (pmname == "")
+            pcode = pcode + 2;
+
+        I(kin) <+ -1m * icode * V(drive);
+        I(kty) <+ -1m * tcode * V(drive);
+        I(kpa) <+ -1m * pcode * V(drive);
+    end
+endmodule
+
+module simnone(a);
+    inout a;
+    electrical a;
+    real g;
+    analog begin
+        g = 2m;
+        if ($simparam$str("no_such_string") == "")
+            g = 1m;
+        I(a) <+ g * V(a);
+    end
+endmodule
