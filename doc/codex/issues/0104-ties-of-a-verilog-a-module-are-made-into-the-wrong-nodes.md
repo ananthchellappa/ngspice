@@ -396,8 +396,11 @@ that are not 0, and no file of theirs forbids the line. The branch of
   first terminal, where they were the node of the terminal whose pair
   came first. Neither is the module's circuit; the warning names the
   tie.
-- `sens ... ac` with KLU ends with a segmentation fault, with or
-  without a Verilog-A module (see `0102`, "Also Met"). The part of
-  `collapse-open.cmd` that runs it uses Sparse.
+- `sens ... ac` with KLU ended with a segmentation fault, with or
+  without a Verilog-A module: fixed since (see `0102`, "Also Met", and
+  `tests/regression/pipe/sens-klu.cmd`, which has no module; with the
+  two modules of `sens-divider.cir` it was run by hand and has the
+  values of Sparse). The part of `collapse-open.cmd` that runs it uses
+  Sparse, as before.
 - valgrind reports 15 bytes in 4 blocks as definitely lost at the end
   of the run over the decks, before and now. Not looked into.

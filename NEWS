@@ -449,6 +449,20 @@ Ngspice-47, June ??, 2026
       warning names one of them, the module and the two nets, and
       says how many there are, once for a run. See
       doc/codex/issues/0104.
+    + option klu: sens ... ac, the ac sensitivity analysis, ended with
+      a segmentation fault at its first parameter, on every circuit.
+      The analysis builds a matrix of its own for the change of one
+      parameter, which is a Sparse matrix with either solver, and in
+      an ac analysis with KLU it took that matrix for a KLU matrix. It
+      now runs and has the values it has with Sparse, at every
+      frequency, for a voltage and for a current. sens ... dc ran with
+      KLU before and is as it was, and what the analysis answers with
+      Sparse is not changed. One kind of circuit is refused instead:
+      the small signal code of CIDER has no KLU, and with a numerical
+      device of CIDER in the circuit the analysis ended with a
+      segmentation fault by another way. It now ends with a message
+      that names option sparse, and ngspice goes on. See
+      doc/codex/issues/0102, "Also Met, Not Changed".
 
 
 Ngspice-46, March 29th, 2026

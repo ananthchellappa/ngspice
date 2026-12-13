@@ -171,6 +171,32 @@ int sens_sens(CKTcircuit* ckt, int restart)
         if (!is_dc)
             freq = job->start_freq;
 
+#if defined(KLU) && defined(CIDER)
+        /* The small signal code of CIDER has no KLU. Its routines refuse by
+         * the mode of the circuit (small_signal_check() in src/ciderlib),
+         * which the ac analysis sets and this one does not: the ac load of
+         * a numerical device went on into the factorization of the matrix
+         * of the device and ended with a segmentation fault there. */
+        if (!is_dc && ckt->CKTkluMODE) {
+            static char *numerical[] =
+                { "NUMD", "NBJT", "NUMD2", "NBJT2", "NUMOS" };
+            GENmodel *model;
+
+            for (k = 0; k < (int) NUMELEMS(numerical); k++) {
+                type = CKTtypelook(numerical[k]);
+                if (type < 0)
+                    continue;
+                for (model = ckt->CKThead[type]; model;
+                     model = model->GENnextModel)
+                    if (model->GENinstances) {
+                        fprintf(stderr, "Error: The ac sensitivity analysis of a circuit with a CIDER device (%s) is not (yet) supported with 'option klu'.\n", numerical[k]);
+                        fprintf(stderr, "    Use 'option sparse' instead.\n");
+                        return E_UNSUPP;
+                    }
+            }
+        }
+#endif
+
         error = CKTop(ckt,
             (ckt->CKTmode & MODEUIC) | MODEDCOP | MODEINITJCT,
             (ckt->CKTmode & MODEUIC) | MODEDCOP | MODEINITFLOAT,
@@ -185,7 +211,10 @@ int sens_sens(CKTcircuit* ckt, int restart)
 
         size = SMPmatSize(ckt->CKTmatrix);
 
-        /* Create the perturbation matrix */
+        /* Create the perturbation matrix. It is a Sparse matrix with either
+         * solver: its CKTkluMODE is left 0 here, so SMPnewMatrix() makes no
+         * KLU matrix for it and every SMP routine takes it as one of Sparse.
+         * Only the circuit matrix, which is solved, is the solver's. */
         delta_Y = TMALLOC(SMPmatrix, 1);
 
         error = SMPnewMatrix(delta_Y, size);
@@ -193,7 +222,7 @@ int sens_sens(CKTcircuit* ckt, int restart)
             return error;
 
 #ifdef KLU
-        /* FIXME: needs better understanding what makes SMPkluMatrix NULL */
+        /* NULL, as delta_Y is no KLU matrix */
         if(delta_Y->SMPkluMatrix)
             delta_Y->SMPkluMatrix->KLUmatrixDiag = NULL;
 #endif
@@ -540,7 +569,12 @@ int sens_sens(CKTcircuit* ckt, int restart)
              * the right node voltages */
 
 #ifdef KLU
-            if (ckt->CKTkluMODE)
+            /* As the block above, for a delta_Y that is a KLU matrix only:
+             * ckt->CKTmatrix is delta_Y here. Asked of ckt->CKTkluMODE, the
+             * solver of the circuit, these lines would bind the device to
+             * the complex elements of the circuit matrix, away from delta_Y,
+             * and write through delta_Y->SMPkluMatrix, which is NULL. */
+            if (ckt->CKTmatrix->CKTkluMODE)
             {
                 if (!is_dc)
                 {

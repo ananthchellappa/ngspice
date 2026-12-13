@@ -1,0 +1,18 @@
+* tests/regression/pipe: resistors, two capacitors and a diode
+*
+* c1 goes to the reference node and c2 lies between two nodes. The diode
+* has a series resistance, so it has a node of its own. Its saturation
+* current is large: the ac sensitivity analysis takes a diode at 0 V and
+* without its capacitance, where one with a small saturation current is
+* an open circuit and leaves the sensitivities of its branch at 1e-20,
+* which is rounding, and not the same with the two solvers.
+v1 1 0 dc 5 ac 1
+r1 1 2 1k
+c1 2 0 100n
+r2 2 3 2k
+c2 3 4 47n
+r3 3 4 3k
+d1 4 0 dmod
+r4 1 3 5k
+.model dmod d is=1e-5 rs=10 cjo=2p tt=5n
+.end

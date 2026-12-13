@@ -1,0 +1,13 @@
+* tests/regression/pipe: six resistors between nodes that are not neighbours
+*
+* Every node but the first has three resistors, so every row of the matrix
+* has elements beside its diagonal that are not next to it. The source has
+* an amplitude for the ac analysis: without one every ac sensitivity is 0.
+v1 1 0 dc 1 ac 1
+r1 1 2 1k
+r2 2 3 2k
+r3 3 4 3k
+r4 4 0 4k
+r5 1 3 5k
+r6 2 4 6k
+.end

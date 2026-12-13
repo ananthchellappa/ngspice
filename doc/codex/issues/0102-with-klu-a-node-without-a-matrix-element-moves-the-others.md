@@ -269,12 +269,57 @@ checker.
   of equations of the circuit. The tests above assert on such a node
   with Sparse too, and `emptyrow-values.cmd` and `emptyrow-only.cmd`
   run `emptyrow-last.cir` and `emptyrow-only.cir` with both solvers.
-- `sens ... ac` with KLU ends with a segmentation fault on a network
-  of six resistors, before the change and after it. Sparse runs it, and
-  `sens ... dc` of the same network runs with KLU and has Sparse's
-  values. Not traced. `cktsens.c` writes
-  `delta_Y->SMPkluMatrix->KLUmatrixIsComplex` for an analysis that is
-  not dc, and a comment of its own says that this pointer can be NULL.
+- `sens ... ac` with KLU: fixed since. It ended with a segmentation
+  fault at the first parameter, on every circuit: the matrix that
+  `sens_sens()` builds for the change of one parameter is a Sparse
+  matrix with either solver, and in an analysis that is not dc a block
+  of `cktsens.c` that asked for the solver of the circuit, not for
+  that of this matrix, bound the device back to the circuit matrix and
+  wrote `delta_Y->SMPkluMatrix->KLUmatrixIsComplex` through a NULL
+  pointer. It asks the matrix now, and `sens ... ac` has the values of
+  Sparse with KLU, as `sens ... dc` had and has:
+  `tests/regression/pipe/sens-klu.cmd`.
+  One kind of circuit is refused instead. With a numerical device of
+  CIDER the analysis ended with a segmentation fault by another way,
+  before the first parameter, in the factorization of the matrix of
+  the device: the small signal code of CIDER has no KLU, and its
+  routines refuse by the mode of the circuit (`small_signal_check()`),
+  which the ac analysis sets and the sensitivity analysis does not.
+  `sens_sens()` now refuses an ac sensitivity analysis with KLU of a
+  circuit that has such a device, with a message that names
+  `option sparse`; no plot is made and ngspice goes on:
+  `tests/regression/pipe/sens-klu-cider.cmd`, in a build with CIDER.
+  The dc analysis of such a circuit runs with KLU and is as it was.
+- `sens ... ac` takes a diode at 0 V and without its capacitance, not
+  at the operating point, with Sparse and with KLU alike. A diode
+  behind 1 kOhm at 5 V: `ac` has 5.97 mV across it, and `sens ... ac`
+  has 1 for the sensitivity of that voltage to the amplitude of the
+  source, also with a junction capacitance of 100 nF at 1 kHz. Read,
+  not traced: the analysis takes the setup down and makes it again at
+  every frequency, which clears the solution and the states, and loads
+  the circuit once.
+- `sens ... ac` perturbs the parameter `ac` of every resistor, which
+  is a given value from then on, with either solver. The sensitivity
+  to the resistance is 0 from the second frequency on, and behind the
+  analysis `alter r4 = 8k` moves the operating point and not an ac
+  analysis: `show r4` has the resistance 8000 and `ac` 4000.
+- `sens ... ac lin` of more than one point does not have the
+  frequencies it was asked for, with either solver: `lin 3 1k 3k` is
+  1 kHz, 666.7 kHz and 444.4 MHz. `inc_freq()` of `cktsens.c` asks for
+  `LINEAR`, which is 3, where the steps of this analysis are
+  `SENS_LINEAR`, 15, and its neighbours, and so multiplies always.
+- Behind any sensitivity analysis, dc or ac, a transient has every
+  plain voltage source at 0 V, with either solver, and upstream's 45.2
+  does the same. The analysis perturbs the parameters `pwr` and `freq`
+  of the source and sets them back, and `VSRCparam()` makes the source
+  a port source for either. The diode deck of `sens-klu.cmd`:
+  `tran 1u 2u` has 5 V at the source and 3.127 V at node 3 before
+  `sens v(3) dc`, and 0 V and 6e-19 V behind it. An operating point
+  and a dc sweep behind it have the 5 V.
+- With an analog code model of XSPICE in the circuit a sensitivity
+  analysis ends ngspice, dc and ac, with either solver: "Internal
+  Error: node allocation in DEVsetup() during sensitivity analysis",
+  exit status 1. A resistor divider with a `gain` model in it.
 - The circuit whose row is zero in numbers (`c1 x 0 1p`, `c2 x a 1p`)
   has no operating point with KLU, which says "singular matrix: check
   node x" and ends with "Transient op failed, timestep too small".

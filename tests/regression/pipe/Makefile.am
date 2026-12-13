@@ -41,12 +41,14 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	rawfile-device-kinds.cmd \
 	emptyrow-values.cmd \
 	emptyrow-singular.cmd \
-	emptyrow-only.cmd
+	emptyrow-only.cmd \
+	sens-klu.cmd
 
 # A value of a device that is a complex number: only the numerical devices
-# of CIDER have one with a defined content, their admittances.
+# of CIDER have one with a defined content, their admittances. And the ac
+# sensitivity analysis of such a device with KLU, which is refused.
 if CIDER_WANTED
-TESTS += rawfile-ac-device-cider.cmd
+TESTS += rawfile-ac-device-cider.cmd sens-klu-cider.cmd
 endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_pipe.sh $(top_builddir)/src/ngspice
@@ -74,12 +76,15 @@ EXTRA_DIST = \
     showmod-cpl.cir \
     rawfile-ac-device-cider.cmd \
     rawfile-ac-device-cider.cir \
+    sens-klu-cider.cmd \
     emptyrow-middle.cir \
     emptyrow-last.cir \
     emptyrow-zero.cir \
     emptyrow-zero-behind.cir \
     emptyrow-nocolumn.cir \
-    emptyrow-only.cir
+    emptyrow-only.cir \
+    sens-klu-resistors.cir \
+    sens-klu-diode.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.
