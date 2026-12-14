@@ -710,6 +710,36 @@ Ngspice-47, June ??, 2026
       now runs on with $sim_status at 1, and the exit status is that
       of the commands behind it.
       See doc/codex/issues/0112.
+    + option klu: a deck with two cards that solve a complex matrix
+      ended ngspice with a segmentation fault at the second one: an
+      .ac and a .noise card, an .ac and an .sp card, a .disto and a
+      .noise card, a .stb card behind any of them, two .ac, two
+      .noise, two .sp or two .stb cards. So did a single .ac, .noise
+      or .sp card on a circuit with a source that depends on hertz.
+      The circuit is set up once for all the cards of a run, and only
+      the first of these analyses made complex factors of its own;
+      the next one refreshed the real factors of its operating point
+      as complex ones. Each of them now makes its own, and the cards
+      have the values of Sparse. Two commands, ac and then noise,
+      were not met.
+      See doc/codex/issues/0113.
+    + option klu: the card behind a .noise card in the same run
+      failed at its operating point, on any circuit: a .sens or an
+      .sp card ended with "Warning: singular matrix:  check node
+      ...", "Error: The operating point could not be simulated
+      successfully." and "doAnalyses: SENS:  Timestep too small" (or
+      "SP:"), and left no plot. The same behind an .ac or an .sp card
+      that ended at one of its frequencies with an error. The
+      analysis left the devices loading the values of the complex
+      matrix. Each of the three now leaves them loading the real ones
+      at its end and where it ends with an error, and the card behind
+      has the values that it has alone. The same where an interrupt
+      or a stop condition stops one of the three inside its sweep:
+      the other cards of the run failed and the run was aborted; now
+      they run, the run is interrupted, and resume takes the analysis
+      to its end, as with Sparse. (A resume behind a .sens card ends
+      ngspice with either solver, issue 0096.)
+      See doc/codex/issues/0113.
 
 
 Ngspice-46, March 29th, 2026

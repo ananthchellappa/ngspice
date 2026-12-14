@@ -235,15 +235,26 @@ ACan(CKTcircuit* ckt, int restart)
 
             ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex = KLUMatrixComplex ;
         }
+
+        /* The factors that the operating point left are real, and KLU
+         * cannot factor a complex matrix anew into real ones: the first
+         * solution below has to make its own. NIreinit() asks for that
+         * once per set-up of the circuit, and an analysis ahead of this
+         * one in the same run has used it up */
+        ckt->CKTniState |= NIACSHOULDREORDER ;
     }
 #endif
 
     /* main loop through all scheduled frequencies */
     while (freq <= job->ACstopFreq + freqTol) {
         if (SPfrontEnd->IFpauseTest()) {
-            /* user asked us to pause via an interrupt */
+            /* user asked us to pause via an interrupt. The other cards
+             * of the run are done before this one is resumed, so the
+             * devices are bound back; the resumed analysis binds them
+             * again above */
             job->ACsaveFreq = freq;
-            return(E_PAUSE);
+            error = E_PAUSE;
+            goto bindreal;
         }
         ckt->CKTomega = 2.0 * M_PI * freq;
 
@@ -300,6 +311,10 @@ ACan(CKTcircuit* ckt, int restart)
                         DEVices [i]->DEVbindCSCComplex (ckt->CKThead [i], ckt) ;
 
                 ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex = KLUMatrixComplex ;
+
+                /* the operating point has left real factors behind: the
+                 * complex ones are made anew, not refreshed */
+                ckt->CKTniState |= NIACSHOULDREORDER ;
             }
 #endif
 
@@ -309,7 +324,7 @@ ACan(CKTcircuit* ckt, int restart)
         error = NIacIter(ckt);
         if (error) {
             UPDATE_STATS(DOING_AC);
-            return(error);
+            goto bindreal;
         }
 
 #ifdef WANT_SENSE2
@@ -329,7 +344,7 @@ ACan(CKTcircuit* ckt, int restart)
             }
             error = CKTsenAC(ckt);
             if (error)
-                return (error);
+                goto bindreal;
             ckt->CKTmode = save;
             ckt->CKTsenInfo->SENmode = save1;
         }
@@ -339,7 +354,7 @@ ACan(CKTcircuit* ckt, int restart)
 
         if (error) {
             UPDATE_STATS(DOING_AC);
-            return(error);
+            goto bindreal;
         }
 
         /*  increment frequency */
@@ -380,7 +395,8 @@ ACan(CKTcircuit* ckt, int restart)
         if (job->ACfreqDelta == 0) goto endsweep;
         break;
         default:
-            return(E_INTERN);
+            error = E_INTERN;
+            goto bindreal;
 
         }
 
@@ -389,8 +405,15 @@ endsweep:
     SPfrontEnd->OUTendPlot(acPlot);
     acPlot = NULL;
     UPDATE_STATS(0);
+    error = OK;
+
+bindreal:
 
 #ifdef KLU
+    /* The loop is left: at its end, by a step that failed or by an
+     * interrupt, and the last two come here with their error. An
+     * analysis behind this one in the same run starts with what is left
+     * here: the circuit is set up once for all of them */
     if (ckt->CKTmatrix->CKTkluMODE)
     {
         /* Conversion from Complex Matrix to Real Matrix */
@@ -402,7 +425,7 @@ endsweep:
     }
 #endif
 
-    return(0);
+    return(error);
 }
 
 

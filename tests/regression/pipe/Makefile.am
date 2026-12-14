@@ -64,7 +64,10 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	tf-op-failed.cmd \
 	nodeset-klu-refused.cmd \
 	nodeset-nocolumn.cmd \
-	disto-klu.cmd
+	disto-klu.cmd \
+	klu-complex-cards.cmd \
+	klu-complex-left-real.cmd \
+	klu-complex-pause.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -82,7 +85,7 @@ endif
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
-TESTS += sp-too-few-ports.cmd
+TESTS += sp-too-few-ports.cmd klu-complex-sp.cmd klu-complex-pause-sp.cmd
 endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_pipe.sh $(top_builddir)/src/ngspice
@@ -154,6 +157,11 @@ EXTRA_DIST = \
     disto-klu-bjt.cir \
     disto-klu-run.cir \
     disto-klu-nof2.cir \
+    disto-klu-singular.cir \
+    klu-complex-run.sp \
+    klu-complex-compare.sp \
+    klu-complex-sp.cmd \
+    klu-complex-pause-sp.cmd \
     sp-too-few-ports.cmd \
     sp-too-few-ports-none.cir \
     sp-too-few-ports-one.cir
@@ -207,7 +215,11 @@ CLEANFILES = \
 	snt_*.txt \
 	nkr_*.txt \
 	spp_*.txt \
-	dkl_*.txt
+	dkl_*.txt \
+	kcl_*.txt \
+	kcs_*.txt \
+	kcp_*.txt \
+	kcq_*.txt
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

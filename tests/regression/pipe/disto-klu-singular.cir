@@ -1,0 +1,18 @@
+* tests/regression/pipe: a circuit whose complex matrix is singular, with a .disto card and a .sens card
+*
+* The node a has 2 mS to ground at dc, from the two resistors, and 0 in
+* the ac matrix: r2 has ac=-1k. The operating point is found, and the
+* first solution of the distortion analysis ends with "matrix is
+* singular". 'run' then does the sensitivity analysis, on the same set-up
+* of the circuit. The diode behind rd, on a source of its own, gives it
+* something that is not linear.
+i1 0 a dc 1m ac 1 distof1 1
+r1 a 0 1k
+r2 a 0 1k ac=-1k
+v2 d 0 dc 1
+rd d c 1k
+d1 c 0 dm
+.model dm d(is=1e-14)
+.disto lin 3 1k 3k
+.sens v(c)
+.end

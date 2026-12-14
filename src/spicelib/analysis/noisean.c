@@ -363,6 +363,13 @@ NOISEan(CKTcircuit* ckt, int restart)
 
             ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex = KLUMatrixComplex ;
         }
+
+        /* The factors that the operating point left are real, and KLU
+         * cannot factor a complex matrix anew into real ones: the first
+         * solution below has to make its own. NIreinit() asks for that
+         * once per set-up of the circuit, and an analysis ahead of this
+         * one in the same run has used it up */
+        ckt->CKTniState |= NIACSHOULDREORDER ;
     }
 #endif
 
@@ -373,7 +380,11 @@ NOISEan(CKTcircuit* ckt, int restart)
             job->NsavFstp = step;   /* save our results */
             job->NsavOnoise = data->outNoiz; /* up until now     */
             job->NsavInoise = data->inNoise;
-            return (E_PAUSE);
+            /* the other cards of the run are done before this one is
+             * resumed, so the devices are bound back; the resumed
+             * analysis binds them again above */
+            error = E_PAUSE;
+            goto bindreal;
         }
 
         /* Update opertating point, if variable 'hertz' is given */
@@ -431,6 +442,10 @@ NOISEan(CKTcircuit* ckt, int restart)
                         DEVices[i]->DEVbindCSCComplex(ckt->CKThead[i], ckt);
 
                 ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex = KLUMatrixComplex;
+
+                /* the operating point has left real factors behind: the
+                 * complex ones are made anew, not refreshed */
+                ckt->CKTniState |= NIACSHOULDREORDER;
             }
 #endif
 
@@ -486,7 +501,7 @@ NOISEan(CKTcircuit* ckt, int restart)
          */
 
         error = CKTnoise(ckt, N_DENS, N_CALC, data);
-        if (error) return(error);
+        if (error) goto bindreal;
         data->lstFreq = data->freq;
 
         /* update the frequency */
@@ -503,13 +518,36 @@ NOISEan(CKTcircuit* ckt, int restart)
             break;
 
         default:
-            return(E_INTERN);
+            error = E_INTERN;
+            goto bindreal;
         }
         step++;
 
         if ((job->NnumSteps == 1) && (job->NstpType == LINEAR))
             break;
     }
+    error = OK;
+
+bindreal:
+
+#ifdef KLU
+    /* The loop is left: at its end, by a step that failed or by an
+     * interrupt, and the last two come here with their error. What
+     * follows works on what the devices have stored, and an analysis
+     * behind this one in the same run starts with what is left here:
+     * the circuit is set up once for all of them */
+    if (ckt->CKTmatrix->CKTkluMODE)
+    {
+        /* Conversion from Complex Matrix to Real Matrix */
+        for (i = 0 ; i < DEVmaxnum ; i++)
+            if (DEVices [i] && DEVices [i]->DEVbindCSCComplexToReal && ckt->CKThead [i])
+                DEVices [i]->DEVbindCSCComplexToReal (ckt->CKThead [i], ckt) ;
+
+        ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex = KLUmatrixReal ;
+    }
+#endif
+
+    if (error) return(error);
 
     error = CKTnoise(ckt, N_DENS, N_CLOSE, data);
     if (error) return(error);

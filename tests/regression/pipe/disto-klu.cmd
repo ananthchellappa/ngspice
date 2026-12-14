@@ -49,18 +49,23 @@
 * analysis starts with the pointers of the devices where the one before
 * left them.
 *
-*   disto-klu-nof2.cir    run                      a .disto card for two
+*   disto-klu-nof2.cir      run                    a .disto card for two
 *                                                  tones on a source
 *                                                  with one, and a .sens
 *                                                  card
+*   disto-klu-singular.cir  run                    a .disto card on a
+*                                                  circuit whose complex
+*                                                  matrix is singular,
+*                                                  and a .sens card
 *
 * The distortion analysis ends at its first frequency, "No source with f2
-* distortion input", and leaves no plot. The sensitivity analysis behind
-* it leaves one, and with either solver the sensitivities in it are those
-* of a sensitivity analysis without the .disto card ahead, which the
-* command 'sens v(c)' does on the same deck. What 'run' writes for the
-* user goes into a file, dkl_msg.txt, and is read back: it has the line
-* of the distortion analysis, once.
+* distortion input" in the first deck and "matrix is singular" at its
+* first solution in the second, and leaves no plot. The sensitivity
+* analysis behind it leaves one, and with either solver the sensitivities
+* in it are those of a sensitivity analysis without the .disto card
+* ahead, which the command 'sens v(c)' does on the same deck. What 'run'
+* writes for the user goes into a file, dkl_msg.txt, and is read back: it
+* has the line of the distortion analysis, once.
 *
 * It fails on a ngspice whose distortion analysis leaves the pointers of
 * the devices at the real values with KLU: the analysis with KLU leaves
@@ -309,90 +314,103 @@ end
 
 * --- a sensitivity analysis behind a distortion analysis that ends early,
 * --- in one run
-foreach solver sparse klu
-* without the distortion analysis: the command does the one analysis
-  source disto-klu-nof2.cir
-  option $solver
-  set before = "$curplot"
-  sens v(c)
-  set same = 0
-  strcmp same "$curplot" "$before"
-  if $same eq 0
-    echo "ERROR: $solver: the sensitivity analysis without a distortion analysis left no plot"
-    quit 1
+foreach exit nof2 singular
+* the line of the distortion analysis, and the sensitivities that are
+* compared: the first of them is not 0
+  set msg = "No source with f2 distortion input"
+  set vecs = ( vin rb rc vcc q1:bf q1:is q1_m )
+  set issingular = 1
+  strcmp issingular "$exit" "singular"
+  if $issingular eq 0
+    set msg = "matrix is singular"
+    set vecs = ( v2 rd d1:is d1:n d1_m rd_m )
   end
-  set sens_alone = "$curplot"
-  remcirc
+
+  foreach solver sparse klu
+* without the distortion analysis: the command does the one analysis
+    source disto-klu-{$exit}.cir
+    option $solver
+    set before = "$curplot"
+    sens v(c)
+    set same = 0
+    strcmp same "$curplot" "$before"
+    if $same eq 0
+      echo "ERROR: $exit, $solver: the sensitivity analysis without a distortion analysis left no plot"
+      quit 1
+    end
+    set sens_alone = "$curplot"
+    remcirc
 
 * behind it: 'run' does the two cards
-  source disto-klu-nof2.cir
-  option $solver
-  shell rm -f dkl_msg.txt
-  run >& dkl_msg.txt
-  set same = 0
-  strcmp same "$curplot" "$sens_alone"
-  if $same eq 0
-    echo "ERROR: $solver: the sensitivity analysis behind a distortion analysis that ended early left no plot"
-    quit 1
-  end
-  set sens_behind = "$curplot"
-* the distortion analysis ended for the tone that is not there
-  let const.nf2 = 0
-  set n1 = 1
-  fopen f1 dkl_msg.txt r
-  while $n1 >= 0
-    set ln = "none"
-    fread ln $f1 n1
-    if $n1 >= 0
-      strstr pos "$ln" "No source with f2 distortion input"
-      if $pos >= 0
-        let const.nf2 = const.nf2 + 1
+    source disto-klu-{$exit}.cir
+    option $solver
+    shell rm -f dkl_msg.txt
+    run >& dkl_msg.txt
+    set same = 0
+    strcmp same "$curplot" "$sens_alone"
+    if $same eq 0
+      echo "ERROR: $exit, $solver: the sensitivity analysis behind a distortion analysis that ended early left no plot"
+      quit 1
+    end
+    set sens_behind = "$curplot"
+* the distortion analysis ended for the reason of the deck
+    let const.nf2 = 0
+    set n1 = 1
+    fopen f1 dkl_msg.txt r
+    while $n1 >= 0
+      set ln = "none"
+      fread ln $f1 n1
+      if $n1 >= 0
+        strstr pos "$ln" "$msg"
+        if $pos >= 0
+          let const.nf2 = const.nf2 + 1
+        end
       end
     end
-  end
-  fclose $f1
-  if not (abs(const.nf2 - 1) < 0.1)
-    echo "ERROR: $solver: $&const.nf2 lines 'No source with f2 distortion input' behind the run, expected 1"
-    quit 1
-  end
+    fclose $f1
+    if not (abs(const.nf2 - 1) < 0.1)
+      echo "ERROR: $exit, $solver: $&const.nf2 lines '$msg' behind the run, expected 1"
+      quit 1
+    end
 * and it left no plot: the one of the sensitivity analysis is the only one
-  setplot previous
-  set same = 1
-  strcmp same "$curplot" "$sens_alone"
-  if $same ne 0
-    echo "ERROR: $solver: the run left more than one plot, and the distortion analysis was to leave none"
-    quit 1
-  end
-  setplot $sens_behind
-  remcirc
+    setplot previous
+    set same = 1
+    strcmp same "$curplot" "$sens_alone"
+    if $same ne 0
+      echo "ERROR: $exit, $solver: the run left more than one plot, and the distortion analysis was to leave none"
+      quit 1
+    end
+    setplot $sens_behind
+    remcirc
 
-  let const.ref = 0
-  let const.ref = vecmin(abs({$sens_alone}.vin))
-  if not (0 < const.ref)
-    echo "ERROR: $solver, $sens_alone: the sensitivity to vin is 0 without a distortion analysis"
-    quit 1
-  end
-  foreach n rb rc vcc vin q1:bf q1:is q1_m
-    let const.rows = -1
-    let const.rows = length({$sens_behind}.$n) - length({$sens_alone}.$n)
-    if not (abs(const.rows) < 0.5)
-      echo "ERROR: $solver, sensitivity: $n has not as many rows behind the distortion analysis that ended early as without it"
+    let const.ref = 0
+    let const.ref = vecmin(abs({$sens_alone}.$vecs[1]))
+    if not (0 < const.ref)
+      echo "ERROR: $exit, $solver, $sens_alone: the sensitivity to $vecs[1] is 0 without a distortion analysis"
       quit 1
     end
-    let const.c = 0
-    let const.c = vecmin((abs({$sens_behind}.$n - {$sens_alone}.$n) / (abs({$sens_alone}.$n) + 1e-30)) lt 1e-12)
-    if not (0.5 < const.c)
-      print {$sens_alone}.$n {$sens_behind}.$n
-      echo "ERROR: $solver, sensitivity: $n behind the distortion analysis that ended early is not within 1e-12 of what it is without it"
-      quit 1
+    foreach n $vecs
+      let const.rows = -1
+      let const.rows = length({$sens_behind}.$n) - length({$sens_alone}.$n)
+      if not (abs(const.rows) < 0.5)
+        echo "ERROR: $exit, $solver, sensitivity: $n has not as many rows behind the distortion analysis that ended early as without it"
+        quit 1
+      end
+      let const.c = 0
+      let const.c = vecmin((abs({$sens_behind}.$n - {$sens_alone}.$n) / (abs({$sens_alone}.$n) + 1e-30)) lt 1e-12)
+      if not (0.5 < const.c)
+        print {$sens_alone}.$n {$sens_behind}.$n
+        echo "ERROR: $exit, $solver, sensitivity: $n behind the distortion analysis that ended early is not within 1e-12 of what it is without it"
+        quit 1
+      end
     end
+    let const.early = const.early + 1
   end
-  let const.early = const.early + 1
 end
 shell rm -f dkl_msg.txt
 
-if not (abs(const.early - 2) < 0.5)
-  echo "ERROR: $&const.early of the 2 rounds with a sensitivity analysis behind a distortion analysis that ends early came to their end"
+if not (abs(const.early - 4) < 0.5)
+  echo "ERROR: $&const.early of the 4 rounds with a sensitivity analysis behind a distortion analysis that ends early came to their end"
   quit 1
 end
 

@@ -14,8 +14,10 @@
 * 10 kHz fails at 1 kHz, and no plot is made.
 *
 * The comparison with the operating point plot of an ac analysis is in
-* stb-keepop.cir only: with this solver the ac analysis itself does not
-* get through a circuit whose sources depend on hertz.
+* stb-keepop.cir only. (When this deck was written, the ac analysis
+* itself did not get through a circuit whose sources depend on hertz
+* with this solver. It does since issue 0113; klu-complex-cards.cmd in
+* tests/regression/pipe holds that.)
 *
 * (The names contain "est" on purpose, see stb-keepop.cir.)
 .option klu

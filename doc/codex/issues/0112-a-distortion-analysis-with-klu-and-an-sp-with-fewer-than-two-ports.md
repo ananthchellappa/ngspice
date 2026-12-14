@@ -328,7 +328,12 @@ unless a build is configured with `--disable-sp`). Two decks,
 Sparse and with KLU. The command writes into a file
 (`sp lin 1 1k 1k >& spp_msg.txt`), which is read back: one line "sp
 simulation(s) aborted" and one line that begins with "doAnalyses:".
-The analysis leaves no plot. An operating point and an ac analysis
+The analysis leaves no plot. `$sim_status` is 1 behind it and 0 behind
+the operating point that follows (added with `0113`: a script that
+guards on it depends on that; with the line that sets it to 1 for an
+aborted analysis taken out of `src/frontend/runcoms.c`, "ERROR:
+sparse, none: sim_status is 0 behind the refused sp, expected 1"). An
+operating point and an ac analysis
 behind it are compared with the same two in a session without it
 (1e-12 of the value; the difference is 0).
 
@@ -380,7 +385,9 @@ simulation(s) aborted' behind the refused sp, expected 1".
   or `disto` and then `noise`, are not met, and have the noise of
   Sparse: every command sets the circuit up anew. Upstream 45.2
   refuses a noise analysis with KLU; a second ac-like analysis of
-  another kind was not run there.
+  another kind was not run there. Repaired since: each of these
+  analyses asks for complex factors of its own where it binds the
+  devices, and the cards run with the values of Sparse, see `0113`.
 - **With KLU, a noise analysis leaves the devices bound to the complex
   values, and the card behind it in the same run fails.** `NOISEan()`
   binds them ahead of its loop (`noisean.c:355-366`) and binds them
@@ -392,14 +399,18 @@ simulation(s) aborted' behind the refused sp, expected 1".
   not be simulated successfully." and "doAnalyses: SENS:  Timestep too
   small", on the build before this change and on this one; with Sparse
   the sensitivities are there. It is what the third part of Root
-  Cause 1 describes, at the regular end of another analysis.
+  Cause 1 describes, at the regular end of another analysis. Repaired
+  since: the noise analysis binds the devices back where it ends, see
+  `0113`.
 - **With KLU, an ac or an S-parameter analysis that ends inside its
   loop over the frequencies leaves them bound as well.** `ACan()` and
   `SPan()` bind the devices back behind their label `endsweep:`
   (`acan.c:393-403`, `span.c:978-986`), and a step of the loop that
   fails returns ahead of it (`acan.c:312`, `:342`, `:383`;
   `span.c:786`, `:810`, `:820`, `:919`, `:964`). Read in the source,
-  not run: no deck was made that fails there.
+  not run: no deck was made that fails there. Repaired since: a step
+  that fails goes through the lines that bind the devices back, and a
+  deck that fails there is in the tests, see `0113`.
 - **With KLU, `option rshunt` has no effect in an ac analysis.** The
   resistors of the option are loaded through pointers of their own
   (`rshunt_data.diag[]`), which `CKTsetup()` binds to the real values

@@ -657,6 +657,13 @@ SPan(CKTcircuit* ckt, int restart)
 
             ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex = KLUMatrixComplex;
         }
+
+        /* The factors that the operating point left are real, and KLU
+         * cannot factor a complex matrix anew into real ones: the first
+         * solution below has to make its own. NIreinit() asks for that
+         * once per set-up of the circuit, and an analysis ahead of this
+         * one in the same run has used it up */
+        ckt->CKTniState |= NIACSHOULDREORDER;
     }
 #endif
 
@@ -667,9 +674,13 @@ SPan(CKTcircuit* ckt, int restart)
         int activePort = 0;
         //
         if (SPfrontEnd->IFpauseTest()) {
-            /* user asked us to pause via an interrupt */
+            /* user asked us to pause via an interrupt. The other cards
+             * of the run are done before this one is resumed, so the
+             * devices are bound back; the resumed analysis binds them
+             * again above */
             job->SPsaveFreq = freq;
-            return(E_PAUSE);
+            error = E_PAUSE;
+            goto bindreal;
         }
         ckt->CKTomega = 2.0 * M_PI * freq;
 
@@ -718,6 +729,12 @@ SPan(CKTcircuit* ckt, int restart)
             if (error) {
                 tfree(data);  return(error);
             }
+#ifdef KLU
+            /* the operating point has left real factors behind: the
+             * complex ones are made anew, not refreshed */
+            if (ckt->CKTmatrix->CKTkluMODE)
+                ckt->CKTniState |= NIACSHOULDREORDER;
+#endif
         }
 #ifdef KLU
         if (ckt->CKTmatrix->CKTkluMODE)
@@ -737,7 +754,9 @@ SPan(CKTcircuit* ckt, int restart)
             rhswoPorts = (double*)TREALLOC(double, rhswoPorts, ckt->CKTmaxEqNum);
 
         if (rhswoPorts == NULL) {
-            tfree(data); return (E_NOMEM);
+            tfree(data);
+            error = E_NOMEM;
+            goto bindreal;
         }
 
         if (irhswoPorts == NULL)
@@ -747,7 +766,9 @@ SPan(CKTcircuit* ckt, int restart)
 
         if (irhswoPorts == NULL) {
             tfree(rhswoPorts);
-            tfree(data); return (E_NOMEM);
+            tfree(data);
+            error = E_NOMEM;
+            goto bindreal;
         }
 
         ckt->CKTmode = (ckt->CKTmode & MODEUIC) | MODESP;
@@ -769,8 +790,10 @@ SPan(CKTcircuit* ckt, int restart)
                     break;
                 }
             }
-            if (vsrcRoot == -1)
-                return (E_NOMOD);
+            if (vsrcRoot == -1) {
+                error = E_NOMOD;
+                goto bindreal;
+            }
 
             ckt->CKTVSRCid = vsrcRoot;
 
@@ -783,7 +806,7 @@ SPan(CKTcircuit* ckt, int restart)
 
         // Pre-load everything but RF Ports (these will be updated in the next cycle).
         error = NIspPreload(ckt);
-        if (error) return (error);
+        if (error) goto bindreal;
 
         //        error = VSRCsaveNPData(ckt->CKThead[vsrcRoot]);
         //        if (error) return (error);
@@ -807,7 +830,7 @@ SPan(CKTcircuit* ckt, int restart)
                 tfree(irhswoPorts);
                 tfree(data);
                 deleteSPmatrix(ckt);
-                return(error);
+                goto bindreal;
             }
 
             error = NIspSolve(ckt);
@@ -817,7 +840,7 @@ SPan(CKTcircuit* ckt, int restart)
                 tfree(data);
                 deleteSPmatrix(ckt);
                 UPDATE_STATS(DOING_AC);
-                return(error);
+                goto bindreal;
             }
 
 
@@ -838,7 +861,7 @@ SPan(CKTcircuit* ckt, int restart)
                 }
                 error = CKTsenAC(ckt);
                 if (error)
-                    return (error);
+                    goto bindreal;
                 ckt->CKTmode = save;
                 ckt->CKTsenInfo->SENmode = save1;
             }
@@ -902,7 +925,7 @@ SPan(CKTcircuit* ckt, int restart)
                 tfree(rhswoPorts);
                 tfree(irhswoPorts);
                 deleteSPmatrix(ckt);
-                return(error);
+                goto bindreal;
             }
             data->lstFreq = freq;
         }
@@ -916,7 +939,7 @@ SPan(CKTcircuit* ckt, int restart)
             tfree(irhswoPorts);
             tfree(data);
             deleteSPmatrix(ckt);
-            return(error);
+            goto bindreal;
         }
         /*  increment frequency */
 
@@ -961,7 +984,8 @@ SPan(CKTcircuit* ckt, int restart)
             tfree(irhswoPorts);
             tfree(data);
             deleteSPmatrix(ckt);
-            return(E_INTERN);
+            error = E_INTERN;
+            goto bindreal;
 
         }
     }
@@ -974,7 +998,15 @@ endsweep:
     tfree(irhswoPorts);
     deleteSPmatrix(ckt);
     tfree(data);
+    error = OK;
+
+bindreal:
+
 #ifdef KLU
+    /* The loop is left: at its end, by a step that failed or by an
+     * interrupt, and the last two come here with their error. An
+     * analysis behind this one in the same run starts with what is left
+     * here: the circuit is set up once for all of them */
     if (ckt->CKTmatrix->CKTkluMODE)
     {
         /* Conversion from Complex Matrix to Real Matrix */
@@ -985,7 +1017,7 @@ endsweep:
         ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex = KLUmatrixReal;
     }
 #endif
-    return(0);
+    return(error);
 }
 
 

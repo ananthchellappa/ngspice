@@ -18,7 +18,9 @@
 * for the user goes into a file, spp_msg.txt, and is read back: it has
 * one line "sp simulation(s) aborted" and one line that begins with
 * "doAnalyses:". (The message of SPan() itself is written to the standard
-* error of the process and is not in the file.)
+* error of the process and is not in the file.) $sim_status is 1 behind
+* the refused command, which is what a script asks before it goes on,
+* and 0 again behind the operating point that follows.
 *
 * The analysis has allocated and switched nothing when it returns, so the
 * circuit is as usable as it was: an operating point and an ac analysis
@@ -106,6 +108,10 @@ foreach solver sparse klu
       echo "ERROR: $solver, $ports: $&const.nline lines that begin with doAnalyses: behind the refused sp, expected 1"
       quit 1
     end
+    if $sim_status ne 1
+      echo "ERROR: $solver, $ports: sim_status is $sim_status behind the refused sp, expected 1"
+      quit 1
+    end
 
 * an operating point and an ac analysis behind it
     op
@@ -113,6 +119,10 @@ foreach solver sparse klu
     strcmp same "$curplot" "$ac_alone"
     if $same eq 0
       echo "ERROR: $solver, $ports: the operating point behind the refused sp left no plot"
+      quit 1
+    end
+    if $sim_status ne 0
+      echo "ERROR: $solver, $ports: sim_status is $sim_status behind the operating point that follows the refused sp, expected 0"
       quit 1
     end
     set op_behind = "$curplot"

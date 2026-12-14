@@ -840,6 +840,13 @@ STBan(CKTcircuit *ckt, int restart)
 
 #ifdef KLU
     stb_klu_complex(ckt);
+    /* The factors that the operating point left are real, and KLU cannot
+     * factor a complex matrix anew into real ones: the first solution
+     * below has to make its own. NIreinit() asks for that once per
+     * set-up of the circuit, and an analysis ahead of this one in the
+     * same run has used it up */
+    if (ckt->CKTmatrix->CKTkluMODE)
+        ckt->CKTniState |= NIACSHOULDREORDER;
 #endif
 
     size = SMPmatSize(ckt->CKTmatrix);
