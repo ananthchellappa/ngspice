@@ -86,6 +86,129 @@ CKTopInRange(CKTcircuit *ckt)
 }
 
 
+/* What op_reload() puts on the diagonal of a matrix for which the option
+ * gmin has no conductance: the default of that option. */
+#define OP_RELOAD_GMIN 1e-12
+
+
+/* The transient method has found the operating point (OPtran()), and the
+ * circuit is as the last time step of that transient left it.
+ *
+ * What a device keeps of an operating point for a small-signal analysis,
+ * its conductances, is what its last load stored, and that load was one of
+ * a transient: each conductance has the companion conductance of the
+ * charge beside it in it (gpi + geq in a bipolar transistor, gd + geq in a
+ * diode), and the matrix has the companion conductance of every
+ * capacitance of the circuit.  The load that an ac, noise, distortion or
+ * pole-zero analysis makes behind its operating point (MODEINITSMSIG)
+ * stores the capacitances and leaves those conductances as they are, and a
+ * transfer function and a sensitivity analysis solve with the matrix as it
+ * is.  Behind an operating point that the iteration found they have the
+ * conductances of its last load, without a companion, and its matrix.
+ *
+ * So the devices are loaded once more here, the way the last iteration of
+ * an operating point loads them, in continuemode, and the matrix is
+ * factored.  Nothing is solved and nothing is iterated: CKTrhsOld, the
+ * solution, is not touched, and CKTrhs, which the load fills with the
+ * right-hand side, is put back to what the transient left there.
+ *
+ * Bypass is off for this load: with it a device whose voltages have not
+ * changed loads what it kept.
+ *
+ * The matrix is factored as an iteration factors it (NIiter()): in the
+ * pivot order it has, SMPluFac(), and where it is singular in that order
+ * in a new one, SMPreorder().  The order it has is the one of the
+ * transient, so a transient analysis behind this operating point starts
+ * from the order it started from before.  With KLU the matrix is factored
+ * anew at once: a factorization in the old order (klu_refactor()) does not
+ * see a singular block of one equation, and a new one depends on nothing
+ * that came before it.
+ *
+ * A circuit may have no dc matrix at this solution: a node that only
+ * capacitors hold has nothing on the diagonal but their companion
+ * conductances.  A matrix that is singular in a new order too is factored
+ * with gmin on its diagonal, CKTgmin, where that is more than the diagonal
+ * has (CKTdiagGmin); an iteration has it there behind a source stepping
+ * whose first solution converged (gillespie_src()).
+ *
+ * Where gmin is no more than the diagonal has, as with 'option gmin=0', or
+ * the matrix is singular with gmin as well, it is factored with
+ * OP_RELOAD_GMIN on its diagonal, if that is more than the diagonal had
+ * in the attempts before, and a warning says so.  The operating point is
+ * the one the transient found, and stands: an ac, a noise and a transient
+ * analysis make their own matrix, and a transfer function and a dc
+ * sensitivity analysis, which solve with this one, have no other.
+ *
+ * The conductance is in these factors only: CKTdiagGmin is not changed.
+ *
+ * Returns 0, or the error of the load, or E_SINGULAR for a matrix that is
+ * singular even so. */
+static int
+op_reload(CKTcircuit *ckt, long int continuemode)
+{
+    double *rhs;
+    double gmin = ckt->CKTdiagGmin;
+    int size = SMPmatSize(ckt->CKTmatrix);
+    int bypass = ckt->CKTbypass;
+    int error = E_SINGULAR;
+    int attempt = 0;
+
+#ifdef KLU
+    if (ckt->CKTkluMODE)
+        attempt = 1;
+#endif
+
+    rhs = TMALLOC(double, size + 1);
+    memcpy(rhs, ckt->CKTrhs, (size_t) (size + 1) * sizeof(double));
+
+    ckt->CKTbypass = 0;
+    ckt->CKTmode = continuemode;
+
+    /* 0: the pivot order the matrix has, 1: a new one, 2: a new one with
+       gmin on the diagonal, 3: a new one with OP_RELOAD_GMIN there */
+    for (; attempt < 4; attempt++) {
+        if (attempt == 2) {
+            if (!(ckt->CKTgmin > gmin))
+                continue;
+            gmin = ckt->CKTgmin;
+        }
+        if (attempt == 3) {
+            if (!(OP_RELOAD_GMIN > gmin))
+                break;
+            gmin = OP_RELOAD_GMIN;
+        }
+
+        error = CKTload(ckt);
+        if (error)
+            break;
+
+#ifdef KLU
+        /* KLU adds gmin to the values that were loaded, once for a load */
+        if (ckt->CKTkluMODE)
+            ckt->CKTmatrix->SMPkluMatrix->KLUloadDiagGmin = 1;
+#endif
+        if (attempt == 0)
+            error = SMPluFac(ckt->CKTmatrix, ckt->CKTpivotAbsTol, gmin);
+        else
+            error = SMPreorder(ckt->CKTmatrix, ckt->CKTpivotAbsTol,
+                               ckt->CKTpivotRelTol, gmin);
+        if (error != E_SINGULAR)
+            break;
+    }
+
+    ckt->CKTbypass = bypass;
+    memcpy(ckt->CKTrhs, rhs, (size_t) (size + 1) * sizeof(double));
+    FREE(rhs);
+
+    if (error == 0 && attempt == 3)
+        SPfrontEnd->IFerrorf (ERR_WARNING,
+            "Transient op: the matrix of the operating point is singular, and gmin is %g; it is factored with %g S on its diagonal",
+            ckt->CKTgmin, gmin);
+
+    return error;
+}
+
+
 /* The operating point, with the events of Verilog-A modules that occur
  * in it.
  *
@@ -260,8 +383,14 @@ op_search (CKTcircuit *ckt, long int firstmode, long int continuemode,
         ;   /* said where it was found */
     else if (converged != 0 && converged != prevconverged)
         fprintf(cp_err, "Error: Transient op failed, cause unrecorded\n\n");
-    else if (converged == 0)
+    else if (converged == 0) {
+        /* the devices and the matrix as an operating point that the
+           iteration found leaves them */
+        converged = op_reload(ckt, continuemode);
+        if (converged == 0)
             return converged;
+        fprintf(cp_err, "Error: Transient op: the circuit cannot be loaded and factored at the solution it found\n\n");
+    }
 
 #ifdef XSPICE
     /* gtri - wbk - add convergence problem reporting flags */

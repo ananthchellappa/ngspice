@@ -505,7 +505,8 @@ that ended early left no plot". Nothing in `distoan.c` is changed.
   loads. If so it is not a matter of the solver, and a circuit whose
   operating point needs the fallback has a wrong ac, noise and
   S-parameter analysis with Sparse too. A wrong result without a
-  message; not looked into further here.
+  message; not looked into further here. Confirmed and repaired
+  since, with either solver: `0115`.
 - **`reset` drops the solver that a command chose.** `option klu`,
   `op` ("Using KLU as Direct Linear Solver"), `reset`, `op`: "Using
   SPARSE 1.3 as Direct Linear Solver". On upstream 45.2 too. A solver

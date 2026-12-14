@@ -753,6 +753,49 @@ Ngspice-47, June ??, 2026
       analysis has never had the resistors, with Sparse either, and
       still has not.
       See doc/codex/issues/0114.
+    + optran: the analyses behind an operating point that the
+      transient method found had other values than behind one that
+      the iteration found, and no message. That is the method that is
+      tried when the iteration, gmin stepping and source stepping
+      have failed ("Note: Transient op started"), and the one that
+      'optran 0 0 0 ...' goes to at once. The devices kept what the
+      last time step of that transient had loaded, each conductance
+      with the companion conductance of a charge in it, and the
+      matrix was that of the time step. An ac, noise, distortion,
+      pole-zero, S-parameter or stability analysis read those
+      conductances in a circuit with a diode, a bipolar transistor
+      (Gummel-Poon, VBIC or HICUM level 2), a JFET, a MESFET or a
+      VDMOS whose body diode conducts; a transfer function and a dc
+      sensitivity analysis solved with that matrix, in every circuit
+      with a capacitor; and op printed them (@q1[gpi], @d1[gd]). On a
+      stage with one bipolar transistor the gain of the ac analysis
+      was 18 % too small and that of the transfer function 33 %. The
+      devices
+      are now loaded once more where the transient ends, as the last
+      iteration of an operating point loads them, and the matrix is
+      factored. The results of these analyses change in every circuit
+      whose operating point the transient method finds: they are now
+      those behind an operating point that the iteration finds. The
+      node voltages of the operating point do not change, and a
+      transient analysis behind it starts from them as it did. Its
+      rows were the same bit for bit in the circuits that were
+      measured, with two exceptions: MOS level 1 has other last
+      digits in its gate charges, which grow in a circuit that
+      starts from an unstable point (a ring of inverters, a latch at
+      its balance), and with 'option bypass=1' the values differed
+      by up to 9e-4 of the value. A Verilog-A module with hidden
+      state is told INITIAL_STEP in that load, as in every iteration
+      of an operating point. A matrix
+      that is singular at that operating point, as with a node that
+      only capacitors hold, is factored with gmin on its diagonal;
+      where the option gmin is 0, with 1e-12 S, and a line says so
+      ("Warning: Transient op: the matrix of the operating point is
+      singular ..."). Should a device refuse that load, or the
+      matrix be singular even so, the operating point has failed
+      ("Error: Transient op: the circuit cannot be loaded and
+      factored at the solution it found"); no circuit is known that
+      comes there.
+      See doc/codex/issues/0115.
 
 
 Ngspice-46, March 29th, 2026
