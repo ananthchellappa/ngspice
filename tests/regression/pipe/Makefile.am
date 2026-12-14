@@ -70,7 +70,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	klu-complex-pause.cmd \
 	rshunt-klu.cmd \
 	optran-smallsignal.cmd \
-	optran-smallsignal-itself.cmd
+	optran-smallsignal-itself.cmd \
+	klu-near-singular.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -172,6 +173,7 @@ EXTRA_DIST = \
     optran-smallsignal-ran.sp \
     optran-smallsignal-compare.sp \
     optran-smallsignal-sp.cmd \
+    klu-near-singular-count.sp \
     sp-too-few-ports.cmd \
     sp-too-few-ports-none.cir \
     sp-too-few-ports-one.cir
@@ -230,7 +232,8 @@ CLEANFILES = \
 	kcs_*.txt \
 	kcp_*.txt \
 	kcq_*.txt \
-	ots_*.txt
+	ots_*.txt \
+	kns_*.txt
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

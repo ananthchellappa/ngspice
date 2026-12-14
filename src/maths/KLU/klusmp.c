@@ -1395,6 +1395,48 @@ SMPgetError (SMPmatrix *Matrix, int *Col, int *Row)
     }
 }
 
+/*
+ * SMPkluSmallestPivot()
+ *    The pivot of the smallest magnitude in the real factors that KLU holds: its magnitude, and the number of the
+ *    equation of its column, as SMPgetError() numbers one. KLU divides every row by its largest entry before it
+ *    factors (klu_defaults(): scale = 2), so a pivot is a part of the largest entry of its row. KLU itself finds
+ *    a matrix singular only where a pivot is exactly zero.
+ *    To be called behind SMPluFac() or SMPreorder(): the factors that SMPcLUfac() and SMPcReorder() leave are complex.
+ *    Returns 0 where there are no factors to look at, with Sparse and for a circuit without an equation
+ */
+int
+SMPkluSmallestPivot (SMPmatrix *Matrix, double *Pivot, int *Col)
+{
+    klu_numeric *Numeric ;
+    klu_symbolic *Symbolic ;
+    double *Udiag ;
+    int k, kmin ;
+
+    if (!Matrix->CKTkluMODE) {
+        return 0 ;
+    }
+
+    Numeric = Matrix->SMPkluMatrix->KLUmatrixNumeric ;
+    Symbolic = Matrix->SMPkluMatrix->KLUmatrixSymbolic ;
+    if (Matrix->SMPkluMatrix->KLUmatrixN == 0 || Numeric == NULL || Symbolic == NULL) {
+        return 0 ;
+    }
+
+    /* Udiag [k] is the pivot in the column k of the permuted matrix, which is the column Q [k] of the matrix
+     * that was loaded. A block of one equation has its only element there */
+    Udiag = (double *) Numeric->Udiag ;
+    kmin = 0 ;
+    for (k = 1 ; k < Symbolic->n ; k++) {
+        if (fabs (Udiag [k]) < fabs (Udiag [kmin])) {
+            kmin = k ;
+        }
+    }
+
+    *Pivot = fabs (Udiag [kmin]) ;
+    *Col = Symbolic->Q [kmin] + 1 ;
+    return 1 ;
+}
+
 void
 spDeterminant_KLU (SMPmatrix *Matrix, int *pExponent, RealNumber *pDeterminant, RealNumber *piDeterminant)
 {

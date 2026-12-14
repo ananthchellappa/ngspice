@@ -41,6 +41,7 @@ typedef struct sSMPmatrix {
 #ifdef KLU
 void spDeterminant_KLU (SMPmatrix *, int *, double *, double *) ;
 void SMPconvertCOOtoCSC (SMPmatrix *) ;
+int SMPkluSmallestPivot (SMPmatrix *, double *, int *) ;
 
 #ifdef CIDER
 void SMPsolveKLUforCIDER (SMPmatrix *, double [], double [], double [], double []) ;

@@ -23,6 +23,11 @@ Modified: 2001 AlansFixes
 /* Limit the number of 'singular matrix' warnings */
 static int msgcount = 0;
 
+#ifdef KLU
+/* One 'nearly singular matrix' warning in a run */
+static int nearsingcount = 0;
+#endif
+
 /* NIiter() - return value is non-zero for convergence failure */
 
 int
@@ -330,6 +335,26 @@ NIiter(CKTcircuit *ckt, int maxIter)
                 ipass = 0;
             }
             if (ckt->CKTnoncon == 0) {
+#ifdef KLU
+                /* KLU finds a matrix singular only where a pivot is exactly
+                 * zero, and it scales the rows, so that a pivot which is zero
+                 * may come out as rounding noise: the solution is the
+                 * right-hand side divided by that. The factors that made the
+                 * solution which is accepted here are looked at, until one
+                 * warning of the run is out. Nothing else is changed.
+                 * A solution with the sources stepped down is a stage of
+                 * source stepping or of the ramp of the transient method, not
+                 * what the analysis gives: devices that are off there can
+                 * leave a small pivot that the final solution does not have. */
+                if (nearsingcount == 0 && ckt->CKTsrcFact == 1) {
+                    double pivot;
+                    if (SMPkluSmallestPivot(ckt->CKTmatrix, &pivot, &i) &&
+                        pivot < ckt->CKTpivotAbsTol) {
+                        SPfrontEnd->IFerrorf(ERR_WARNING, "nearly singular matrix:  check node %s (KLU pivot %.3g is below pivtol %g); the solution may be meaningless", NODENAME(ckt, i), pivot, ckt->CKTpivotAbsTol);
+                        nearsingcount = 1;
+                    }
+                }
+#endif
                 ckt->CKTstat->STATnumIter += iterno;
                 FREE(OldCKTstate0);
                 return(OK);
@@ -369,4 +394,7 @@ NIiter(CKTcircuit *ckt, int maxIter)
 
 void NIresetwarnmsg(void) {
     msgcount = 0;
+#ifdef KLU
+    nearsingcount = 0;
+#endif
 }

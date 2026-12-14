@@ -796,6 +796,30 @@ Ngspice-47, June ??, 2026
       factored at the solution it found"); no circuit is known that
       comes there.
       See doc/codex/issues/0115.
+    + option klu: a circuit whose matrix is singular was solved
+      without a message. KLU finds a matrix singular only where a
+      pivot is exactly zero, and it divides every row by its largest
+      entry before it factors, so a pivot that is zero can come out
+      as rounding noise. A circuit whose two node equations
+      contradict each other had 9e+15 V at a node, in an operating
+      point, at every point of a dc sweep and at every time point,
+      where Sparse says "singular matrix". Now the smallest pivot of
+      the factors behind a solution that the iteration accepts is
+      compared with the option pivtol (1e-13 by default), which KLU
+      did not read, and below it there is one line in a run (an
+      analysis command, run, or a whole deck in batch mode):
+      "Warning: nearly singular matrix:  check node c (KLU pivot
+      5.55e-17 is below pivtol 1e-13); the solution may be
+      meaningless". A pivot is a part of the largest entry of its
+      row. A solution with the sources stepped down, a stage of
+      source stepping, is not looked at.
+      It is a warning: no result, no exit status and no step of
+      a solution method changes, and a circuit whose solution is
+      right can have the line too (a controlled source of 1 S into
+      a node that 1e15 Ohm holds). The complex matrix of an analysis
+      over the frequencies is not looked at, and nothing changes
+      with Sparse.
+      See doc/codex/issues/0116.
 
 
 Ngspice-46, March 29th, 2026
