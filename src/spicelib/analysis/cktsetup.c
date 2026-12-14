@@ -416,6 +416,13 @@ CKTsetup(CKTcircuit *ckt)
         if (ckt->enh->rshunt_data.num_nodes > 0) {
             BindStruct = ckt->CKTmatrix->SMPkluMatrix->KLUmatrixBindStructCOO ;
             nz = (size_t)ckt->CKTmatrix->SMPkluMatrix->KLUmatrixLinkedListNZ ;
+
+            /* The resistors of the option are no device, and nothing binds their pointers anew where an analysis
+             * goes from the real values to the complex ones: CKTload() loads through diag [], which is bound to
+             * the real values here, and CKTacLoad() through diag_complex [] */
+            FREE (ckt->enh->rshunt_data.diag_complex) ;
+            ckt->enh->rshunt_data.diag_complex = TMALLOC (double *, ckt->enh->rshunt_data.num_nodes) ;
+
             for(i = 0, node = ckt->CKTnodes; node; node = node->next) {
                 if((node->type == SP_VOLTAGE) && (node->number != 0)) {
                     BindNode.COO = ckt->enh->rshunt_data.diag [i] ;
@@ -425,9 +432,12 @@ CKTsetup(CKTcircuit *ckt)
                     if (!matched) {
                         fprintf (stderr, "Error: Ptr %p not found in BindStruct Table\n", ckt->enh->rshunt_data.diag [i]) ;
                         ckt->enh->rshunt_data.diag[i] = NULL;
+                        ckt->enh->rshunt_data.diag_complex [i] = NULL ;
                     }
-                    else
+                    else {
                         ckt->enh->rshunt_data.diag [i] = matched->CSC ;
+                        ckt->enh->rshunt_data.diag_complex [i] = matched->CSC_Complex ;
+                    }
                     i++;
                 }
             }

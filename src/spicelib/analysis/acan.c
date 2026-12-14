@@ -464,6 +464,19 @@ CKTacLoad(CKTcircuit* ckt)
      /* Value of resistor is set by new "rshunt" option.     */
 
     if (ckt->enh->rshunt_data.enabled) {
+#ifdef KLU
+        /* KLU keeps the complex values apart from the real ones, and the
+         * devices have loaded the complex ones: the resistors go there
+         * too. The pointers in diag[] stay with the real values, for
+         * CKTload() */
+        if (ckt->CKTmatrix->CKTkluMODE &&
+            ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex) {
+            for (i = 0; i < ckt->enh->rshunt_data.num_nodes; i++) {
+                *(ckt->enh->rshunt_data.diag_complex[i]) +=
+                    ckt->enh->rshunt_data.gshunt;
+            }
+        } else
+#endif
         for (i = 0; i < ckt->enh->rshunt_data.num_nodes; i++) {
             *(ckt->enh->rshunt_data.diag[i]) +=
                 ckt->enh->rshunt_data.gshunt;

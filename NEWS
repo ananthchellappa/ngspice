@@ -740,6 +740,19 @@ Ngspice-47, June ??, 2026
       to its end, as with Sparse. (A resume behind a .sens card ends
       ngspice with either solver, issue 0096.)
       See doc/codex/issues/0113.
+    + option klu: the resistors of option rshunt were missing in every
+      analysis over the frequencies: an ac, a distortion, a noise, an
+      S-parameter, a stability and an ac sensitivity analysis had the
+      values of the deck without the option, and no message. The
+      operating point, a dc sweep, a transient, a transfer function
+      and a dc sensitivity analysis had the resistors. KLU keeps the
+      values of the real matrix and those of the complex matrix
+      apart, and the conductance of the option was added to the real
+      ones in both cases. These analyses now have the resistors and
+      the values of Sparse. Nothing changes with Sparse. A pole-zero
+      analysis has never had the resistors, with Sparse either, and
+      still has not.
+      See doc/codex/issues/0114.
 
 
 Ngspice-46, March 29th, 2026

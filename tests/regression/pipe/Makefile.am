@@ -67,7 +67,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	disto-klu.cmd \
 	klu-complex-cards.cmd \
 	klu-complex-left-real.cmd \
-	klu-complex-pause.cmd
+	klu-complex-pause.cmd \
+	rshunt-klu.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -85,7 +86,8 @@ endif
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
-TESTS += sp-too-few-ports.cmd klu-complex-sp.cmd klu-complex-pause-sp.cmd
+TESTS += sp-too-few-ports.cmd klu-complex-sp.cmd klu-complex-pause-sp.cmd \
+	rshunt-klu-sp.cmd
 endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_pipe.sh $(top_builddir)/src/ngspice
@@ -162,6 +164,9 @@ EXTRA_DIST = \
     klu-complex-compare.sp \
     klu-complex-sp.cmd \
     klu-complex-pause-sp.cmd \
+    rshunt-klu-run.sp \
+    rshunt-klu-compare.sp \
+    rshunt-klu-sp.cmd \
     sp-too-few-ports.cmd \
     sp-too-few-ports-none.cir \
     sp-too-few-ports-one.cir

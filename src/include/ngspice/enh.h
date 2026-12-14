@@ -80,6 +80,12 @@ struct Enh_Rshunt {
     double           gshunt;       /* 1.0 / rshunt */
     int              num_nodes;    /* Number of nodes in matrix */
     double           **diag;       /* Pointers to matrix diagonals */
+    double           **diag_complex; /* KLU: the same elements among the
+                                      * complex values. In every build, so
+                                      * that the size of the struct does not
+                                      * depend on what a file includes ahead
+                                      * of this header; read and freed only
+                                      * where the option is enabled */
 };
 
 

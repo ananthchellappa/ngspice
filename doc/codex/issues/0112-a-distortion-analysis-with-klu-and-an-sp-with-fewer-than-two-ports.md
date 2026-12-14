@@ -421,7 +421,9 @@ simulation(s) aborted' behind the refused sp, expected 1".
   4.968536e-01 + j 3.953841e-02 with Sparse and 5.000000e-01 +
   j 5.517202e-08 with KLU, which is the value without the resistors.
   Upstream 45.2 has the same two values. Every analysis that calls
-  `CKTacLoad()` shares it, the distortion analysis now too.
+  `CKTacLoad()` shares it, the distortion analysis now too. Repaired
+  since: `CKTacLoad()` loads the resistors into the complex values,
+  and the six analyses that call it have those of Sparse, see `0114`.
 - `DISTOan()` frees the lists of the solutions it stores for every
   frequency and not the solutions (`FREE(job->r1H1stor)` and the
   lines like it, at its end), with either solver, and it leaves

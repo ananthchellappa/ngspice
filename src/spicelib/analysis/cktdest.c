@@ -106,8 +106,13 @@ CKTdestroy(CKTcircuit *ckt)
 
 #ifdef XSPICE
     EVTdest(ckt->evt);
-    if (ckt->enh->rshunt_data.enabled)
+    /* Both lists only where the option is enabled: 'snload' takes the
+     * whole of ckt->enh out of its file, and a file of a build whose
+     * struct ended at diag has no diag_complex to read */
+    if (ckt->enh->rshunt_data.enabled) {
         FREE(ckt->enh->rshunt_data.diag);
+        FREE(ckt->enh->rshunt_data.diag_complex);
+    }
     FREE(ckt->enh);
     FREE(ckt->evt);
 #endif
