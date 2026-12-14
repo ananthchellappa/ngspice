@@ -1,0 +1,11 @@
+* tests/osdi: a tie beside a source of the module, which the temperature switches
+* nh is tie_hot of tieres.va: tie_par of tiepar.va with its tie up to
+* 350 K only. a is at 3 V, b has 1 kOhm to the reference node and c is
+* held at 0 V. Above 350 K the 9 kOhm and 1 mA of the module are all that
+* joins a and b: 1.2 V at b. Below, the module has a wire from a to b.
+va a 0 dc 3
+rb b 0 1k
+vc c 0 dc 0
+.model mh tie_hot
+nh a b c mh
+.end

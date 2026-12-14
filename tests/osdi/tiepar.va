@@ -1,0 +1,52 @@
+// A tie between two terminals, V(a, b) <+ 0, beside a current of the
+// module that is an unknown of its own. collapse.va has what a tie is and
+// how ngspice carries one out between two terminals: with a branch of
+// 0 V, which is the module's own where the module has the current of the
+// tie as a node. Whether a node is that current the library does not
+// say. These two modules are the two things that such a node can be, and
+// one library looks the same for both.
+
+`include "disciplines.vams"
+
+// A tie on a branch with a name, and a source of flow on the branch
+// without a name between the same two terminals: 9 kOhm and 1 mA, which
+// are 1 mA while the tie holds a and b together. sense = 1 sends twice
+// the current of that source into c, 2 mA.
+//
+// A compiler that keeps the current of the source as a node, flow(a,b),
+// with the equation flow(a,b) - V(a, b) / 9k - 1m = 0, and that says of
+// this node that it is the reference node while the tie is on, has
+// written what it writes for the current of the tie itself. The node is
+// not that current: the tie has none in such a library, and the module
+// between a and b is the source alone.
+module tie_par(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    branch (a, b) pb;
+    parameter integer sense = 0;
+    analog begin
+        V(pb) <+ 0;
+        I(a, b) <+ V(a, b) / 9k + 1m;
+        if (sense == 1)
+            I(c) <+ 2.0 * I(a, b);
+    end
+endmodule
+
+// The other thing: a branch with a name that is a tie or 1 kOhm, by a
+// parameter of the instance, with its current sent out at c. The current
+// is a node of the module, flow(br), and the module has the equation of
+// the branch with tie = 1 as with tie = 0. This is col_sense_br of
+// collapse.va, here so that both compilers have built it.
+module tie_sw(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    branch (a, b) br;
+    (* type = "instance" *) parameter integer tie = 1 from [0:1];
+    analog begin
+        if (tie)
+            V(br) <+ 0;
+        else
+            V(br) <+ 1k * I(br);
+        I(c) <+ -I(br);
+    end
+endmodule

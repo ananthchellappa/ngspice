@@ -621,6 +621,92 @@ the names and types of jobs and the working directories, are reachable
 when ngspice ends; there is one for each different text, however many
 analyses ran.
 
+tiepar.va, with two compilers, each without '-s' and with one command
+line:
+
+    openvaf-r --target_cpu generic -o tiepar_up.osdi tiepar.va
+    openvaf-r --target_cpu generic -o tiepar_cur.osdi tiepar.va
+
+tiepar_up.osdi is built with the release v24.0.2mob of OpenVAF-Reloaded,
+the compiler that the one of the fork comes from, with LLVM 18. Its
+binary has the sha256
+ca1037be094cbfecb1249a1f220c9c390bc265015dd177ec27800ed365d6ef3a and
+prints "OpenVAF-reloaded unknown" for '--version'. It builds the file to
+the same 27736 bytes again, also in another directory (sha256
+e2e74d745694cf620dcea83db05f9fca2f7d44b791b370ef4c685091fd2394d1). The
+file says OSDI 0.4, with a descriptor of 360 bytes.
+
+tiepar_cur.osdi is built with the compiler of the fork, a binary that
+was given as the build of its commit 1fb99d91 (2026-12-14) and has the
+sha256 112f03cc2611c5cc9ae620d8dd6088fc8562bb8c419f9eb5f4c37070468b16ce.
+It prints "OpenVAF-Reloaded 20260616-129-gff68daef-dirty" for
+'--version', which does not name that commit. The file has 32584 bytes
+(sha256
+58a5e8bd1907ee7c333811381d3f4346f0423c145e17e2a56e2ae94c703305d8) and
+says OSDI 0.5, with a descriptor of 416 bytes. A later build of that
+compiler (sha256
+42746e96888121146a3c931032123bb5886c9058aa2c6287559ac54033e16610, the
+same '--version') builds the file to the same bytes.
+
+Neither build has a warning, both files have the mode 755, and objdump
+finds no VEX- or EVEX-encoded instruction in them. The two modules are
+the two things that a current of a module beside a tie between two
+terminals can be: in tie_par the current of a source on another branch
+between the same two terminals, and in tie_sw the current of the tie
+itself, on a branch that is a tie under one value of a parameter. The
+head of tiepar.va has them. What the tests need of the two files is what
+each compiler writes for these currents, read as the list of
+collapse_compact.osdi above; R is the reference node:
+
+    file             module   nodes behind a, b, c  pairs
+    tiepar_up.osdi   tie_par  flow(a,b)             (a, b) (flow(a,b), R)
+    tiepar_up.osdi   tie_sw   flow(br)              (a, b) (flow(br), R)
+    tiepar_cur.osdi  tie_par  flow(a,b)             (a, b)
+    tiepar_cur.osdi  tie_sw   flow(br)              none
+
+All four have the same six entries of the Jacobian: the current in the
+rows of a, b and c, and a, b and the current in the row of the current.
+In tiepar_up.osdi the two modules are alike in everything that the
+loader looks at when it sets an instance up: the current of the source
+of tie_par has the pair with the reference node that the current of a
+tie has. tie-source.cmd is for that: with a library in which tie_par
+has no such pair it fails, because the circuit is solved and no error
+comes. In tiepar_cur.osdi the current of the source is a node like any
+other and the tie has none, so the loader makes its own branch;
+tie-source-cur.cmd fails on a library in which that is not so. tie_sw
+has no pair at all there: the module has the equation of its branch
+with the tie on as with the tie off, the simulator is never told of a
+tie, and that part of tie-source-cur.cmd holds the values of the
+circuit and nothing about ties. The lists have to be read again when
+the files are built again.
+
+tieres.va, with the release compiler alone, the same binary, without
+'-s':
+
+    openvaf-r --target_cpu generic -o tieres_up.osdi tieres.va
+
+That binary builds it to the same 33192 bytes again, also in another
+directory (sha256
+95db376d3b1ac8ab0eccaae3600e0f443c1fb0e2c3d221eaac95832f47ae9417), and
+has no warning for it. The file has the mode 755, and objdump finds no
+VEX- or EVEX-encoded instruction in it. Two of its modules are a branch
+between two terminals that is a tie or a resistor: tie_res r Ohm, and a
+tie with r = 0, and tie_temp a tie up to 350 K and 1 kOhm above. Both
+have the nodes a, b and flow(br), the pairs (a, b) and (flow(br), R),
+and the entries of the current in the rows of a and b, and of a, b and
+the current in its own row. What tie-source.cmd needs of them is that
+the current has the pair with the reference node, so that the branch of
+the tie is the module's, and that the tie is taken back in a setup that
+has it: by a parameter that is a real number, which a sensitivity
+analysis moves, and by the temperature, which a sweep moves. The third
+module, tie_hot, is tie_par of tiepar.va with its tie up to 350 K only
+and the current of the source always read. It has what tie_par has in
+tiepar_up.osdi: the nodes a, b, c and flow(a,b), the pairs (a, b) and
+(flow(a,b), R), and the same six entries. What tie-source.cmd needs of
+it is that the module has the tie off above 350 K and on below, so that
+a sweep of the temperature downwards comes, in one setup that has the
+tie, from a point without it to a point with it.
+
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
 
@@ -1479,6 +1565,33 @@ What the tests hold
                               of the two currents, as it does of two
                               sources side by side, and solves the next
                               circuit
+    tie-source.cmd            a current of the module that the library
+                              has at the reference node as it has the
+                              current of a tie, and that is the current
+                              of a source beside the tie (the library
+                              of the release compiler): the operating
+                              point analysis ends with an error that
+                              names the instance, the module, the
+                              current and the two terminals, and has no
+                              solution, with the current read and not
+                              read, with KLU and with Sparse; said once
+                              in an analysis, for one of two instances;
+                              the error of the load where the analysis
+                              has no other method; the current of a
+                              branch that is a tie or 1 kOhm is taken as
+                              it was, and a tie that the module takes
+                              back in the setup that has it has no
+                              error: under a real parameter in a
+                              sensitivity analysis, and above a
+                              temperature in a sweep of it; where a
+                              sweep brings the tie beside a source
+                              back, it ends at that point with the
+                              error
+    tie-source-cur.cmd        the decks of tiepar.va with the library of
+                              the fork's compiler, which has no such
+                              node for the source: the tie is a branch
+                              of the loader, the circuit has its values,
+                              and nothing is said
     simparamstr-analyses.cmd  analysis_type and analysis_name of
                               $simparam$str are those of the analysis
                               that runs: op, dc, ac, tran and noise one

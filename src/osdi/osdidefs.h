@@ -109,7 +109,9 @@ typedef struct OsdiEventState OsdiEventState;
  * of the instance, as a voltage source of 0 V is one: see make_ties() in
  * osdisetup.c. It is the loader's, with an unknown and entries of its own,
  * or the module's, which has both among its nodes and is in this list so
- * that no second branch is made between the two nodes. */
+ * that no second branch is made between the two nodes, and so that a load
+ * can see whether the module's equation is that of such a branch:
+ * ties_hold() in osdiload.c. */
 typedef struct OsdiTie {
   int pos, neg; /* the nodes of the circuit, 0 for the reference node; the
                  * current of the branch flows from pos to neg */
@@ -123,6 +125,21 @@ typedef struct OsdiTie {
   double *ptr[4];
   double *csc[4];
   double *cx[4];
+  /* A branch of the module: the entry of the module's Jacobian in the row
+   * and the column of its current, by its index in the descriptor, the
+   * pair of the descriptor that has that current at the reference node
+   * while the tie is on, and the two terminals that are its ends, end[1]
+   * UINT32_MAX for the reference node. self is UINT32_MAX for a branch of
+   * the loader and for a current that has no such entry. on says that the
+   * module has the tie on: it has when the circuit is set up, and can take
+   * the tie back and have it again in that setup, see setup_again() in
+   * osdisetup.c. told says that the error for an entry which is not 0 has
+   * been printed. */
+  uint32_t self;
+  uint32_t pair;
+  uint32_t end[2];
+  bool on;
+  bool told;
 } OsdiTie;
 
 typedef struct OsdiExtraInstData {

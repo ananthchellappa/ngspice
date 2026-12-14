@@ -1,0 +1,59 @@
+// A branch between two terminals that is a tie when the circuit is set
+// up and a resistor in a load behind that setup. In the first two modules
+// the current of the branch is a node of the module, flow(br), and the
+// module has the equation of the branch as a tie and as a resistor, as
+// tie_sw of tiepar.va has. What is different is what switches the tie: not
+// a parameter that only a new setup can change, but something that changes
+// in an analysis. The third module is tie_par of tiepar.va with a tie that
+// the temperature switches.
+
+`include "disciplines.vams"
+
+// r Ohm, and a tie with r = 0. The parameter is a real number: a
+// sensitivity analysis moves every real parameter of an instance a little
+// and loads the instance once more, and with r moved away from 0 that
+// load is the one of a resistor.
+module tie_res(a, b);
+    inout a, b;
+    electrical a, b;
+    branch (a, b) br;
+    (* type = "instance" *) parameter real r = 0 from [0:inf);
+    analog begin
+        if (r > 0)
+            V(br) <+ r * I(br);
+        else
+            V(br) <+ 0;
+    end
+endmodule
+
+// A tie up to 350 K, and 1 kOhm above: a sweep of the temperature goes
+// from the one to the other in one setup.
+module tie_temp(a, b);
+    inout a, b;
+    electrical a, b;
+    branch (a, b) br;
+    analog begin
+        if ($temperature > 350)
+            V(br) <+ 1k * I(br);
+        else
+            V(br) <+ 0;
+    end
+endmodule
+
+// tie_par of tiepar.va with its tie up to 350 K only: above, the source
+// alone joins a and b. The node flow(a,b) is the current of the source,
+// and a library that has it at the reference node while the tie is on has
+// no tie that could be made. A sweep of the temperature that goes down
+// from above 350 K is one setup: right at its first point, where the tie
+// is off, and with that tie at a later one.
+module tie_hot(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    branch (a, b) pb;
+    analog begin
+        if ($temperature < 350)
+            V(pb) <+ 0;
+        I(a, b) <+ V(a, b) / 9k + 1m;
+        I(c) <+ 2.0 * I(a, b);
+    end
+endmodule

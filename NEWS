@@ -820,6 +820,27 @@ Ngspice-47, June ??, 2026
       over the frequencies is not looked at, and nothing changes
       with Sparse.
       See doc/codex/issues/0116.
+    + Verilog-A (OSDI): a module with a tie between two terminals
+      and a source of flow between the same two ('V(pb) <+ 0' on a
+      branch with a name, 'I(a,b) <+ V(a,b)/9k + 1m' beside it) was
+      solved, from a library of OpenVAF-Reloaded v24.0.2mob, with
+      the source in the place of the wire: 1.2 V where the circuit
+      has 3 V, in an operating point, a dc sweep and a transient,
+      without a message. That library says of the current of the
+      source what a library says of the current of a tie, and the
+      simulator took it for that. Now every load in which the
+      module has its tie on looks at what the module wrote into the
+      matrix in the row and the column of such a current: it is 0
+      for a branch of 0 V. Where it is not,
+      the analysis ends with an error that names the instance, the
+      module, the current and the two terminals, once ("Error: np:
+      module tie_par: the equation of the current flow(a,b) is not
+      that of a branch of 0 V. ..."). Such a library is refused, it
+      is not run: the model has to be compiled with a compiler that
+      does not put the current of a source at the reference node.
+      A branch that is a tie under one value of a parameter and a
+      resistor under another runs as it did.
+      See doc/codex/issues/0117.
 
 
 Ngspice-46, March 29th, 2026

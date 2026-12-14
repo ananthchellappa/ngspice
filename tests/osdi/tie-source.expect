@@ -1,0 +1,19 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The error for a current that the simulator took for the current of a
+# tie and whose equation is another one: the instance, the module and the
+# current, the two terminals, and what to do. np0 and np1 are named in
+# every analysis of theirs, one line each, and nh where a sweep of the
+# temperature comes to the point at which the module has its tie again.
+^Error: np0: module tie_par: the equation of the current flow(a,b) is not that of a branch of 0 V\.$
+^Error: np1: module tie_par: the equation of the current flow(a,b) is not that of a branch of 0 V\.$
+^Error: nh: module tie_hot: the equation of the current flow(a,b) is not that of a branch of 0 V\.$
+^    the simulator took it for the current of the tie between a and b\.$
+^    That tie cannot be made from this library, and the analysis ends\. Compile$
+^    the model with a compiler that does not put the current of a source at the$
+# What ngspice says of an operating point analysis that ended so.
+^Error: The operating point could not be simulated successfully\.$
+^op simulation(s) aborted$
+# And of a sweep that ended so.
+^dc simulation(s) aborted$

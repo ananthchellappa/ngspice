@@ -1,0 +1,8 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# Every tie is made, and no module reads a current that it does not have:
+# no instance is named in an error or in a warning.
+^Error: n[pqs][0-9]:
+^Warning: n[pqs][0-9]:
+^    the simulator took it for the current of the tie between

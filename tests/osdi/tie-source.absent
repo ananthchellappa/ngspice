@@ -1,0 +1,13 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# A branch that is a tie or 1 kOhm has the current of the tie: no error
+# for it, with the tie or without.
+^Error: ns[01]:
+# A tie under a real parameter, which a sensitivity analysis moves, and a
+# tie that a sweep of the temperature takes away: no error for a load of
+# theirs as a resistor.
+^Error: nr:
+^Error: nt:
+# No instance has 0 for a current that flows.
+^Warning: n[hpqrst][0-9]*:

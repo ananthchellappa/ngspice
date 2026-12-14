@@ -1,0 +1,9 @@
+* tests/osdi: a tie beside a source of the module, whose current the module reads
+* np1 is tie_par of tiepar.va with sense = 1, which sends twice the
+* current of its source into c: the circuit of tie-source-par0.cir.
+va a 0 dc 3
+rb b 0 1k
+vc c 0 dc 0
+.model mp1 tie_par sense=1
+np1 a b c mp1
+.end

@@ -1,0 +1,9 @@
+* tests/osdi: a tie under a real parameter, for a sensitivity analysis
+* nr is tie_res of tieres.va with r = 0: a branch from a to b that is a
+* tie, and r Ohm with any other r. a is at 3 V and b has 1 kOhm to the
+* reference node: 3 V at b, and 3 mV less for each Ohm of r.
+va a 0 dc 3
+rb b 0 1k
+.model mr tie_res
+nr a b mr r=0
+.end

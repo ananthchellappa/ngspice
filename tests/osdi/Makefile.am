@@ -371,6 +371,20 @@
 ## by side, with the next circuit solved. All of them run with KLU and
 ## with Sparse.
 ##
+## tie-source.cmd fails on a loader that takes a current of the module for
+## the current of such a tie by what the library says of it alone: the
+## library of another compiler says the same of the current of a source
+## beside the tie, and the circuit is solved with that source in the place
+## of the wire. The loader reads what the module loads in the row and the
+## column of the current, ends the analysis with an error where that is
+## not 0, and says so once; a branch that is a tie or 1 kOhm is not
+## refused, nor one that was a tie in the setup and is a resistor in a
+## load behind it, in a sensitivity analysis and in a sweep of the
+## temperature; a branch whose tie such a sweep brings back is looked at
+## again. tie-source-cur.cmd holds the decks of tiepar.va with the
+## library of this fork's compiler, in which the tie gets a branch of the
+## loader.
+##
 ## instance-net.cmd is for a net inside an instance that an analysis is
 ## given as its output, n1#mid of the divider of unconn.va: tf, sens and
 ## noise, with KLU and with Sparse, as the first analysis of the circuit,
@@ -451,6 +465,7 @@ TESTS = \
 	collapse-reactive.cmd collapse-terminal.cmd collapse-open.cmd \
 	collapse-branch-alter.cmd collapse-branch-analyses.cmd \
 	collapse-branch-name.cmd collapse-branch-loop.cmd \
+	tie-source.cmd tie-source-cur.cmd \
 	instance-net.cmd \
 	simparamstr-analyses.cmd simparamstr-names.cmd simparamstr-cwd.cmd \
 	simparamstr-threads.cmd simparamstr-unknown.cmd
@@ -564,6 +579,12 @@ EXTRA_DIST = \
 	collapse-branch-pz.cir collapse-branch-name.cir collapse-branch-loop.cir \
 	collapse-branch-name.once collapse-branch-name.absent \
 	collapse-branch-name.expect collapse-branch-loop.expect \
+	tiepar.va tiepar_up.osdi tiepar_cur.osdi tieres.va tieres_up.osdi \
+	tie-source-par0.cir tie-source-par1.cir tie-source-first.cir \
+	tie-source-sw.cir tie-source-res.cir tie-source-temp.cir \
+	tie-source-hot.cir \
+	tie-source.expect tie-source.once tie-source.absent \
+	tie-source-cur.absent \
 	instance-net.cir instance-net-card.cir instance-net-tied.cir \
 	instance-net-alter.cir instance-net.once \
 	simstr.va simstr_hs.osdi simstr_compact.osdi \

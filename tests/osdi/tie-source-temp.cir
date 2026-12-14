@@ -1,0 +1,9 @@
+* tests/osdi: a tie that the temperature switches, for a sweep of it
+* nt is tie_temp of tieres.va: a branch from a to b that is a tie up to
+* 350 K and 1 kOhm above. a is at 3 V and b has 1 kOhm to the reference
+* node: 3 V and 3 mA at 27 degrees, 1.5 V and 1.5 mA at 127.
+va a 0 dc 3
+rb b 0 1k
+.model mt tie_temp
+nt a b mt
+.end

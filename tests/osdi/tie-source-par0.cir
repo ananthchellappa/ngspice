@@ -1,0 +1,10 @@
+* tests/osdi: a tie beside a source of the module, whose current nothing reads
+* np0 is tie_par of tiepar.va with sense = 0: V(pb) <+ 0 on a branch from
+* a to b, and 9 kOhm and 1 mA from a to b beside it. a is at 3 V, b has
+* 1 kOhm to the reference node, and c is held at 0 V.
+va a 0 dc 3
+rb b 0 1k
+vc c 0 dc 0
+.model mp0 tie_par sense=0
+np0 a b c mp0
+.end

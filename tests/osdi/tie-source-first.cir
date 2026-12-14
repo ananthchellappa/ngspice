@@ -1,0 +1,13 @@
+* tests/osdi: two instances with a tie beside a source of the module
+* nq1 and nq2 are tie_par of tiepar.va with sense = 1, two instances of
+* one model, each with the circuit of tie-source-par0.cir to itself.
+.model mq tie_par sense=1
+va1 a1 0 dc 3
+rb1 b1 0 1k
+vc1 c1 0 dc 0
+nq1 a1 b1 c1 mq
+va2 a2 0 dc 3
+rb2 b2 0 1k
+vc2 c2 0 dc 0
+nq2 a2 b2 c2 mq
+.end

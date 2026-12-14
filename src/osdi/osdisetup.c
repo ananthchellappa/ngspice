@@ -351,15 +351,17 @@ static int *tied_nodes(CKTcircuit *ckt) {
 
 /* One branch of 0 V more in the list of the instance, between the nodes
  * pos and neg of the circuit, which are one part from here on. */
-static void add_tie(OsdiExtraInstData *extra, int *tied, int pos, int neg,
-                    int branch) {
+static OsdiTie *add_tie(OsdiExtraInstData *extra, int *tied, int pos, int neg,
+                        int branch) {
   extra->ties = TREALLOC(OsdiTie, extra->ties, extra->num_ties + 1);
   OsdiTie *tie = &extra->ties[extra->num_ties++];
   memset(tie, 0, sizeof(*tie));
   tie->pos = pos;
   tie->neg = neg;
   tie->branch = branch;
+  tie->self = UINT32_MAX;
   tied[tied_node(tied, pos)] = tied_node(tied, neg);
+  return tie;
 }
 
 /* Whether the Jacobian of the module has the entry (row, column). */
@@ -374,17 +376,24 @@ static bool has_entry(const OsdiDescriptor *descr, uint32_t row,
   return false;
 }
 
-/* Whether the node `flow` of the module is the current of a tie that is
- * on, between two connected terminals or between one and the reference
- * node: *first and *second are these then, the smaller index first,
- * *second UINT32_MAX for the reference node.
+/* Whether the node `flow` of the module looks like the current of a tie
+ * that is on, between two connected terminals or between one and the
+ * reference node: *first and *second are these then, the smaller index
+ * first, *second UINT32_MAX for the reference node.
  *
  * The descriptor does not say which branch a current belongs to. The two
  * ends of the branch are the nodes whose equations the current is in and
  * which are in the equation of the current, the entries (end, flow) and
  * (flow, end) of the Jacobian. A node that reads the current has the first
  * of these alone. There have to be one or two such nodes, connected
- * terminals, with a pair that is on between exactly them. */
+ * terminals, with a pair that is on between exactly them.
+ *
+ * Such a node is the current of the tie, or the current of another branch
+ * between the same two ends: a source of flow beside the tie, whose
+ * current a compiler keeps as a node and has at the reference node while
+ * the tie is on, has these entries and that pair as well. Nothing in the
+ * descriptor tells the two apart. What the module loads does, and every
+ * load looks at it: ties_hold() in osdiload.c. */
 static bool tie_of_flow(const OsdiDescriptor *descr, const bool *collapsed,
                         uint32_t connected_terminals, uint32_t flow,
                         uint32_t *first, uint32_t *second) {
@@ -578,7 +587,14 @@ static void warn_reads_zero(const OsdiDescriptor *descr,
  * unknown of the instance again here, behind those that collapse_nodes()
  * has counted, and the module's equation is the branch. So the module
  * reads the current of its tie, and the unknown has the module's name,
- * with the tie as without it.
+ * with the tie as without it. tie_of_flow() takes a node for that current
+ * by what the descriptor has, which is the same for the current of a
+ * source beside the tie: the equation of that one is no branch of 0 V,
+ * and the two ends would have the source between them and no wire. The
+ * branch is therefore listed with the entry of the Jacobian in the row
+ * and the column of its current, which is 0 in the equation of a branch
+ * of 0 V and in no other, and a load that finds another value there ends
+ * the analysis: ties_hold() in osdiload.c.
  *
  * The loader's. `group` is the group of each connected terminal, from
  * collapse_nodes(). The terminals of a group are tied to its head: the
@@ -652,7 +668,18 @@ static int make_ties(CKTcircuit *ckt, const OsdiDescriptor *descr, void *inst,
         continue;
       }
       node_mapping[flow] = (*num_nodes)++;
-      add_tie(extra, *tied, pos, neg, 0);
+      OsdiTie *tie = add_tie(extra, *tied, pos, neg, 0);
+      tie->pair = k;
+      tie->end[0] = first;
+      tie->end[1] = second;
+      tie->on = true;
+      for (uint32_t e = 0; e < descr->num_jacobian_entries; e++) {
+        if (descr->jacobian_entries[e].nodes.node_1 == flow &&
+            descr->jacobian_entries[e].nodes.node_2 == flow) {
+          tie->self = e;
+          break;
+        }
+      }
     }
   }
 
@@ -1152,6 +1179,16 @@ int OSDIpzSetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
  * `inst_flags` is what setup_instance is told: 0 for a temperature update,
  * which keeps the hidden state of the instances, INIT_HIDDEN_STATE to put it
  * back to what OSDIsetup made it.
+ *
+ * A branch of the module among the ties of an instance, see make_ties(),
+ * was a tie when the circuit was set up, and every load looks at its
+ * equation for that: ties_hold() in osdiload.c. The module can take the
+ * tie back in the same setup, with the temperature of a sweep or with a
+ * parameter that the sensitivity analysis moves, and can have it on again.
+ * The nodes of the instance stay as they are, and the module's equation is
+ * the branch as before. While the tie is off that equation is another
+ * one, which is in order, and the loads do not look at it; they do again
+ * from where the module has the tie on once more.
  */
 static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
                        uint32_t inst_flags) {
@@ -1210,6 +1247,16 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
         }
       }
 
+      /* setup_instance sets the flag of a pair that is on. Those of the
+       * currents that the loads look at are cleared first, so that one
+       * which it does not set is seen. */
+      bool *collapsed = (bool *)(((char *)inst) + descr->collapsed_offset);
+      for (uint32_t k = 0; k < extra_inst_data->num_ties; k++) {
+        if (extra_inst_data->ties[k].self != UINT32_MAX) {
+          collapsed[extra_inst_data->ties[k].pair] = false;
+        }
+      }
+
       init_info = new_init_info(inst_flags, entity_seed(gen_inst->GENname));
       osdi_simparams_inst(sim_params, gen_inst);
       descr->setup_instance((void *)&handle, inst, model, temp,
@@ -1220,6 +1267,12 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
         continue;
       }
       // TODO check that there are no changes in node collapse?
+      for (uint32_t k = 0; k < extra_inst_data->num_ties; k++) {
+        OsdiTie *tie = &extra_inst_data->ties[k];
+        if (tie->self != UINT32_MAX) {
+          tie->on = collapsed[tie->pair];
+        }
+      }
     }
   }
   return res;

@@ -1,0 +1,11 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Two instances in one circuit, in one operating point analysis, which
+# loads the circuit again in each of its methods: the error is said once,
+# for the instance that the load comes to first, whichever of the two that
+# is.
+^Error: nq[12]: module tie_par: the equation of the current flow(a,b) is not that of a branch of 0 V\.$
+# The error of the load, where the operating point analysis has no method
+# but its first iteration.
+^doAnalyses: operation not supported$

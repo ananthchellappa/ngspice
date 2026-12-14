@@ -1,0 +1,14 @@
+* tests/osdi: a branch that is a tie or 1 kOhm, with its current read
+* ns1 and ns0 are tie_sw of tiepar.va, with tie = 1 and with tie = 0,
+* each with 3 V at its a, 1 kOhm from its b to the reference node and its
+* c held at 0 V.
+.model ms tie_sw
+va1 a1 0 dc 3
+rb1 b1 0 1k
+vc1 c1 0 dc 0
+ns1 a1 b1 c1 ms tie=1
+va0 a0 0 dc 3
+rb0 b0 0 1k
+vc0 c0 0 dc 0
+ns0 a0 b0 c0 ms tie=0
+.end

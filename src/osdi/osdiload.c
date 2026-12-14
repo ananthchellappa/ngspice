@@ -524,6 +524,68 @@ void osdi_load_ties(const OsdiExtraInstData *extra) {
   }
 }
 
+/* Whether the branches of 0 V of one instance that are the module's own
+ * are such branches, asked behind the load of the instance. make_ties() in
+ * osdisetup.c takes a node of the module for the current of a tie by what
+ * the descriptor has, and the descriptor has the same for the current of
+ * a source beside the tie. What the module loads tells the two apart. The
+ * equation of a branch of 0 V, V(pos) - V(neg) = 0, does not have its
+ * current in it: in the row and the column of that current the module
+ * loads exactly 0. The equation of a source, current - f(V) = 0, has 1
+ * there. That row and that column are the instance's alone, so the entry
+ * holds what the instance wrote: one load where CKTload() has cleared the
+ * matrix, and two where the sensitivity analysis loads the instance twice
+ * into a matrix of its own, which are 0 and 0 for a tie. It is read
+ * through the pointer that the module loads it through, which leads into
+ * the matrix that is loaded, under KLU as well (OSDIbindCSC()). A current
+ * without such an entry is not looked at, and no branch while the module
+ * has taken its tie back, whose equation is rightly another one then:
+ * setup_again() in osdisetup.c.
+ *
+ * False where an entry is not 0: the module's equation is no branch of
+ * 0 V, the two nodes that the tie makes one have no wire between them,
+ * and the caller ends the analysis. The error is printed once for a setup
+ * of the circuit, for the instance that a load comes to first: an
+ * operating point analysis goes on to its other methods behind a load
+ * that failed, each of which loads the circuit again. */
+static bool ties_hold(const OsdiDescriptor *descr, const GENinstance *gen_inst,
+                      void *inst, OsdiExtraInstData *extra) {
+  double **jacobian_ptr_resist =
+      (double **)(((char *)inst) + descr->jacobian_ptr_resist_offset);
+
+  for (uint32_t k = 0; k < extra->num_ties; k++) {
+    OsdiTie *tie = &extra->ties[k];
+
+    if (tie->self == UINT32_MAX || !tie->on ||
+        *jacobian_ptr_resist[tie->self] == 0.0) {
+      continue;
+    }
+    if (!tie->told) {
+      uint32_t flow = descr->jacobian_entries[tie->self].nodes.node_1;
+
+      fprintf(stderr,
+              "Error: %s: module %s: the equation of the current %s is not "
+              "that of a branch of 0 V.\n"
+              "    The library says of this current what it says of the "
+              "current of a tie, and\n"
+              "    the simulator took it for the current of the tie between "
+              "%s and %s.\n"
+              "    That tie cannot be made from this library, and the "
+              "analysis ends. Compile\n"
+              "    the model with a compiler that does not put the current "
+              "of a source at the\n"
+              "    reference node.\n",
+              gen_inst->GENname, descr->name, descr->nodes[flow].name,
+              descr->nodes[tie->end[0]].name,
+              tie->end[1] == UINT32_MAX ? "the reference node"
+                                        : descr->nodes[tie->end[1]].name);
+      tie->told = true;
+    }
+    return false;
+  }
+  return true;
+}
+
 /* The analysis that the job which runs is, as the flag eval() has for it:
  * ANALYSIS_DC for an operating point analysis and for a DC sweep,
  * ANALYSIS_AC, ANALYSIS_NOISE and ANALYSIS_TRAN for the analyses of these
@@ -754,6 +816,8 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
   char *sim_str[OSDI_NUM_STR];
   OsdiSimInfo sim_info = osdi_sim_info(ckt, entry, ckt->CKTmode, sim_str);
   uint32_t eval_flags = 0;
+  /* no instance has had a tie that cannot be made, see ties_hold() */
+  bool ties_ok = true;
   uint32_t num_trans = osdi_num_transitions(entry);
   const uint32_t *ref_off = osdi_react_ref(entry);
 
@@ -854,6 +918,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
           osdi_extra_instance_data(entry, gen_inst);
       load(ckt, gen_inst, model, inst, extra_inst_data, is_tran, is_init_tran,
            descr, ref_off);
+      ties_ok = ties_ok && ties_hold(descr, gen_inst, inst, extra_inst_data);
       osdi_load_ties(extra_inst_data);
       if (is_tran) {
         if (entry->experimental)
@@ -890,6 +955,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
       if (!is_init_smsig) {
         load(ckt, gen_inst, model, inst, extra_inst_data, is_tran, is_init_tran,
              descr, ref_off);
+        ties_ok = ties_ok && ties_hold(descr, gen_inst, inst, extra_inst_data);
         osdi_load_ties(extra_inst_data);
         if (is_tran) {
           if (entry->experimental)
@@ -911,6 +977,11 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
   /* call to $fatal in Verilog-A abort simulation!*/
   if (eval_flags & EVAL_RET_FLAG_FATAL) {
     return E_VAFATAL;
+  }
+
+  /* a tie that cannot be made from the library, which ties_hold() named */
+  if (!ties_ok) {
+    return E_UNSUPP;
   }
 
   if (eval_flags & EVAL_RET_FLAG_LIM) {
