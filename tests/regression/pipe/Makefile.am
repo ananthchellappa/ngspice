@@ -63,7 +63,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	tf-nodeset.cmd \
 	tf-op-failed.cmd \
 	nodeset-klu-refused.cmd \
-	nodeset-nocolumn.cmd
+	nodeset-nocolumn.cmd \
+	disto-klu.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -77,6 +78,11 @@ endif
 # that is no node of the circuit.
 if PSS_WANTED
 TESTS += instance-net-pss.cmd
+endif
+
+# The S-parameter analysis, which --disable-sp leaves out.
+if SP_WANTED
+TESTS += sp-too-few-ports.cmd
 endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_pipe.sh $(top_builddir)/src/ngspice
@@ -142,7 +148,15 @@ EXTRA_DIST = \
     nodeset-klu-refused-ic.cir \
     nodeset-nocolumn-ic.cir \
     nodeset-nocolumn-isrc.cir \
-    nodeset-nocolumn-isrc-ic.cir
+    nodeset-nocolumn-isrc-ic.cir \
+    disto-klu-linear.cir \
+    disto-klu-diode.cir \
+    disto-klu-bjt.cir \
+    disto-klu-run.cir \
+    disto-klu-nof2.cir \
+    sp-too-few-ports.cmd \
+    sp-too-few-ports-none.cir \
+    sp-too-few-ports-one.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.
@@ -191,7 +205,9 @@ CLEANFILES = \
 	ers_*.txt \
 	ina_*.txt \
 	snt_*.txt \
-	nkr_*.txt
+	nkr_*.txt \
+	spp_*.txt \
+	dkl_*.txt
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

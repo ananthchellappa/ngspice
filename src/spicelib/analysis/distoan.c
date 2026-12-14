@@ -8,6 +8,10 @@ Author: 1988 Jaijeet S Roychowdhury
 #include "ngspice/distodef.h"
 #include "ngspice/sperror.h"
 
+#ifdef KLU
+#include "ngspice/devdefs.h"
+#endif
+
 
 static void
 DISswap(double **a, double **b)
@@ -255,6 +259,32 @@ printf("Time for other setup (storage allocation etc.): %g seconds \n", time1);
 #ifdef D_DBG_BLOCKTIMES
 time1 = SPfrontEnd->IFseconds();
 #endif
+
+#ifdef KLU
+    /* The operating point above is a real matrix, the frequencies below
+     * are a complex one. KLU keeps the values of the two apart: the
+     * devices load the complex ones from here on, as in ACan() */
+    if (ckt->CKTmatrix->CKTkluMODE)
+    {
+        /* Conversion from Real Matrix to Complex Matrix */
+        if (!ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex)
+        {
+            for (i = 0 ; i < DEVmaxnum ; i++)
+                if (DEVices [i] && DEVices [i]->DEVbindCSCComplex && ckt->CKThead [i])
+                    DEVices [i]->DEVbindCSCComplex (ckt->CKThead [i], ckt) ;
+
+            ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex = KLUMatrixComplex ;
+        }
+
+        /* The factors that the operating point left are real, and KLU
+         * cannot factor a complex matrix anew into real ones: the first
+         * solution below has to make its own. NIreinit() asks for that
+         * once per set-up of the circuit, and an ac analysis ahead of
+         * this one in the same run has used it up */
+        ckt->CKTniState |= NIACSHOULDREORDER ;
+    }
+#endif
+
     while(freq <= job->DstopF1+freqTol) {
 
 /*
@@ -274,7 +304,7 @@ time = SPfrontEnd->IFseconds();
 time = SPfrontEnd->IFseconds() - time;
 printf("Time for CKTacLoad: %g seconds \n", time);
 #endif
-	if (error) return(error);
+	if (error) goto endsweep;
 #ifdef D_DBG_SMALLTIMES
 time = SPfrontEnd->IFseconds();
 #endif
@@ -284,7 +314,7 @@ time = SPfrontEnd->IFseconds();
 time = SPfrontEnd->IFseconds() - time;
 printf("Time outside DISTO_RHSFIX: %g seconds \n", time);
 #endif
-	if (error) return(error);
+	if (error) goto endsweep;
 #ifdef D_DBG_SMALLTIMES
 time = SPfrontEnd->IFseconds();
 #endif
@@ -293,13 +323,13 @@ time = SPfrontEnd->IFseconds();
 time = SPfrontEnd->IFseconds() - time;
 printf("Time for NIdIter: %g seconds \n", time);
 #endif
-	if (error) return(error);
+	if (error) goto endsweep;
 	DISswap(&(ckt->CKTrhsOld),&(job->r1H1ptr));
 	DISswap(&(ckt->CKTirhsOld),&(job->i1H1ptr));
 
 	ckt->CKTomega *= 2;
 	error = CKTacLoad(ckt);
-	if (error) return(error);
+	if (error) goto endsweep;
 #ifdef D_DBG_SMALLTIMES
 time = SPfrontEnd->IFseconds();
 #endif
@@ -308,9 +338,9 @@ time = SPfrontEnd->IFseconds();
 time = SPfrontEnd->IFseconds() - time;
 printf("Time outside D_TWOF1: %g seconds \n", time);
 #endif
-	if (error) return(error);
+	if (error) goto endsweep;
 	error = NIdIter(ckt);
-	if (error) return(error);
+	if (error) goto endsweep;
 	DISswap(&(ckt->CKTrhsOld),&(job->r2H11ptr));
 	DISswap(&(ckt->CKTirhsOld),&(job->i2H11ptr));
 
@@ -320,7 +350,7 @@ printf("Time outside D_TWOF1: %g seconds \n", time);
 
 		ckt->CKTomega = 3 * job->Domega1;
 		error = CKTacLoad(ckt);
-		if (error) return(error);
+		if (error) goto endsweep;
 #ifdef D_DBG_SMALLTIMES
 time = SPfrontEnd->IFseconds();
 #endif
@@ -329,9 +359,9 @@ time = SPfrontEnd->IFseconds();
 time = SPfrontEnd->IFseconds() - time;
 printf("Time outside D_THRF1: %g seconds \n", time);
 #endif
-		if (error) return(error);
+		if (error) goto endsweep;
 		error = NIdIter(ckt);
-		if (error) return(error);
+		if (error) goto endsweep;
 		DISswap(&(ckt->CKTrhsOld),&(job->r3H11ptr));
 		DISswap(&(ckt->CKTirhsOld),&(job->i3H11ptr));
 
@@ -347,7 +377,7 @@ printf("Time outside D_THRF1: %g seconds \n", time);
 		*/
 		ckt->CKTomega = job->Domega2;
 		error = CKTacLoad(ckt);
-		if (error) return(error);
+		if (error) goto endsweep;
 #ifdef D_DBG_SMALLTIMES
 time = SPfrontEnd->IFseconds();
 #endif
@@ -356,9 +386,9 @@ time = SPfrontEnd->IFseconds();
 time = SPfrontEnd->IFseconds() - time;
 printf("Time outside DISTO_RHSFIX: %g seconds \n", time);
 #endif
-		if (error) return(error);
+		if (error) goto endsweep;
 		error = NIdIter(ckt);
-		if (error) return(error);
+		if (error) goto endsweep;
 		DISswap(&(ckt->CKTrhsOld),&(job->r1H2ptr));
 		DISswap(&(ckt->CKTirhsOld),&(job->i1H2ptr));
 
@@ -366,7 +396,7 @@ printf("Time outside DISTO_RHSFIX: %g seconds \n", time);
 		ckt->CKTomega = job->Domega1 +
 					job->Domega2;
 		error = CKTacLoad(ckt);
-		if (error) return(error);
+		if (error) goto endsweep;
 #ifdef D_DBG_SMALLTIMES
 time = SPfrontEnd->IFseconds();
 #endif
@@ -375,9 +405,9 @@ time = SPfrontEnd->IFseconds();
 time = SPfrontEnd->IFseconds() - time;
 printf("Time outside D_F1PF2: %g seconds \n", time);
 #endif
-		if (error) return(error);
+		if (error) goto endsweep;
 		error = NIdIter(ckt);
-		if (error) return(error);
+		if (error) goto endsweep;
 		DISswap(&(ckt->CKTrhsOld),&(job->r2H12ptr));
 		DISswap(&(ckt->CKTirhsOld),&(job->i2H12ptr));
 
@@ -386,7 +416,7 @@ printf("Time outside D_F1PF2: %g seconds \n", time);
 		ckt->CKTomega = job->Domega1 -
 					    job->Domega2;
 		error = CKTacLoad(ckt);
-		if (error) return(error);
+		if (error) goto endsweep;
 #ifdef D_DBG_SMALLTIMES
 time = SPfrontEnd->IFseconds();
 #endif
@@ -395,9 +425,9 @@ time = SPfrontEnd->IFseconds();
 time = SPfrontEnd->IFseconds() - time;
 printf("Time outside D_F1MF2: %g seconds \n", time);
 #endif
-		if (error) return(error);
+		if (error) goto endsweep;
 		error = NIdIter(ckt);
-		if (error) return(error);
+		if (error) goto endsweep;
 		DISswap(&(ckt->CKTrhsOld),&(job->r2H1m2ptr));
 		DISswap(&(ckt->CKTirhsOld),&(job->i2H1m2ptr));
 
@@ -405,7 +435,7 @@ printf("Time outside D_F1MF2: %g seconds \n", time);
 		ckt->CKTomega = 2*job->Domega1 -
 						job->Domega2;
 		error = CKTacLoad(ckt);
-		if (error) return(error);
+		if (error) goto endsweep;
 #ifdef D_DBG_SMALLTIMES
 time = SPfrontEnd->IFseconds();
 #endif
@@ -414,9 +444,9 @@ time = SPfrontEnd->IFseconds();
 time = SPfrontEnd->IFseconds() - time;
 printf("Time outside D_2F1MF2: %g seconds \n", time);
 #endif
-		if (error) return(error);
+		if (error) goto endsweep;
 		error = NIdIter(ckt);
-		if (error) return(error);
+		if (error) goto endsweep;
 		DISswap(&(ckt->CKTrhsOld),&(job->r3H1m2ptr));
 		DISswap(&(ckt->CKTirhsOld),&(job->i3H1m2ptr));
 
@@ -426,7 +456,8 @@ printf("Time outside D_2F1MF2: %g seconds \n", time);
 	{
         errMsg = TMALLOC(char, strlen(nof2src) + 1);
         strcpy(errMsg,nof2src);
-	return(E_NOF2SRC);
+	error = E_NOF2SRC;
+	goto endsweep;
 	}
 
 
@@ -494,7 +525,8 @@ printf("Time outside D_2F1MF2: %g seconds \n", time);
             if(job->DfreqDelta==0) goto endsweep;
             break;
         default:
-            return(E_INTERN);
+            error = E_INTERN;
+            goto endsweep;
         }
 	}
 #ifdef D_DBG_BLOCKTIMES
@@ -504,6 +536,25 @@ printf("Time inside frequency loop: %g seconds \n", time1);
     
 endsweep:
 
+#ifdef KLU
+    /* The loop is left, at its end or with an error. What follows works
+     * on the stored solutions, and an analysis behind this one in the
+     * same run starts with what is left here: the circuit is set up once
+     * for all of them */
+    if (ckt->CKTmatrix->CKTkluMODE)
+    {
+        /* Conversion from Complex Matrix to Real Matrix */
+        for (i = 0 ; i < DEVmaxnum ; i++)
+            if (DEVices [i] && DEVices [i]->DEVbindCSCComplexToReal && ckt->CKThead [i])
+                DEVices [i]->DEVbindCSCComplexToReal (ckt->CKThead [i], ckt) ;
+
+        ckt->CKTmatrix->SMPkluMatrix->KLUmatrixIsComplex = KLUmatrixReal ;
+    }
+#endif
+
+    /* an error inside the loop: every way out of it leads through here,
+     * so that the devices are bound back on each */
+    if (error) return(error);
 
     /* output routines to process the H's and output actual ckt variable
        values */

@@ -1,0 +1,10 @@
+* tests/regression/pipe: a diode behind a resistor, with a capacitor
+*
+* The diode conducts at 0.7 V behind 100 Ohm, and the capacitor at its node
+* makes the distortion products move with the frequency.
+vin in 0 dc 0.7 ac 1 distof1 1m
+r1 in a 100
+c1 a 0 100n
+d1 a 0 dmod
+.model dmod d is=1e-14 cjo=2p tt=5n
+.end

@@ -688,6 +688,28 @@ Ngspice-47, June ??, 2026
       that it does not have. With option klu the same decks ran. They
       now run with Sparse and have the values of KLU.
       See doc/codex/issues/0111.
+    + option klu: a distortion analysis (disto, .disto) ended with
+      "doAnalyses: matrix is singular" and "disto simulation(s)
+      aborted", on every circuit. KLU keeps the values of the real
+      matrix of the operating point and those of the complex matrix
+      of the frequencies apart, and the analysis left the devices
+      loading the real ones. It now runs and has the values of
+      Sparse, the harmonics and the mixing products of two tones,
+      also behind an .ac card in the same run.
+      See doc/codex/issues/0112.
+    + sp: an S-parameter analysis of a circuit with no RF port, or
+      with one, ended ngspice: "Error: Only one RF Port is found, we
+      need at least two!", "ERROR: fatal error in ngspice, exit(1)",
+      and the commands behind it were never run. It now ends as an
+      analysis does that cannot find what it was given: its message,
+      "doAnalyses: not found" and "sp simulation(s) aborted". No plot
+      is made, and ngspice goes on to the next command. A batch run
+      of a deck with such an .sp card ends with the exit status 1, as
+      before. A batch deck whose control section has the sp command
+      used to end there with the exit status 1; its control section
+      now runs on with $sim_status at 1, and the exit status is that
+      of the commands behind it.
+      See doc/codex/issues/0112.
 
 
 Ngspice-46, March 29th, 2026

@@ -1,0 +1,10 @@
+* tests/regression/pipe: a divider with a diode and one RF port
+*
+* sp-too-few-ports-none.cir with the source made the RF port 1 of 50 Ohm.
+vin a 0 dc 1 ac 1 portnum 1 z0 50
+r1 a b 1k
+r2 b 0 1k
+c2 b 0 1n
+d1 b 0 dmod
+.model dmod d is=1e-14 cjo=2p
+.end

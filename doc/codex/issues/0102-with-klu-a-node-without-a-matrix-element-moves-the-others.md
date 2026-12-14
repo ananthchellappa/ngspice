@@ -343,7 +343,9 @@ checker.
   file it holds across `reset` and across a second `source`.
 - `disto` with KLU ends with "doAnalyses: matrix is singular" on a
   transistor amplifier that Sparse runs, with no node without an
-  element in the circuit. `distoan.c` has no code for KLU.
+  element in the circuit. `distoan.c` has no code for KLU. Repaired
+  since: the analysis runs with KLU and has the values of Sparse, see
+  `0112`.
 - A status that is read and not acted on. `SMPsolve()` returns nothing:
   where `klu_solve` returns 0 it prints, and the analysis goes on with
   the right-hand side for a solution. The branch with the FIXME tests

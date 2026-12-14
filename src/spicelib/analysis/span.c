@@ -387,13 +387,15 @@ SPan(CKTcircuit* ckt, int restart)
     if (ckt->CKTportCount == 0)
     {
         fprintf(stderr, "\nError: No RF Port is present, cannot run sp analysis\n");
-        controlled_exit(EXIT_BAD);
+        tfree(data);
+        return (E_NOTFOUND);
     }
 
     if (ckt->CKTportCount == 1)
     {
         fprintf(stderr, "\nError: Only one RF Port is found, we need at least two!\n");
-        controlled_exit(EXIT_BAD);
+        tfree(data);
+        return (E_NOTFOUND);
     }
 
 #ifdef XSPICE

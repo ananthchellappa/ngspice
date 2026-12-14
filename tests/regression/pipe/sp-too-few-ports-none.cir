@@ -1,0 +1,10 @@
+* tests/regression/pipe: a divider with a diode and no RF port
+*
+* The source is a voltage source like any other: it has no portnum.
+vin a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+c2 b 0 1n
+d1 b 0 dmod
+.model dmod d is=1e-14 cjo=2p
+.end

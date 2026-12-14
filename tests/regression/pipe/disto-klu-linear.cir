@@ -1,0 +1,10 @@
+* tests/regression/pipe: resistors and a capacitor, no distortion
+*
+* vp is a voltage source of 0 V between two nodes, so the matrix has two
+* branch equations. The circuit is linear: every distortion product is 0.
+vin a0 0 dc 1 ac 1 distof1 1
+vp a0 a1 dc 0
+r1 a1 a 1k
+r2 a 0 1k
+c2 a 0 1n
+.end
