@@ -492,8 +492,10 @@ issue 0117 at 27 degrees.
 **Not covered.** No module of the tests prints in its setup code: that
 the look ahead is silent is read from the code and held by no test. A
 module is told, ahead of the sweep, temperatures that it was not told
-before; one whose setup code keeps something from call to call was not
-tried. A sweep that is interrupted and resumed, more than three
+before. Two modules whose instance keeps something from call to call,
+the samples of a `$table_model()` that the setup code writes and those
+that the initial step assigns, are in part U since 2026-12-15, see
+below; a module that keeps something else was not tried. A sweep that is interrupted and resumed, more than three
 threads, and a build without KLU or without OpenMP were not run. Each
 pair that switches is one unknown more; what that costs in a large
 circuit was not measured. The compiler could mark the pairs whose
@@ -532,6 +534,15 @@ of the loader, no "singular" and no "aborted" is printed.
 - S. `.dc temp` and `.noise` in one run: `onoise_total` is below 1e-12
   at 27 degrees, where b is at the source through a wire, and 1.34e-7
   at 127.
+- U. Added 2026-12-15, behind the change, with `swtable_cur.osdi`: a
+  pair that switches at 340 K in front of a `$table_model()` whose
+  samples the instance keeps. `sw_ttab` has them written by its setup
+  code, of the temperature, and `sw_itab` at the initial step. With
+  0.5 V across each, swept from 27 over 77 to 127 degrees: 1.50075 A,
+  0.499857 mA and 0.499875 mA through the first, 1 A and twice
+  0.499750 mA through the second; the same down, in an `op` at 127 and
+  at 27 degrees behind the sweeps, and in a sweep behind those. The
+  values are worked out by hand and held to 1e-11 A above 340 K.
 
 On the build before the change the test fails in part A: "expected
 v(b) = 3 at 27 degrees and 1.2 at 127 (off by 1.8)". Four changes of
@@ -556,6 +567,17 @@ record of lost memory that `sweep-switch.cmd` adds is the expression
 parser's: `i(nh#tie:a:b)` in a `let` loses 171 bytes each time, on the
 build before the change as well, and `nh#tie:a:b#branch` loses none.
 `sweep-switch.cmd` with three threads passes.
+
+Part U passed when it was written: the look ahead is a setup of the
+instance at each temperature of the sweep, a setup follows it before
+the first point, and one at each point. No change of the loader was
+built against it. That its checks hold something was seen on copies of
+the part: with the sample of 127 degrees expected at 77 it fails by
+1.8e-8 A, and with a vector that is not there it fails. The part alone
+has nothing under valgrind. The compiler of that library writes the
+path of the source into it, see `tests/osdi/README`. With the part,
+`tests/osdi` has its 115 PASS and the whole suite 747 PASS and the one
+FAIL as before.
 
 `make check` in `tests/osdi`: 115 PASS, 114 before and the new
 test. The whole suite: 747 PASS and 1 FAIL, 746 and that

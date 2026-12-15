@@ -1,0 +1,51 @@
+// tests/osdi: a tie that the temperature switches, in front of a table
+//
+// Both modules have a wire from the terminal a to the inner net n up to
+// 340 K and 1 kOhm above it, and between n and b the current of a
+// $table_model() over V(n, b). What differs is where the samples of the
+// table come from, which is what the instance has to keep while a sweep of
+// the temperature asks the module ahead what it joins at each point:
+//
+//   sw_ttab  the samples are made of the temperature, (0, 0), (1, T / 100 K)
+//            and (2, 10): the code that runs at a setup writes them into the
+//            instance, each time anew.
+//   sw_itab  the samples are assigned at the initial step, (0, 0), (1, 2)
+//            and (2, 10): a setup for another temperature, which no initial
+//            step follows, has to leave them as they are.
+//
+// With 0.5 V from a to b, below 340 K: 0.5 * T / 100 K (in A) through
+// sw_ttab and 1 A through sw_itab. Above, the 1 kOhm takes nearly all of
+// the 0.5 V: with f the sample at 1, (0.5 - 0.5 / (1 + 1000 f)) / 1000.
+
+`include "disciplines.vams"
+
+module sw_ttab(a, b);
+    inout a, b;
+    electrical a, b, n;
+    real fs[0:2];
+    analog begin
+        fs[0] = 0.0; fs[1] = $temperature / 100.0; fs[2] = 10.0;
+        if ($temperature < 340.0)
+            V(a, n) <+ 0;
+        else
+            I(a, n) <+ V(a, n) / 1000.0;
+        I(n, b) <+ $table_model(V(n, b), '{0.0, 1.0, 2.0}, fs);
+    end
+endmodule
+
+module sw_itab(a, b);
+    inout a, b;
+    electrical a, b, n;
+    real xs[0:2], fs[0:2];
+    analog begin
+        @(initial_step) begin
+            xs[0] = 0.0; xs[1] = 1.0; xs[2] = 2.0;
+            fs[0] = 0.0; fs[1] = 2.0; fs[2] = 10.0;
+        end
+        if ($temperature < 340.0)
+            V(a, n) <+ 0;
+        else
+            I(a, n) <+ V(a, n) / 1000.0;
+        I(n, b) <+ $table_model(V(n, b), xs, fs);
+    end
+endmodule

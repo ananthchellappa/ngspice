@@ -737,6 +737,30 @@ with the terminal a while a tie is on, V(a, n) <+ 0, and has a resistor
 to a otherwise: the temperature switches the tie in col_temp, and a real
 parameter in col_res.
 
+swtable.va, with the compiler of the fork, without '-s':
+
+    openvaf-r --target_cpu generic -o swtable_cur.osdi swtable.va
+
+It is built here with a binary that was given as a build of that
+compiler's commit 5ec6c8be (2026-12-15) and has the sha256
+4721ebfea013fdd217182f59d17952950686b4a34b9bcad147067f10680051e9. That
+compiler writes the path of the source into the library (strings finds
+"module 'sw_ttab', /mnt/swtable.va:32"), so the file was built with the
+directory of the source mounted at /mnt. Two such builds are the same
+45232 bytes (sha256
+fde5966c17309bb23a41e4b80e4e729c729c09759e4f8f68a0228c2047798f01); a
+build in a directory of another name has other bytes. The file has the
+mode 755, says OSDI 0.5, with two descriptors of 416 bytes, and objdump
+finds no VEX- or EVEX-encoded instruction in it. Both modules have an
+inner net n with the pair (a, n), which the temperature switches at
+340 K, and a $table_model() between n and b whose samples the instance
+keeps: sw_ttab has them written at each setup, of the temperature, and
+sw_itab at the initial step. Part U of sweep-switch.cmd needs both. A
+sweep of the temperature asks the modules ahead what they join, which is
+a setup at each temperature of the sweep before its first point, and
+every point has to have the samples of an analysis at its temperature
+alone all the same.
+
 What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
 is what each says of the pairs of its modules, read as the list of
 collapse_compact.osdi above; R is the reference node:

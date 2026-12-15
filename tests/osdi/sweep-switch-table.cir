@@ -1,0 +1,13 @@
+* tests/osdi: a tie that the temperature switches, in front of a table
+* nt is sw_ttab and ni is sw_itab of swtable.va, each with 0.5 V across it
+* and a source of 0 V that reads its current. Up to 340 K each has a wire
+* from a to its inner net and the current is that of its table at 0.5 V;
+* above, 1 kOhm is in front of the table.
+va a 0 dc 0.5
+vt a at dc 0
+vi a ai dc 0
+.model mt sw_ttab
+.model mi sw_itab
+nt at 0 mt
+ni ai 0 mi
+.end

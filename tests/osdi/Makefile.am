@@ -426,7 +426,11 @@
 ## with Sparse. It fails on a loader that leaves the circuit as it was
 ## set up, with or without a warning, on one that closes a loop, on one
 ## that forgets in a second sweep what the first has found, and on one
-## that leaves such a branch behind for the next analysis.
+## that leaves such a branch behind for the next analysis. Its last part
+## has the two modules of swtable.va, whose instances keep the samples
+## of a $table_model(), written at each setup or at the initial step:
+## asking them ahead what they join, a setup at each temperature of the
+## sweep, has to leave every point the samples of an analysis alone.
 ##
 ## instance-net.cmd is for a net inside an instance that an analysis is
 ## given as its output, n1#mid of the divider of unconn.va: tf, sens and
@@ -639,6 +643,7 @@ EXTRA_DIST = \
 	sweep-switch-par.cir sweep-switch-fix.cir sweep-switch-ref.cir \
 	sweep-switch-ns.cir sweep-switch-twice.cir \
 	sweep-switch-run.cir sweep-switch-noise.cir sweep-switch.absent \
+	swtable.va swtable_cur.osdi sweep-switch-table.cir \
 	instance-net.cir instance-net-card.cir instance-net-tied.cir \
 	instance-net-alter.cir instance-net.once \
 	simstr.va simstr_hs.osdi simstr_compact.osdi \

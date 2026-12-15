@@ -10,6 +10,8 @@
 *
 * tieres_cur.osdi is the library of this fork's compiler and
 * coltemp_up.osdi that of OpenVAF-Reloaded v24.0.2mob, see README.
+* swtable_cur.osdi, of the fork's compiler too, has two modules that keep
+* the samples of a $table_model() in the instance, see part U.
 *
 * Every part runs with KLU and with Sparse. A part starts without a plot
 * (destroy all), so that a sweep which did not run leaves no value behind
@@ -20,6 +22,7 @@ set num_threads = 1
 set norefvalue
 osdi tieres_cur.osdi
 osdi coltemp_up.osdi
+osdi swtable_cur.osdi
 let c = 1
 let ran = 0
 
@@ -411,6 +414,154 @@ foreach solver klu sparse
   if not (const.c < 1e-6)
     print all
     echo "ERROR: S, tie_hot at 127 degrees, $solver: expected the noise of rb at b behind the sweep, 0.13 uV (it is $&const.c)"
+    quit 1
+  end
+  remcirc
+
+* U. A tie that the temperature switches in front of a table whose
+* samples the instance keeps: those of sw_ttab are written at each setup,
+* of the temperature, and those of sw_itab at the initial step. The sweep
+* asks both modules ahead what they join at each of its temperatures, and
+* that has to leave every point the samples it would have in an analysis
+* alone: up, down, in an analysis at 127 and at 27 degrees behind the
+* sweeps, and in a sweep behind those.
+
+  destroy all
+  source sweep-switch-table.cir
+  option $solver
+  destroy all
+  dc temp 27 127 50
+  let const.ran = 0
+  let const.ran = length(i(vt))
+  if not (abs(const.ran - 3) < 0.5)
+    print all
+    echo "ERROR: U, the two tables, $solver: dc temp 27 127 50 has $&const.ran points, expected 3"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vt)[0] - (1.50075))
+  if not (const.c < 1e-9)
+    print all
+    echo "ERROR: U, sw_ttab, $solver: dc temp 27 127 50: expected 1.50075 A at 27 degrees, 0.5 V on the table with the wire (off by $&const.c)"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vt)[1] - ((0.5 - 0.5 / 3502.5) / 1000)) + abs(i(vt)[2] - ((0.5 - 0.5 / 4002.5) / 1000))
+  if not (const.c < 1e-11)
+    print all
+    echo "ERROR: U, sw_ttab, $solver: dc temp 27 127 50: expected 0.499857 mA at 77 degrees and 0.499875 mA at 127, the 1 kOhm in front of the table of each temperature (off by $&const.c)"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vi)[0] - (1))
+  if not (const.c < 1e-9)
+    print all
+    echo "ERROR: U, sw_itab, $solver: dc temp 27 127 50: expected 1 A at 27 degrees, 0.5 V on the table with the wire (off by $&const.c)"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vi)[1] - ((0.5 - 0.5 / 2001) / 1000)) + abs(i(vi)[2] - ((0.5 - 0.5 / 2001) / 1000))
+  if not (const.c < 1e-11)
+    print all
+    echo "ERROR: U, sw_itab, $solver: dc temp 27 127 50: expected 0.499750 mA at 77 and at 127 degrees, the 1 kOhm in front of the table of the initial step (off by $&const.c)"
+    quit 1
+  end
+
+  destroy all
+  dc temp 127 27 -50
+  let const.ran = 0
+  let const.ran = length(i(vt))
+  if not (abs(const.ran - 3) < 0.5)
+    print all
+    echo "ERROR: U, the two tables, $solver: dc temp 127 27 -50 has $&const.ran points, expected 3"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vt)[2] - (1.50075))
+  if not (const.c < 1e-9)
+    print all
+    echo "ERROR: U, sw_ttab, $solver: dc temp 127 27 -50, behind the sweep upwards: expected 1.50075 A at 27 degrees, 0.5 V on the table with the wire (off by $&const.c)"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vt)[1] - ((0.5 - 0.5 / 3502.5) / 1000)) + abs(i(vt)[0] - ((0.5 - 0.5 / 4002.5) / 1000))
+  if not (const.c < 1e-11)
+    print all
+    echo "ERROR: U, sw_ttab, $solver: dc temp 127 27 -50, behind the sweep upwards: expected 0.499857 mA at 77 degrees and 0.499875 mA at 127, the 1 kOhm in front of the table of each temperature (off by $&const.c)"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vi)[2] - (1))
+  if not (const.c < 1e-9)
+    print all
+    echo "ERROR: U, sw_itab, $solver: dc temp 127 27 -50, behind the sweep upwards: expected 1 A at 27 degrees, 0.5 V on the table with the wire (off by $&const.c)"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vi)[1] - ((0.5 - 0.5 / 2001) / 1000)) + abs(i(vi)[0] - ((0.5 - 0.5 / 2001) / 1000))
+  if not (const.c < 1e-11)
+    print all
+    echo "ERROR: U, sw_itab, $solver: dc temp 127 27 -50, behind the sweep upwards: expected 0.499750 mA at 77 and at 127 degrees, the 1 kOhm in front of the table of the initial step (off by $&const.c)"
+    quit 1
+  end
+
+  destroy all
+  option temp=127
+  op
+  let const.c = 1
+  let const.c = abs(i(vt) - ((0.5 - 0.5 / 4002.5) / 1000)) + abs(i(vi) - ((0.5 - 0.5 / 2001) / 1000))
+  if not (const.c < 1e-11)
+    print all
+    echo "ERROR: U, the two tables, $solver: op at 127 degrees behind the sweeps: expected 0.499875 mA and 0.499750 mA (off by $&const.c)"
+    quit 1
+  end
+
+  destroy all
+  option temp=27
+  op
+  let const.c = 1
+  let const.c = abs(i(vt) - (1.50075)) + abs(i(vi) - (1))
+  if not (const.c < 1e-9)
+    print all
+    echo "ERROR: U, the two tables, $solver: op at 27 degrees behind the one at 127: expected 1.50075 A and 1 A (off by $&const.c)"
+    quit 1
+  end
+
+  destroy all
+  dc temp 27 127 50
+  let const.ran = 0
+  let const.ran = length(i(vt))
+  if not (abs(const.ran - 3) < 0.5)
+    print all
+    echo "ERROR: U, the two tables, $solver: dc temp 27 127 50 has $&const.ran points, expected 3"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vt)[0] - (1.50075))
+  if not (const.c < 1e-9)
+    print all
+    echo "ERROR: U, sw_ttab, $solver: dc temp 27 127 50, behind the two analyses: expected 1.50075 A at 27 degrees, 0.5 V on the table with the wire (off by $&const.c)"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vt)[1] - ((0.5 - 0.5 / 3502.5) / 1000)) + abs(i(vt)[2] - ((0.5 - 0.5 / 4002.5) / 1000))
+  if not (const.c < 1e-11)
+    print all
+    echo "ERROR: U, sw_ttab, $solver: dc temp 27 127 50, behind the two analyses: expected 0.499857 mA at 77 degrees and 0.499875 mA at 127, the 1 kOhm in front of the table of each temperature (off by $&const.c)"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vi)[0] - (1))
+  if not (const.c < 1e-9)
+    print all
+    echo "ERROR: U, sw_itab, $solver: dc temp 27 127 50, behind the two analyses: expected 1 A at 27 degrees, 0.5 V on the table with the wire (off by $&const.c)"
+    quit 1
+  end
+  let const.c = 1
+  let const.c = abs(i(vi)[1] - ((0.5 - 0.5 / 2001) / 1000)) + abs(i(vi)[2] - ((0.5 - 0.5 / 2001) / 1000))
+  if not (const.c < 1e-11)
+    print all
+    echo "ERROR: U, sw_itab, $solver: dc temp 27 127 50, behind the two analyses: expected 0.499750 mA at 77 and at 127 degrees, the 1 kOhm in front of the table of the initial step (off by $&const.c)"
     quit 1
   end
   remcirc
