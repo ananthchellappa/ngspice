@@ -314,6 +314,21 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
             if (ft_curckt->ci_specTask == ft_curckt->ci_defTask)   /*CDHW*/
                 printf("Oh dear...something bad has happened to the options.\n");
 
+            /* The circuit keeps the job of its last analysis, and what is
+               done behind it reads that: 'quit' ends the plot of a
+               transient that 'step' has left open (DCtran_step_quit()),
+               'resume' goes on with it. The task of the line before goes
+               here, before the analysis of this line is known to run: a
+               line that is refused must not leave the circuit with a job
+               that is gone. deleteTask() cannot see to it: where a
+               circuit is removed it is called behind the circuit. */
+            {
+                JOB *gone;
+                for (gone = ft_curckt->ci_specTask->jobs; gone;
+                        gone = gone->JOBnextJob)
+                    if (ckt->CKTcurJob == gone)
+                        ckt->CKTcurJob = NULL;
+            }
             err = ft_sim->deleteTask (ft_curckt->ci_ckt, ft_curckt->ci_specTask);
             if (err) {
                 ft_sperror(err, "deleteTask");

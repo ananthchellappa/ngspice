@@ -226,6 +226,11 @@ Ngspice-47, June ??, 2026
     + An analysis command may be longer than 512 characters: a longer
       line, such as a tran line with a long schedule, ended ngspice
       ("buffer overflow detected").
+    + quit behind an analysis line that was refused no longer reads
+      the job of the line before, which had gone with its task
+      (valgrind: invalid read of freed memory). The circuit forgets a
+      job when the task it belongs to is deleted for the next line.
+      doc/codex/issues/0119-quit-behind-a-refused-analysis-line-reads-a-job-that-is-gone.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models
