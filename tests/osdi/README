@@ -742,16 +742,19 @@ swtable.va, with the compiler of the fork, without '-s':
     openvaf-r --target_cpu generic -o swtable_cur.osdi swtable.va
 
 It is built here with a binary that was given as a build of that
-compiler's commit 5ec6c8be (2026-12-15) and has the sha256
-4721ebfea013fdd217182f59d17952950686b4a34b9bcad147067f10680051e9. That
-compiler writes the path of the source into the library (strings finds
-"module 'sw_ttab', /mnt/swtable.va:32"), so the file was built with the
-directory of the source mounted at /mnt. Two such builds are the same
-45232 bytes (sha256
-fde5966c17309bb23a41e4b80e4e729c729c09759e4f8f68a0228c2047798f01); a
-build in a directory of another name has other bytes. The file has the
-mode 755, says OSDI 0.5, with two descriptors of 416 bytes, and objdump
-finds no VEX- or EVEX-encoded instruction in it. Both modules have an
+compiler's commit eeb7eb0b (2026-12-15) and has the sha256
+b4aa8954dcbc58d3c8cec85732fcd24204c89d60c20ff21e083e86b2647ec648. Two
+builds, in two directories of different names, are the same 45232 bytes
+(sha256
+bbbddb0d8f556c950d25167cbaf5b5462094a03e2a994aa7e6a0f8920c37c56b). The
+compiler writes the name of the source into the library, without its
+directory (strings finds "module 'sw_ttab', swtable.va:32"). The build
+of that compiler's commit 5ec6c8be, which this file was first built
+with, wrote the whole path there: a library of that build carries the
+directory it was built in, and has other bytes in another one. The file
+has the mode 755, says OSDI 0.5, with two descriptors of 416 bytes, and
+objdump finds no VEX- or EVEX-encoded instruction in it. Both modules
+have an
 inner net n with the pair (a, n), which the temperature switches at
 340 K, and a $table_model() between n and b whose samples the instance
 keeps: sw_ttab has them written at each setup, of the temperature, and

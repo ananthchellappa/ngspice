@@ -574,8 +574,9 @@ the first point, and one at each point. No change of the loader was
 built against it. That its checks hold something was seen on copies of
 the part: with the sample of 127 degrees expected at 77 it fails by
 1.8e-8 A, and with a vector that is not there it fails. The part alone
-has nothing under valgrind. The compiler of that library writes the
-path of the source into it, see `tests/osdi/README`. With the part,
+has nothing under valgrind. The compiler that the library was first
+built with wrote the path of the source into it; it is built again
+with one that names the file alone, see `tests/osdi/README`. With the part,
 `tests/osdi` has its 115 PASS and the whole suite 747 PASS and the one
 FAIL as before.
 
