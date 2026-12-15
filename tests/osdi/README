@@ -628,7 +628,12 @@ line:
     openvaf-r --target_cpu generic -o tiepar_cur.osdi tiepar.va
 
 tiepar_up.osdi is built with the release v24.0.2mob of OpenVAF-Reloaded,
-the compiler that the one of the fork comes from, with LLVM 18. Its
+with LLVM 18. The release is that of the repository
+OpenVAF/OpenVAF-Reloaded (branch mob), and not of
+OpenVAF-Reloaded/OpenVAF, which the compiler of the fork tracks and
+which has no release of that name (looked up on 2026-12-15): what a
+library of the release does is what that release does, and says
+nothing of the compiler of the other repository. Its
 binary has the sha256
 ca1037be094cbfecb1249a1f220c9c390bc265015dd177ec27800ed365d6ef3a and
 prints "OpenVAF-reloaded unknown" for '--version'. It builds the file to
