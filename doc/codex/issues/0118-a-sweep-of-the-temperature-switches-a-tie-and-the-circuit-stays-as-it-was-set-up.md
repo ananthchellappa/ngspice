@@ -607,6 +607,15 @@ two sweeps, one of them across the switch: the file is not read once
 for each instance. With the test, `tests/osdi` has 116 PASS and the
 whole suite 748 PASS and the one FAIL as before.
 
+Tried by hand on 2026-12-15 and held by no test: the two libraries of
+the tables built with the compiler's commit 1fba6e71, which have other
+bytes and with which both tests pass, and three modules of that
+compiler with a quadratic spline (`"2"`) behind a pair that switches at
+340 K, the samples written at each setup, assigned at the initial step,
+and in a file. Every point of the sweeps, up, down, below and above the
+switch, is that of an analysis at its temperature alone to 3e-15, with
+KLU and with Sparse, and valgrind has nothing.
+
 `make check` in `tests/osdi`: 115 PASS, 114 before and the new
 test. The whole suite: 747 PASS and 1 FAIL, 746 and that
 one before: `tests/regression/pipe/resource-keyword-case.cmd`.
