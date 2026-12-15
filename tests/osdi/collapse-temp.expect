@@ -1,13 +1,15 @@
 # One basic regular expression per line; each has to match a line of what
 # the run printed. '#' starts a comment.
 #
-# What the warning says behind its first line: that the circuit stays as
-# it was set up, with the two nodes joined or not, where the values can be
-# wrong, and what to do.
-^    The circuit stays as it was set up, with the two joined: the values$
-^    can be wrong where the module does not join them\. An analysis at that$
-^    The circuit stays as it was set up, with the two not joined: the values$
-^    can be wrong where the module joins them\. An analysis at that$
-^    temperature alone (option temp) sets the circuit up for it\.$
-# F. The warning is for one of two instances.
+# What the error says behind its first line: that the circuit is as it
+# was set up, with the two nodes joined or not, that the analysis cannot
+# go on in it, and what to do.
+^    The circuit is as it was set up, with the two joined, and the analysis$
+^    The circuit is as it was set up, with the two not joined, and the analysis$
+^    cannot go on in it\. Run the analysis again: that sets the circuit up for$
+^    what the module is now\.$
+# F. The error is for one of two instances.
 ^    This is one of 2 instances of the module that differ so from the setup\.$
+# What ngspice says of a transient that was not resumed.
+^doAnalyses: operation not supported$
+^simulation aborted$

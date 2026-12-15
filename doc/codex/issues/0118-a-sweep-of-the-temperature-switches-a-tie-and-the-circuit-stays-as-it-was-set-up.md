@@ -9,12 +9,15 @@ was made definite: a branch of the module that comes on behind the setup
 is the module's from there on, which is right where its equation is the
 tie and ends the sweep with the error of issue 0117 where it is not. On
 2026-12-15 the sweep was made right: its values are those of an analysis
-at each temperature alone, without a warning. The warning stays for a
-temperature that changes behind a setup without a sweep.
+at each temperature alone, without a warning. In a third step of the
+same day the warning went: a temperature or a parameter that changes
+behind a setup without an announcement, in an analysis that is stopped,
+ends that analysis with an error, see "A change that nothing announces
+ends the analysis".
 
 | | defect | state on branch `ver_55`, 2026-12-14 | 2026-12-15 |
 | --- | --- | --- | --- |
-| 1 | In a sweep of the temperature, a module whose tie the temperature switches is solved with the nodes and the branches of the setup at every point, without a message | A warning names the first such instance of the module, the two nodes, which way the tie changed and both temperatures, once in a setup, and the values and the course of the analysis are what they were. A branch of the module that comes on behind the setup is followed from there on, without a warning, and the loads look at its equation | Solved for `dc temp`. The modules are asked ahead of the sweep what they join at each of its temperatures, and the circuit is set up with a branch of the loader for each pair that is not the same throughout: a wire at the points at which the module joins the two nodes, nothing at the others. No warning in a sweep. A change of the temperature in a transient that is stopped, which no sweep announces, has the warning of 2026-12-14 |
+| 1 | In a sweep of the temperature, a module whose tie the temperature switches is solved with the nodes and the branches of the setup at every point, without a message | A warning names the first such instance of the module, the two nodes, which way the tie changed and both temperatures, once in a setup, and the values and the course of the analysis are what they were. A branch of the module that comes on behind the setup is followed from there on, without a warning, and the loads look at its equation | Solved for `dc temp`. The modules are asked ahead of the sweep what they join at each of its temperatures, and the circuit is set up with a branch of the loader for each pair that is not the same throughout: a wire at the points at which the module joins the two nodes, nothing at the others. No warning in a sweep. A change of the temperature or of a parameter in an analysis that is stopped, which nothing announces, ends the analysis with an error where the module then joins two nodes otherwise than the circuit was set up for; the warning of 2026-12-14 is gone |
 
 The part of it that is a net inside the module, made one node with
 another, is as old as the temperature routine of the loader, whose
@@ -229,10 +232,37 @@ Of 2026-12-15, for the sweep:
 13. The warning of criterion 4 is still printed where the temperature
     changes behind a setup and no sweep has announced it.
 
+Of 2026-12-15, for a change that nothing announces. These take the
+place of criteria 1, 3, 4 and 13:
+
+14. What the module says of each pair is compared with what it said in
+    the setup at every call of `setup_instance` behind the setup that
+    is no look ahead, at any temperature. The one exception is the
+    parameter that a sensitivity analysis moves (criterion 5 of issue
+    0117).
+15. An instance with a pair that differs, that the loads do not follow
+    and whose two nodes the deck does not have at one node is off its
+    setup, until the module says of its pairs what it said in the
+    setup.
+16. An analysis that was stopped and is resumed tells every module
+    what `alter` has given its instances since, a parameter or a
+    temperature, with a temperature update in between or without one.
+17. No analysis goes on with an instance that is off its setup: one
+    that is resumed ends ahead of its first load, with its plot as it
+    was, and a load ends the job.
+18. One error for a module in one setup, to stderr: what criterion 4
+    names, without a temperature where the two are the same, that the
+    analysis cannot go on, and what to do. No warning.
+19. An analysis that is run anew behind the error has the values of
+    the circuit as the instance now is.
+
 ## Resolution
 
 The sections up to "Tests" are the step of 2026-12-14, the warning.
-"The sweep made right, 2026-12-15" behind them is the second step.
+"The sweep made right, 2026-12-15" behind them is the second step, and
+"A change that nothing announces ends the analysis, 2026-12-15" the
+third, which takes the warning away: what the first two say of it is
+how it was.
 
 ### What is compared
 
@@ -631,6 +661,171 @@ loader is not changed by this issue.
 test. The whole suite: 747 PASS and 1 FAIL, 746 and that
 one before: `tests/regression/pipe/resource-keyword-case.cmd`.
 
+### A change that nothing announces ends the analysis, 2026-12-15
+
+The third step, on the owner's word of 2026-12-15. Where it changes what
+the sections above say, it says so: the warning of 2026-12-14 is gone,
+and so are `temp_told` and `warn_temp_pairs()`.
+
+**What was left.** A sweep says its temperatures ahead of its first
+point. In an analysis that is stopped, `alter` gives an instance a
+temperature or another value of a parameter, and nothing says so ahead
+of the setup. Measured on the build of commit 4afa8b47d, in a transient
+that is stopped at 1 ms and resumed, KLU and Sparse alike:
+
+| what is altered | resumed, before | right |
+| --- | --- | --- |
+| `tie_hot`, `temp` from 27 to 127 degrees, with `altermod` of a diode's model | the warning, and v(b) = 3 to the end | 1.2 |
+| the same without `altermod` | no message, v(b) = 3: the module is not told | 1.2 |
+| `col_res`, `r` from 0 to 1 kOhm, with `altermod` or without | no message, v(b) = 1.5 | 1 |
+| `col_res`, `r` from 1 kOhm to 0, with `altermod` | no message, v(b) = 0 | 1.5 |
+| `tie_res`, `r` from 0 to 1 kOhm, with `altermod` | v(b) = 1.5, the module's own branch | 1.5 |
+
+The warning was for the temperature alone, and only where something
+made a temperature update. A parameter that switches a tie had no
+message at all.
+
+**What is compared.** `setup_again()` holds what the module says of
+each pair against what it said in the setup at every call that is no
+look ahead, and no longer only at another temperature than that of the
+setup. The one call that is left out is that of the sensitivity
+analysis, which moves a parameter, loads the instance and puts the
+parameter back: `CKTsensTemp` is set around it (`sens_temp()` in
+`cktsens.c`), and at the temperature of the setup nothing is compared
+there, as before.
+
+**Off its setup.** An instance with a pair that differs, that the loads
+do not follow (`pair_followed()`) and whose two nodes are not one node
+of the deck (`pair_is_one_node()`) is off its setup: `off_setup` of
+`OsdiExtraInstData`, with the pair, which way it differs and the
+temperature that the module was told. The mark is made anew at each
+such call, so an instance that is given back what it was set up with is
+not off its setup any more, and `keep_setup_pairs()` clears it in every
+setup.
+
+**The module is told at a resume.** `OSDIparam()` and `OSDImParam()`
+put down that an instance was given something, `par_set`, and every
+`setup_instance` that is no look ahead clears it. `CKTdoJob()` calls
+`OSDIresume()` (`src/osdi/osdisetup.c`) for a job that goes on
+(`reset` is 0), ahead of its `an_init`. For each module with such an
+instance it makes the call of a temperature update, which keeps the
+hidden state. Before, the module was told only if an `altermod` of some
+model happened to make a temperature update of every device
+(`if_setparam()`), and `alter` alone left it with the parameter written
+and nothing derived from it.
+
+**Where the analysis ends.** `OSDIresume()` then asks every module
+whether an instance is off its setup, `osdi_off_setup()`. If one is,
+the error is printed and the job is not gone on with: E_UNSUPP, "simulation
+aborted". Nothing of the analysis has run, and its plot ends where it
+was stopped. `OSDIload()` asks the same at every load, as it asks
+`ties_hold()`, and returns E_UNSUPP: no load of a job can come to an
+instance that is off its setup without ending the job. A sweep of the
+temperature has asked ahead and does not come there, and an analysis
+that is resumed is ended ahead of its first load, so this is for what
+neither has foreseen.
+
+**What the user sees.** Once for a module in a setup, with the first
+such instance:
+
+```
+Error: nh: module tie_hot: does not join a and b at 127 degrees C, and did in the setup, at 27.
+    The circuit is as it was set up, with the two joined, and the analysis
+    cannot go on in it. Run the analysis again: that sets the circuit up for
+    what the module is now.
+doAnalyses: operation not supported
+simulation aborted
+```
+
+Where the temperature is that of the setup, a parameter has changed,
+and the first line names none: "Error: nj: module col_res: does not
+join a and n now, and did in the setup." With more than one such
+instance the line with their number follows, as it did in the warning.
+An analysis command behind the error sets the circuit up with what the
+instance was given: the transient run anew has 1.2 V for `tie_hot` and
+1 V for `col_res`.
+
+**No error.** A pair of a branch of the module's own, whose equation
+follows the temperature or the parameter (criterion 7): `tie_res` set
+up with 1 kOhm and given `r = 0` goes on with 3 V. An instance that is
+given back what it was set up with. Another value of a parameter that
+switches nothing: `col_res` from 1 kOhm to 3 kOhm goes on with 0.6 V. A
+pair of two terminals that the deck has at one node, which had the
+warning ("What the warning does not know"): the circuit is the same
+with the tie and without it. A parameter that the sensitivity analysis
+moves.
+
+**Not covered.** The sensitivity analysis is as it was: what it has for
+a parameter that switches a tie of the circuit is wrong without a
+message ("Also Met, Not Changed"). `option temp` in an analysis that is
+stopped changes nothing for any device, as before. A built-in device
+that `alter` gives a temperature in a stopped transient is told as
+little as before; only the Verilog-A instances are told at the resume.
+A stopped sweep, AC or noise analysis that is resumed takes the same
+way through `CKTdoJob()` and was not run. More than three threads, and
+a build without KLU or without OpenMP, were not run.
+
+**The build.** `osdidefs.h` and `osdiitf.h`, `osdisetup.c`,
+`osdiload.c`, `osdiparam.c`, and `cktdojob.c`. No warning in these.
+`src/osdi/osdi.h` and `dctran.c` are not touched.
+
+**Tests.** `tests/osdi/collapse-temp.cmd`, which held the warning and
+that the transient went on, holds the error and that the transient ends
+where it was stopped: its parts A, B, E, F and H, with the lines of the
+error in `collapse-temp.once` and `collapse-temp.expect`, and no warning
+in `collapse-temp.absent`. Parts D and G are as they were. New, with
+`collapse-temp-stop-res.cir` and `collapse-temp-stop-same.cir`:
+
+- A and K run the transient anew behind the error: 1.2 V for `tie_hot`
+  at 127 degrees, 1 V for `col_res` with 1 kOhm.
+- I. `alter` of the temperature alone, with no temperature update ahead
+  of the resume: the same error.
+- J. The instance is given 127 degrees and then 27 again: no message,
+  the transient goes on, 3 V at its end.
+- K. `col_res`, set up with `r = 0` and given 1 kOhm with `alter`
+  alone, and set up with 1 kOhm and given 0 with a temperature update:
+  the error, without a temperature, both ways.
+- L. `col_res` from 1 kOhm to 3 kOhm with `alter` alone: no message,
+  0.6 V at the end.
+- M. `tie_hot` with a and b at one node of the deck, given 127 degrees:
+  no message, 2 mA at c throughout.
+- N. `tie_res`, set up with 1 kOhm and given `r = 0` with `alter`
+  alone: no message, 3 V at the end.
+
+A, B, D, E, G, I, J, L, M and N with KLU and with Sparse.
+
+On the build before the change the test fails in part A: "the
+transient has gone on to 0.002 s, in a circuit that is not what the
+module is". Seven changes of the loader, each built, run against the
+test and taken back, fail it: without the mark and so with nothing
+that ends an analysis, part A; with the resume not refused and the
+load left to end the transient, the line "doAnalyses: operation not
+supported", since the transient then ends behind the error with
+"Timestep too small"; without the call at a resume, part I; compared
+at another temperature only, as before, part J; with an instance that
+stays off its setup once it was, part J; with two terminals at one
+node of the deck taken for a switch, part M; with the parameter of a
+sensitivity analysis compared, the line "Error: nq:" of part G. An
+eighth, a look ahead of the sweep that finds nothing, fails
+`sweep-switch.cmd` in part A with the error at 127 degrees and a sweep
+of one point, where the build of 2026-12-14 had a second point with
+3 V and the warning: the load is what is left where the sweep has not
+asked. The binary that was built behind the eight is the one that was
+built ahead of them.
+
+Under valgrind 3.26 `collapse-temp.cmd` has no invalid read or write
+and no use of a value that is not set. A resume that is refused loses
+what any analysis that is stopped and not resumed loses, on the build
+before the change as well: the description of its run, 176 bytes and
+what hangs on it, about 1 kB for a transient of the test. The three
+other records of lost memory, 124 bytes in 11 blocks, are those of the
+parts that both builds run alike, with the same sizes on both. A copy
+of the test with three threads passes.
+
+`make check` in `tests/osdi`: 116 PASS, as before. The whole suite: 748
+PASS and 1 FAIL, as before:
+`tests/regression/pipe/resource-keyword-case.cmd`.
+
 ## Also Met, Not Changed
 
 - **With the release library, a source beside a tie whose two ends the
@@ -653,7 +848,8 @@ one before: `tests/regression/pipe/resource-keyword-case.cmd`.
   the source and for the resistor of the deck, 0.5 and 0.75 mV per Ohm,
   is right. `tie_res`, whose branch is the module's, has -3 mV per Ohm,
   which is right. The warning of this change is for the temperature and
-  is not printed there.
+  is not printed there, and the error of 2026-12-15 is not said there
+  either: nothing is compared where that analysis moves a parameter.
 - **The instance parameter for a difference of temperature is `dt`.**
   `dtemp=10` on the line of an instance of a module that has no
   parameter of that name is "unknown parameter (dtemp)".

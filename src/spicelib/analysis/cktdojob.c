@@ -298,6 +298,13 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                 /* a sweep of the temperature may need a setup of its own */
                 if (reset && analInfo[i]->an_func == DCtrCurv)
                     error = sweep_setup(ckt, (TRCV *) job);
+                /* An analysis that was stopped goes on in the setup that
+                 * it has. A Verilog-A module is told what 'alter' has
+                 * given its instances since, and the analysis ends here
+                 * if the module then joins two nodes otherwise than the
+                 * circuit was set up for. */
+                if (!reset)
+                    error = OSDIresume(ckt);
 #endif
                 if (!error && analInfo[i]->an_init)
                     error = analInfo[i]->an_init(ckt, job);

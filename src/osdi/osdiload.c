@@ -829,6 +829,8 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
   uint32_t eval_flags = 0;
   /* no instance has had a tie that cannot be made, see ties_hold() */
   bool ties_ok = true;
+  /* an instance is off its setup, see osdi_off_setup() in osdisetup.c */
+  bool off_setup = false;
   uint32_t num_trans = osdi_num_transitions(entry);
   const uint32_t *ref_off = osdi_react_ref(entry);
 
@@ -930,6 +932,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
       load(ckt, gen_inst, model, inst, extra_inst_data, is_tran, is_init_tran,
            descr, ref_off);
       ties_ok = ties_ok && ties_hold(descr, gen_inst, inst, extra_inst_data);
+      off_setup = off_setup || extra_inst_data->off_setup;
       osdi_load_ties(extra_inst_data);
       if (is_tran) {
         if (entry->experimental)
@@ -967,6 +970,7 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
         load(ckt, gen_inst, model, inst, extra_inst_data, is_tran, is_init_tran,
              descr, ref_off);
         ties_ok = ties_ok && ties_hold(descr, gen_inst, inst, extra_inst_data);
+        off_setup = off_setup || extra_inst_data->off_setup;
         osdi_load_ties(extra_inst_data);
         if (is_tran) {
           if (entry->experimental)
@@ -992,6 +996,15 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
 
   /* a tie that cannot be made from the library, which ties_hold() named */
   if (!ties_ok) {
+    return E_UNSUPP;
+  }
+
+  /* A module that joins two of its nodes otherwise than the circuit was
+   * set up for, which no analysis has announced: the values of this load
+   * are those of another circuit. A sweep of the temperature has asked
+   * ahead and does not come here, see OSDItempSweep(), and an analysis
+   * that is resumed is stopped ahead of its first load, see OSDIresume(). */
+  if (off_setup && osdi_off_setup(inModel)) {
     return E_UNSUPP;
   }
 

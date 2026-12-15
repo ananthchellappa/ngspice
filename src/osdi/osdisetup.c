@@ -894,7 +894,9 @@ static void keep_setup_pairs(const OsdiDescriptor *descr, void *inst,
            sizeof(bool) * descr->num_collapsible);
   }
   extra->setup_temp = temp;
-  extra->temp_told = false;
+  extra->off_setup = false;
+  extra->off_told = false;
+  extra->par_set = false;
 }
 
 /* The matrix entries of the branches of 0 V of one instance, see OsdiTie:
@@ -1502,37 +1504,26 @@ static void close_switches(CKTcircuit *ckt) {
   tfree(tied);
 }
 
-/* Say that the temperature has changed what instances of a module join,
- * and that the circuit has not followed, see setup_again(), once for the
- * module: with one such instance, the module, the two nodes of the pair
- * `pair`, whether the module joins them now (`joins`) or did in the
- * setup, the temperature of the instance now and in the setup, in K, and
- * the number of such instances if there are more. */
-static void warn_temp_pairs(const OsdiDescriptor *descr,
-                            const GENinstance *gen_inst, uint32_t pair,
-                            bool joins, double temp, double setup_temp,
-                            int num) {
+/* The two nodes of the pair `pair` are terminals that the deck has at one
+ * node of the circuit, or the first is a terminal that the deck has at the
+ * reference node and the second is that node: a tie between them joins
+ * nothing that is not joined, and the circuit is what the module is with
+ * the tie and without it. `connected` is the number of the terminals of
+ * the instance that are connected. */
+static bool pair_is_one_node(const OsdiDescriptor *descr,
+                             const GENinstance *gen_inst, uint32_t connected,
+                             uint32_t pair) {
+  const int *terminals = (const int *)(gen_inst + 1);
+  uint32_t node_1 = descr->collapsible[pair].node_1;
   uint32_t node_2 = descr->collapsible[pair].node_2;
 
-  fprintf(stderr,
-          "Warning: %s: module %s: %s %s and %s at %g degrees C, and %s in "
-          "the setup, at %g.\n"
-          "    The circuit stays as it was set up, with the two %s: the "
-          "values\n"
-          "    can be wrong where the module %s them. An analysis at that\n"
-          "    temperature alone (option temp) sets the circuit up for it.\n",
-          gen_inst->GENname, descr->name, joins ? "joins" : "does not join",
-          descr->nodes[descr->collapsible[pair].node_1].name,
-          node_2 == UINT32_MAX ? "the reference node"
-                               : descr->nodes[node_2].name,
-          temp - CONSTCtoK, joins ? "did not" : "did", setup_temp - CONSTCtoK,
-          joins ? "not joined" : "joined", joins ? "joins" : "does not join");
-  if (num > 1) {
-    fprintf(stderr,
-            "    This is one of %d instances of the module that differ so "
-            "from the setup.\n",
-            num);
+  if (node_1 >= connected) {
+    return false;
   }
+  if (node_2 == UINT32_MAX) {
+    return terminals[node_1] == 0;
+  }
+  return node_2 < connected && terminals[node_1] == terminals[node_2];
 }
 
 /* OSDI does not differentiate between setup and temperature update so we just
@@ -1554,10 +1545,11 @@ static void warn_temp_pairs(const OsdiDescriptor *descr,
  * one, which is in order, and the loads do not look at it; they do again
  * from where the module has the tie on once more.
  *
- * Where the temperature of an instance is not the one of its setup,
- * which is so at the points of a sweep of the temperature, what the
- * module says of each pair is held against what it said in the setup, see
- * keep_setup_pairs().
+ * What the module says of each pair is held against what it said in the
+ * setup, see keep_setup_pairs(). It can differ where the temperature of
+ * the instance is not the one of its setup, which is so at the points of
+ * a sweep of the temperature, and where a parameter is not what it was in
+ * the setup, which 'alter' brings about in an analysis that is stopped.
  *
  * A branch of the module that the module has there and that the setup
  * did not have is the module's to carry as well: the unknown of its
@@ -1569,14 +1561,17 @@ static void warn_temp_pairs(const OsdiDescriptor *descr,
  * whatever the module says behind the setup, two nodes that were made one
  * stay one, and a tie that the setup did not have and that is no branch
  * of the module is not made: the circuit is then another one than the
- * module. A difference in such a pair is said in a warning, once for the
- * module in a setup: warn_temp_pairs(). Nothing else changes, and the
- * analysis goes on.
+ * module, unless the deck has the two nodes of the pair at one node, see
+ * pair_is_one_node(). Such an instance is off its setup, off_setup of
+ * OsdiExtraInstData, until the module is told again and says of its
+ * pairs what it said in the setup. Nothing else changes here. No
+ * analysis goes on with such an instance: osdi_off_setup().
  *
- * At the temperature of the setup nothing is compared: the first
- * temperature update of an analysis says what the setup said, and a pair
- * that changes there has changed with a parameter, which the sensitivity
- * analysis moves and puts back.
+ * Nothing is compared where the sensitivity analysis moves a parameter,
+ * at the temperature of the setup: it loads the instance once and puts
+ * the parameter back, and what it has for a parameter that switches a
+ * tie of the circuit is not made right here (issue 0118, "Also Met, Not
+ * Changed").
  */
 static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
                        uint32_t inst_flags, bool *look) {
@@ -1585,14 +1580,6 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
   GENmodel *gen_model;
   int res = (OK);
   GENinstance *gen_inst;
-  /* the instances with a pair that the temperature has changed and that
-   * is not followed: the one that is named, its pair, whether the module
-   * joins the two now, its two temperatures, and how many there are */
-  const GENinstance *diff_inst = NULL;
-  uint32_t diff_pair = 0;
-  bool diff_joins = false;
-  double diff_temp = 0.0, diff_setup_temp = 0.0;
-  int num_diff = 0;
   /* the flags of an instance as they were ahead of its call */
   bool *before = NULL;
   /* and, in a look ahead, as they were when it came here */
@@ -1670,11 +1657,12 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
         }
       }
 
-      /* At another temperature than that of the setup every flag is
-       * cleared, so that those which are set behind the call are what the
-       * module says at this temperature. */
+      /* Every flag is cleared, so that those which are set behind the
+       * call are what the module says now. Not for a parameter that the
+       * sensitivity analysis moves: CKTsensTemp is set around its call. */
       bool compare = extra_inst_data->setup_collapsed &&
-                     temp != extra_inst_data->setup_temp;
+                     (temp != extra_inst_data->setup_temp ||
+                      !ckt->CKTsensTemp);
       if (compare) {
         if (!before) {
           before = TMALLOC(bool, descr->num_collapsible);
@@ -1689,10 +1677,10 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
                             connected_terminals, sim_params, &init_info);
 
       /* The branches that the module has from here on are listed. Then
-       * the first pair that is not as the setup had it and that is not
-       * followed, while the module has no warning yet. The flags are put
-       * back to what they are without the comparison: those that were
-       * set, and those that the call set. */
+       * the first pair that is not as the setup had it, that is not
+       * followed and that joins two nodes of the circuit. The flags are
+       * put back to what they are without the comparison: those that
+       * were set, and those that the call set. */
       uint32_t differs = UINT32_MAX;
       if (compare) {
         take_own_branches(descr, inst, gen_inst, extra_inst_data, collapsed,
@@ -1710,11 +1698,10 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
             *look = true;
           }
         }
-        for (uint32_t k = 0; !look && !extra_inst_data->temp_told &&
-                             k < descr->num_collapsible;
-             k++) {
+        for (uint32_t k = 0; !look && k < descr->num_collapsible; k++) {
           if (collapsed[k] != extra_inst_data->setup_collapsed[k] &&
-              !pair_followed(descr, extra_inst_data, k)) {
+              !pair_followed(descr, extra_inst_data, k) &&
+              !pair_is_one_node(descr, gen_inst, connected_terminals, k)) {
             differs = k;
             break;
           }
@@ -1750,15 +1737,19 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
         }
         continue;
       }
-      /* The last instance that is found is the first one of the module,
-       * as in OSDIsetup(). */
-      if (differs != UINT32_MAX) {
-        diff_inst = gen_inst;
-        diff_pair = differs;
-        diff_joins = !extra_inst_data->setup_collapsed[differs];
-        diff_temp = temp;
-        diff_setup_temp = extra_inst_data->setup_temp;
-        num_diff++;
+      /* The module has been told what the instance was given, and the
+       * instance is off its setup or is not, see osdi_off_setup(). */
+      if (!look) {
+        extra_inst_data->par_set = false;
+        if (compare) {
+          extra_inst_data->off_setup = differs != UINT32_MAX;
+        }
+        if (differs != UINT32_MAX) {
+          extra_inst_data->off_pair = differs;
+          extra_inst_data->off_joins =
+              !extra_inst_data->setup_collapsed[differs];
+          extra_inst_data->off_temp = temp;
+        }
       }
       for (uint32_t k = 0; k < extra_inst_data->num_ties; k++) {
         OsdiTie *tie = &extra_inst_data->ties[k];
@@ -1769,18 +1760,6 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
     }
   }
 
-  if (diff_inst) {
-    warn_temp_pairs(descr, diff_inst, diff_pair, diff_joins, diff_temp,
-                    diff_setup_temp, num_diff);
-    /* said once for the module in this setup */
-    for (gen_model = inModel; gen_model != NULL;
-         gen_model = gen_model->GENnextModel) {
-      for (gen_inst = gen_model->GENinstances; gen_inst != NULL;
-           gen_inst = gen_inst->GENnextInstance) {
-        osdi_extra_instance_data(entry, gen_inst)->temp_told = true;
-      }
-    }
-  }
   tfree(before);
   tfree(as_found);
 
@@ -1794,6 +1773,124 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
 /* not a setup: the hidden state is kept */
 extern int OSDItemp(GENmodel *inModel, CKTcircuit *ckt) {
   return setup_again(inModel, ckt, 0, NULL);
+}
+
+/* Whether an instance of the module is off its setup, see setup_again():
+ * the module joins two of its nodes otherwise than when the circuit was
+ * set up, and the circuit does not follow it. Its values would be those
+ * of another circuit, so no analysis goes on with such an instance:
+ * OSDIresume() asks where an analysis that was stopped is resumed, and
+ * OSDIload() at every load. The error is printed once for the module in a
+ * setup: with the first such instance, the module, the two nodes of the
+ * pair, whether the module joins them now or did in the setup, the
+ * temperature of the instance now and in the setup where the two are not
+ * the same, and the number of such instances if there are more. */
+bool osdi_off_setup(GENmodel *inModel) {
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  const OsdiDescriptor *descr = entry->descriptor;
+  GENinstance *first = NULL;
+  int num = 0;
+
+  /* The last instance that is found is the first one of the module, as
+   * in OSDIsetup(). */
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      if (osdi_extra_instance_data(entry, gen_inst)->off_setup) {
+        first = gen_inst;
+        num++;
+      }
+    }
+  }
+  if (!first) {
+    return false;
+  }
+
+  const OsdiExtraInstData *extra = osdi_extra_instance_data(entry, first);
+  if (extra->off_told) {
+    return true;
+  }
+
+  uint32_t node_2 = descr->collapsible[extra->off_pair].node_2;
+  const char *name_1 =
+      descr->nodes[descr->collapsible[extra->off_pair].node_1].name;
+  const char *name_2 =
+      node_2 == UINT32_MAX ? "the reference node" : descr->nodes[node_2].name;
+  bool joins = extra->off_joins;
+
+  if (extra->off_temp != extra->setup_temp) {
+    fprintf(stderr,
+            "Error: %s: module %s: %s %s and %s at %g degrees C, and %s in "
+            "the setup, at %g.\n",
+            first->GENname, descr->name, joins ? "joins" : "does not join",
+            name_1, name_2, extra->off_temp - CONSTCtoK,
+            joins ? "did not" : "did", extra->setup_temp - CONSTCtoK);
+  } else {
+    fprintf(stderr,
+            "Error: %s: module %s: %s %s and %s now, and %s in the setup.\n",
+            first->GENname, descr->name, joins ? "joins" : "does not join",
+            name_1, name_2, joins ? "did not" : "did");
+  }
+  fprintf(stderr,
+          "    The circuit is as it was set up, with the two %s, and the "
+          "analysis\n"
+          "    cannot go on in it. Run the analysis again: that sets the "
+          "circuit up for\n"
+          "    what the module is now.\n",
+          joins ? "not joined" : "joined");
+  if (num > 1) {
+    fprintf(stderr,
+            "    This is one of %d instances of the module that differ so "
+            "from the setup.\n",
+            num);
+  }
+
+  /* said once for the module in this setup */
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      osdi_extra_instance_data(entry, gen_inst)->off_told = true;
+    }
+  }
+  return true;
+}
+
+/* For CKTdoJob(): an analysis that was stopped goes on. What 'alter' has
+ * given an instance while it was stopped, a parameter or a temperature,
+ * its module has not been told unless a temperature update has come
+ * since ('altermod' makes one in a transient). It is told here, as in a
+ * temperature update, which keeps the hidden state. Then no instance may
+ * be off its setup, see osdi_off_setup(): the analysis does not go on in
+ * a circuit that is not what its modules are. */
+int OSDIresume(CKTcircuit *ckt) {
+  bool off = false;
+
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (!head || !ft_sim->devices[type]->registry_entry) {
+      continue;
+    }
+    const OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
+    bool set = false;
+
+    for (GENmodel *gen_model = head; gen_model && !set;
+         gen_model = gen_model->GENnextModel) {
+      for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst && !set;
+           gen_inst = gen_inst->GENnextInstance) {
+        set = osdi_extra_instance_data(entry, gen_inst)->par_set;
+      }
+    }
+    if (set) {
+      int res = setup_again(head, ckt, 0, NULL);
+      if (res) {
+        return res;
+      }
+    }
+    off = osdi_off_setup(head) || off;
+  }
+  return off ? (E_UNSUPP) : (OK);
 }
 
 /* For CKTdoJob(): a sweep of the temperature is about to start, from

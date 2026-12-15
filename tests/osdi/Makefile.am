@@ -385,24 +385,28 @@
 ## library of this fork's compiler, in which the tie gets a branch of the
 ## loader.
 ##
-## collapse-temp.cmd and collapse-temp-up.cmd are for a tie that the
-## temperature switches behind the setup of the circuit: the nodes and
+## collapse-temp.cmd and collapse-temp-up.cmd are for a tie that
+## something switches behind the setup of the circuit: the nodes and
 ## the branches of an instance stay those of the setup, whatever the
 ## module says of its ties later. A sweep of the temperature announces
 ## its temperatures and is set up for them, see sweep-switch.cmd below.
-## collapse-temp.cmd has a temperature that nothing announces: an
-## instance is given one in a transient that is stopped, and a
-## temperature update follows. It fails on a loader that says nothing
-## where the circuit does not follow the module: a tie with a branch of
-## the loader that the module takes back or brings on, and an inner net
-## that was made one node with a terminal. The warning names the first
-## such instance of a module, the two nodes and both temperatures, once
-## in a setup however many updates come behind it, and the transient goes
-## on; the values that the test holds are those of the circuit as it was
-## set up. It also fails on a loader that warns of a branch which the
-## module's own equation carries, in a setup with the tie or in one
-## without it, of an analysis that sets the circuit up at its
-## temperature, or of a tie that a sensitivity analysis switches by
+## collapse-temp.cmd has a change that nothing announces: an instance
+## is given a temperature or another value of a parameter in a
+## transient that is stopped. It fails on a loader that goes on where
+## the circuit does not follow the module, with a warning or without a
+## word: a tie with a branch of the loader that the module takes back
+## or brings on, and an inner net that was made one node with a
+## terminal. The transient is not resumed; the error names the first
+## such instance of a module, the two nodes and both temperatures
+## where they differ, once; and a transient that is run anew has the
+## values of the module as it is. It also fails on a loader that sees
+## the change only behind a temperature update which something else
+## has made, on one that still ends the transient where the instance
+## was given back what it was set up with, on one that takes a change
+## which switches nothing, or a tie between two terminals at one node
+## of the deck, for such a switch, and on one that names a branch
+## which the module's own equation carries, an analysis that sets the
+## circuit up anew, or a tie that a sensitivity analysis switches by
 ## moving a parameter. With the library of the release compiler, a branch
 ## that comes on in a sweep behind a setup without it and whose equation
 ## is that of a source ends the sweep with the error of tie-source.cmd;
@@ -649,7 +653,8 @@ EXTRA_DIST = \
 	collapse-temp.once collapse-temp.expect collapse-temp.absent \
 	collapse-temp-up.expect collapse-temp-up.absent \
 	collapse-temp-stop.cir collapse-temp-stop-col.cir \
-	collapse-temp-stop-two.cir \
+	collapse-temp-stop-two.cir collapse-temp-stop-res.cir \
+	collapse-temp-stop-same.cir \
 	sweep-switch-par.cir sweep-switch-fix.cir sweep-switch-ref.cir \
 	sweep-switch-ns.cir sweep-switch-twice.cir \
 	sweep-switch-run.cir sweep-switch-noise.cir sweep-switch.absent \

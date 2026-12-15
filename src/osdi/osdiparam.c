@@ -88,6 +88,9 @@ extern int OSDIparam(int param, IFvalue *value, GENinstance *instPtr,
   OsdiRegistryEntry *entry = osdi_reg_entry_inst(instPtr);
   const OsdiDescriptor *descr = entry->descriptor;
 
+  /* the module is told at its next setup_instance, see OSDIresume() */
+  osdi_extra_instance_data(entry, instPtr)->par_set = true;
+
   if (param >= (int)descr->num_instance_params) {
     // special handling for temperature parameters
     OsdiExtraInstData *inst = osdi_extra_instance_data(entry, instPtr);
@@ -121,6 +124,12 @@ extern int OSDImParam(int param, IFvalue *value, GENmodel *modelPtr) {
   if (param > (int)descr->num_params ||
       param < (int)descr->num_instance_params) {
     return (E_BADPARM);
+  }
+
+  /* as in OSDIparam(), for every instance of the model */
+  for (GENinstance *gen_inst = modelPtr->GENinstances; gen_inst;
+       gen_inst = gen_inst->GENnextInstance) {
+    osdi_extra_instance_data(entry, gen_inst)->par_set = true;
   }
 
   void *model = osdi_model_data(modelPtr);

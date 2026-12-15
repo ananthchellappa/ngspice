@@ -1,0 +1,13 @@
+* tests/osdi: a tie between two terminals that the deck has at one node
+* ns is tie_hot of tieres.va with a and b at one node of the circuit: the
+* tie of the module joins nothing that is not joined, at any temperature.
+* The module has 1 mA from a to b and takes twice that at c.
+* d1 is there for its model, as in collapse-temp-stop.cir.
+va a 0 dc 3
+vc c 0 dc 0
+.model mh tie_hot
+ns a a c mh
+vd d 0 dc 0.6
+d1 d 0 dmod
+.model dmod d is=1e-14
+.end

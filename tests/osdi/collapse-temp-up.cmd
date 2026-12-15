@@ -3,7 +3,7 @@
 * is the module's to carry, with no warning, and the loads look at its
 * equation from there on
 *
-* collapse-temp.cmd has what the warning is for, and the same decks with
+* collapse-temp.cmd has a change that nothing announces, and decks with
 * the library of this fork's compiler. tieres_up.osdi is tieres.va built
 * with the release that this compiler comes from (README has both). A
 * card finds a module by its name, and the two libraries have the same

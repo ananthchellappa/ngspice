@@ -70,7 +70,10 @@ extern void osdi_forget_object_files(void);
  * served another one before. And a sweep of the temperature is about to
  * start; *again says that the circuit has to be set up once more ahead of
  * it, for a module that joins two of its nodes at some temperatures of
- * the sweep and not at others. */
+ * the sweep and not at others. And an analysis that was stopped goes on:
+ * the modules are told what 'alter' has given their instances since, and
+ * the analysis ends if one of them now joins two nodes otherwise than the
+ * circuit was set up for. */
 extern void OSDIopBegin(CKTcircuit *ckt);
 extern int OSDIopEvents(CKTcircuit *ckt);
 extern int OSDIsweepStart(CKTcircuit *ckt);
@@ -78,5 +81,6 @@ extern int OSDIsweepAccept(CKTcircuit *ckt);
 extern int OSDIanalysisStart(CKTcircuit *ckt);
 extern int OSDItempSweep(CKTcircuit *ckt, double start, double stop,
                          double step, int *again);
+extern int OSDIresume(CKTcircuit *ckt);
 
 extern char *inputdir;

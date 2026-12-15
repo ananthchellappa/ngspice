@@ -219,13 +219,30 @@ typedef struct OsdiExtraInstData {
    * flag for each pair of the descriptor, and the temperature that it was
    * told then: the nodes and the branches of the instance are made of
    * these, and setup_again() in osdisetup.c holds against them what the
-   * module says at another temperature. They last as the ties do, and the
-   * flags are NULL for a module without pairs. temp_told says that the
-   * warning for a difference has been printed for the module in this
-   * setup. */
+   * module says when it is told again. They last as the ties do, and the
+   * flags are NULL for a module without pairs.
+   *
+   * off_setup says that the module, as it was told last, joins a pair
+   * otherwise than in the setup and that the circuit does not follow it:
+   * off_pair is the first such pair, off_joins whether the module joins
+   * its two nodes now, and off_temp the temperature that it was told. No
+   * analysis goes on in such a circuit, see osdi_off_setup() in
+   * osdisetup.c. off_told says that the error has been printed for the
+   * module in this setup. */
   bool *setup_collapsed;
   double setup_temp;
-  bool temp_told;
+  bool off_setup;
+  uint32_t off_pair;
+  bool off_joins;
+  double off_temp;
+  bool off_told;
+
+  /* A parameter of the instance or of its model, or its temperature, has
+   * been set and the module has not been told: OSDIparam() and
+   * OSDImParam() set it, and each setup_instance that is no look ahead
+   * clears it. OSDIresume() in osdisetup.c tells the module ahead of an
+   * analysis that goes on. */
+  bool par_set;
 
   /* The pairs that a sweep of the temperature switches for this instance,
    * one flag for each pair of the descriptor, or NULL: OSDItempSweep() in
@@ -543,6 +560,7 @@ extern int osdi_accept_instance(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
 
 /* osdisetup.c */
 extern int osdi_reset_hidden_state(GENmodel *inModel, CKTcircuit *ckt);
+extern bool osdi_off_setup(GENmodel *inModel);
 
 /* osdiload.c: what eval() is told in a solve of mode `mode`, and one
  * evaluation of one instance. `vals_str` is the caller's, see
