@@ -3,15 +3,18 @@
 ## Status
 
 One defect, met while issue 0117 was done and measured on the build of
-commit 7a78d0ede. It is not solved: the values are not made right, they
-are only said to be in doubt. One case is made definite: a branch of the
-module that comes on behind the setup is the module's from there on,
-which is right where its equation is the tie and ends the sweep with the
-error of issue 0117 where it is not.
+commit 7a78d0ede. It was done in two steps. On 2026-12-14 the values
+were not made right, they were only said to be in doubt, and one case
+was made definite: a branch of the module that comes on behind the setup
+is the module's from there on, which is right where its equation is the
+tie and ends the sweep with the error of issue 0117 where it is not. On
+2026-12-15 the sweep was made right: its values are those of an analysis
+at each temperature alone, without a warning. The warning stays for a
+temperature that changes behind a setup without a sweep.
 
-| | defect | state on branch `ver_55`, 2026-12-14 |
-| --- | --- | --- |
-| 1 | In a sweep of the temperature, a module whose tie the temperature switches is solved with the nodes and the branches of the setup at every point, without a message | A warning names the first such instance of the module, the two nodes, which way the tie changed and both temperatures, once in a setup, and the values and the course of the analysis are what they were. A branch of the module that comes on behind the setup is followed from there on, without a warning, and the loads look at its equation |
+| | defect | state on branch `ver_55`, 2026-12-14 | 2026-12-15 |
+| --- | --- | --- | --- |
+| 1 | In a sweep of the temperature, a module whose tie the temperature switches is solved with the nodes and the branches of the setup at every point, without a message | A warning names the first such instance of the module, the two nodes, which way the tie changed and both temperatures, once in a setup, and the values and the course of the analysis are what they were. A branch of the module that comes on behind the setup is followed from there on, without a warning, and the loads look at its equation | Solved for `dc temp`. The modules are asked ahead of the sweep what they join at each of its temperatures, and the circuit is set up with a branch of the loader for each pair that is not the same throughout: a wire at the points at which the module joins the two nodes, nothing at the others. No warning in a sweep. A change of the temperature in a transient that is stopped, which no sweep announces, has the warning of 2026-12-14 |
 
 The part of it that is a net inside the module, made one node with
 another, is as old as the temperature routine of the loader, whose
@@ -58,23 +61,25 @@ fork's compiler (`tests/osdi/tieres_cur.osdi`), "release" that of
 OpenVAF-Reloaded v24.0.2mob (`tieres_up.osdi`, `coltemp_up.osdi`);
 `col_temp` is the module below.
 
-| library, module | set up at | analysis | v(b) at the points | right | now |
-| --- | --- | --- | --- | --- | --- |
-| fork, `tie_hot` | 27 | `dc temp 27 127 100` | 3, 3 | 3, 1.2 | the warning |
-| fork, `tie_hot` | 27 | `dc temp 127 27 -100` | 3, 3 | 1.2, 3 | the warning |
-| fork, `tie_hot` | 127 | `dc temp 127 27 -100` | 1.2, 1.2 | 1.2, 3 | the warning |
-| release, `tie_hot` | 127 | `dc temp 127 27 -100` | 1.2, 1.2 | 1.2, 3 | 1.2, then the error of issue 0117 at 27 degrees: the sweep ends |
-| release, `col_temp` | 27 | `dc temp 27 127 100` | 1.5, 1.5 | 1.5, 1 | the warning |
-| release, `col_temp` | 127 | `dc temp 127 27 -100` | 1, 0 | 1, 1.5 | the warning |
-| fork, `tie_hot` | 27, then 127 | `op`, `option temp=127`, `op` | 3, then 1.2 | 3, then 1.2 | nothing |
-| fork, `tie_hot` | 127, then 27 | `op`, `option temp=27`, `op` | 1.2, then 3 | 1.2, then 3 | nothing |
-| both, `tie_temp` | 27 | `dc temp 27 127 100` | 3, 1.5 | 3, 1.5 | nothing |
-| both, `tie_temp` | 127 | `dc temp 127 27 -100` | 1.5, 3 | 1.5, 3 | nothing |
+| library, module | set up at | analysis | v(b) at the points | right | 2026-12-14 | 2026-12-15 |
+| --- | --- | --- | --- | --- | --- | --- |
+| fork, `tie_hot` | 27 | `dc temp 27 127 100` | 3, 3 | 3, 1.2 | the warning | 3, 1.2 |
+| fork, `tie_hot` | 27 | `dc temp 127 27 -100` | 3, 3 | 1.2, 3 | the warning | 1.2, 3 |
+| fork, `tie_hot` | 127 | `dc temp 127 27 -100` | 1.2, 1.2 | 1.2, 3 | the warning | 1.2, 3 |
+| release, `tie_hot` | 127 | `dc temp 127 27 -100` | 1.2, 1.2 | 1.2, 3 | 1.2, then the error of issue 0117 at 27 degrees: the sweep ends | the same |
+| release, `col_temp` | 27 | `dc temp 27 127 100` | 1.5, 1.5 | 1.5, 1 | the warning | 1.5, 1 |
+| release, `col_temp` | 127 | `dc temp 127 27 -100` | 1, 0 | 1, 1.5 | the warning | 1, 1.5 |
+| fork, `tie_hot` | 27, then 127 | `op`, `option temp=127`, `op` | 3, then 1.2 | 3, then 1.2 | nothing | nothing |
+| fork, `tie_hot` | 127, then 27 | `op`, `option temp=27`, `op` | 1.2, then 3 | 1.2, then 3 | nothing | nothing |
+| both, `tie_temp` | 27 | `dc temp 27 127 100` | 3, 1.5 | 3, 1.5 | nothing | nothing |
+| both, `tie_temp` | 127 | `dc temp 127 27 -100` | 1.5, 3 | 1.5, 3 | nothing | nothing |
 
 "Set up at 127" is `option temp=127` ahead of the analysis. Every
 analysis command sets the circuit up, at the temperature of the circuit
 at that moment, which is why two operating points with `option temp`
-between them are both right.
+between them are both right. The last column is the build of
+2026-12-15, measured in the same way; "nothing" is the right values
+without a message.
 
 ```
 module col_temp(a, b);
@@ -203,7 +208,31 @@ loads look at, ahead of each call, and no other.
    equation is the tie, and the error of that issue, which ends the
    analysis, where it is the equation of a source.
 
+Of 2026-12-15, for the sweep:
+
+8. A sweep of the temperature has, at each of its points, the values of
+   an analysis at that temperature alone, where a module switches a
+   pair that is not a branch of its own: two terminals, a terminal and
+   the reference node, a net inside the module and a terminal. Up and
+   down, from a setup at any temperature, with KLU and with Sparse,
+   alone, around a second sweep and inside one.
+9. No warning in such a sweep, and no message of a module more than
+   without the look ahead.
+10. A sweep that switches nothing keeps its setup: no value, unknown,
+    name or number of iterations of an existing test changes.
+11. Two instances that join the same two nodes are not a loop of two
+    branches of 0 V.
+12. What a sweep has found lasts for the setup of the circuit that it
+    is in: an analysis behind it in the same run is right at the
+    temperature of the circuit, a second sweep of the run keeps it, and
+    the next analysis command has none of it.
+13. The warning of criterion 4 is still printed where the temperature
+    changes behind a setup and no sweep has announced it.
+
 ## Resolution
+
+The sections up to "Tests" are the step of 2026-12-14, the warning.
+"The sweep made right, 2026-12-15" behind them is the second step.
 
 ### What is compared
 
@@ -382,6 +411,155 @@ tests. The whole suite: 746 PASS and 1 FAIL, 744 and that one before:
 `tests/regression/pipe/resource-keyword-case.cmd`, which is older than
 this change and not of it. The warning of this change is printed in the
 two new tests and in no other test of `tests/osdi`.
+
+### The sweep made right, 2026-12-15
+
+The sections above are the step of 2026-12-14. This one is what came on
+top of it; where it changes what they say, it says so.
+
+**What is asked ahead of the sweep.** `CKTdoJob()` calls `sweep_setup()`
+(`src/spicelib/analysis/cktdojob.c`) for a `dc` job that starts, ahead
+of its `an_init`. For each sweep variable of the job that is `temp` it
+calls `OSDItempSweep()` (`src/osdi/osdisetup.c`) with the start, the
+stop and the step of the card. That walks the temperatures with the
+arithmetic of `DCtrCurv()` and, at each of them, calls `setup_again()`
+in a look ahead, for every module that has a collapsible pair: the
+module's messages are dropped (`quiet` of `OsdiNgspiceHandle`,
+`osdi_log()`), an error of the module is left to the update that the
+sweep makes at that point, and the flags of each instance are put back
+to what they were. A pair that the module has otherwise than in the
+setup, and that `pair_followed()` does not find, is put down in
+`sw_pairs` of the instance. The temperature of the circuit is put back.
+
+Where a pair was put down, `sweep_setup()` sets the circuit up once
+more, as `CKTdoJob()` does for a run: `CKTunsetup()`, `CKTsetup()`,
+`CKTtemp()`. This is ahead of everything that a job does with a setup:
+the nodesets and initial conditions, which take their entries of the
+matrix (`CKTic()`), the event nodes, the hidden state and the plot. A
+sweep that switches nothing keeps the setup it has, with the unknowns
+it had.
+
+**The branch of a switched pair.** In that setup `OSDIsetup()` clears
+the flags of the pairs of `sw_pairs` ahead of `collapse_nodes()` and
+`make_ties()`, so that the two nodes of each stay two nodes of the
+circuit and a net inside the module is a node of its own, and puts the
+flags back. `make_switches()` gives each pair a branch of the loader,
+an `OsdiTie` with `sw` set, named like the branch of a tie
+(`tie:a:b#branch` of the instance). It has the four entries of a tie
+and a fifth, its own diagonal. At each temperature update
+`setup_again()` says whether the module joins the two nodes at that
+temperature (`switch_says()`), and `osdi_load_ties()` loads the branch
+as a wire, V(first) - V(second) = 0, or as nothing, its current = 0, in
+the DC, the AC and the pole-zero load alike. The unknowns of the
+circuit are the same at every point: nothing is renumbered inside the
+sweep.
+
+**Two wires between two nodes.** Two instances that join the same two
+nodes at one temperature would be a loop of two branches of 0 V, and so
+would a switched pair beside a tie of the setup. `close_switches()` runs
+behind each temperature update: over the nodes of the circuit as the
+ties of the setup and the branches of the modules that are on join
+them, each switched branch that is on is closed only if its two nodes
+are not joined yet. The current between the two nodes is then in one of
+the branches and 0 in the other.
+
+**How long it lasts.** The pairs are those of one setup of the circuit.
+A run of several analyses is one setup, so a transient or a noise
+analysis behind the sweep in one run has the branches, in the state of
+the temperature of the circuit, which `DCtrCurv()` puts back at its
+end. A second `.dc temp` card of the run keeps what the first found and
+adds its own. The next analysis command sets the circuit up without
+them (`free_setup_data()`), and `OSDIdelete()` frees them with the
+instance.
+
+**What the user sees.** No warning in a sweep of the temperature, and
+at every point the values of an analysis at that temperature alone: the
+last column of the table of the summary. The examples of "What the user
+sees" above were sweeps and have no warning any more. The plot of such
+a sweep has one more vector for each switched pair, the current of its
+branch (`nh#tie:a:b#branch`), and a net inside the module that the
+setup would have made one node with a terminal is a vector of its own
+(`nc#n`). The warning of 2026-12-14 is still what a change of the
+temperature gets that no sweep announces: `alter` of the `temp` of an
+instance and `altermod` in a transient that is stopped. Its text is
+unchanged, and the values there are still not made right.
+
+**The library of the release, `tie_hot`.** As it was: the branch that
+comes on behind a setup without it is the module's own (criterion 7),
+it is followed and not switched, and the sweep ends with the error of
+issue 0117 at 27 degrees.
+
+**Not covered.** No module of the tests prints in its setup code: that
+the look ahead is silent is read from the code and held by no test. A
+module is told, ahead of the sweep, temperatures that it was not told
+before; one whose setup code keeps something from call to call was not
+tried. A sweep that is interrupted and resumed, more than three
+threads, and a build without KLU or without OpenMP were not run. Each
+pair that switches is one unknown more; what that costs in a large
+circuit was not measured. The compiler could mark the pairs whose
+condition reads the temperature; the look ahead needs no such mark and
+works with the libraries of both compilers.
+
+**The build.** `osdidefs.h` again, the thirteen files of `src/osdi`,
+and `cktdojob.c`. No warning. `src/osdi/osdi.h` is not touched.
+
+**Tests.** `tests/osdi/sweep-switch.cmd`, with `tieres_cur.osdi` and
+`coltemp_up.osdi`, each part with KLU and with Sparse and without a
+plot ahead of it. `sweep-switch.absent` holds that no warning or error
+of the loader, no "singular" and no "aborted" is printed.
+
+- A. `tie_hot`, set up at 27 degrees and swept up: 3 V and 1.2 V at b,
+  -2 mA and -2.4 mA in vc, 2 mA and none in the branch of the pair.
+- B. Set up at 127 degrees and swept down: 1.2 V and 3 V.
+- C. Set up at 17 degrees and swept from 27 over 77 to 127: 3 V, 1.2 V
+  and 1.2 V.
+- D. `col_temp`, up and down: 1.5 V and 1 V at b, 3 V and 2 V at n.
+- H. `op` behind the sweep of D: 1.5 V, and n is not a vector.
+- E. Two instances between the same two nodes: 3 V and 24/11 V, 1 mA in
+  one of the two branches and none in the other at 27 degrees, none in
+  both at 127.
+- F. An instance with `temp=27` on its line beside one that follows the
+  sweep: 3 V at both points.
+- G. A pair with the reference node: 0 V and 1.8 V at a.
+- N. A sweep of the source inside the sweep of the temperature, and
+  around it: 2, 3, 1.1, 1.2 V and 2, 1.1, 3, 1.2 V.
+- P. With a nodeset at b: 3 V and 1.2 V.
+- T. Two `.dc temp` cards in one run, the second of which finds a pair
+  of another instance: 3 V at 27 degrees and 1.2 V at 147 at the b of
+  both instances, in the sweep that runs last.
+- R. `.dc temp` and `.tran` in one run: the transient has 3 V at 27
+  degrees and, with `option temp=127`, 1.2 V.
+- S. `.dc temp` and `.noise` in one run: `onoise_total` is below 1e-12
+  at 27 degrees, where b is at the source through a wire, and 1.34e-7
+  at 127.
+
+On the build before the change the test fails in part A: "expected
+v(b) = 3 at 27 degrees and 1.2 at 127 (off by 1.8)". Four changes of
+the loader, each built, run against the test and taken back, fail it:
+without the pairs of an earlier sweep in the setup of a later one, part
+T; with every switched branch that is on closed, part E; with an open
+branch loaded as a wire, part A; with the flags as they have piled up
+taken for those of the temperature of the setup, part R.
+
+`collapse-temp.cmd` had its warnings from sweeps, which have none any
+more. Its parts A, B, E, F and H now come to the warning through a
+transient that is stopped at 1 ms: `alter` gives the instance a
+temperature, `altermod` of the model of a diode of the deck makes the
+temperature update, and the transient is resumed to its end. The lines
+of the warning that the test holds are the same eight, and the test as
+rewritten passes on the build of 2026-12-14 as well. Parts D and G are
+as they were, and so is `collapse-temp-up.cmd`.
+
+Under valgrind 3.26 `sweep-switch.cmd` and `collapse-temp.cmd` have no
+invalid read or write and no use of a value that is not set. The one
+record of lost memory that `sweep-switch.cmd` adds is the expression
+parser's: `i(nh#tie:a:b)` in a `let` loses 171 bytes each time, on the
+build before the change as well, and `nh#tie:a:b#branch` loses none.
+`sweep-switch.cmd` with three threads passes.
+
+`make check` in `tests/osdi`: 115 PASS, 114 before and the new
+test. The whole suite: 747 PASS and 1 FAIL, 746 and that
+one before: `tests/regression/pipe/resource-keyword-case.cmd`.
 
 ## Also Met, Not Changed
 

@@ -1,0 +1,21 @@
+* tests/osdi: a tie that a change of temperature in a stopped transient switches
+* nh1 and nh2 are tie_hot of tieres.va and nt is tie_temp, as in
+* collapse-temp-two.cir: 3 V at b1, b2 and b3 up to 350 K.
+* d1 is there for its model: 'altermod' of a model in a transient that is
+* stopped makes the temperature update of every device, and that update
+* tells an instance the temperature which 'alter' has given it. No sweep
+* has announced that temperature, and the circuit stays as it was set up.
+va a 0 dc 3
+rb1 b1 0 1k
+rb2 b2 0 1k
+rb3 b3 0 1k
+vc c 0 dc 0
+.model mh tie_hot
+.model mt tie_temp
+nh1 a b1 c mh
+nh2 a b2 c mh
+nt a b3 mt
+vd d 0 dc 0.6
+d1 d 0 dmod
+.model dmod d is=1e-14
+.end

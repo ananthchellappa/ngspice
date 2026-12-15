@@ -511,11 +511,22 @@ static void load(CKTcircuit *ckt, const GENinstance *gen_inst, void *model,
  * make_ties() in osdisetup.c: 1 and -1 in the rows of the two nodes and in
  * the row of the branch, as a voltage source loads them, and nothing on
  * the right-hand side. The same in every matrix, the real part of a
- * complex one. A branch of the module has no entry here. */
+ * complex one. A branch of the module has no entry here.
+ *
+ * A branch that a sweep of the temperature switches, see make_switches()
+ * there, is loaded so while it is closed. While it is open it has 1 in
+ * the row and the column of its current and nothing else: the current is
+ * 0, and the two nodes have nothing of the branch in their equations. */
 void osdi_load_ties(const OsdiExtraInstData *extra) {
   for (uint32_t k = 0; k < extra->num_ties; k++) {
     const OsdiTie *tie = &extra->ties[k];
 
+    if (tie->sw && !tie->closed) {
+      if (tie->ptr[4]) {
+        *tie->ptr[4] += 1.0;
+      }
+      continue;
+    }
     for (int e = 0; e < 4; e++) {
       if (tie->ptr[e]) {
         *tie->ptr[e] += (e & 1) ? -1.0 : 1.0;

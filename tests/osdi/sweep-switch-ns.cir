@@ -1,0 +1,12 @@
+* tests/osdi: a sweep of the temperature that switches a tie, with a nodeset
+* nh is tie_hot of tieres.va, as in tie-source-hot.cir. A nodeset has an
+* entry of the matrix, and the sweep sets the circuit up for itself: the
+* entry has to be one of that setup's matrix. 3 V at b at 27 degrees and
+* 1.2 V at 127, whatever the nodeset says.
+va a 0 dc 3
+rb b 0 1k
+vc c 0 dc 0
+.model mh tie_hot
+nh a b c mh
+.nodeset v(b)=1
+.end

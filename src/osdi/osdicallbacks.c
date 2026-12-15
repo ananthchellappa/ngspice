@@ -4,6 +4,17 @@
 void osdi_log(void *handle_, char *msg, uint32_t lvl) {
   OsdiNgspiceHandle *handle = handle_;
   FILE *dst = stdout;
+
+  /* A call that looks ahead says nothing: the call for which the user
+   * asked prints the message. It is freed as below. */
+  if (handle->quiet) {
+#if !defined(_WIN32) && !defined(__CYGWIN__)
+    if (!(lvl & LOG_FMT_ERR)) {
+      free(msg);
+    }
+#endif
+    return;
+  }
   switch (lvl & LOG_LVL_MASK) {
   case LOG_LVL_DEBUG:
     printf("OSDI(debug) %s: ", handle->name);

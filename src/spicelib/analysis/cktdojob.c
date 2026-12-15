@@ -25,9 +25,60 @@ Modified: 2000 AlansFixes
 
 #ifdef OSDI
 #include "ngspice/osdiitf.h"
+#include "ngspice/trcvdefs.h"
 #endif
 
 extern SPICEanalysis* analInfo[];
+
+#ifdef OSDI
+/* A sweep of the temperature is about to start, with the circuit set up
+ * at its own temperature. A Verilog-A module can join two of its nodes at
+ * some temperatures and not at others, and the nodes of the circuit are
+ * those of its setup at every point of a sweep. So the modules are asked
+ * ahead of the sweep what they join at each of its temperatures,
+ * OSDItempSweep(). Where that is not the same throughout, the circuit is
+ * set up once more, as it is for a run: that setup gives each such pair
+ * of nodes a branch which is a wire at the points at which the module
+ * joins them. A sweep that switches nothing keeps the setup it has.
+ *
+ * This is ahead of everything that a job does with the setup: the
+ * initial conditions, which take their entries of the matrix, the
+ * event-driven data, and the plot, which has the unknowns of the setup.
+ * A sweep variable is the temperature if it is named so and nothing else:
+ * DCtrCurv() looks for a source or a resistor of the name first, and none
+ * can have this one. */
+static int
+sweep_setup(CKTcircuit *ckt, TRCV *job)
+{
+    int i, error;
+
+    for (i = 0; i <= job->TRCVnestLevel; i++) {
+        int again = 0;
+
+        if (!cieq(job->TRCVvName[i], "temp"))
+            continue;
+        error = OSDItempSweep(ckt, job->TRCVvStart[i], job->TRCVvStop[i],
+                              job->TRCVvStep[i], &again);
+        if (error)
+            return error;
+        if (!again)
+            continue;
+
+        error = CKTunsetup(ckt);
+        if (!error)
+            error = CKTsetup(ckt);
+        if (!error) {
+            error = CKTtemp(ckt);
+            /* as behind the setup of a run, see CKTdoJob() */
+            if (error)
+                CKTunsetup(ckt);
+        }
+        if (error)
+            return error;
+    }
+    return OK;
+}
+#endif
 
 /* The option accuracy is a preset of the transient analysis and of no
  * other job. The jobs of a task share the circuit, and those that run
@@ -243,7 +294,12 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
             if (job->JOBtype == i) {
                 ckt->CKTcurJob = job;
                 error = OK;
-                if (analInfo[i]->an_init)
+#ifdef OSDI
+                /* a sweep of the temperature may need a setup of its own */
+                if (reset && analInfo[i]->an_func == DCtrCurv)
+                    error = sweep_setup(ckt, (TRCV *) job);
+#endif
+                if (!error && analInfo[i]->an_init)
                     error = analInfo[i]->an_init(ckt, job);
                 if (!error && analInfo[i]->do_ic)
                     error = CKTic(ckt);

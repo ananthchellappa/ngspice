@@ -848,15 +848,31 @@ Ngspice-47, June ??, 2026
       switches ('if ($temperature < 350) V(a, b) <+ 0;') was solved
       at the other points of the sweep with the tie of the setup, or
       without the tie that the setup did not have: 3 V where the
-      circuit has 1.2 V, without a message. Now there is a warning,
-      once for a module in a setup, that names the first such
-      instance, the two nodes, whether the module joins them at that
-      temperature or did in the setup, and both temperatures
-      ("Warning: nh: module tie_hot: does not join a and b at 127
-      degrees C, and did in the setup, at 27. ..."). It is a warning:
-      the values are not made right, and the sweep goes on as it
-      did. An analysis at that temperature alone ('option temp')
-      sets the circuit up for it.
+      circuit has 1.2 V, without a message. Now the sweep is right.
+      The modules are asked, ahead of the sweep, what they join at
+      each of its temperatures. Where that is not the same
+      throughout, the circuit is set up with a branch for each such
+      pair of nodes: a wire at the points at which the module joins
+      the two, and nothing at the others. Every point has the values
+      of an analysis at that temperature alone: up and down, with a
+      second sweep inside or around, for two terminals, for a
+      terminal and the reference node and for a net inside the
+      module, and with two instances between the same two nodes. The
+      plot of such a sweep has the current of each such branch
+      ('nh#tie:a:b#branch') and the net inside the module as a
+      vector of its own. A sweep that switches nothing is what it
+      was.
+      A temperature that changes behind a setup without a sweep
+      ('alter' of the temp of an instance and 'altermod' in a
+      transient that is stopped) still leaves the circuit as it was
+      set up. There is a warning, once for a module in a setup, that
+      names the first such instance, the two nodes, whether the
+      module joins them at that temperature or did in the setup, and
+      both temperatures ("Warning: nh: module tie_hot: does not join
+      a and b at 127 degrees C, and did in the setup, at 27. ...").
+      It is a warning: the values are not made right, and the
+      analysis goes on as it did. An analysis at that temperature
+      alone ('option temp') sets the circuit up for it.
       A branch that is a tie or a resistor in the module's own
       equation follows the temperature without a warning: as before
       in a setup that has the tie, and now also where a sweep comes

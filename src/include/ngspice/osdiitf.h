@@ -67,11 +67,16 @@ extern void osdi_forget_object_files(void);
  * is where the next one starts from.
  *
  * osdisetup.c, for CKTdoJob(): an analysis starts, on a setup that may have
- * served another one before. */
+ * served another one before. And a sweep of the temperature is about to
+ * start; *again says that the circuit has to be set up once more ahead of
+ * it, for a module that joins two of its nodes at some temperatures of
+ * the sweep and not at others. */
 extern void OSDIopBegin(CKTcircuit *ckt);
 extern int OSDIopEvents(CKTcircuit *ckt);
 extern int OSDIsweepStart(CKTcircuit *ckt);
 extern int OSDIsweepAccept(CKTcircuit *ckt);
 extern int OSDIanalysisStart(CKTcircuit *ckt);
+extern int OSDItempSweep(CKTcircuit *ckt, double start, double stop,
+                         double step, int *again);
 
 extern char *inputdir;

@@ -19,6 +19,7 @@
 #include "osdi.h"
 #include "osdidefs.h"
 
+#include <float.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -26,6 +27,11 @@
 #ifdef USE_OMP
 #include <omp.h>
 #endif
+
+/* The number of branches that a sweep of the temperature switches, see
+ * make_switches(), in all the circuits that are set up: while it is 0 no
+ * temperature update looks for them. */
+static int live_switches = 0;
 
 /*
  * Handles any errors raised by the setup_instance and setup_model functions
@@ -317,8 +323,12 @@ static int tied_node(int *tied, int n) {
 }
 
 /* The parts that the instances of the circuit have made so far in this
- * setup, of every module: those that are set up have their branches. */
-static int *tied_nodes(CKTcircuit *ckt) {
+ * setup, of every module: those that are set up have their branches. A
+ * branch that a sweep of the temperature switches joins nothing here: it
+ * is open at some points. With `live` the parts are those of this moment,
+ * for close_switches(): a branch of the module joins its two nodes only
+ * while the module has the tie on. */
+static int *tied_nodes(CKTcircuit *ckt, bool live) {
   int *tied = TMALLOC(int, ckt->CKTmaxEqNum);
 
   for (int n = 0; n < ckt->CKTmaxEqNum; n++) {
@@ -340,8 +350,11 @@ static int *tied_nodes(CKTcircuit *ckt) {
           continue;
         }
         for (uint32_t k = 0; k < extra->num_ties; k++) {
-          tied[tied_node(tied, extra->ties[k].pos)] =
-              tied_node(tied, extra->ties[k].neg);
+          const OsdiTie *tie = &extra->ties[k];
+          if (tie->sw || (live && tie->branch == 0 && !tie->on)) {
+            continue;
+          }
+          tied[tied_node(tied, tie->pos)] = tied_node(tied, tie->neg);
         }
       }
     }
@@ -651,7 +664,7 @@ static int make_ties(CKTcircuit *ckt, const OsdiDescriptor *descr, void *inst,
     return (OK);
   }
   if (!*tied) {
-    *tied = tied_nodes(ckt);
+    *tied = tied_nodes(ckt, false);
   }
 
   /* the branches of the module, in the order of their first terminals */
@@ -740,6 +753,131 @@ static int make_ties(CKTcircuit *ckt, const OsdiDescriptor *descr, void *inst,
   return (OK);
 }
 
+/* The two nodes of the circuit that the pair `pair` of the descriptor is
+ * between, behind write_node_mapping(): the node with the smaller index
+ * in the module first, as a branch of the loader is named, and 0 for the
+ * reference node, which is the second where the pair has it. */
+static void pair_nodes(const OsdiDescriptor *descr, void *inst, uint32_t pair,
+                       uint32_t *first, uint32_t *second, int *pos,
+                       int *neg) {
+  const uint32_t *node_mapping =
+      (const uint32_t *)(((char *)inst) + descr->node_mapping_offset);
+
+  *first = descr->collapsible[pair].node_1;
+  *second = descr->collapsible[pair].node_2;
+  if (*second != UINT32_MAX && *second < *first) {
+    uint32_t temp = *first;
+    *first = *second;
+    *second = temp;
+  }
+  *pos = (int)node_mapping[*first];
+  *neg = *second == UINT32_MAX ? 0 : (int)node_mapping[*second];
+}
+
+/* Whether the module joins the two nodes of the branch `tie`, which a
+ * sweep of the temperature switches: `flags` is what the module says of
+ * its pairs, and the branch stands for every pair of extra->sw_pairs that
+ * is between its two nodes of the circuit. */
+static bool switch_says(const OsdiDescriptor *descr, void *inst,
+                        const OsdiExtraInstData *extra, const OsdiTie *tie,
+                        const bool *flags) {
+  for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+    uint32_t first, second;
+    int pos, neg;
+    if (!flags[k] || !extra->sw_pairs[k]) {
+      continue;
+    }
+    pair_nodes(descr, inst, k, &first, &second, &pos, &neg);
+    if ((pos == tie->pos && neg == tie->neg) ||
+        (pos == tie->neg && neg == tie->pos)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* The branches for the pairs that a sweep of the temperature switches,
+ * extra->sw_pairs: the module joins the two nodes of such a pair at some
+ * points of the sweep and not at others, OSDItempSweep() has found.
+ *
+ * The setup has left these pairs out of what it joins: collapse_nodes()
+ * and make_ties() were told that they are off, so the two nodes of each
+ * are two nodes of the circuit, a net inside the module with a node of
+ * its own. Each pair gets a branch of the loader between them, with an
+ * unknown for its current that is named like the one of a branch of 0 V
+ * of make_ties(), tie:a:n#branch for the nodes a and n of the module and
+ * tie:a#branch from a to the reference node. While the module joins the
+ * two the branch is a branch of 0 V, which is what one node for both is:
+ * the equations of the two nodes have the current with 1 and -1, and the
+ * equation of the branch is V(pos) - V(neg) = 0. While it does not, the
+ * equation of the branch is "the current is 0", and the module's own
+ * equations are all that is between the two: osdi_load_ties() in
+ * osdiload.c. setup_again() says at every temperature update which of the
+ * two it is.
+ *
+ * No branch for a pair whose two nodes are one node of the circuit, and
+ * none where a branch of the loader is between the two already: one of
+ * make_ties(), which stays, or one of an earlier pair of this list.
+ *
+ * This is behind write_node_mapping(), which has the nodes of the
+ * circuit, and ahead of init_tie_matrix(). `collapsed` is what the module
+ * said in this setup. */
+static int make_switches(CKTcircuit *ckt, const OsdiDescriptor *descr,
+                         void *inst, GENinstance *gen_inst,
+                         OsdiExtraInstData *extra, const bool *collapsed) {
+  if (!extra->sw_pairs) {
+    return (OK);
+  }
+
+  for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+    uint32_t first, second;
+    int pos, neg;
+    bool have = false;
+
+    if (!extra->sw_pairs[k]) {
+      continue;
+    }
+    pair_nodes(descr, inst, k, &first, &second, &pos, &neg);
+    if (pos == neg) {
+      continue;
+    }
+    for (uint32_t t = 0; t < extra->num_ties; t++) {
+      const OsdiTie *tie = &extra->ties[t];
+      if (tie->branch != 0 && ((tie->pos == pos && tie->neg == neg) ||
+                               (tie->pos == neg && tie->neg == pos))) {
+        have = true;
+        break;
+      }
+    }
+    if (have) {
+      continue;
+    }
+
+    char *name = second == UINT32_MAX
+                     ? tprintf("tie:%s#branch", descr->nodes[first].name)
+                     : tprintf("tie:%s:%s#branch", descr->nodes[first].name,
+                               descr->nodes[second].name);
+    CKTnode *node;
+    int error = CKTmkCur(ckt, &node, gen_inst->GENname, name);
+    tfree(name);
+    if (error) {
+      return error;
+    }
+    OsdiTie *tie = add_tie(extra, NULL, pos, neg, node->number);
+    tie->sw = true;
+    tie->pair = k;
+    live_switches++;
+  }
+
+  for (uint32_t t = 0; t < extra->num_ties; t++) {
+    OsdiTie *tie = &extra->ties[t];
+    if (tie->sw) {
+      tie->on = switch_says(descr, inst, extra, tie, collapsed);
+    }
+  }
+  return (OK);
+}
+
 /* The pairs of an instance as setup_instance has just set them, and the
  * temperature that it was told: what the nodes and the branches of this
  * setup are made of. setup_again() holds a temperature update against
@@ -761,15 +899,19 @@ static void keep_setup_pairs(const OsdiDescriptor *descr, void *inst,
 
 /* The matrix entries of the branches of 0 V of one instance, see OsdiTie:
  * none in the row and in the column of the reference node, and so none
- * for a branch that is the module's. Under KLU OSDIbindCSC() binds them
- * after this. */
+ * for a branch that is the module's. A branch that a sweep switches has
+ * the entry in the row and the column of its current as well. Under KLU
+ * OSDIbindCSC() binds them after this. */
 static int init_tie_matrix(SMPmatrix *matrix, OsdiExtraInstData *extra) {
   for (uint32_t k = 0; k < extra->num_ties; k++) {
     OsdiTie *tie = &extra->ties[k];
-    const int row[4] = {tie->pos, tie->neg, tie->branch, tie->branch};
-    const int col[4] = {tie->branch, tie->branch, tie->pos, tie->neg};
+    const int self = tie->sw ? tie->branch : 0;
+    const int row[OSDI_TIE_ENTRIES] = {tie->pos, tie->neg, tie->branch,
+                                       tie->branch, self};
+    const int col[OSDI_TIE_ENTRIES] = {tie->branch, tie->branch, tie->pos,
+                                       tie->neg, self};
 
-    for (int e = 0; e < 4; e++) {
+    for (int e = 0; e < OSDI_TIE_ENTRIES; e++) {
       tie->ptr[e] = NULL;
       tie->csc[e] = NULL;
       tie->cx[e] = NULL;
@@ -1036,6 +1178,24 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
        * temperature updates behind it */
       keep_setup_pairs(descr, inst, extra_inst_data, temp);
 
+      /* The pairs that a sweep of the temperature switches, if this is
+       * the setup that OSDItempSweep() has asked for: the nodes and the
+       * ties below are made as if the module had them off, and
+       * make_switches() gives each a branch. Any other setup has none. */
+      bool *collapsed = (bool *)(((char *)inst) + descr->collapsed_offset);
+      if (extra_inst_data->sw_pending) {
+        extra_inst_data->sw_pending = false;
+      } else {
+        tfree(extra_inst_data->sw_pairs);
+      }
+      if (extra_inst_data->sw_pairs) {
+        for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+          if (extra_inst_data->sw_pairs[k]) {
+            collapsed[k] = false;
+          }
+        }
+      }
+
       /* setup the instance nodes */
 
       uint32_t num_nodes =
@@ -1044,6 +1204,11 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       uint32_t flow;
       err = make_ties(ckt, descr, inst, gen_inst, extra_inst_data, term_group,
                       connected_terminals, &num_nodes, &tied, &flow);
+      /* the flags are what the module said again */
+      if (extra_inst_data->sw_pairs) {
+        memcpy(collapsed, extra_inst_data->setup_collapsed,
+               sizeof(bool) * descr->num_collapsible);
+      }
       if (err) {
         free(tied);
         free(node_repr);
@@ -1082,8 +1247,14 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       }
       write_node_mapping(descr, inst, node_ids);
 
+      /* the branches of the pairs that a sweep of the temperature switches */
+      err = make_switches(ckt, descr, inst, gen_inst, extra_inst_data,
+                          collapsed);
+
       /* now that we have the node mapping we can create the matrix entries */
-      err = init_matrix(matrix, descr, inst);
+      if (!err) {
+        err = init_matrix(matrix, descr, inst);
+      }
       if (!err) {
         err = init_tie_matrix(matrix, extra_inst_data);
       }
@@ -1202,11 +1373,17 @@ int OSDIpzSetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
  * the setup: it is the pair of a branch of the module among the ties of
  * the instance, which has the current of the branch at the reference
  * node, or the pair of the two ends of such a branch. The module's own
- * equation is that branch, with the tie and without it. */
+ * equation is that branch, with the tie and without it. Or it is a pair
+ * that a sweep of the temperature switches, extra->sw_pairs: this setup
+ * has a branch for it, see make_switches(), or the next one will have. */
 static bool pair_followed(const OsdiDescriptor *descr,
                           const OsdiExtraInstData *extra, uint32_t pair) {
   uint32_t node_1 = descr->collapsible[pair].node_1;
   uint32_t node_2 = descr->collapsible[pair].node_2;
+
+  if (extra->sw_pairs && extra->sw_pairs[pair]) {
+    return true;
+  }
 
   for (uint32_t k = 0; k < extra->num_ties; k++) {
     const OsdiTie *tie = &extra->ties[k];
@@ -1268,6 +1445,61 @@ static void take_own_branches(const OsdiDescriptor *descr, void *inst,
       }
     }
   }
+}
+
+/* Which of the branches that a sweep of the temperature switches are
+ * branches of 0 V at this moment, in the whole circuit: `closed` of each.
+ *
+ * A branch whose module joins its two nodes (`on`) is one, unless the two
+ * are joined without it. Two branches of 0 V between two nodes, or a ring
+ * of them, are a loop of voltage sources with any current in it, and the
+ * matrix is singular: two instances of one module between the same two
+ * nodes have that as soon as both join them. What joins two nodes without
+ * the branch is a branch of make_ties() of any instance, a branch of a
+ * module while that has its tie on, and a branch of this kind that was
+ * closed before it, in the order of the device types, the models and the
+ * instances. A branch that stays open so has no current, as a tie of
+ * make_ties() that is not made has none.
+ *
+ * This runs behind every temperature update of a module, see
+ * setup_again(), while the circuit has such branches. The update of the
+ * last module that changes anything leaves what holds for all of them. */
+static void close_switches(CKTcircuit *ckt) {
+  int *tied = tied_nodes(ckt, true);
+
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (!head || !ft_sim->devices[type]->registry_entry) {
+      continue;
+    }
+    const OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
+    for (GENmodel *gen_model = head; gen_model;
+         gen_model = gen_model->GENnextModel) {
+      for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+           gen_inst = gen_inst->GENnextInstance) {
+        OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+        if (!extra->is_setup) {
+          continue;
+        }
+        for (uint32_t k = 0; k < extra->num_ties; k++) {
+          OsdiTie *tie = &extra->ties[k];
+          if (!tie->sw) {
+            continue;
+          }
+          tie->closed = false;
+          if (tie->on) {
+            int pos = tied_node(tied, tie->pos);
+            int neg = tied_node(tied, tie->neg);
+            if (pos != neg) {
+              tied[pos] = neg;
+              tie->closed = true;
+            }
+          }
+        }
+      }
+    }
+  }
+  tfree(tied);
 }
 
 /* Say that the temperature has changed what instances of a module join,
@@ -1347,7 +1579,7 @@ static void warn_temp_pairs(const OsdiDescriptor *descr,
  * analysis moves and puts back.
  */
 static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
-                       uint32_t inst_flags) {
+                       uint32_t inst_flags, bool *look) {
   OsdiInitInfo init_info;
   OsdiNgspiceHandle handle;
   GENmodel *gen_model;
@@ -1363,6 +1595,8 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
   int num_diff = 0;
   /* the flags of an instance as they were ahead of its call */
   bool *before = NULL;
+  /* and, in a look ahead, as they were when it came here */
+  bool *as_found = NULL;
 
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
@@ -1375,13 +1609,19 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
        gen_model = gen_model->GENnextModel) {
     void *model = osdi_model_data(gen_model);
 
-    handle = (OsdiNgspiceHandle){.kind = 4, .name = gen_model->GENmodName};
+    handle = (OsdiNgspiceHandle){
+        .kind = 4, .name = gen_model->GENmodName, .quiet = look != NULL};
     init_info = new_init_info(0, 0);
     osdi_simparams_inst(sim_params, NULL);
     descr->setup_model((void *)&handle, model, sim_params, &init_info);
     res = handle_init_info(init_info, descr);
     if (res) {
-      errRtn = "OSDI setup_model (OSDItemp)";
+      /* a look ahead leaves the error to the update that the sweep makes */
+      if (look) {
+        res = (OK);
+      } else {
+        errRtn = "OSDI setup_model (OSDItemp)";
+      }
       continue;
     }
 
@@ -1400,7 +1640,8 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
         temp += extra_inst_data->dt;
       }
 
-      handle = (OsdiNgspiceHandle){.kind = 2, .name = gen_inst->GENname};
+      handle = (OsdiNgspiceHandle){
+          .kind = 2, .name = gen_inst->GENname, .quiet = look != NULL};
       /* find number of connected ports to allow evaluation of $port_connected
        * and to handle node collapsing correctly later
        * */
@@ -1417,6 +1658,12 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
        * currents that the loads look at are cleared first, so that one
        * which it does not set is seen. */
       bool *collapsed = (bool *)(((char *)inst) + descr->collapsed_offset);
+      if (look && descr->num_collapsible > 0) {
+        if (!as_found) {
+          as_found = TMALLOC(bool, descr->num_collapsible);
+        }
+        memcpy(as_found, collapsed, sizeof(bool) * descr->num_collapsible);
+      }
       for (uint32_t k = 0; k < extra_inst_data->num_ties; k++) {
         if (extra_inst_data->ties[k].self != UINT32_MAX) {
           collapsed[extra_inst_data->ties[k].pair] = false;
@@ -1450,22 +1697,57 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
       if (compare) {
         take_own_branches(descr, inst, gen_inst, extra_inst_data, collapsed,
                           connected_terminals);
-        for (uint32_t k = 0;
-             !extra_inst_data->temp_told && k < descr->num_collapsible; k++) {
+        /* A look ahead, for OSDItempSweep(): every such pair is one that
+         * the sweep switches, and the next setup gives it a branch. */
+        for (uint32_t k = 0; look && k < descr->num_collapsible; k++) {
+          if (collapsed[k] != extra_inst_data->setup_collapsed[k] &&
+              !pair_followed(descr, extra_inst_data, k)) {
+            if (!extra_inst_data->sw_pairs) {
+              extra_inst_data->sw_pairs = TMALLOC(bool, descr->num_collapsible);
+            }
+            extra_inst_data->sw_pairs[k] = true;
+            extra_inst_data->sw_pending = true;
+            *look = true;
+          }
+        }
+        for (uint32_t k = 0; !look && !extra_inst_data->temp_told &&
+                             k < descr->num_collapsible;
+             k++) {
           if (collapsed[k] != extra_inst_data->setup_collapsed[k] &&
               !pair_followed(descr, extra_inst_data, k)) {
             differs = k;
             break;
           }
         }
+      }
+      /* The branches that a sweep of the temperature switches: whether
+       * the module joins their nodes at this temperature. At the
+       * temperature of the setup it is what the module said there. */
+      for (uint32_t k = 0; k < extra_inst_data->num_ties; k++) {
+        OsdiTie *tie = &extra_inst_data->ties[k];
+        if (tie->sw) {
+          tie->on = switch_says(descr, inst, extra_inst_data, tie,
+                                compare ? collapsed
+                                        : extra_inst_data->setup_collapsed);
+        }
+      }
+      if (compare) {
         for (uint32_t k = 0; k < descr->num_collapsible; k++) {
           collapsed[k] = collapsed[k] || before[k];
         }
       }
+      /* a look ahead leaves the flags as it found them */
+      if (look && descr->num_collapsible > 0) {
+        memcpy(collapsed, as_found, sizeof(bool) * descr->num_collapsible);
+      }
 
       res = handle_init_info(init_info, descr);
       if (res) {
-        errRtn = "OSDI setup_instance (OSDItemp)";
+        if (look) {
+          res = (OK);
+        } else {
+          errRtn = "OSDI setup_instance (OSDItemp)";
+        }
         continue;
       }
       /* The last instance that is found is the first one of the module,
@@ -1500,19 +1782,100 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
     }
   }
   tfree(before);
+  tfree(as_found);
+
+  /* which of the branches that a sweep switches are branches of 0 V now */
+  if (!look && live_switches > 0) {
+    close_switches(ckt);
+  }
   return res;
 }
 
 /* not a setup: the hidden state is kept */
 extern int OSDItemp(GENmodel *inModel, CKTcircuit *ckt) {
-  return setup_again(inModel, ckt, 0);
+  return setup_again(inModel, ckt, 0, NULL);
+}
+
+/* For CKTdoJob(): a sweep of the temperature is about to start, from
+ * `start` to `stop` degrees C in steps of `step`, and the circuit is set
+ * up at its own temperature, which is still the one of the circuit.
+ *
+ * A module can join two of its nodes under a condition on $temperature.
+ * A sweep is one setup of the circuit, whose nodes and branches are those
+ * of the setup at every point. So the modules are asked here, ahead of
+ * the sweep, what they join at each of its temperatures: setup_model and
+ * setup_instance are called as a temperature update calls them, with
+ * nothing printed and nothing solved, for the modules that have pairs at
+ * all. A pair that is not as the setup has it at one of the points, and
+ * that the loads do not follow already, is one that the sweep switches:
+ * it is put down in sw_pairs of its instance, and *again says that there
+ * is one. The caller then sets the circuit up once more, and that setup
+ * gives each such pair a branch that is a wire at the points at which
+ * the module joins the two nodes and nothing at the others, see
+ * make_switches(). A sweep that switches nothing is left as it is.
+ *
+ * The temperatures are those of the sweep: it adds the step to the
+ * temperature of the circuit and ends behind the stop, and so does this.
+ * A temperature update comes behind this call and puts every instance
+ * where it belongs: the one of the setup that the caller makes, or the
+ * one that the sweep makes for its first point. */
+int OSDItempSweep(CKTcircuit *ckt, double start, double stop, double step,
+                  int *again) {
+  double keep = ckt->CKTtemp;
+  bool found = false;
+  bool any = true;
+
+  for (ckt->CKTtemp = start + CONSTCtoK;
+       any && !(SGN(step) * ((ckt->CKTtemp - CONSTCtoK) - stop) >
+                DBL_EPSILON * 1e+03);
+       ckt->CKTtemp += step) {
+    any = false;
+    for (int type = 0; type < DEVmaxnum; type++) {
+      GENmodel *head = ckt->CKThead[type];
+      if (!head || !ft_sim->devices[type]->registry_entry) {
+        continue;
+      }
+      const OsdiDescriptor *descr = osdi_reg_entry_model(head)->descriptor;
+      if (descr->num_collapsible == 0) {
+        continue;
+      }
+      any = true;
+      setup_again(head, ckt, 0, &found);
+    }
+    if (step == 0.0) {
+      break;
+    }
+  }
+  ckt->CKTtemp = keep;
+
+  /* The setup that follows is for the whole circuit: an instance that
+   * has its pairs from an earlier sweep of this run keeps them over it. */
+  for (int type = 0; found && type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (!head || !ft_sim->devices[type]->registry_entry) {
+      continue;
+    }
+    const OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
+    for (GENmodel *gen_model = head; gen_model;
+         gen_model = gen_model->GENnextModel) {
+      for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+           gen_inst = gen_inst->GENnextInstance) {
+        OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+        if (extra->sw_pairs) {
+          extra->sw_pending = true;
+        }
+      }
+    }
+  }
+  *again = found;
+  return (OK);
 }
 
 /* The variables of every instance of one module are put back to what
  * OSDIsetup made them. It is a temperature update that says so: the nodes,
  * the matrix and the states of the instances are left as they are. */
 int osdi_reset_hidden_state(GENmodel *inModel, CKTcircuit *ckt) {
-  return setup_again(inModel, ckt, INIT_HIDDEN_STATE);
+  return setup_again(inModel, ckt, INIT_HIDDEN_STATE, NULL);
 }
 
 /* For CKTdoJob(): an analysis starts.
@@ -1574,9 +1937,20 @@ static void free_setup_data(const OsdiRegistryEntry *entry,
   if (entry->experimental && descr->absdelay_count > 0) {
     free_absdelay_data(extra, descr->absdelay_count);
   }
+  for (uint32_t k = 0; k < extra->num_ties; k++) {
+    if (extra->ties[k].sw) {
+      live_switches--;
+    }
+  }
   tfree(extra->ties);
   extra->num_ties = 0;
   tfree(extra->setup_collapsed);
+  /* The pairs that a sweep of the temperature switches last for the
+   * setup that made their branches. Those that OSDItempSweep() has just
+   * put down are for the setup that follows this unsetup. */
+  if (!extra->sw_pending) {
+    tfree(extra->sw_pairs);
+  }
   free_transition_data(extra, osdi_num_transitions(entry));
   osdi_events_free(extra);
   tfree(extra->load_insts);
@@ -1647,7 +2021,13 @@ extern int OSDIunsetup(GENmodel *inModel, CKTcircuit *ckt) {
  * that is removed after a run ('remcirc', 'reset') still has what its last
  * setup allocated, and the instance is the only one that knows where. */
 extern int OSDIdelete(GENinstance *gen_inst) {
-  free_setup_data(osdi_reg_entry_inst(gen_inst), gen_inst);
+  OsdiRegistryEntry *entry = osdi_reg_entry_inst(gen_inst);
+  OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+
+  free_setup_data(entry, gen_inst);
+  /* also the pairs that were kept for a setup which does not come */
+  extra->sw_pending = false;
+  tfree(extra->sw_pairs);
   return (OK);
 }
 
@@ -1778,7 +2158,7 @@ int OSDIbindCSC(GENmodel *inModel, CKTcircuit *ckt) {
       OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
       for (uint32_t k = 0; k < extra->num_ties; k++) {
         OsdiTie *tie = &extra->ties[k];
-        for (int e = 0; e < 4; e++) {
+        for (int e = 0; e < OSDI_TIE_ENTRIES; e++) {
           if (!tie->ptr[e]) {
             continue;
           }
@@ -1845,7 +2225,7 @@ int OSDIupdateCSC(GENmodel *inModel, CKTcircuit *ckt, bool complex) {
       OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
       for (uint32_t k = 0; k < extra->num_ties; k++) {
         OsdiTie *tie = &extra->ties[k];
-        for (int e = 0; e < 4; e++) {
+        for (int e = 0; e < OSDI_TIE_ENTRIES; e++) {
           if (tie->csc[e]) {
             tie->ptr[e] = complex ? tie->cx[e] : tie->csc[e];
           }

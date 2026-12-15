@@ -1,0 +1,13 @@
+* tests/osdi: two instances with the same tie, which the temperature switches
+* nh1 and nh2 are tie_hot of tieres.va between the same two nodes. Up to
+* 350 K each has a wire from a to b: two branches of 0 V between two nodes
+* are a loop, and one of them is all that the circuit can have. Above,
+* two times 9 kOhm and 1 mA join a and b: 24/11 V at b.
+va a 0 dc 3
+rb b 0 1k
+vc1 c1 0 dc 0
+vc2 c2 0 dc 0
+.model mh tie_hot
+nh1 a b c1 mh
+nh2 a b c2 mh
+.end

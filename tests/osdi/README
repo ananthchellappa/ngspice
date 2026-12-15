@@ -771,7 +771,10 @@ analysis with the error of tie-source.cmd, and there is no sweep.
 col_temp and col_res have the pair of a and n and no current for it:
 the two are made one node, and there is no branch that could follow.
 Part E fails with a library that has no such pair, and part G holds
-nothing with one. Both test files load tie_hot by its name, each from
+nothing with one. sweep-switch.cmd needs the same of tieres_cur.osdi and
+of coltemp_up.osdi: in a sweep of the temperature the pair of a and b of
+tie_hot, and the pair of a and n of col_temp, get a branch that the sweep
+switches. Both test files load tie_hot by its name, each from
 one library, and a card finds a module by its name: the two libraries
 cannot be loaded into one ngspice. The lists have to be read again when
 the files are built again.

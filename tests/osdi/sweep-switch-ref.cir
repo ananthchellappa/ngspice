@@ -1,0 +1,10 @@
+* tests/osdi: a tie to the reference node, which the temperature switches
+* nh is tie_hot of tieres.va with its b at the reference node. Up to 350 K
+* a is at 0 V. Above, 9 kOhm and 1 mA lead from a to the reference node,
+* and a has 1 kOhm to 3 V: 1.8 V at a.
+v1 x 0 dc 3
+r1 x a 1k
+vc c 0 dc 0
+.model mh tie_hot
+nh a 0 c mh
+.end

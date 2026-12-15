@@ -1,0 +1,14 @@
+* tests/osdi: a sweep of the temperature and a transient in one run
+* nh is tie_hot of tieres.va, as in tie-source-hot.cir. Both cards are one
+* setup of the circuit, and the transient comes behind the sweep. The
+* sweep puts the temperature back at its end, and the transient has the
+* circuit as it is at that temperature: 3 V at b with the wire from a to
+* b, at 27 degrees, and 1.2 V without it, at 127.
+va a 0 dc 3
+rb b 0 1k
+vc c 0 dc 0
+.model mh tie_hot
+nh a b c mh
+.dc temp 27 127 100
+.tran 1u 2u
+.end

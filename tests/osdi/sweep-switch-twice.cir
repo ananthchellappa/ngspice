@@ -1,0 +1,20 @@
+* tests/osdi: two sweeps of the temperature in one run, each with a tie of its own to switch
+* nh1 and nh2 are tie_hot of tieres.va, each with 1 kOhm at its b. nh2 is
+* 60 degrees colder than the circuit (dt). ngspice runs the cards of one
+* kind from the last to the first, so the sweep to 127 degrees comes
+* first: nh1 has its wire at 27 degrees and not at 127, and nh2, at -33
+* and at 67 degrees, has it at both. The sweep to 147 degrees starts on
+* the setup of the first one and finds that nh2, at 87 degrees, takes its
+* wire back too. The circuit is set up once more, and nh1 keeps what the
+* first sweep found for it: 3 V at b1 and at b2 at 27 degrees, and 1.2 V
+* at both at 147.
+va a 0 dc 3
+rb1 b1 0 1k
+rb2 b2 0 1k
+vc c 0 dc 0
+.model mh tie_hot
+nh1 a b1 c mh
+nh2 a b2 c mh dt=-60
+.dc temp 27 147 120
+.dc temp 27 127 100
+.end

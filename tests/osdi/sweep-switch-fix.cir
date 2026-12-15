@@ -1,0 +1,13 @@
+* tests/osdi: a tie that the temperature switches, beside one that stays
+* nh1 and nh2 are tie_hot of tieres.va between the same two nodes. nh1 has
+* its own temperature, 27 degrees, and its wire from a to b at every point
+* of a sweep. nh2 follows the sweep. b is at 3 V throughout, and the wire
+* of nh2 would be a second branch of 0 V between a and b.
+va a 0 dc 3
+rb b 0 1k
+vc1 c1 0 dc 0
+vc2 c2 0 dc 0
+.model mh tie_hot
+nh1 a b c1 mh temp=27
+nh2 a b c2 mh
+.end

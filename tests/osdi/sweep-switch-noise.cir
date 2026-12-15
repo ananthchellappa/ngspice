@@ -1,0 +1,15 @@
+* tests/osdi: a sweep of the temperature and a noise analysis in one run
+* nh is tie_hot of tieres.va, as in tie-source-hot.cir. Both cards are one
+* setup of the circuit, and the noise analysis comes behind the sweep,
+* with the circuit as it is at the temperature that the sweep puts back.
+* At 27 degrees b is at a, which a source holds: no noise at b. At 127
+* degrees rb, 1 kOhm, sees the 9 kOhm of the module beside it: 4.2 nV per
+* root Hz at b, 0.13 uV over the 1 kHz of the analysis.
+va a 0 dc 3 ac 1
+rb b 0 1k
+vc c 0 dc 0
+.model mh tie_hot
+nh a b c mh
+.dc temp 27 127 100
+.noise v(b) va lin 2 1k 2k
+.end

@@ -111,7 +111,15 @@ typedef struct OsdiEventState OsdiEventState;
  * or the module's, which has both among its nodes and is in this list so
  * that no second branch is made between the two nodes, and so that a load
  * can see whether the module's equation is that of such a branch:
- * ties_hold() in osdiload.c. */
+ * ties_hold() in osdiload.c.
+ *
+ * A third kind is a branch of the loader for a pair that a sweep of the
+ * temperature switches (`sw`): the module joins the two nodes at some
+ * points of the sweep and not at others. Both nodes are nodes of the
+ * circuit throughout, and the branch is a branch of 0 V while the module
+ * joins them and carries no current while it does not, see
+ * make_switches() and close_switches() in osdisetup.c. */
+#define OSDI_TIE_ENTRIES 5
 typedef struct OsdiTie {
   int pos, neg; /* the nodes of the circuit, 0 for the reference node; the
                  * current of the branch flows from pos to neg */
@@ -120,11 +128,14 @@ typedef struct OsdiTie {
   /* The entries (pos, branch), (neg, branch), (branch, pos) and
    * (branch, neg), which are loaded with 1, -1, 1 and -1: NULL where pos or
    * neg is the reference node, and all four for a branch of the module.
+   * The fifth is (branch, branch), of a branch that a sweep switches
+   * alone: it is loaded with 1 while the branch is open, which is the
+   * equation "the current is 0", and the other four are not loaded then.
    * ptr is what the loads write through; csc and cx are for KLU, as
    * delay_jac_y_csc and delay_jac_y_cx below. */
-  double *ptr[4];
-  double *csc[4];
-  double *cx[4];
+  double *ptr[OSDI_TIE_ENTRIES];
+  double *csc[OSDI_TIE_ENTRIES];
+  double *cx[OSDI_TIE_ENTRIES];
   /* A branch of the module: the entry of the module's Jacobian in the row
    * and the column of its current, by its index in the descriptor, the
    * pair of the descriptor that has that current at the reference node
@@ -142,6 +153,14 @@ typedef struct OsdiTie {
   uint32_t end[2];
   bool on;
   bool told;
+  /* A branch that a sweep of the temperature switches: pair is its pair
+   * of the descriptor, on says that the module joins the two nodes at
+   * this temperature, and closed that the branch is the one of 0 V that
+   * joins them. A branch that is on stays open where the two nodes are
+   * joined without it, since two branches of 0 V between two nodes are a
+   * loop: close_switches() in osdisetup.c. */
+  bool sw;
+  bool closed;
 } OsdiTie;
 
 typedef struct OsdiExtraInstData {
@@ -207,6 +226,16 @@ typedef struct OsdiExtraInstData {
   bool *setup_collapsed;
   double setup_temp;
   bool temp_told;
+
+  /* The pairs that a sweep of the temperature switches for this instance,
+   * one flag for each pair of the descriptor, or NULL: OSDItempSweep() in
+   * osdisetup.c has found that the module joins the two nodes at some
+   * temperatures of the sweep and not at others. sw_pending says that the
+   * setup which makes their branches is still to come: that setup keeps
+   * the flags, and the unsetup behind it frees them, so that they last
+   * for one setup of the circuit, the one of the sweep. */
+  bool *sw_pairs;
+  bool sw_pending;
 
   /* transition(): one state per call site of the module, in the order of
    * descr->transitions. NULL if the module has none. */
@@ -531,6 +560,10 @@ extern void osdi_load_ties(const OsdiExtraInstData *extra);
 typedef struct OsdiNgspiceHandle {
   uint32_t kind;
   char *name;
+  /* What the module prints through this handle is dropped: the call is
+   * one that the user did not ask for, see OSDItempSweep() in
+   * osdisetup.c. */
+  bool quiet;
 } OsdiNgspiceHandle;
 
 /* The strings that a module can ask for with $simparam$str, in the order

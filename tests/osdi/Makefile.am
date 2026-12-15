@@ -386,25 +386,47 @@
 ## loader.
 ##
 ## collapse-temp.cmd and collapse-temp-up.cmd are for a tie that the
-## temperature switches in a sweep of it, which is one setup of the
-## circuit: the nodes and the branches of an instance stay those of the
-## setup, whatever the module says of its ties at a later point. They fail
-## on a loader that says nothing where the circuit does not follow the
-## module: a tie with a branch of the loader that the module takes back
-## or brings on, and an inner net that was made one node with a terminal.
-## The warning names the first such instance of a module, the two nodes
-## and both temperatures, once in a setup however many points come behind
-## it, and the sweep goes on; the values that the tests hold are those of
-## the points at which the circuit is what the module is. They also fail
-## on a loader that warns of a branch which the module's own equation
-## carries, in a setup with the tie or in one without it, of an analysis
-## that sets the circuit up at its temperature, or of a tie that a
-## sensitivity analysis switches by moving a parameter. With the library
-## of the release compiler, a branch that comes on behind a setup without
-## it and whose equation is that of a source ends the sweep with the
-## error of tie-source.cmd; the test fails on a loader that goes on
-## there. Each library has a test of its own, since a card finds a module
-## by its name.
+## temperature switches behind the setup of the circuit: the nodes and
+## the branches of an instance stay those of the setup, whatever the
+## module says of its ties later. A sweep of the temperature announces
+## its temperatures and is set up for them, see sweep-switch.cmd below.
+## collapse-temp.cmd has a temperature that nothing announces: an
+## instance is given one in a transient that is stopped, and a
+## temperature update follows. It fails on a loader that says nothing
+## where the circuit does not follow the module: a tie with a branch of
+## the loader that the module takes back or brings on, and an inner net
+## that was made one node with a terminal. The warning names the first
+## such instance of a module, the two nodes and both temperatures, once
+## in a setup however many updates come behind it, and the transient goes
+## on; the values that the test holds are those of the circuit as it was
+## set up. It also fails on a loader that warns of a branch which the
+## module's own equation carries, in a setup with the tie or in one
+## without it, of an analysis that sets the circuit up at its
+## temperature, or of a tie that a sensitivity analysis switches by
+## moving a parameter. With the library of the release compiler, a branch
+## that comes on in a sweep behind a setup without it and whose equation
+## is that of a source ends the sweep with the error of tie-source.cmd;
+## collapse-temp-up.cmd fails on a loader that goes on there. Each
+## library has a test of its own, since a card finds a module by its
+## name.
+##
+## sweep-switch.cmd is for a sweep of the temperature across the point at
+## which a module switches a tie. The modules are asked ahead of the
+## sweep what they join at each of its temperatures, and the circuit is
+## set up with a branch for each pair of nodes that is not the same
+## throughout: a wire at the points at which the module joins the two,
+## and nothing at the others. The test holds the values of every point,
+## which are those of an analysis at each temperature alone: a tie
+## between two terminals, with a net inside the module and to the
+## reference node, up and down, over three points, with a second sweep
+## inside and outside, with two instances between the same two nodes,
+## which would be a loop of two wires, beside an instance that keeps its
+## wire, with a nodeset, in two sweeps of one run, and with a transient
+## and a noise analysis behind the sweep in one run, each with KLU and
+## with Sparse. It fails on a loader that leaves the circuit as it was
+## set up, with or without a warning, on one that closes a loop, on one
+## that forgets in a second sweep what the first has found, and on one
+## that leaves such a branch behind for the next analysis.
 ##
 ## instance-net.cmd is for a net inside an instance that an analysis is
 ## given as its output, n1#mid of the divider of unconn.va: tf, sens and
@@ -488,6 +510,7 @@ TESTS = \
 	collapse-branch-name.cmd collapse-branch-loop.cmd \
 	tie-source.cmd tie-source-cur.cmd \
 	collapse-temp.cmd collapse-temp-up.cmd \
+	sweep-switch.cmd \
 	instance-net.cmd \
 	simparamstr-analyses.cmd simparamstr-names.cmd simparamstr-cwd.cmd \
 	simparamstr-threads.cmd simparamstr-unknown.cmd
@@ -611,6 +634,11 @@ EXTRA_DIST = \
 	collapse-temp.cir collapse-temp-res.cir collapse-temp-two.cir \
 	collapse-temp.once collapse-temp.expect collapse-temp.absent \
 	collapse-temp-up.expect collapse-temp-up.absent \
+	collapse-temp-stop.cir collapse-temp-stop-col.cir \
+	collapse-temp-stop-two.cir \
+	sweep-switch-par.cir sweep-switch-fix.cir sweep-switch-ref.cir \
+	sweep-switch-ns.cir sweep-switch-twice.cir \
+	sweep-switch-run.cir sweep-switch-noise.cir sweep-switch.absent \
 	instance-net.cir instance-net-card.cir instance-net-tied.cir \
 	instance-net-alter.cir instance-net.once \
 	simstr.va simstr_hs.osdi simstr_compact.osdi \

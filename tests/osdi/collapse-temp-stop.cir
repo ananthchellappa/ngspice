@@ -1,0 +1,16 @@
+* tests/osdi: a tie that a change of temperature in a stopped transient switches
+* nh is tie_hot of tieres.va, as in tie-source-hot.cir: 3 V at b up to 350 K,
+* and 1.2 V above.
+* d1 is there for its model: 'altermod' of a model in a transient that is
+* stopped makes the temperature update of every device, and that update
+* tells an instance the temperature which 'alter' has given it. No sweep
+* has announced that temperature, and the circuit stays as it was set up.
+va a 0 dc 3
+rb b 0 1k
+vc c 0 dc 0
+.model mh tie_hot
+nh a b c mh
+vd d 0 dc 0.6
+d1 d 0 dmod
+.model dmod d is=1e-14
+.end
