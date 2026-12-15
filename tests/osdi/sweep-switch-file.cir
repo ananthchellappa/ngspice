@@ -1,0 +1,17 @@
+* tests/osdi: a tie that the temperature switches, in front of a table in a file
+* nf is sw_ftab and nn and no are sw_fname of swfile.va, each with 0.5 V
+* across it and a source of 0 V that reads its current. nf and nn read
+* sweep-switch-file.tbl, and no the file that its model card names. Up to
+* 340 K each has a wire from a to its inner net and the current is that of
+* its table at 0.5 V; above, 1 kOhm is in front of the table.
+va a 0 dc 0.5
+vf a af dc 0
+vn a an dc 0
+vo a ao dc 0
+.model mf sw_ftab
+.model mn sw_fname
+.model mo sw_fname fname="Sweep-Switch-File-2.tbl"
+nf af 0 mf
+nn an 0 mn
+no ao 0 mo
+.end

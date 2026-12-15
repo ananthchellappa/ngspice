@@ -495,7 +495,10 @@ module is told, ahead of the sweep, temperatures that it was not told
 before. Two modules whose instance keeps something from call to call,
 the samples of a `$table_model()` that the setup code writes and those
 that the initial step assigns, are in part U since 2026-12-15, see
-below; a module that keeps something else was not tried. A sweep that is interrupted and resumed, more than three
+below, and two whose samples are in a file that the compiled library
+reads itself are in `sweep-switch-file.cmd`; a module that keeps
+something else was not tried. A sweep that is interrupted and resumed,
+more than three
 threads, and a build without KLU or without OpenMP were not run. Each
 pair that switches is one unknown more; what that costs in a large
 circuit was not measured. The compiler could mark the pairs whose
@@ -543,6 +546,18 @@ of the loader, no "singular" and no "aborted" is printed.
   0.499750 mA through the second; the same down, in an `op` at 127 and
   at 27 degrees behind the sweeps, and in a sweep behind those. The
   values are worked out by hand and held to 1e-11 A above 340 K.
+- `sweep-switch-file.cmd`. Added 2026-12-15, behind the change, with
+  `swfile_cur.osdi`: the same pair in front of a `$table_model()` whose
+  samples are in a file, which the compiled library reads itself.
+  `sw_ftab` names the file in the call and `sw_fname` in a string
+  parameter, on one card a name with capitals. The test writes the
+  files. With 0.5 V across each, swept from 27 over 77 to 127 degrees:
+  1 A and twice 0.499750 mA with the samples (0, 0), (1, 2) and
+  (2, 10), and 2 A and twice 0.499875 mA with (1, 4) in the other
+  file; the same down, in a sweep from 0 to 50 degrees, which switches
+  nothing, in an `op` at 127 and at 27 degrees behind the sweeps, and,
+  with 3 A at 27 degrees, in a sweep behind a change of the first file
+  to (1, 6).
 
 On the build before the change the test fails in part A: "expected
 v(b) = 3 at 27 degrees and 1.2 at 127 (off by 1.8)". Four changes of
@@ -579,6 +594,18 @@ built with wrote the path of the source into it; it is built again
 with one that names the file alone, see `tests/osdi/README`. With the part,
 `tests/osdi` has its 115 PASS and the whole suite 747 PASS and the one
 FAIL as before.
+
+`sweep-switch-file.cmd` passed when it was written as well, and no
+change of the loader was built against it. Copies of it fail: with the
+file left as it was where the test changes it, by 2 A; with the second
+file written under a name without capitals, since the library cannot
+open the file that the card names; and with the current of the wire
+expected above 340 K, by 1 A. The test alone has nothing under
+valgrind, and a copy with three threads passes. 400 instances of
+`sw_fname` on one file of 1.4 MB take 0.11 s for an operating point and
+two sweeps, one of them across the switch: the file is not read once
+for each instance. With the test, `tests/osdi` has 116 PASS and the
+whole suite 748 PASS and the one FAIL as before.
 
 `make check` in `tests/osdi`: 115 PASS, 114 before and the new
 test. The whole suite: 747 PASS and 1 FAIL, 746 and that

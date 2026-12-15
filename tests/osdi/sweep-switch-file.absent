@@ -1,0 +1,13 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# Every point of every sweep is the circuit of its temperature: nothing is
+# left as it was set up, and no instance is named in a warning.
+^Warning: n
+# No sweep ends early and no error names an instance.
+^Error: n
+singular
+aborted
+# Every file is found and is a table.
+cannot be opened
+is no number

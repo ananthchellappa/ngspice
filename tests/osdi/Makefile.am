@@ -432,6 +432,16 @@
 ## asking them ahead what they join, a setup at each temperature of the
 ## sweep, has to leave every point the samples of an analysis alone.
 ##
+## sweep-switch-file.cmd is the same for the two modules of swfile.va,
+## whose $table_model() has its samples in a file. The compiled module
+## reads the file itself, in the directory that the simulator runs in:
+## the test writes its two files there and removes them. It holds the
+## values of a sweep up and down across the switch and of one that
+## stays below it, of an analysis at each temperature behind them, and
+## of a sweep behind a change of the file, which has the new samples,
+## each with KLU and with Sparse. It fails as well on a ngspice that
+## hands the module the name of a file without its capitals.
+##
 ## instance-net.cmd is for a net inside an instance that an analysis is
 ## given as its output, n1#mid of the divider of unconn.va: tf, sens and
 ## noise, with KLU and with Sparse, as the first analysis of the circuit,
@@ -514,7 +524,7 @@ TESTS = \
 	collapse-branch-name.cmd collapse-branch-loop.cmd \
 	tie-source.cmd tie-source-cur.cmd \
 	collapse-temp.cmd collapse-temp-up.cmd \
-	sweep-switch.cmd \
+	sweep-switch.cmd sweep-switch-file.cmd \
 	instance-net.cmd \
 	simparamstr-analyses.cmd simparamstr-names.cmd simparamstr-cwd.cmd \
 	simparamstr-threads.cmd simparamstr-unknown.cmd
@@ -644,6 +654,8 @@ EXTRA_DIST = \
 	sweep-switch-ns.cir sweep-switch-twice.cir \
 	sweep-switch-run.cir sweep-switch-noise.cir sweep-switch.absent \
 	swtable.va swtable_cur.osdi sweep-switch-table.cir \
+	swfile.va swfile_cur.osdi sweep-switch-file.cir \
+	sweep-switch-file.absent \
 	instance-net.cir instance-net-card.cir instance-net-tied.cir \
 	instance-net-alter.cir instance-net.once \
 	simstr.va simstr_hs.osdi simstr_compact.osdi \
@@ -656,11 +668,12 @@ EXTRA_DIST = \
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
 # idtref-conv-floor.cmd that of 'rusage rejected' and 'rusage traniter',
 # the first four threads-*.cmd and simparamstr-threads.cmd that of
-# 'version -f'.
+# 'version -f'. sweep-switch-file.cmd writes the two files of its tables.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	save-text-array.raw threads-results.raw \
 	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp \
-	simparamstr-threads.tmp
+	simparamstr-threads.tmp \
+	sweep-switch-file.tbl Sweep-Switch-File-2.tbl
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

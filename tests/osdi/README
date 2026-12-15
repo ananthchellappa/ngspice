@@ -764,6 +764,33 @@ a setup at each temperature of the sweep before its first point, and
 every point has to have the samples of an analysis at its temperature
 alone all the same.
 
+swfile_cur.osdi is the library of sweep-switch-file.cmd, built of
+swfile.va in the same way:
+
+    openvaf-r --target_cpu generic -o swfile_cur.osdi swfile.va
+
+It is built here with a binary that was given as a build of that
+compiler's commit 0dac17bc (2026-12-15) and has the sha256
+cf90c7bb7f15fdb5f5736df7c211740975a5660ff86405d767595e72577b6033; a
+$table_model() with its samples in a file is in that compiler from its
+commit b990ddca. Two builds, in two directories of different names, are
+the same 66496 bytes (sha256
+dc0ecb42a506519cb3b86586536c39fdac871c07c6437d68f652ec6e77337fa2), and
+the source is named in the library without its directory. The file has
+the mode 755, says OSDI 0.5, with two descriptors of 416 bytes, and
+objdump finds no VEX- or EVEX-encoded instruction in it. Both modules
+have an inner net n with the pair (a, n), which the temperature switches
+at 340 K, and a $table_model() between n and b whose samples are in a
+file: sw_ftab names the file in the call and sw_fname in a string
+parameter. The library reads the file itself. It needs fopen, fread,
+ferror, fclose and strtod of the C library for it, beside malloc,
+realloc and free (nm -D --undefined-only), and the descriptor has
+nothing for it. A name without a directory is looked for in the
+directory that the simulator runs in, which in 'make check' is the
+directory of the build: the test writes its two files there with 'echo'
+and removes them, and 'make clean' removes what a run that failed has
+left.
+
 What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
 is what each says of the pairs of its modules, read as the list of
 collapse_compact.osdi above; R is the reference node:
