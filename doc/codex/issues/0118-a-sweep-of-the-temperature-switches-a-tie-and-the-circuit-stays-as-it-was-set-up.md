@@ -616,6 +616,17 @@ and in a file. Every point of the sweeps, up, down, below and above the
 switch, is that of an analysis at its temperature alone to 3e-15, with
 KLU and with Sparse, and valgrind has nothing.
 
+Also tried by hand on 2026-12-15 and held by no test: three modules of
+the compiler's commit b9c028fc with a noise current whose power is a
+table (`noise_table` with its pairs in the module, `noise_table_log`,
+and `noise_table` with its pairs in a file) behind a pair that switches
+at 340 K. A noise analysis before and after sweeps of the temperature
+up, down, below and above the switch, at 27 and at 127 degrees C, has
+at every frequency the value worked out by hand for the circuit of its
+temperature to 3e-16, with KLU and with Sparse, 144 values, and
+valgrind has nothing on the one run under it. The noise code of the
+loader is not changed by this issue.
+
 `make check` in `tests/osdi`: 115 PASS, 114 before and the new
 test. The whole suite: 747 PASS and 1 FAIL, 746 and that
 one before: `tests/regression/pipe/resource-keyword-case.cmd`.
