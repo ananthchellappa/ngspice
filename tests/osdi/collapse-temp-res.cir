@@ -1,0 +1,9 @@
+* tests/osdi: an inner net at its terminal under a real parameter, for a sensitivity analysis
+* nq is col_res of coltemp.va with r = 0: n at a, and r Ohm from a to n
+* with any other r, with 1 kOhm from n to b in both. a is at 3 V and b has
+* 1 kOhm to the reference node: 1.5 V at b.
+va a 0 dc 3
+rb b 0 1k
+.model mq col_res
+nq a b mq r=0
+.end

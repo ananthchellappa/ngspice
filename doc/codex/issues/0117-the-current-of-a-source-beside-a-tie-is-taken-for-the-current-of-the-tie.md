@@ -354,9 +354,12 @@ this change and not of it. The error of this change is printed in
   `tie_hot` with `option temp=127` and `dc temp 127 27 -100` has 1.2 V
   at both points, where 3 V is right at 27 degrees, without a message,
   on the build before this change and after it. `tie_temp` in the same
-  sweep has 1.5 V and 3 V. Nothing was measured for a tie that the
-  loader carries out with a branch of its own, or for two nodes that
-  were made one, where the module takes the tie back in a sweep.
+  sweep has 1.5 V and 3 V. A tie that the loader carries out with a
+  branch of its own, and two nodes that were made one, where the module
+  takes the tie back in a sweep, are measured in issue 0118, which has
+  a warning for these and leaves their values as they are. The sweep of
+  `tie_hot` above ends at 27 degrees with the error of this issue since
+  then, and `tie_temp` in it has no message.
 - **`alter` in a stopped transient.** `alter` of the parameter `tie` of
   `tie_sw` in a transient that `stop when time > 2n` has stopped, and
   `resume`, ends with "Timestep too small; time = 2.008e-09, timestep =

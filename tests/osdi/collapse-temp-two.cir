@@ -1,0 +1,15 @@
+* tests/osdi: two instances whose tie the temperature switches, beside a branch that follows it
+* nh1 and nh2 are tie_hot of tieres.va, as nh of tie-source-hot.cir, each
+* with 1 kOhm at its b, and nt is tie_temp, as nt of tie-source-temp.cir.
+* a is at 3 V and c is held at 0 V: 3 V at b1, b2 and b3 at 27 degrees.
+va a 0 dc 3
+rb1 b1 0 1k
+rb2 b2 0 1k
+rb3 b3 0 1k
+vc c 0 dc 0
+.model mh tie_hot
+.model mt tie_temp
+nh1 a b1 c mh
+nh2 a b2 c mh
+nt a b3 mt
+.end

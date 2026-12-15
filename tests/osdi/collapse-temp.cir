@@ -1,0 +1,10 @@
+* tests/osdi: an inner net that the temperature takes from its terminal
+* nc is col_temp of coltemp.va: n at a up to 350 K, and 1 kOhm from a to n
+* above, with 1 kOhm from n to b in both. a is at 3 V and b has 1 kOhm to
+* the reference node: 1.5 V at b at 27 degrees, and 1 V with n at 2 V at
+* 127.
+va a 0 dc 3
+rb b 0 1k
+.model mc col_temp
+nc a b mc
+.end

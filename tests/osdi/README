@@ -707,6 +707,75 @@ it is that the module has the tie off above 350 K and on below, so that
 a sweep of the temperature downwards comes, in one setup that has the
 tie, from a point without it to a point with it.
 
+tieres.va once more, with the compiler of the fork, without '-s':
+
+    openvaf-r --target_cpu generic -o tieres_cur.osdi tieres.va
+
+tieres_cur.osdi is built with a binary that was given as the build of
+that compiler's commit 89ea035e (2026-12-14) and has the sha256
+971dbe97f8f2c904a1d418dc2aa8da6737e0aebc3d466ecee73d2245130619e3. The
+file was given with it and has not been built again here. It has 38160
+bytes (sha256
+1bd6eb96ce843fb1c0291caf12c4dc8349827985baba6aa318d3177aaa6e5215) and
+the mode 755, says OSDI 0.5, with a descriptor of 416 bytes, and objdump
+finds no VEX- or EVEX-encoded instruction in it.
+
+coltemp.va, with the release compiler, the binary of tiepar_up.osdi and
+tieres_up.osdi (sha256
+ca1037be094cbfecb1249a1f220c9c390bc265015dd177ec27800ed365d6ef3a),
+without '-s':
+
+    openvaf-r --target_cpu generic -o coltemp_up.osdi coltemp.va
+
+That binary builds it to the same 27616 bytes again, also in another
+directory (sha256
+8261846492d7d10f4b7c46db159a60a53352c05c5f69c69f6a6b5641f626971f), and
+has no warning for it. The file has the mode 755, says OSDI 0.4, with a
+descriptor of 360 bytes, and objdump finds no VEX- or EVEX-encoded
+instruction in it. Its two modules have an inner net n that is one node
+with the terminal a while a tie is on, V(a, n) <+ 0, and has a resistor
+to a otherwise: the temperature switches the tie in col_temp, and a real
+parameter in col_res.
+
+What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
+is what each says of the pairs of its modules, read as the list of
+collapse_compact.osdi above; R is the reference node:
+
+    file             module    nodes behind the terminals  pairs
+    tieres_up.osdi   tie_res   flow(br)                    (a, b) (flow(br), R)
+    tieres_up.osdi   tie_temp  flow(br)                    (a, b) (flow(br), R)
+    tieres_up.osdi   tie_hot   flow(a,b)                   (a, b) (flow(a,b), R)
+    tieres_cur.osdi  tie_res   flow(br)                    (a, b) (flow(br), R)
+    tieres_cur.osdi  tie_temp  flow(br)                    (a, b) (flow(br), R)
+    tieres_cur.osdi  tie_hot   flow(a,b)                   (a, b)
+    coltemp_up.osdi  col_temp  n                           (a, n)
+    coltemp_up.osdi  col_res   n                           (a, n)
+
+tie_res and tie_temp are the same in both libraries: the current of
+their branch has the pair with the reference node, the branch of the
+tie is the module's, and a setup with the tie follows the module when
+the temperature or the parameter takes the tie back. A setup without
+the tie has the unknown of that current, and takes the branch for the
+module's where the temperature brings the tie on: part D of both tests.
+In tieres_up.osdi tie_hot says of flow(a,b) what tie_temp says of
+flow(br), and part C of collapse-temp-up.cmd needs that: the current is
+taken for a branch of the module at that point, and its equation, which
+is that of the source, ends the sweep. tie_hot differs in the other
+library.
+In tieres_cur.osdi it has the pair of a and b alone, the current of its
+source is a node like any other, and the tie gets a branch of the
+loader, which stays when the temperature takes the tie back and is not
+made when the temperature brings it on. Part A of collapse-temp.cmd
+needs that: with the second pair, a setup that has the tie ends its
+analysis with the error of tie-source.cmd, and there is no sweep.
+col_temp and col_res have the pair of a and n and no current for it:
+the two are made one node, and there is no branch that could follow.
+Part E fails with a library that has no such pair, and part G holds
+nothing with one. Both test files load tie_hot by its name, each from
+one library, and a card finds a module by its name: the two libraries
+cannot be loaded into one ngspice. The lists have to be read again when
+the files are built again.
+
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
 

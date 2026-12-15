@@ -1,0 +1,24 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# A. tie_hot, set up at 27 degrees with the tie: at the hot end of the
+# sweep the module has taken it back. One line in the round with KLU and
+# one, with another hot end, in the round with Sparse. An operating point
+# of D that had a warning would have one of these a second time.
+^Warning: nh: module tie_hot: does not join a and b at 127 degrees C, and did in the setup, at 27\.$
+^Warning: nh: module tie_hot: does not join a and b at 137 degrees C, and did in the setup, at 27\.$
+# B. The same module, set up at the hot end without the tie: at 27 degrees
+# it has the tie.
+^Warning: nh: module tie_hot: joins a and b at 27 degrees C, and did not in the setup, at 127\.$
+^Warning: nh: module tie_hot: joins a and b at 27 degrees C, and did not in the setup, at 137\.$
+# E. col_temp, an inner net that the setup made one node with its terminal.
+^Warning: nc: module col_temp: does not join a and n at 127 degrees C, and did in the setup, at 27\.$
+^Warning: nc: module col_temp: does not join a and n at 137 degrees C, and did in the setup, at 27\.$
+# H. Set up at 17 degrees and swept over two points at which the module
+# has taken the tie back, 77 and 127 degrees: one line, whichever of the
+# two it names. A loader that says it at every point has two.
+^Warning: nh: module tie_hot: does not join a and b at [0-9.]* degrees C, and did in the setup, at 17\.$
+# F. Two instances of tie_hot in one circuit: one line, for the first of
+# them, and the number of the instances, which no other part has.
+^Warning: nh1: module tie_hot: does not join a and b at 127 degrees C, and did in the setup, at 27\.$
+^    This is one of [0-9]* instances of the module that differ so from the setup\.$

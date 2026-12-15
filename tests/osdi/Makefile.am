@@ -385,6 +385,27 @@
 ## library of this fork's compiler, in which the tie gets a branch of the
 ## loader.
 ##
+## collapse-temp.cmd and collapse-temp-up.cmd are for a tie that the
+## temperature switches in a sweep of it, which is one setup of the
+## circuit: the nodes and the branches of an instance stay those of the
+## setup, whatever the module says of its ties at a later point. They fail
+## on a loader that says nothing where the circuit does not follow the
+## module: a tie with a branch of the loader that the module takes back
+## or brings on, and an inner net that was made one node with a terminal.
+## The warning names the first such instance of a module, the two nodes
+## and both temperatures, once in a setup however many points come behind
+## it, and the sweep goes on; the values that the tests hold are those of
+## the points at which the circuit is what the module is. They also fail
+## on a loader that warns of a branch which the module's own equation
+## carries, in a setup with the tie or in one without it, of an analysis
+## that sets the circuit up at its temperature, or of a tie that a
+## sensitivity analysis switches by moving a parameter. With the library
+## of the release compiler, a branch that comes on behind a setup without
+## it and whose equation is that of a source ends the sweep with the
+## error of tie-source.cmd; the test fails on a loader that goes on
+## there. Each library has a test of its own, since a card finds a module
+## by its name.
+##
 ## instance-net.cmd is for a net inside an instance that an analysis is
 ## given as its output, n1#mid of the divider of unconn.va: tf, sens and
 ## noise, with KLU and with Sparse, as the first analysis of the circuit,
@@ -466,6 +487,7 @@ TESTS = \
 	collapse-branch-alter.cmd collapse-branch-analyses.cmd \
 	collapse-branch-name.cmd collapse-branch-loop.cmd \
 	tie-source.cmd tie-source-cur.cmd \
+	collapse-temp.cmd collapse-temp-up.cmd \
 	instance-net.cmd \
 	simparamstr-analyses.cmd simparamstr-names.cmd simparamstr-cwd.cmd \
 	simparamstr-threads.cmd simparamstr-unknown.cmd
@@ -585,6 +607,10 @@ EXTRA_DIST = \
 	tie-source-hot.cir \
 	tie-source.expect tie-source.once tie-source.absent \
 	tie-source-cur.absent \
+	tieres_cur.osdi coltemp.va coltemp_up.osdi \
+	collapse-temp.cir collapse-temp-res.cir collapse-temp-two.cir \
+	collapse-temp.once collapse-temp.expect collapse-temp.absent \
+	collapse-temp-up.expect collapse-temp-up.absent \
 	instance-net.cir instance-net-card.cir instance-net-tied.cir \
 	instance-net-alter.cir instance-net.once \
 	simstr.va simstr_hs.osdi simstr_compact.osdi \

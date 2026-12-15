@@ -350,7 +350,9 @@ static int *tied_nodes(CKTcircuit *ckt) {
 }
 
 /* One branch of 0 V more in the list of the instance, between the nodes
- * pos and neg of the circuit, which are one part from here on. */
+ * pos and neg of the circuit, which are one part from here on. `tied` is
+ * NULL behind the setup, where no branch is made any more: see
+ * take_own_branches(). */
 static OsdiTie *add_tie(OsdiExtraInstData *extra, int *tied, int pos, int neg,
                         int branch) {
   extra->ties = TREALLOC(OsdiTie, extra->ties, extra->num_ties + 1);
@@ -360,7 +362,9 @@ static OsdiTie *add_tie(OsdiExtraInstData *extra, int *tied, int pos, int neg,
   tie->neg = neg;
   tie->branch = branch;
   tie->self = UINT32_MAX;
-  tied[tied_node(tied, pos)] = tied_node(tied, neg);
+  if (tied) {
+    tied[tied_node(tied, pos)] = tied_node(tied, neg);
+  }
   return tie;
 }
 
@@ -736,6 +740,25 @@ static int make_ties(CKTcircuit *ckt, const OsdiDescriptor *descr, void *inst,
   return (OK);
 }
 
+/* The pairs of an instance as setup_instance has just set them, and the
+ * temperature that it was told: what the nodes and the branches of this
+ * setup are made of. setup_again() holds a temperature update against
+ * them. */
+static void keep_setup_pairs(const OsdiDescriptor *descr, void *inst,
+                             OsdiExtraInstData *extra, double temp) {
+  const bool *collapsed =
+      (const bool *)(((char *)inst) + descr->collapsed_offset);
+
+  tfree(extra->setup_collapsed);
+  if (descr->num_collapsible > 0) {
+    extra->setup_collapsed = TMALLOC(bool, descr->num_collapsible);
+    memcpy(extra->setup_collapsed, collapsed,
+           sizeof(bool) * descr->num_collapsible);
+  }
+  extra->setup_temp = temp;
+  extra->temp_told = false;
+}
+
 /* The matrix entries of the branches of 0 V of one instance, see OsdiTie:
  * none in the row and in the column of the reference node, and so none
  * for a branch that is the module's. Under KLU OSDIbindCSC() binds them
@@ -1009,6 +1032,9 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
           free(node_ids);
           return res;
       }
+      /* what the module says of its pairs in this setup, for the
+       * temperature updates behind it */
+      keep_setup_pairs(descr, inst, extra_inst_data, temp);
 
       /* setup the instance nodes */
 
@@ -1172,9 +1198,115 @@ int OSDIpzSetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   return (OK);
 }
 
+/* Whether the loads follow what the module says of its pair `pair` behind
+ * the setup: it is the pair of a branch of the module among the ties of
+ * the instance, which has the current of the branch at the reference
+ * node, or the pair of the two ends of such a branch. The module's own
+ * equation is that branch, with the tie and without it. */
+static bool pair_followed(const OsdiDescriptor *descr,
+                          const OsdiExtraInstData *extra, uint32_t pair) {
+  uint32_t node_1 = descr->collapsible[pair].node_1;
+  uint32_t node_2 = descr->collapsible[pair].node_2;
+
+  for (uint32_t k = 0; k < extra->num_ties; k++) {
+    const OsdiTie *tie = &extra->ties[k];
+    if (tie->branch == 0 &&
+        (tie->pair == pair ||
+         (node_1 == tie->end[0] && node_2 == tie->end[1]) ||
+         (node_1 == tie->end[1] && node_2 == tie->end[0]))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/* The branches of the module that it has at this temperature and that are
+ * not in the list of the instance: `collapsed` is what the module says
+ * now, and such a branch is what make_ties() takes for one, a current
+ * that is at the reference node with a tie between its two ends, see
+ * tie_of_flow(). The setup did not have the tie, so the current has its
+ * unknown from that setup, and the module's equation for it is the branch
+ * of 0 V from here on: the module joins the two ends, without a tie of
+ * the circuit and with the nodes as they are. The branch is listed as
+ * make_ties() lists one, so that every load looks at its equation,
+ * ties_hold() in osdiload.c, and setup_again() follows it from here on.
+ * The current of a source beside the tie is listed as well, as in
+ * make_ties(), since nothing in the descriptor tells the two apart: its
+ * equation joins nothing, and the first load says so and ends the
+ * analysis. */
+static void take_own_branches(const OsdiDescriptor *descr, void *inst,
+                              const GENinstance *gen_inst,
+                              OsdiExtraInstData *extra, const bool *collapsed,
+                              uint32_t connected_terminals) {
+  const int *terminals = (const int *)(gen_inst + 1);
+  const uint32_t *node_mapping =
+      (const uint32_t *)(((char *)inst) + descr->node_mapping_offset);
+
+  for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+    uint32_t flow = descr->collapsible[k].node_1;
+    uint32_t first, second;
+    /* behind the setup node_mapping has the nodes of the circuit, 0 for a
+     * node that is at the reference node and has no unknown */
+    if (!collapsed[k] || descr->collapsible[k].node_2 != UINT32_MAX ||
+        !descr->nodes[flow].is_flow || node_mapping[flow] == 0 ||
+        pair_followed(descr, extra, k) ||
+        !tie_of_flow(descr, collapsed, connected_terminals, flow, &first,
+                     &second)) {
+      continue;
+    }
+    OsdiTie *tie = add_tie(extra, NULL, terminals[first],
+                           second == UINT32_MAX ? 0 : terminals[second], 0);
+    tie->pair = k;
+    tie->end[0] = first;
+    tie->end[1] = second;
+    tie->on = true;
+    for (uint32_t e = 0; e < descr->num_jacobian_entries; e++) {
+      if (descr->jacobian_entries[e].nodes.node_1 == flow &&
+          descr->jacobian_entries[e].nodes.node_2 == flow) {
+        tie->self = e;
+        break;
+      }
+    }
+  }
+}
+
+/* Say that the temperature has changed what instances of a module join,
+ * and that the circuit has not followed, see setup_again(), once for the
+ * module: with one such instance, the module, the two nodes of the pair
+ * `pair`, whether the module joins them now (`joins`) or did in the
+ * setup, the temperature of the instance now and in the setup, in K, and
+ * the number of such instances if there are more. */
+static void warn_temp_pairs(const OsdiDescriptor *descr,
+                            const GENinstance *gen_inst, uint32_t pair,
+                            bool joins, double temp, double setup_temp,
+                            int num) {
+  uint32_t node_2 = descr->collapsible[pair].node_2;
+
+  fprintf(stderr,
+          "Warning: %s: module %s: %s %s and %s at %g degrees C, and %s in "
+          "the setup, at %g.\n"
+          "    The circuit stays as it was set up, with the two %s: the "
+          "values\n"
+          "    can be wrong where the module %s them. An analysis at that\n"
+          "    temperature alone (option temp) sets the circuit up for it.\n",
+          gen_inst->GENname, descr->name, joins ? "joins" : "does not join",
+          descr->nodes[descr->collapsible[pair].node_1].name,
+          node_2 == UINT32_MAX ? "the reference node"
+                               : descr->nodes[node_2].name,
+          temp - CONSTCtoK, joins ? "did not" : "did", setup_temp - CONSTCtoK,
+          joins ? "not joined" : "joined", joins ? "joins" : "does not join");
+  if (num > 1) {
+    fprintf(stderr,
+            "    This is one of %d instances of the module that differ so "
+            "from the setup.\n",
+            num);
+  }
+}
+
 /* OSDI does not differentiate between setup and temperature update so we just
- * call the setup routines again and assume that  node collapsing (and therefore
- * node mapping) stays the same
+ * call the setup routines again. The nodes, the branches of 0 V and the
+ * matrix of an instance stay those of the setup, whatever the module now
+ * says of its pairs.
  *
  * `inst_flags` is what setup_instance is told: 0 for a temperature update,
  * which keeps the hidden state of the instances, INIT_HIDDEN_STATE to put it
@@ -1189,6 +1321,30 @@ int OSDIpzSetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
  * the branch as before. While the tie is off that equation is another
  * one, which is in order, and the loads do not look at it; they do again
  * from where the module has the tie on once more.
+ *
+ * Where the temperature of an instance is not the one of its setup,
+ * which is so at the points of a sweep of the temperature, what the
+ * module says of each pair is held against what it said in the setup, see
+ * keep_setup_pairs().
+ *
+ * A branch of the module that the module has there and that the setup
+ * did not have is the module's to carry as well: the unknown of its
+ * current is of that setup, and its equation is the branch. It is listed
+ * from there on, the loads look at its equation, and it is followed as
+ * above: take_own_branches().
+ *
+ * Any other pair is not followed. A branch of the loader is loaded
+ * whatever the module says behind the setup, two nodes that were made one
+ * stay one, and a tie that the setup did not have and that is no branch
+ * of the module is not made: the circuit is then another one than the
+ * module. A difference in such a pair is said in a warning, once for the
+ * module in a setup: warn_temp_pairs(). Nothing else changes, and the
+ * analysis goes on.
+ *
+ * At the temperature of the setup nothing is compared: the first
+ * temperature update of an analysis says what the setup said, and a pair
+ * that changes there has changed with a parameter, which the sensitivity
+ * analysis moves and puts back.
  */
 static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
                        uint32_t inst_flags) {
@@ -1197,6 +1353,16 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
   GENmodel *gen_model;
   int res = (OK);
   GENinstance *gen_inst;
+  /* the instances with a pair that the temperature has changed and that
+   * is not followed: the one that is named, its pair, whether the module
+   * joins the two now, its two temperatures, and how many there are */
+  const GENinstance *diff_inst = NULL;
+  uint32_t diff_pair = 0;
+  bool diff_joins = false;
+  double diff_temp = 0.0, diff_setup_temp = 0.0;
+  int num_diff = 0;
+  /* the flags of an instance as they were ahead of its call */
+  bool *before = NULL;
 
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
@@ -1257,16 +1423,61 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
         }
       }
 
+      /* At another temperature than that of the setup every flag is
+       * cleared, so that those which are set behind the call are what the
+       * module says at this temperature. */
+      bool compare = extra_inst_data->setup_collapsed &&
+                     temp != extra_inst_data->setup_temp;
+      if (compare) {
+        if (!before) {
+          before = TMALLOC(bool, descr->num_collapsible);
+        }
+        memcpy(before, collapsed, sizeof(bool) * descr->num_collapsible);
+        memset(collapsed, 0, sizeof(bool) * descr->num_collapsible);
+      }
+
       init_info = new_init_info(inst_flags, entity_seed(gen_inst->GENname));
       osdi_simparams_inst(sim_params, gen_inst);
       descr->setup_instance((void *)&handle, inst, model, temp,
                             connected_terminals, sim_params, &init_info);
+
+      /* The branches that the module has from here on are listed. Then
+       * the first pair that is not as the setup had it and that is not
+       * followed, while the module has no warning yet. The flags are put
+       * back to what they are without the comparison: those that were
+       * set, and those that the call set. */
+      uint32_t differs = UINT32_MAX;
+      if (compare) {
+        take_own_branches(descr, inst, gen_inst, extra_inst_data, collapsed,
+                          connected_terminals);
+        for (uint32_t k = 0;
+             !extra_inst_data->temp_told && k < descr->num_collapsible; k++) {
+          if (collapsed[k] != extra_inst_data->setup_collapsed[k] &&
+              !pair_followed(descr, extra_inst_data, k)) {
+            differs = k;
+            break;
+          }
+        }
+        for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+          collapsed[k] = collapsed[k] || before[k];
+        }
+      }
+
       res = handle_init_info(init_info, descr);
       if (res) {
         errRtn = "OSDI setup_instance (OSDItemp)";
         continue;
       }
-      // TODO check that there are no changes in node collapse?
+      /* The last instance that is found is the first one of the module,
+       * as in OSDIsetup(). */
+      if (differs != UINT32_MAX) {
+        diff_inst = gen_inst;
+        diff_pair = differs;
+        diff_joins = !extra_inst_data->setup_collapsed[differs];
+        diff_temp = temp;
+        diff_setup_temp = extra_inst_data->setup_temp;
+        num_diff++;
+      }
       for (uint32_t k = 0; k < extra_inst_data->num_ties; k++) {
         OsdiTie *tie = &extra_inst_data->ties[k];
         if (tie->self != UINT32_MAX) {
@@ -1275,6 +1486,20 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
       }
     }
   }
+
+  if (diff_inst) {
+    warn_temp_pairs(descr, diff_inst, diff_pair, diff_joins, diff_temp,
+                    diff_setup_temp, num_diff);
+    /* said once for the module in this setup */
+    for (gen_model = inModel; gen_model != NULL;
+         gen_model = gen_model->GENnextModel) {
+      for (gen_inst = gen_model->GENinstances; gen_inst != NULL;
+           gen_inst = gen_inst->GENnextInstance) {
+        osdi_extra_instance_data(entry, gen_inst)->temp_told = true;
+      }
+    }
+  }
+  tfree(before);
   return res;
 }
 
@@ -1336,7 +1561,8 @@ static void free_absdelay_data(OsdiExtraInstData *extra, uint32_t n) {
 
 /* Release what OSDIsetup and the analyses behind it allocated for one
  * instance outside the instance itself: the absdelay buffers, the list of
- * its branches of 0 V, the transition() waveforms, the state of the events
+ * its branches of 0 V, what the module said of its pairs in that setup,
+ * the transition() waveforms, the state of the events
  * and, in an instance that keeps one, the array of instances for the
  * threads. Every pointer is cleared, so it does no harm to come here
  * twice, or without a setup. */
@@ -1350,6 +1576,7 @@ static void free_setup_data(const OsdiRegistryEntry *entry,
   }
   tfree(extra->ties);
   extra->num_ties = 0;
+  tfree(extra->setup_collapsed);
   free_transition_data(extra, osdi_num_transitions(entry));
   osdi_events_free(extra);
   tfree(extra->load_insts);

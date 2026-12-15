@@ -841,6 +841,32 @@ Ngspice-47, June ??, 2026
       A branch that is a tie under one value of a parameter and a
       resistor under another runs as it did.
       See doc/codex/issues/0117.
+    + Verilog-A (OSDI): a sweep of the temperature ('dc temp 27 127
+      100') is one setup of the circuit, at the temperature of the
+      circuit, and the nodes and the branches of an instance stay
+      those of that setup. A module whose tie the temperature
+      switches ('if ($temperature < 350) V(a, b) <+ 0;') was solved
+      at the other points of the sweep with the tie of the setup, or
+      without the tie that the setup did not have: 3 V where the
+      circuit has 1.2 V, without a message. Now there is a warning,
+      once for a module in a setup, that names the first such
+      instance, the two nodes, whether the module joins them at that
+      temperature or did in the setup, and both temperatures
+      ("Warning: nh: module tie_hot: does not join a and b at 127
+      degrees C, and did in the setup, at 27. ..."). It is a warning:
+      the values are not made right, and the sweep goes on as it
+      did. An analysis at that temperature alone ('option temp')
+      sets the circuit up for it.
+      A branch that is a tie or a resistor in the module's own
+      equation follows the temperature without a warning: as before
+      in a setup that has the tie, and now also where a sweep comes
+      to the tie from a setup without it. Every load looks at the
+      equation of such a branch from that point on. With a library
+      that has the current of a source beside the tie in the place
+      of the current of the tie (issue 0117), that sweep ends at
+      that point with the error of 0117, where it went on with
+      1.2 V for 3 V.
+      See doc/codex/issues/0118.
 
 
 Ngspice-46, March 29th, 2026

@@ -1,0 +1,11 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# D. A branch of the module that is a tie or a resistor follows the
+# temperature, with the tie of the setup and with one that comes on behind
+# it: no warning and no error for tie_temp.
+^Warning: nt:
+^Error: nt:
+# C. The same holds for what the module says of flow(a,b): it is taken as
+# a branch of the module, and no warning names nh.
+^Warning: nh:

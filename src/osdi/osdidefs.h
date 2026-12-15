@@ -133,8 +133,10 @@ typedef struct OsdiTie {
    * the loader and for a current that has no such entry. on says that the
    * module has the tie on: it has when the circuit is set up, and can take
    * the tie back and have it again in that setup, see setup_again() in
-   * osdisetup.c. told says that the error for an entry which is not 0 has
-   * been printed. */
+   * osdisetup.c. A branch that the module has only behind the setup, at
+   * another temperature, is listed from there on: take_own_branches()
+   * there. told says that the error for an entry which is not 0 has been
+   * printed. */
   uint32_t self;
   uint32_t pair;
   uint32_t end[2];
@@ -193,6 +195,18 @@ typedef struct OsdiExtraInstData {
    * OSDIsetup() to OSDIunsetup(). NULL if it has none. */
   OsdiTie *ties;
   uint32_t num_ties;
+
+  /* What the module said of its pairs when the circuit was set up, one
+   * flag for each pair of the descriptor, and the temperature that it was
+   * told then: the nodes and the branches of the instance are made of
+   * these, and setup_again() in osdisetup.c holds against them what the
+   * module says at another temperature. They last as the ties do, and the
+   * flags are NULL for a module without pairs. temp_told says that the
+   * warning for a difference has been printed for the module in this
+   * setup. */
+  bool *setup_collapsed;
+  double setup_temp;
+  bool temp_told;
 
   /* transition(): one state per call site of the module, in the order of
    * descr->transitions. NULL if the module has none. */

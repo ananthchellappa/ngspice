@@ -1,0 +1,11 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# A branch of the module that is a tie or a resistor follows the
+# temperature, and a parameter that a sensitivity analysis moves is not the
+# temperature: no warning for tie_temp, tie_res and col_res.
+^Warning: nt:
+^Warning: nr:
+^Warning: nq:
+# F. The warning is said once for the module, for its first instance.
+^Warning: nh2:

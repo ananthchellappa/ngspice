@@ -1,0 +1,11 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# C. The error for a current that the instance has as the current of a
+# branch of the module, from the point of the sweep at which the module
+# says so, and whose equation is another one: as in tie-source.expect.
+^Error: nh: module tie_hot: the equation of the current flow(a,b) is not that of a branch of 0 V\.$
+^    the simulator took it for the current of the tie between a and b\.$
+^    That tie cannot be made from this library, and the analysis ends\. Compile$
+# What ngspice says of a sweep that ended so.
+^dc simulation(s) aborted$
