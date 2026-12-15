@@ -5,7 +5,7 @@
 *
 * collapse-temp.cmd has a change that nothing announces, and decks with
 * the library of this fork's compiler. tieres_up.osdi is tieres.va built
-* with the release that this compiler comes from (README has both). A
+* with the release v24.0.2mob of OpenVAF-Reloaded (README has both). A
 * card finds a module by its name, and the two libraries have the same
 * modules: each has a test of its own.
 *

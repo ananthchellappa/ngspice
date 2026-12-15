@@ -4,7 +4,7 @@
 *
 * tiepar_cur.osdi is tiepar.va built with the compiler of this fork
 * (README has it). tie-source.cmd has the same decks with the library of
-* the release that this compiler comes from, and what the two modules
+* the release v24.0.2mob of OpenVAF-Reloaded, and what the two modules
 * are. In this library
 *   tie_par  has the pair of a and b alone. flow(a,b), the current of
 *            the source beside the tie, is a node like any other, and

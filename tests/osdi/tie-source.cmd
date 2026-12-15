@@ -12,8 +12,8 @@
 * on. It then leaves that node an unknown and makes no branch of its own:
 * the module's equation of that current is the branch.
 *
-* tiepar_up.osdi is tiepar.va built with the release of the compiler that
-* this fork's compiler comes from (README has both). Its two modules are
+* tiepar_up.osdi is tiepar.va built with the release v24.0.2mob of
+* OpenVAF-Reloaded (README has it and this fork's). Its two modules are
 * alike in all that the loader looks at in its setup:
 *   tie_par  V(pb) <+ 0 on a branch from a to b, and beside it, on the
 *            branch without a name, 9 kOhm and 1 mA. flow(a,b) is the
