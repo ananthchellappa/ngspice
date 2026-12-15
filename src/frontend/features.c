@@ -104,6 +104,7 @@ static const struct {
     { "opvmax",         CAPABILITY_OPVMAX },
     { "rebin",          CAPABILITY_REBIN },
     { "defas",          CAPABILITY_DEFAS },
+    { "tran-temp",      CAPABILITY_TRAN_TEMP },
 };
 
 

@@ -248,7 +248,7 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
 {
     int err;
     struct card deck;
-    char buf[BSIZE_SP];
+    char *card = NULL;  /* the command line as the card of a deck */
     int which = -1;
     IFuid specUid, optUid;
     char *s;
@@ -279,8 +279,12 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
 #endif
         )
     {
+        /* The card has the length of the line: a schedule of the
+           temperature makes a 'tran' line as long as its pairs are many
+           (dot_tran()). It is freed where this function is left before
+           the analysis and behind INPpas2(), which keeps nothing of it. */
         s = wl_flatten(args); /* va: tfree char's tmalloc'ed in wl_flatten */
-        (void) sprintf(buf, ".%s", s);
+        card = tprintf(".%s", s);
         tfree(s);
         /* A command that takes a node is read as the card of a deck is:
            gnd on it is ground, which the reader of a deck has seen to on
@@ -291,16 +295,13 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
 #ifdef WITH_PSS
             || eq(what, "pss")
 #endif
-            ) {
-            s = inp_fix_gnd_command(copy(buf));
-            (void) strcpy(buf, s);
-            tfree(s);
-        }
+            )
+            card = inp_fix_gnd_command(card);
         deck.nextcard = deck.actualLine = NULL;
         deck.error = NULL;
         deck.linenum = 0;
         deck.compmod = 0;
-        deck.line = buf;
+        deck.line = card;
         /* A card this function builds, not one the deck wrote, so it has no
            pre-fold spelling; an automatic struct card is uninitialised
            otherwise, and term_insert() reads this field.
@@ -316,6 +317,7 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
             err = ft_sim->deleteTask (ft_curckt->ci_ckt, ft_curckt->ci_specTask);
             if (err) {
                 ft_sperror(err, "deleteTask");
+                tfree(card);
                 return (2);
             }
 
@@ -328,6 +330,7 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
         err = IFnewUid(ft_curckt->ci_ckt, &specUid, NULL, "special", UID_TASK, NULL);
         if (err) {
             ft_sperror(err, "newUid");
+            tfree(card);
             return (2);
         }
 #if (0)
@@ -341,6 +344,7 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
 #endif
         if (err) {
             ft_sperror(err, "newTask");
+            tfree(card);
             return (2);
         }
 
@@ -352,6 +356,7 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
             err = IFnewUid(ft_curckt->ci_ckt, &optUid, NULL, "options", UID_ANALYSIS, NULL);
             if (err) {
                 ft_sperror(err, "newUid");
+                tfree(card);
                 return (2);
             }
 
@@ -363,6 +368,7 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
 
             if (err) {
                 ft_sperror(err, "createOptions");
+                tfree(card);
                 return (2);
             }
 
@@ -380,8 +386,10 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
 
         if (deck.error) {
             fprintf(cp_err, "Error: %sin   %s\n\n", deck.error, deck.line);
+            tfree(card);
             return 2;
         }
+        tfree(card);
     }
 
     /*CDHW
@@ -443,6 +451,16 @@ if_run(CKTcircuit *ckt, char *what, wordlist *args, INPtables *tab)
                 return (2);
         }
     } else if (eq(what, "resume")) {
+        /* 'option temp' in a run that is stopped sets the temperature of
+           the default task, as every option does. An analysis that a
+           command line has started has a task of its own, which was made
+           from that one when the line was given. That of a transient
+           takes the temperature here: the analysis steps to it where it
+           goes on, or returns to it at its end if it has a schedule
+           (DCtran(), doc/claude/specs/tran-temperature.md). */
+        if (ckt->CKTcurJob &&
+                ckt->CKTcurJob->JOBtype == ft_find_analysis("TRAN"))
+            ft_curckt->ci_curTask->TSKtemp = ft_curckt->ci_defTask->TSKtemp;
         if ((err = ft_sim->doAnalyses (ckt, 0, ft_curckt->ci_curTask)) != OK) {
             ft_sperror(err, "doAnalyses");
             runlog_release();
@@ -1749,6 +1767,16 @@ void com_snload(wordlist *wl)
     {
         TRANan *lname = NULL;
         _foo(lname, TRANan, -1);
+        /* The job is as the build that wrote the snapshot had it: it gets
+           the size of this build. A schedule of the temperature is not in
+           the snapshot, so the run goes on without one. The temperature
+           that the run had is kept: where it is not that of the circuit,
+           the run steps to the circuit's when it goes on, and says so
+           (DCtran()). */
+        lname = TREALLOC(TRANan, lname, 1);
+        lname->TRANtempPairs = 0;
+        lname->TRANtempVec = NULL;
+        lname->TRANtemp = ckt->CKTtemp;
         ft_curckt->ci_curTask->jobs = (JOB *)lname;
     }
     ft_curckt->ci_curTask->jobs->JOBname = NULL;

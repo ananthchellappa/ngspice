@@ -1,0 +1,124 @@
+regression test tran-temp-charge.cir, the charge of a capacitor is kept across a change of the temperature
+
+* A change of the temperature during a transient analysis (tran-temp-step.cir)
+* recomputes nothing of the history: the charges of the last accepted
+* point stay as they are. A capacitor whose capacitance has a temperature
+* coefficient, on a node that nothing else charges, keeps its charge, and
+* its voltage moves.
+* doc/claude/specs/tran-temperature.md
+*
+* The circuit has no source. With 'uic' each capacitor starts at 1 V:
+*   a  1 nF with tc1 = 1m alone. 1 nC at 27 degrees. At 127 degrees the
+*      capacitance is 1.1 nF and the voltage 1/1.1 V
+*   b  1 nF with tc1 = 1m beside 1 nF without one. 2 nC, 2.1 nF at 127
+*      degrees and 2/2.1 V
+*   t  a behavioural source, v = temper
+* With Sparse and with KLU, on the 'tran' line behind 'uic':
+*   change  param_vec=[1.0037m 127]. A row stands at 1.0037 ms, which is no
+*           multiple of the print step. Up to and at it t has 27 and a and
+*           b have 1 V. Behind it t has 127, and the charges, which are
+*           the capacitance of the row's temperature times its voltage,
+*           are the 1 nC and 2 nC of the start; a is at 1/1.1 V
+*   zero    param_vec=[0 127], a first pair at 0. There is no operating
+*           point, and the initial conditions are those of 127 degrees:
+*           t has 127 and a and b stay at 1 V in every row
+* The voltages and the charges are held to 1e-7 of a volt and of a nC. A
+* node with nothing but capacitors is not held to the last digit: in a
+* run without a schedule a and b are 2 nV below 1 V at 2 ms.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+c1 a 0 1n tc1=1m ic=1
+c2 b 0 1n tc1=1m ic=1
+c3 b 0 1n ic=1
+b1 t 0 v = temper
+
+.control
+set num_threads=1
+
+let fails = 0
+let tiny = 1e-10
+* what the checks read, with values that fail
+let err = 1
+let dist = 1
+let moved = 1
+
+foreach solver sparse klu
+  reset
+  option $solver
+
+* --- change
+  set before = "$curplot"
+  tran 10u 2m uic param=temp param_vec=[1.0037m 127]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: change $solver: the run left no plot"
+    let const.fails = const.fails + 3
+  else
+    let const.dist = 1
+    let const.dist = vecmin(abs(time - 1.0037m))
+    if not (const.dist < 1e-15)
+      echo "ERROR: change $solver: no row stands at 1.0037 ms, the next one is $&const.dist s from it"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: change $solver: a row stands at the change"
+    end
+    let m0 = time lt (1.0037m + const.tiny)
+    let m1 = time gt (1.0037m + const.tiny)
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - 27)*m0) + vecmax(abs(v(a) - 1)*m0) + vecmax(abs(v(b) - 1)*m0)
+    if not (const.err < 1e-7)
+      echo "ERROR: change $solver: up to 1.0037 ms t, a and b are off by $&const.err together from 27 degrees and 1 V"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: change $solver: 27 degrees and 1 V up to the change"
+    end
+* the charges in nC, from the capacitance at the temperature that t reads
+    let qa = (1 + 1m*(v(t) - 27))*v(a)
+    let qb = (2 + 1m*(v(t) - 27))*v(b)
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - 127)*m1) + vecmax(abs(qa - 1)) + vecmax(abs(qb - 2))
+    let const.moved = 1
+    let const.moved = abs(v(a)[length(v(a)) - 1] - 1/1.1)
+    if not (const.err < 1e-7 and const.moved < 1e-7)
+      echo "ERROR: change $solver: behind 1.0037 ms t and the charges at a and b are off by $&const.err together from 127 degrees, 1 nC and 2 nC, and a ends $&const.moved V from 1/1.1 V"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: change $solver: 127 degrees behind it, the charges kept and the voltages moved"
+    end
+  end
+
+* --- zero
+  set before = "$curplot"
+  tran 10u 2m uic param=temp param_vec=[0 127]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: zero $solver: the run left no plot"
+    let const.fails = const.fails + 1
+  else
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - 127)) + vecmax(abs(v(a) - 1)) + vecmax(abs(v(b) - 1))
+    if not (const.err < 1e-7)
+      echo "ERROR: zero $solver: t, a and b are off by $&const.err together from 127 degrees and 1 V in every row"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: zero $solver: a first pair at 0 is the temperature of the initial conditions"
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

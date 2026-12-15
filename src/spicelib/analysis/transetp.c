@@ -53,6 +53,16 @@ TRANsetParm(CKTcircuit *ckt, JOB *anal, int which, IFvalue *value)
             job->TRANmode |= MODEUIC;
         }
         break;
+    case TRAN_PARAM_VEC:
+        /* The pairs of a schedule of the temperature, which the reader of
+           the card has checked (dot_tran()). The job keeps the vector. */
+        tfree(job->TRANtempVec);
+        job->TRANtempVec = value->v.vec.rVec;
+        job->TRANtempPairs = value->v.numValue / 2;
+        break;
+    case TRAN_PARAM_STEP:
+        job->TRANtempStep = value->rValue;
+        break;
 
     default:
         return(E_BADPARM);
@@ -67,6 +77,10 @@ static IFparm TRANparms[] = {
     { "tstep",      TRAN_TSTEP,     IF_SET|IF_REAL, "time step" },
     { "tmax",       TRAN_TMAX,      IF_SET|IF_REAL, "maximum time step" },
     { "uic",        TRAN_UIC,       IF_SET|IF_FLAG, "use initial conditions" },
+    { "param_vec",  TRAN_PARAM_VEC, IF_SET|IF_REALVEC,
+      "schedule of the temperature: pairs of a time and a temperature" },
+    { "param_step", TRAN_PARAM_STEP, IF_SET|IF_REAL,
+      "step of a schedule that follows the line between its pairs" },
 };
 
 SPICEanalysis TRANinfo  = {

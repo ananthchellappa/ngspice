@@ -1,0 +1,113 @@
+* a schedule of the temperature that is not whole, on the tran line: each kind is refused with its reason
+*
+* As tran-temp-refused-line.cir, for the words of a schedule that stand
+* alone or have no value. Such a line gives no schedule, and it is not run
+* as if nothing stood behind its times:
+*   1  param=temp without param_vec
+*   2  param_step without param_vec
+*   3  param_vec with no value
+*   4  param_step with no value
+* and a word behind 'uic' that the line does not know. What stands behind
+* 'uic' is read as what stands before it, so a word of a schedule that is
+* misspelled there is not passed over:
+*   5  uic and an unknown word
+* A line whose words are given twice is read, and the last one counts:
+*   6  param_vec twice, the first with three values, and param_step twice,
+*      the first negative
+*
+* Asserted: none of the five lines leaves a plot, the sixth does, and so
+* does a 'tran' line without a schedule behind them, so the status is 0;
+* and the standard error has the reason of each of the five
+* (tran-temp-refused-more.files reads the capture of the driver). The
+* values of the lines are chosen so that no reason is part of the line
+* itself, which the message of an error repeats.
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+c1 a 0 1n ic=0
+.options noinit
+.control
+set num_threads=1
+let refused = 0
+let ran = 0
+
+set before = "$curplot"
+tran 10u 2m param=temp
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 1: param=temp without param_vec was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m uic param_step=10u
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 2: param_step without param_vec was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m param=temp param_vec=[]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 3: a param_vec with no value was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m param_step= param=temp param_vec=[0 27 1m 85]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 4: a param_step with no value was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m uic sweep
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 5: a word behind uic that the line does not know was not refused"
+end
+
+* words that are given twice: the last one counts
+set before = "$curplot"
+tran 10u 2m param_step=-10u param_vec=[0 27 1m] param=temp param_vec=[0 27 1m 85] param_step=0
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 6: a line whose last param_vec and param_step can be read left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+* a line without a schedule runs behind them
+set before = "$curplot"
+tran 10u 2m
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: a tran line without a schedule left no plot behind the five that were refused"
+else
+  let const.ran = const.ran + 1
+end
+
+if const.refused eq 5 and const.ran eq 2
+  quit 0
+else
+  echo "ERROR: $&const.refused of the five lines were refused and $&const.ran of the two others ran, expected five and two"
+  quit 1
+end
+.endc
+.end

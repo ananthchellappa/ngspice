@@ -1,0 +1,156 @@
+* a schedule of the temperature that cannot be read, on the tran line: each kind is refused with its reason
+*
+* A transient analysis can be given a schedule of the temperature, pairs
+* of a time and a temperature (tests/regression/temper/tran-temp-step.cir,
+* doc/claude/specs/tran-temperature.md). A schedule that cannot be read is
+* an error that names what is wrong, and the analysis is not run without
+* it. The ten kinds, each on a 'tran' line of the control section:
+*   1  three values, which are no pairs
+*   2  a time that is not behind the time before it
+*   3  a time below 0
+*   4  a temperature at or below -273.15 degrees
+*   5  a negative param_step
+*   6  param_vec without param
+*   7  a param that is not temp
+*   8  a temperature that is not finite: 1e999 is read as infinity
+*   9  a time that is not finite
+*  10  a param_step that is not finite
+* 2, 5 and 7 stand behind 'uic'. Before the schedule existed nothing
+* behind 'uic' was read, and such a line ran at the temperature of the
+* circuit.
+*
+* Asserted: none of the ten lines leaves a plot, and a 'tran' line
+* without a schedule behind them does, so the status is 0; and the
+* standard error has the reason of each, in the words of the
+* specification (tran-temp-refused-line.files reads the capture of the
+* driver). The values of the lines are chosen so that no reason is part of
+* the line itself, which the message of an error repeats.
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+c1 a 0 1n ic=0
+.options noinit
+.control
+set num_threads=1
+let refused = 0
+let ran = 0
+
+set before = "$curplot"
+tran 10u 2m param=temp param_vec=[0 27 1m]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 1: a param_vec of three values was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m uic param=temp param_vec=[1m 27 0.5m 85]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 2: a param_vec whose times fall was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m param=temp param_vec=[-1m 27 1m 85]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 3: a param_vec with a time of -1 ms was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m param=temp param_vec=[0 27 1m -300]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 4: a param_vec with -300 degrees was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m uic param=temp param_vec=[0 27 1m 85] param_step=-10u
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 5: a param_step of -10 us was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m param_vec=[0 27 1m 85]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 6: a param_vec without param was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m uic param=vdd param_vec=[0 27 1m 85]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 7: param=vdd was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m param=temp param_vec=[0.5m 1e999]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 8: a param_vec with a temperature of 1e999 degrees was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m param=temp param_vec=[1e999 85]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 9: a param_vec with a time of 1e999 s was not refused"
+end
+
+set before = "$curplot"
+tran 10u 2m param=temp param_vec=[0.2m 40 0.6m 80] param_step=1e999
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 10: a param_step of 1e999 s was not refused"
+end
+
+* a line without a schedule runs behind the ten
+set before = "$curplot"
+tran 10u 2m
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: a tran line without a schedule left no plot behind the ten that were refused"
+else
+  let const.ran = 1
+end
+
+if const.refused eq 10 and const.ran eq 1
+  quit 0
+else
+  echo "ERROR: $&const.refused of the ten lines were refused, expected all of them"
+  quit 1
+end
+.endc
+.end

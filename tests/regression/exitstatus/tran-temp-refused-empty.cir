@@ -1,0 +1,26 @@
+* a word of a schedule of the temperature with '=' and nothing behind it, at the end of the .tran card
+*
+* As tran-temp-refused-card.cir, for a card on which a word of the
+* schedule has its '=' and no value, here 'param_step=' at the end of the
+* card. A program that writes the card from the fields of a form writes it
+* so when a field is empty. The reader of the deck put braces around what
+* stands behind every '=', so numparam was given '{}' as an expression and
+* ended the run with 'Expression err', which names no word of the card.
+* The '=' of a .tran card with no value behind it is left alone now, and
+* the card reader gives the reason, as it does on a 'tran' line
+* (tran-temp-refused-more.cir). tran-temp-refused-empty-vec.cir has such a
+* word with the next word of the card behind it.
+*
+* Asserted: status 1; on the standard error the reason, "param_step has no
+* value" (tran-temp-refused-empty.files reads the capture of the driver);
+* and no rawfile, which a transient that ran would have written
+* (tran-temp-refused-empty.invoke asks for one with -r).
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+.tran 10u 2m param=temp param_vec=[0 27 1m 85] param_step=
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

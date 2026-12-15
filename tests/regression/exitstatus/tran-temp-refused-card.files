@@ -1,0 +1,6 @@
+# The driver deletes each path before the run. The second is its own
+# capture of the standard error of the run, which the run writes anew.
+absent tran-temp-refused-card.raw
+
+# The reason, in the words of doc/claude/specs/tran-temperature.md.
+grep tran-temp-refused-card.stderr odd number of values

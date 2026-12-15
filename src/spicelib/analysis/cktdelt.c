@@ -9,7 +9,21 @@ Author: 1985 Thomas L. Quarles
 #include "ngspice/ifsim.h"
 #include "ngspice/iferrmsg.h"
 #include "ngspice/cktdefs.h"
+#include "ngspice/trandefs.h"
 
+#include "analysis.h"
+
+extern SPICEanalysis *analInfo[];
+
+/* A job, with what it holds beside itself: a transient analysis has the
+ * pairs of its schedule of the temperature. */
+static void
+job_free(JOB *job)
+{
+    if (analInfo[job->JOBtype]->an_func == DCtran)
+        tfree(((TRANan *) job)->TRANtempVec);
+    FREE(job);
+}
 
 /* ARGSUSED */
 int
@@ -21,10 +35,10 @@ CKTdelTask(CKTcircuit *ckt, TSKtask *task)
     NG_IGNORE(ckt);
 
     for(job = task->jobs; job; job=job->JOBnextJob){
-        if(old) FREE(old);
+        if(old) job_free(old);
         old=job;
     }
-    if(old)FREE(old);
+    if(old) job_free(old);
     FREE(task);
     return(OK);
 }

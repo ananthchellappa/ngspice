@@ -1,0 +1,168 @@
+regression test tran-temp-diode.cir, a diode through a change of the temperature in a transient analysis
+
+* A schedule of the temperature on a transient analysis (tran-temp-step.cir)
+* and a diode, whose values at a temperature have no closed form here: the
+* values that are looked for are those of a second run in this deck, at a
+* fixed temperature.
+* doc/claude/specs/tran-temperature.md
+*
+* The circuit:
+*   a  1 mA into a diode. Its forward voltage falls by about 0.1 V from
+*      27 to 85 degrees
+*   b  a pulse of 5 V through 1 kOhm into a diode beside 100 nF: the node
+*      rises to the forward voltage of the diode and falls again
+* Six runs with Sparse and six with KLU, the plots tran1 to tran6:
+*   1  no schedule, the 27 degrees of the deck
+*   2  param_vec=[1m 85]: a row at 1 ms, the forward voltage at a is that
+*      of run 1 up to and at 1 ms and that of run 6 behind it, within
+*      0.1 mV. The tolerances of the run allow 0.65 mV. The junction
+*      capacitance leaves a few microvolts behind the first step
+*   3  no schedule again, behind run 2: the rows of run 1, so the circuit
+*      is back at its own temperature
+*   4  param_vec=[0 85], a first pair at 0, which is the temperature of the
+*      operating point too: the rows of run 6
+*   5  param_vec=[0 27], which repeats the temperature of the circuit: the
+*      rows of run 1
+*   6  no schedule, behind 'option temp = 85'
+* "The rows of" is: as many rows, at the same times, with a and b within
+* 1 nV.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+.options noinit
+
+i1 0 a dc 1m
+d1 a 0 dmod
+
+v1 in 0 pulse(0 5 0.2m 10u 10u 0.6m 4m)
+r1 in b 1k
+d2 b 0 dmod
+c1 b 0 100n
+
+.model dmod d is=1e-14 cjo=1p
+
+.control
+set num_threads=1
+
+let fails = 0
+let tiny = 1e-10
+* what the checks read, with values that fail
+let err = 1
+let dist = 1
+let plots = 0
+let rows = 1
+let vf27 = 0
+let vf85 = 0
+let fall = 0
+
+foreach solver sparse klu
+  reset
+  option $solver
+* the plots of the six runs are tran1 to tran6
+  destroy all
+  tran 10u 2m
+  tran 10u 2m param=temp param_vec=[1m 85]
+  tran 10u 2m
+  tran 10u 2m param=temp param_vec=[0 85]
+  tran 10u 2m param=temp param_vec=[0 27]
+  option temp = 85
+  tran 10u 2m
+  option temp = 27
+
+  let const.plots = 0
+  let const.plots = length(tran1.time) + length(tran2.time) + length(tran3.time) + length(tran4.time) + length(tran5.time) + length(tran6.time)
+  if not (const.plots > 6)
+    echo "ERROR: diode $solver: the six runs did not each leave a plot"
+    let const.fails = const.fails + 6
+  else
+    let const.vf27 = 0
+    let const.vf27 = tran1.v(a)[length(tran1.v(a)) - 1]
+    let const.vf85 = 0
+    let const.vf85 = tran6.v(a)[length(tran6.v(a)) - 1]
+    let const.fall = 0
+    let const.fall = vecmax(tran1.v(b)) - vecmax(tran6.v(b))
+    if not ((const.vf27 - const.vf85) > 0.05 and const.fall > 0.05)
+      echo "ERROR: diode $solver: the forward voltage is $&const.vf27 V at 27 degrees and $&const.vf85 V at 85, and the peak at b falls by $&const.fall V, expected a fall of more than 50 mV in both"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: diode $solver: the forward voltage falls by more than 50 mV from 27 to 85 degrees"
+    end
+
+* --- run 2: the change at 1 ms
+    setplot tran2
+    let const.dist = 1
+    let const.dist = vecmin(abs(time - 1m))
+    if not (const.dist < 1e-15)
+      echo "ERROR: diode $solver: no row stands at 1 ms, the next one is $&const.dist s from it"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: diode $solver: a row stands at the change"
+    end
+    let m0 = time lt (1m + const.tiny)
+    let m1 = time gt (1m + const.tiny)
+    let const.err = 1
+    let const.err = vecmax(abs(v(a) - const.vf27)*m0) + vecmax(abs(v(a) - const.vf85)*m1)
+    if not (const.err < 1e-4)
+      echo "ERROR: diode $solver: a is off by $&const.err V together from the forward voltage of 27 degrees up to 1 ms and from that of 85 degrees behind it"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: diode $solver: the forward voltage of 27 degrees up to the change, that of 85 behind it"
+    end
+
+* --- run 3 against run 1
+    let const.rows = 1
+    let const.rows = length(tran3.time) - length(tran1.time)
+    let const.err = 1
+    if abs(const.rows) < 0.5
+      let const.err = vecmax(abs(tran3.time - tran1.time))*1e6 + vecmax(abs(tran3.v(a) - tran1.v(a))) + vecmax(abs(tran3.v(b) - tran1.v(b)))
+    end
+    if not (const.err < 1e-9)
+      echo "ERROR: diode $solver: the run behind the one with the schedule has $&const.rows rows more than the run before it, or differs from it by $&const.err"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: diode $solver: a run behind the schedule has the rows of the run before it"
+    end
+
+* --- run 4 against run 6
+    let const.rows = 1
+    let const.rows = length(tran4.time) - length(tran6.time)
+    let const.err = 1
+    if abs(const.rows) < 0.5
+      let const.err = vecmax(abs(tran4.time - tran6.time))*1e6 + vecmax(abs(tran4.v(a) - tran6.v(a))) + vecmax(abs(tran4.v(b) - tran6.v(b)))
+    end
+    if not (const.err < 1e-9)
+      echo "ERROR: diode $solver: the run with the pair 0 85 has $&const.rows rows more than the run at 85 degrees, or differs from it by $&const.err"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: diode $solver: a schedule of the pair 0 85 has the rows of a run at 85 degrees"
+    end
+
+* --- run 5 against run 1
+    let const.rows = 1
+    let const.rows = length(tran5.time) - length(tran1.time)
+    let const.err = 1
+    if abs(const.rows) < 0.5
+      let const.err = vecmax(abs(tran5.time - tran1.time))*1e6 + vecmax(abs(tran5.v(a) - tran1.v(a))) + vecmax(abs(tran5.v(b) - tran1.v(b)))
+    end
+    if not (const.err < 1e-9)
+      echo "ERROR: diode $solver: the run with the pair 0 27 has $&const.rows rows more than the run without a schedule, or differs from it by $&const.err"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: diode $solver: a schedule of the pair 0 27 has the rows of a run without one"
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

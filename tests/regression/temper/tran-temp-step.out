@@ -1,0 +1,15 @@
+INFO: step sparse: a row stands at each change
+INFO: step sparse: old values up to each change, new values behind it
+INFO: start sparse: the rows begin at 1 ms with the values of 85 degrees
+INFO: start sparse: a row stands at the change, new values behind it
+INFO: order sparse: the keywords in another order, the same rows and values
+INFO: near sparse: a change next to a breakpoint is made at the row of the breakpoint
+INFO: after sparse: an operating point has the values of 40 degrees
+INFO: step klu: a row stands at each change
+INFO: step klu: old values up to each change, new values behind it
+INFO: start klu: the rows begin at 1 ms with the values of 85 degrees
+INFO: start klu: a row stands at the change, new values behind it
+INFO: order klu: the keywords in another order, the same rows and values
+INFO: near klu: a change next to a breakpoint is made at the row of the breakpoint
+INFO: after klu: an operating point has the values of 40 degrees
+INFO: success

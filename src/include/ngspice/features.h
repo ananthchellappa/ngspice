@@ -32,6 +32,7 @@
 #define CAPABILITY_OPVMAX       1   /* .options opvmax */
 #define CAPABILITY_REBIN        1   /* alter of w or l finds the model bin */
 #define CAPABILITY_DEFAS        1   /* .options defas is the source area */
+#define CAPABILITY_TRAN_TEMP    1   /* .tran ... param=temp param_vec=[...] */
 
 /* What the executable was built with. The table ends with a name of NULL. */
 struct build_feature {

@@ -1,0 +1,4 @@
+# Each of the ten lines is refused and the control section goes on: the
+# deck ends with 'quit 0'. It ends with 'quit 1' when one of them left a
+# plot.
+0

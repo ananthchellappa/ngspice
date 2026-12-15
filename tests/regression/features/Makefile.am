@@ -21,6 +21,15 @@
 ## init-spiceinit.cli and env-none.cli show that those statements of the
 ## driver do to a run what they say, and selftest-checks.cli that its
 ## checks distinct, all, first and as fail when they should.
+##
+## The two tran-temp-*.cli are here for the driver: their subject is what a
+## run prints once and what it does not print, which no other driver
+## counts. A transient analysis can be given a schedule of the temperature
+## (doc/claude/specs/tran-temperature.md, capability.tran-temp in
+## format.cli). tran-temp-said.cli holds that one line says so and none
+## for an update, tran-temp-option.cli that 'option temp' in a run that is
+## stopped steps the temperature and says so once. The values of a
+## schedule are in tests/regression/temper, tran-temp-*.cir.
 
 TESTS = format.cli twelve.cli other-options.cli \
 	agree-option.cli agree-build.cli \
@@ -28,7 +37,8 @@ TESTS = format.cli twelve.cli other-options.cli \
 	method-euler.cli \
 	reads-nothing.cli reads-nothing-env.cli ignored.cli \
 	init-spinit.cli init-spiceinit.cli env-none.cli \
-	help.cli time.cli selftest-checks.cli
+	help.cli time.cli selftest-checks.cli \
+	tran-temp-said.cli tran-temp-option.cli
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_cli.sh $(top_builddir)/src/ngspice
 
@@ -37,7 +47,9 @@ EXTRA_DIST = \
 	op.cir build.cir home.cir \
 	method-trap.cir method-trapezoidal.cir method-gear.cir \
 	method-euler.cir \
-	quit3.init
+	quit3.init \
+	tran-temp-run.cir tran-temp-tc.cir \
+	tran-temp-said.cmd tran-temp-option.cmd
 
 # what a failing run leaves behind
 CLEANFILES = *.stdout *.stderr *.both *.out2 *.err2 *.seq *.status

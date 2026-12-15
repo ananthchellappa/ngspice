@@ -1,0 +1,10 @@
+* tran-temp-run.cir: two dividers that follow the temperature, and v = temper
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+.model rmod r r='1k*(1 + 3m*(temper - 27))'
+r5 in c 1k
+r6 c 0 rmod
+b1 t 0 v = temper
+.options noinit
+.end

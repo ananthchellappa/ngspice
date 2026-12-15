@@ -166,6 +166,32 @@
 ## its three: the message, which is on the standard error, and the run that
 ## goes on with status 0. What the option does to a transient is in
 ## tests/regression/pipe, accuracy-*.cmd.
+##
+## The tran-temp-refused-* decks are a schedule of the temperature on a
+## transient analysis that cannot be read (doc/claude/specs/
+## tran-temperature.md): it is refused with its reason and the analysis is
+## not run without it. tran-temp-refused-card.cir and
+## tran-temp-refused-uic.cir have it on the .tran card: status 1, the reason
+## on the standard error, and no rawfile, which their .invoke asks for.
+## tran-temp-refused-empty.cir and tran-temp-refused-empty-vec.cir are such
+## cards with a word that has its '=' and no value, at the end of the card
+## and before its next word: the reason is the one of the card reader, not
+## an error of numparam.
+## tran-temp-refused-line.cir has the ten kinds on 'tran' lines of a
+## control section, which goes on behind each: status 0 when none of them
+## left a plot, and their reasons. The reasons are read in the capture
+## of the standard error that the driver makes, <base>.stderr, with the
+## 'grep' of .files: the whole of it is not known before the messages are
+## written, so there is no .err. What a schedule that can be read does is in
+## tests/regression/temper, tran-temp-*.cir. tran-temp-refused-more.cir has
+## the words of a schedule that stand alone or have no value, and a word
+## behind 'uic' that the line does not know: five lines that are refused
+## with their reason, and one whose words are given twice and whose last
+## ones count. tran-temp-refused-cider.cir, of a build with CIDER, is a
+## schedule that can be read in a circuit that cannot take it, one with a
+## numerical device: the line is refused with an error that names the
+## device, and 'option temp' in a transient of that circuit that is
+## stopped leaves the run at its temperature and says so.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -180,7 +206,15 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	interp-save-unknown.cir rawfile-ac-device.cir \
 	rawfile-op-complex.cir rawfile-device-flag.cir \
 	rawfile-device-instance.cir \
-	accuracy-bad-word.cir
+	accuracy-bad-word.cir \
+	tran-temp-refused-card.cir tran-temp-refused-uic.cir \
+	tran-temp-refused-line.cir tran-temp-refused-more.cir \
+	tran-temp-refused-empty.cir tran-temp-refused-empty-vec.cir
+
+# A numerical device, which a build has with --enable-cider.
+if CIDER_WANTED
+TESTS += tran-temp-refused-cider.cir
+endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) \
 	$(SHELL) $(top_srcdir)/tests/bin/check_status.sh $(top_builddir)/src/ngspice
@@ -260,7 +294,26 @@ EXTRA_DIST = \
 	rawfile-device-instance.err \
 	rawfile-device-instance.files \
 	accuracy-bad-word.status \
-	accuracy-bad-word.err
+	accuracy-bad-word.err \
+	tran-temp-refused-card.status \
+	tran-temp-refused-card.invoke \
+	tran-temp-refused-card.files \
+	tran-temp-refused-uic.status \
+	tran-temp-refused-uic.invoke \
+	tran-temp-refused-uic.files \
+	tran-temp-refused-line.status \
+	tran-temp-refused-line.files \
+	tran-temp-refused-more.status \
+	tran-temp-refused-more.files \
+	tran-temp-refused-empty.status \
+	tran-temp-refused-empty.invoke \
+	tran-temp-refused-empty.files \
+	tran-temp-refused-empty-vec.status \
+	tran-temp-refused-empty-vec.invoke \
+	tran-temp-refused-empty-vec.files \
+	tran-temp-refused-cider.cir \
+	tran-temp-refused-cider.status \
+	tran-temp-refused-cider.files
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -357,6 +410,17 @@ CLEANFILES = \
 	rawfile-device-instance.raw \
 	accuracy-bad-word.stdout accuracy-bad-word.stderr \
 	accuracy-bad-word.stderr.filtered accuracy-bad-word.stderr.expected \
+	tran-temp-refused-card.stdout tran-temp-refused-card.stderr \
+	tran-temp-refused-card.raw \
+	tran-temp-refused-uic.stdout tran-temp-refused-uic.stderr \
+	tran-temp-refused-uic.raw \
+	tran-temp-refused-line.stdout tran-temp-refused-line.stderr \
+	tran-temp-refused-more.stdout tran-temp-refused-more.stderr \
+	tran-temp-refused-empty.stdout tran-temp-refused-empty.stderr \
+	tran-temp-refused-empty.raw \
+	tran-temp-refused-empty-vec.stdout tran-temp-refused-empty-vec.stderr \
+	tran-temp-refused-empty-vec.raw \
+	tran-temp-refused-cider.stdout tran-temp-refused-cider.stderr \
 	mtai_if.cir mtai_bad.cir \
 	op-empty-raw.raw \
 	rawspice.raw core core.*

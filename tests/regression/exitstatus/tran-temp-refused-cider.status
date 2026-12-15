@@ -1,0 +1,5 @@
+# The line with a schedule is refused and the control section goes on: the
+# deck ends with 'quit 0' when the schedule left no plot, the run that was
+# stopped went on at its temperature and the operating point behind it has
+# the new one.
+0

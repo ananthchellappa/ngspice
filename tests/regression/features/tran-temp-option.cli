@@ -1,0 +1,31 @@
+# 'option temp' in a transient that is stopped: the temperature steps at
+# the time of the stop, and one line says so.
+#
+# A. No schedule. 'stop when time > 1m', 'tran 10u 2m', and where the run
+#    has stopped, 'option temp = 77.5' and 'resume'. The rows up to the
+#    stop have the values of the 27 degrees of the circuit, the rows
+#    behind it those of 77.5 degrees: a resistor with tc1, a resistor of a
+#    model whose r is an expression of temper, and v = temper. The run is
+#    stopped once more at 1.5 ms and resumed. An operating point behind it
+#    has the values of 77.5 degrees.
+#    One line names the change, with its temperature and its time: 77.5,
+#    and the 1.001 ms of the last row before it in whatever notation
+#    (0.001001, 1.001e-03), so the digits 001. It is said once, on the
+#    standard output or the standard error: not for each 'resume'.
+# B. A schedule decides, and 'option temp' only sets what the circuit
+#    returns to. 'tran 10u 2m param=temp param_vec=[0.5m 60 1.5m 110]' is
+#    stopped at 1 ms, where it has 60 degrees, and given 'option temp =
+#    88.5'. The rows behind the stop have 60 degrees up to 1.5 ms and 110
+#    behind it; an operating point behind the run has 88.5.
+# C. As A in a circuit that has no expression of temper in a model or an
+#    instance (tran-temp-tc.cir: the divider with tc1, and v = temper),
+#    stopped at 0.6 ms and given 52 degrees. In the circuit of A the
+#    model parameter is given anew on the 'resume', and that alone runs
+#    the temperature function of every device; here the step itself has
+#    to, or the resistor with tc1 stays at 27 degrees.
+# The commands check the values and end with 1 when one is off.
+# doc/claude/specs/tran-temperature.md
+args -p
+stdin tran-temp-option.cmd
+
+both once 77\.5.*001|001.*77\.5

@@ -135,20 +135,35 @@ difference. `maxstep` is worked out for each transient and has no default.
 
 The eight items of every analysis are one line. The five items of a
 transient are a second line, `Run: + `. No other analysis has a second
-line and there is no third; a line is as long as its marks make it and is
-never cut:
+line; a line is as long as its marks make it and is never cut:
 
 ```
 Run: begin op, temp 27, tnom 27, reltol 1e-03, abstol 1e-12, vntol 1e-06, gmin 1e-12, solver klu (default sparse), threads 8 (default 2)
 ```
 
+A transient with a schedule of the temperature
+(`doc/claude/specs/tran-temperature.md`) has a third line, and no other
+analysis has one. `temp` of the first line is the temperature the
+analysis starts with; the third line has what the schedule does to it:
+the number of its pairs, the lowest and the highest temperature of the
+pairs in degrees Celsius, and `step` with the value of `param_step`, in
+exponent form, when the temperature follows the line between the pairs:
+
+```
+Run: + schedule temp, pairs 3, lowest 27, highest 125, step 2e-05
+```
+
+A transient with a schedule that was stopped prints its lines again when
+it is resumed, with the temperature it goes on with as `temp`.
+
 PSS is no transient here and has the first eight items only.
 
 The settings are printed when they are not those that were last printed
-for an analysis of this kind in this circuit; a transient prints both of
-its lines or neither. So analyses in a loop print their settings once and
+for an analysis of this kind in this circuit; a transient prints all of
+its lines or none. So analyses in a loop print their settings once and
 then only their end lines, and print them again when an option, the
-temperature or, for a transient, the largest step has changed. A loop of
+temperature or, for a transient, the largest step or the schedule has
+changed. A loop of
 300 operating points has 301 lines of them: one of settings and 300 ends.
 The settings of an analysis whose end line stands alone are those above
 it, at the last `Run: begin` of its kind.
@@ -403,7 +418,7 @@ Run: rawfile 2256 bytes, free 412.6 GB, name lpf.raw
 
 ## 9. Tests
 
-`tests/regression/runlog/`, 17 tests, one of them only in a build with
+`tests/regression/runlog/`, 18 tests, one of them only in a build with
 XSPICE. The lines carry the host, the date and times, so no reference file
 can hold them. `tests/bin/check_cli.sh` runs one command line that a
 `<name>.cli` file gives, in any mode, with a deck or with a file on the
@@ -429,6 +444,7 @@ run is a pipe whose reader has ended. The header of the driver has the statement
 | `spiceserver-runlog` | `-s` with `-D runlog`: the rawfile on the standard output and no line of the log in it |
 | `batch-reader-gone` | section 4.1: into a pipe that nobody reads the run returns 0 and its rawfile has every point |
 | `peak-linux` | a peak that is a peak (Linux only), section 6 |
+| `batch-tran-temp` | the third line of a transient with a schedule of the temperature: with the step for a line between the pairs, without it for steps, and none for the transient without a schedule that follows them |
 
 `tests/bin/check.sh` takes the lines out with `^Run: ` in its filter, so
 no reference file of the suite holds one. `check_status.sh` compares the

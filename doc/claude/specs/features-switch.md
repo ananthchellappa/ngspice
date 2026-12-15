@@ -84,7 +84,7 @@ and takes a first line that is not `format=<n>` for "no switch".
 | `version` | the number that `ngspice -v` reports for this fork: `55` for `ngspice-55` |
 | `build.date` | the date of the build, as the banner has it behind `Creation Date:`; empty in a build that has none |
 | `feature.<name>` | `1` when it is compiled in, `0` when not. The names, always all seven, in this order: `klu`, `osdi`, `xspice`, `cider`, `openmp`, `predictor`, `pss` |
-| `capability.<name>` | a number, for something the fork adds; it goes up when what a program relies on changes. The names: `pipe-server`, `savedeck`, `probe`, `casemode`, `accuracy`, `runlog`, `features`, `stb`, `safereset`, `opvmax`, `rebin`, `defas` |
+| `capability.<name>` | a number, for something the fork adds; it goes up when what a program relies on changes. The names: `pipe-server`, `savedeck`, `probe`, `casemode`, `accuracy`, `runlog`, `features`, `stb`, `safereset`, `opvmax`, `rebin`, `defas`, `tran-temp` |
 | `option.<name>.type` | `real`, `integer`, `flag` or `word` |
 | `option.<name>.words` | for the type `word` only: the words the option takes, with commas between them |
 | `option.<name>.default` | the default of this executable, as it is typed in `.options`; empty when the option has none |
@@ -119,11 +119,13 @@ OSDI XSPICE CIDER OpenMP`) and are printed from the same table,
 | `opvmax` | `.options opvmax`, and an interrupt that ends an operating point | the variable `opvmax_version` |
 | `rebin` | `alter` of `w` or `l` of a MOS device finds the model bin | the variable `rebin_version` |
 | `defas` | `.options defas` sets the default source area of the MOS devices; an executable without the line stores it as the default drain area (issue `0106`) | |
+| `tran-temp` | a schedule of the temperature on a transient analysis, `param=temp param_vec=[...]` on the `.tran` card and the `tran` command, and `option temp` in a transient that is stopped (`doc/claude/specs/tran-temperature.md`); an executable without the line refuses the card, with or without `uic` (`Undefined parameter [temp]`), and the `tran` command (`unknown parameter on .tran`); only a `tran` command that has the words behind `uic` it runs, at one temperature and without a message | |
 
 Each number stands once, in `features.h`. The seven variables are set from
 the same macros, so a variable and its line cannot differ. A line can be
 added without a new format number: `defas` was, for a program that has to
-know whether it can leave `defas` to the executable.
+know whether it can leave `defas` to the executable, and `tran-temp`, for
+one that has to know whether it can write a schedule on the card.
 
 ### 4.3 Options
 
@@ -243,6 +245,7 @@ capability.safereset=1
 capability.opvmax=1
 capability.rebin=1
 capability.defas=1
+capability.tran-temp=1
 option.maxopalter.type=integer
 option.maxopalter.default=
 option.maxopalter.description=Maximum analog/event alternations in DCOP
@@ -317,7 +320,7 @@ added for this directory, and its header describes them.
 
 | test | what it holds |
 | --- | --- |
-| `format` | the first line; every line by one expression that is the grammar of sections 3 and 4; plain ASCII; no key twice; nothing on the standard error; the order of the groups and of the lines of an option; the seven features and the eleven capabilities by name; the analyses; four devices |
+| `format` | the first line; every line by one expression that is the grammar of sections 3 and 4; plain ASCII; no key twice; nothing on the standard error; the order of the groups and of the lines of an option; the seven features and the thirteen capabilities by name; the analyses; four devices |
 | `twelve` | type, unit or its absence, default and description of `reltol`, `abstol`, `vntol`, `chgtol`, `trtol`, `gmin`, `method`, `maxord`, `itl1`, `itl4`, `gminsteps`, `srcsteps`; the words of `method` |
 | `other-options` | `accuracy` with its words and `moderate`; the empty default of `cshunt` and `rshunt`; the rules of `itl1`, `itl2`, `itl4`, `trtol`, `maxord`, `reltol` and `method`; no rule for the options that run as set; no line for `itl3`, `itl5`, `acct`; the options of KLU; at least 47 options |
 | `agree-option` | section 5: every value of the option listing after an operating point against `option.<name>.default`, and the number of lines of the listing, so that a line that is added there has to be added to the test |

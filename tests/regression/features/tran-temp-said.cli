@@ -1,0 +1,24 @@
+# What a transient with a schedule of the temperature says: one line that
+# a schedule is in force, with its lowest and its highest temperature,
+# and no line for an update.
+#
+# 'tran 10u 1m param=temp param_vec=[0 1.25e1 0.5m 1.405e2] param_step=5u'
+# follows a line from 12.5 degrees at 0 to 140.5 degrees at 0.5 ms in a
+# hundred updates. The commands check that the run was made and that
+# v = temper begins at 12.5, the temperature of the operating point, and
+# ends at 140.5, and end with 1 otherwise.
+#
+# One line of what is printed, on the standard output or the standard
+# error, holds 12.5 and 140.5. The commands write the two with an
+# exponent, so no line that the reader repeats holds them.
+# A line for each update would name its temperature, 76.5 degrees at
+# 0.25 ms among them, and would make a hundred lines more: no line holds
+# 76.5, and the run prints 80 lines that are not empty at most. Without a
+# schedule these commands print 32, the 26 of the command file among them.
+# doc/claude/specs/tran-temperature.md
+args -p
+stdin tran-temp-said.cmd
+
+both once 12\.5.*140\.5|140\.5.*12\.5
+both lacks 76\.5
+both count 1 80 .

@@ -1,0 +1,22 @@
+* a word of a schedule of the temperature with '=' and the next word of the .tran card behind it
+*
+* As tran-temp-refused-empty.cir, with the word that has no value in the
+* middle of the card: 'param_vec=' and 'param=temp' behind it. The reader
+* of the deck took the next word for the value and put it into braces,
+* '{param=temp}', and numparam ended the run. A '=' of a .tran card behind
+* which the name of the next assignment stands is left alone now, and the
+* card reader gives the reason.
+*
+* Asserted: status 1; on the standard error the reason, "param_vec has no
+* values" (tran-temp-refused-empty-vec.files reads the capture of the
+* driver); and no rawfile, which a transient that ran would have written
+* (tran-temp-refused-empty-vec.invoke asks for one with -r).
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+.tran 10u 2m param_vec= param=temp
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

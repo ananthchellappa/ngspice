@@ -1,0 +1,14 @@
+# The driver deletes the path before the run: it is its own capture of the
+# standard error of the run, which the run writes anew.
+#
+# The reason of each of the ten lines, in the words of
+# doc/claude/specs/tran-temperature.md. The eighth and the ninth have one reason.
+grep tran-temp-refused-line.stderr odd number of values
+grep tran-temp-refused-line.stderr not rising
+grep tran-temp-refused-line.stderr below 0
+grep tran-temp-refused-line.stderr -273.15
+grep tran-temp-refused-line.stderr negative step
+grep tran-temp-refused-line.stderr without param
+grep tran-temp-refused-line.stderr other than temp
+grep tran-temp-refused-line.stderr not finite
+grep tran-temp-refused-line.stderr param_step is not finite

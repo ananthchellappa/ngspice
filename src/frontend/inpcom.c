@@ -6194,6 +6194,39 @@ static void inp_fix_param_values(struct card *c)
                 }
 
             beg_of_str = skip_ws(equal_ptr + 1);
+            /* The word behind param= on a .tran card names what the
+               schedule of the card changes (param=temp param_vec=[...],
+               dot_tran()): it is no expression, and numparam would look
+               for a parameter of its name. */
+            if (ciprefix(".tran", c->line) && isspace_c(c->line[5])) {
+                char *name_end = skip_back_ws(equal_ptr, c->line);
+                char *name = skip_back_non_ws(name_end, c->line);
+                char *next = find_assignment(beg_of_str);
+                char *p;
+                /* the name begins behind the '=' of a word without a
+                   value, where it stands right behind one */
+                for (p = name_end; p > name; p--)
+                    if (p[-1] == '=') {
+                        name = p;
+                        break;
+                    }
+                if (name_end - name == 5 && ciprefix("param", name)) {
+                    line = equal_ptr + 1;
+                    continue;
+                }
+                /* A word of that card with its '=' and no value: the card
+                   ends there, or what stands behind it is the name of the
+                   next assignment. It is left as it is, and dot_tran()
+                   says which word has no value; in braces it would be an
+                   expression that numparam cannot compute. */
+                if (*beg_of_str == '\0' ||
+                        (next && skip_back_non_ws(
+                                skip_back_ws(next, beg_of_str),
+                                beg_of_str) == beg_of_str)) {
+                    line = equal_ptr + 1;
+                    continue;
+                }
+            }
             /* all cases where no {} have to be put around selected token */
             if (isdigit_c(*beg_of_str) || *beg_of_str == '{' ||
                     *beg_of_str == '.' || *beg_of_str == '"' ||

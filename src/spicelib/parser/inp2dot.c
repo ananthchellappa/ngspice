@@ -8,6 +8,7 @@ Modified: 2000 AlansFixes
 #include <stdio.h>
 #include "ngspice/ifsim.h"
 #include "ngspice/iferrmsg.h"
+#include "ngspice/const.h"
 #include "ngspice/inpdefs.h"
 #include "ngspice/inpmacs.h"
 #include "ngspice/fteext.h"
@@ -571,6 +572,114 @@ dot_tf(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
 }
 
 
+/* What stands behind the positional values of .tran: uic, and a schedule
+ * of the temperature,
+ *     param=temp param_vec=[t1 v1 t2 v2 ...] param_step=h
+ * pairs of a time in seconds and a temperature in degrees C, the words in
+ * any order (doc/claude/specs/tran-temperature.md). The square brackets
+ * are accepted and not required, so they are read as blanks, and the list
+ * ends at the first word that is no number. If a word is given twice, the
+ * last one counts. A schedule that cannot be read is an error of the card
+ * that names what is wrong: the analysis is not run without it. */
+static void
+tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
+           struct card *current)
+{
+    char *tail = copy(line);    /* the brackets are taken out of a copy */
+    char *t, *word;
+    char *param = NULL;         /* the word behind param= */
+    double *vec = NULL;         /* the values behind param_vec= */
+    int nvec = -1;              /* how many; -1: no param_vec */
+    double step = 0.0;          /* the value behind param_step= */
+    int step_given = 0;
+    char *msg = NULL;           /* what is wrong */
+    IFvalue ptemp;
+    int error, i;
+
+    for (t = tail; *t; t++)
+        if (*t == '[' || *t == ']')
+            *t = ' ';
+
+    t = tail;
+    while (!msg && *t) {
+        INPgetTok(&t, &word, 1);
+        /* a word typed at the prompt has not been made lower case */
+        if (cieq(word, "uic")) {
+            ptemp.iValue = 1;
+            GCA(INPapName, (ckt, which, foo, "uic", &ptemp));
+        } else if (cieq(word, "param")) {
+            tfree(param);
+            INPgetTok(&t, &param, 1);
+        } else if (cieq(word, "param_vec")) {
+            nvec = 0;
+            for (;;) {
+                double value = INPevaluate(&t, &error, 1);
+                if (error)
+                    break;
+                vec = TREALLOC(double, vec, nvec + 1);
+                vec[nvec++] = value;
+            }
+        } else if (cieq(word, "param_step")) {
+            step = INPevaluate(&t, &error, 1);
+            step_given = 1;
+            if (error)
+                msg = copy("param_step has no value\n");
+        } else if (*word) {
+            msg = copy(" Error: unknown parameter on .tran - ignored\n");
+        }
+        tfree(word);
+    }
+
+    if (!msg && param && !cieq(param, "temp"))
+        msg = tprintf("param=%s: a schedule of a parameter other than temp "
+                      "is not supported\n", param);
+    if (!msg && nvec >= 0 && !param)
+        msg = copy("param_vec without param: param=temp names what the "
+                   "values are for\n");
+    if (!msg && nvec < 0 && (param || step_given))
+        msg = tprintf("%s needs param_vec, the pairs of a time and a "
+                      "temperature\n", param ? "param=temp" : "param_step");
+    if (!msg && nvec == 0)
+        msg = copy("param_vec has no values: it takes pairs of a time and "
+                   "a temperature\n");
+    if (!msg && nvec > 0 && nvec % 2 != 0)
+        msg = tprintf("param_vec has an odd number of values, %d: it takes "
+                      "pairs of a time and a temperature\n", nvec);
+    for (i = 0; !msg && i < nvec; i += 2) {
+        if (!isfinite(vec[i]) || !isfinite(vec[i + 1]))
+            msg = tprintf("param_vec has a value that is not finite: %g s, "
+                          "%g degrees C\n", vec[i], vec[i + 1]);
+        else if (i == 0 && !(vec[0] >= 0))
+            msg = tprintf("param_vec has a time below 0, %g s\n", vec[0]);
+        else if (i > 0 && !(vec[i] > vec[i - 2]))
+            msg = tprintf("param_vec has times that are not rising: %g s "
+                          "stands behind %g s\n", vec[i], vec[i - 2]);
+        else if (!(vec[i + 1] > -CONSTCtoK))
+            msg = tprintf("param_vec has a temperature of %g degrees C, "
+                          "which is not above -273.15\n", vec[i + 1]);
+    }
+    if (!msg && step_given && !isfinite(step))
+        msg = tprintf("param_step is not finite, %g s\n", step);
+    if (!msg && !(step >= 0))
+        msg = tprintf("param_step is a negative step, %g s\n", step);
+
+    if (msg) {
+        current->error = INPerrCat(current->error, msg);
+    } else if (nvec > 0) {
+        ptemp.v.numValue = nvec;
+        ptemp.v.vec.rVec = vec;         /* the job keeps it */
+        vec = NULL;
+        GCA(INPapName, (ckt, which, foo, "param_vec", &ptemp));
+        ptemp.rValue = step;
+        GCA(INPapName, (ckt, which, foo, "param_step", &ptemp));
+    }
+
+    tfree(vec);
+    tfree(param);
+    tfree(tail);
+}
+
+
 static int
 dot_tran(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
          TSKtask *task, CKTnode *gnode, JOB *foo)
@@ -580,11 +689,11 @@ dot_tran(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
     IFvalue *parm;		/* a pointer to a value struct for function returns */
     int which;			/* which analysis we are performing */
     double dtemp;		/* random double precision temporary */
-    char *word;			/* something to stick a word of input into */
 
     NG_IGNORE(gnode);
 
-    /* .tran Tstep Tstop <Tstart <Tmax> > <UIC> */
+    /* .tran Tstep Tstop <Tstart <Tmax> > <UIC>
+     *       <param=temp param_vec=[t1 v1 t2 v2 ...] <param_step=h> > */
     which = ft_find_analysis("TRAN");
     if (which == -1) {
         LITERR("Transient analysis unsupported.\n");
@@ -607,16 +716,8 @@ dot_tran(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
             }
         }
     }
-    if (*line) {
-        INPgetTok(&line, &word, 1);	/* uic? */
-        if (cieq(word, "uic")) {
-            ptemp.iValue = 1;
-            GCA(INPapName, (ckt, which, foo, "uic", &ptemp));
-        } else {
-            LITERR(" Error: unknown parameter on .tran - ignored\n");
-        }
-        tfree(word);
-    }
+    if (*line)
+        tran_words(line, ckt, which, foo, current);	/* uic, a schedule */
     return (0);
 }
 

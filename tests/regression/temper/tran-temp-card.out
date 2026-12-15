@@ -1,0 +1,15 @@
+INFO: line sparse: a row stands at each update
+INFO: line sparse: the values of the line at the updates, held in between
+INFO: step sparse: a row stands at each change
+INFO: step sparse: old values up to each change, new values behind it
+INFO: again sparse: the card line has the rows of the first 'run' in the second
+INFO: again sparse: the card step has the rows of the first 'run' in the second
+INFO: after sparse: an operating point has the values of 27 degrees
+INFO: line klu: a row stands at each update
+INFO: line klu: the values of the line at the updates, held in between
+INFO: step klu: a row stands at each change
+INFO: step klu: old values up to each change, new values behind it
+INFO: again klu: the card line has the rows of the first 'run' in the second
+INFO: again klu: the card step has the rows of the first 'run' in the second
+INFO: after klu: an operating point has the values of 27 degrees
+INFO: success

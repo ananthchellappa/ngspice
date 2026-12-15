@@ -1,0 +1,32 @@
+# The settings lines of a transient with a schedule of the temperature.
+# The first line has the temperature the analysis starts with, that of the
+# circuit. A schedule changes it during the run, so a transient that has
+# one says so on a third line: the number of pairs, the lowest and the
+# highest temperature of the pairs, and the step when the temperature
+# follows the line between them. A transient without a schedule has two
+# lines as ever.
+# The deck has three transients: a line with a step, steps at the pairs,
+# and no schedule. The settings of each are not those of the one before
+# it, so each prints them.
+# doc/claude/specs/run-log.md, doc/claude/specs/tran-temperature.md
+args -b
+deck rc-tran-temp.cir
+
+out seq ^Run: begin tran, temp 27, tnom 27, reltol 1e-03, abstol 1e-12, vntol 1e-06, gmin 1e-12, solver sparse, threads 1( \(default 2\))?$
+out seq ^Run: \+ accuracy moderate, method trap, trtol 7, chgtol 1e-14, maxstep 1e-10$
+out seq ^Run: \+ schedule temp, pairs 3, lowest 27, highest 125, step 5e-10$
+out seq ^Run: end tran, accepted [1-9][0-9]*, rejected [0-9]+, iterations [1-9][0-9]*, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s$
+out seq ^Run: begin tran, temp 27, tnom 27,
+out seq ^Run: \+ accuracy moderate, method trap, trtol 7, chgtol 1e-14, maxstep 1e-10$
+out seq ^Run: \+ schedule temp, pairs 2, lowest -10, highest 85$
+out seq ^Run: end tran, accepted [1-9][0-9]*,
+out seq ^Run: begin tran, temp 27, tnom 27,
+out seq ^Run: \+ accuracy moderate, method trap, trtol 7, chgtol 1e-14, maxstep 1e-10$
+out seq ^Run: end tran, accepted [1-9][0-9]*,
+out seq ^Run: end run,
+
+out count 2 2 ^Run: \+ schedule
+out count 3 3 ^Run: \+ accuracy
+out count 3 3 ^Run: begin tran
+out count 3 3 ^Run: end tran
+out count 5 5 ^Run: \+ [a-z]

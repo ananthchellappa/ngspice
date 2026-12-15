@@ -156,7 +156,7 @@ Ngspice-47, June ??, 2026
       feature.<name>=0|1 for klu, osdi, xspice, cider, openmp,
       predictor and pss; capability.<name>=<number> for what this fork
       adds (pipe-server, savedeck, probe, casemode, accuracy, runlog,
-      features, stb, safereset, opvmax, rebin, defas); for every
+      features, stb, safereset, opvmax, rebin, defas, tran-temp); for every
       option that .options takes its type, the
       words it takes, the default of this executable, its unit, its
       description and, where what runs is not what is set, a rule
@@ -172,6 +172,60 @@ Ngspice-47, June ??, 2026
       process has had, on Linux too. There it was the whole virtual
       size of the program at the moment of the question: no maximum,
       and not the memory in use.
+    + The temperature can change during a transient analysis, by a
+      schedule on the .tran card or the tran command, in the words of
+      the dynamic parameters of Spectre:
+      .tran 1u 2m param=temp param_vec=[0 27 1m 27 1.2m 125] param_step=20u
+      param_vec has pairs of a time in seconds and a temperature in
+      degrees C; the brackets may be left out, and on the card a value
+      may be an expression of .param in braces. Without param_step the
+      temperature steps to the value of each pair at its time and
+      holds it. With param_step it follows the straight line between
+      the pairs, updated at each pair and every param_step behind it,
+      and holds the last value. Before the first pair the circuit has
+      its own temperature; a first pair at time 0 is the temperature
+      of the operating point too. A timepoint stands at each change
+      and still has the values of the temperature before it. Every
+      device follows through its temperature update, as at a point of
+      a dc sweep of temp, and so does temper in a source, a .param or
+      a model parameter; but a circuit with a numerical device of
+      CIDER takes no change during a transient: a schedule is refused
+      with an error that names the device, and option temp in its
+      stopped transient changes nothing in that run and says so.
+      Nothing of the past is computed again: a capacitor whose
+      capacitance has a temperature coefficient keeps its charge, and
+      its voltage moves. When the analysis has ended, also in an
+      error, the circuit has its own temperature again. A transient
+      that is stopped and resumed goes on with its schedule.
+      "option temp = 85" in a transient without a schedule that is
+      stopped (stop when time > 1m, tran, option, resume) is a step of
+      the temperature at the time of the stop, and one line says so;
+      it changed nothing, without a message. One line names the
+      schedule when the analysis begins, none an update, and the run
+      log has "Run: + schedule temp, pairs 3, lowest 27, highest 125,
+      step 2e-05". A schedule that cannot be read is an error that
+      says what is wrong, and the analysis is not run: an odd number
+      of values, a value that is not finite, times that are not
+      rising, a time below 0, a temperature that is not above -273.15,
+      a negative step or one that is not finite, param_vec without
+      param or without a value,
+      param or param_step without param_vec, a param other than temp.
+      What stands behind uic on the card is read now, and a word there
+      that the card does not know is an error; it was passed over
+      without a message. A Verilog-A module that joins two of its
+      nodes under a condition on the temperature is not followed yet:
+      a schedule that crosses that temperature ends the transient
+      there with the error that names the module. ngspice --features
+      has capability.tran-temp.
+      doc/claude/specs/tran-temperature.md
+    + A lossy line (LTRA) keeps the voltages and currents of the run
+      when the temperature update of the circuit is made during a
+      transient analysis: altermod in a transient that was stopped
+      ended ngspice with a segmentation fault at the next timepoint,
+      and so would a change of the temperature.
+    + An analysis command may be longer than 512 characters: a longer
+      line, such as a tran line with a long schedule, ended ngspice
+      ("buffer overflow detected").
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

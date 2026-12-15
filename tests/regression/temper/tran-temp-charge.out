@@ -1,0 +1,9 @@
+INFO: change sparse: a row stands at the change
+INFO: change sparse: 27 degrees and 1 V up to the change
+INFO: change sparse: 127 degrees behind it, the charges kept and the voltages moved
+INFO: zero sparse: a first pair at 0 is the temperature of the initial conditions
+INFO: change klu: a row stands at the change
+INFO: change klu: 27 degrees and 1 V up to the change
+INFO: change klu: 127 degrees behind it, the charges kept and the voltages moved
+INFO: zero klu: a first pair at 0 is the temperature of the initial conditions
+INFO: success

@@ -18,6 +18,7 @@ Modified: 2023 XSPICE breakpoint fix for shared ngspice by Vyacheslav Shevchuk
 #include "ngspice/cktdefs.h"
 #include "cktaccept.h"
 #include "ngspice/trandefs.h"
+#include "ngspice/const.h"
 #include "ngspice/sperror.h"
 #include "ngspice/fteext.h"
 #include "ngspice/missing_math.h"
@@ -63,6 +64,142 @@ do { \
     ckt->CKTstat->STATtranLoadTime += ckt->CKTstat->STATloadTime - startlTime; \
     ckt->CKTstat->STATtranSyncTime += ckt->CKTstat->STATsyncTime - startkTime; \
 } while(0)
+
+
+/* A schedule of the temperature on the analysis: pairs of a time and a
+ * temperature in degrees C (TRANan, doc/claude/specs/tran-temperature.md).
+ * Without a step the temperature steps to the value of each pair at its
+ * time. With a step h it follows the straight line between the pairs: it
+ * is updated at the time of each pair and every h behind it, to the value
+ * that the line has at that instant. Behind the last pair its value is
+ * held.
+ *
+ * The job has the update that is next: TRANtempSeg is the pair at or
+ * before it and TRANtempNext its time. */
+#define SCHED_TIME(job, i)  ((job)->TRANtempVec[2 * (i)])
+#define SCHED_VALUE(job, i) ((job)->TRANtempVec[2 * (i) + 1])
+
+/* the temperature that the next update gives, in K */
+static double
+sched_temp(const TRANan *job)
+{
+    int i = job->TRANtempSeg;
+    double value = SCHED_VALUE(job, i);
+
+    /* on the line to the pair that follows */
+    if (job->TRANtempStep > 0 && i + 1 < job->TRANtempPairs &&
+            job->TRANtempNext > SCHED_TIME(job, i))
+        value += (SCHED_VALUE(job, i + 1) - value) *
+            (job->TRANtempNext - SCHED_TIME(job, i)) /
+            (SCHED_TIME(job, i + 1) - SCHED_TIME(job, i));
+    return value + CONSTCtoK;
+}
+
+/* the update behind the next one becomes the next one */
+static void
+sched_advance(TRANan *job)
+{
+    int i = job->TRANtempSeg;
+    double h = job->TRANtempStep;
+
+    /* On a line: the whole steps that lie between the pair and the next
+       update, and one more. A step that would end at the pair that
+       follows, or within a billionth of a step before it, is that pair.
+       Between two pairs of one value there is nothing to update. */
+    if (h > 0 && i + 1 < job->TRANtempPairs &&
+            SCHED_VALUE(job, i + 1) != SCHED_VALUE(job, i)) {
+        double k = floor((job->TRANtempNext - SCHED_TIME(job, i)) / h + 0.5);
+        double t = SCHED_TIME(job, i) + (k + 1) * h;
+        if (t > job->TRANtempNext && t < SCHED_TIME(job, i + 1) - 1e-9 * h) {
+            job->TRANtempNext = t;
+            return;
+        }
+    }
+    job->TRANtempSeg = ++i;
+    if (i < job->TRANtempPairs)
+        job->TRANtempNext = SCHED_TIME(job, i);
+}
+
+/* The circuit takes the temperature temp, in K, as a point of a sweep of
+ * the temperature does (DCtrCurv()): what an expression of temper gives a
+ * device or a model, then the temperature function of every device.
+ * Nothing of the history of the run is touched. The charges and fluxes of
+ * the last timepoint stay as they are, so what a device holds is conserved
+ * across the change: a capacitor whose capacitance has a temperature
+ * coefficient keeps its charge, and its voltage moves. The step that
+ * comes is the first one behind a change, as behind a breakpoint. */
+static int
+tran_temp(CKTcircuit *ckt, TRANan *job, double temp)
+{
+    job->TRANtemp = ckt->CKTtemp = temp;
+    ckt->CKTorder = 1;
+    inp_evaluate_temper(ft_curckt);
+    return CKTtemp(ckt);
+}
+
+/* The updates of the schedule whose time has come. The time of an update
+ * is a breakpoint, so a timepoint stands there; it has been written, with
+ * the values of the temperature before the update. A breakpoint that is
+ * closer than CKTminBreak to another one is not kept (CKTsetBreak()), and
+ * the timepoints go as near as that to one that is: an update is due from
+ * there on, and every update that the timepoint has passed is due.
+ *
+ * Then the update that is next gets its breakpoint. One that leaves the
+ * temperature as it is is no change: it is passed over, and the run has
+ * no timepoint for it.
+ *
+ * start: the analysis begins, at time 0. A first pair at 0 is due, and
+ * is the temperature of the operating point too. */
+static int
+sched_update(CKTcircuit *ckt, TRANan *job, int start)
+{
+    double temp = job->TRANtemp;
+    int moved = start;
+    int error;
+
+    while (job->TRANtempSeg < job->TRANtempPairs) {
+        if (job->TRANtempNext <= ckt->CKTtime + ckt->CKTminBreak ||
+                AlmostEqualUlps(job->TRANtempNext, ckt->CKTtime, 100))
+            temp = sched_temp(job);
+        else if (!moved || sched_temp(job) != temp)
+            break;
+        sched_advance(job);
+        moved = 1;
+    }
+    if (!moved)
+        return OK;
+
+    if (job->TRANtempSeg < job->TRANtempPairs &&
+            job->TRANtempNext < ckt->CKTfinalTime) {
+        error = CKTsetBreak(ckt, job->TRANtempNext);
+        if (error)
+            return error;
+    }
+    if (temp == job->TRANtemp)
+        return OK;
+    return tran_temp(ckt, job, temp);
+}
+
+/* the one line that a schedule prints, when the analysis begins */
+static void
+sched_note(const TRANan *job)
+{
+    double low = SCHED_VALUE(job, 0), high = low;
+    int i;
+
+    for (i = 1; i < job->TRANtempPairs; i++) {
+        low = MIN(low, SCHED_VALUE(job, i));
+        high = MAX(high, SCHED_VALUE(job, i));
+    }
+    fprintf(stdout, "Note: schedule of the temperature: %d pair%s, lowest "
+            "%g and highest %g degrees C, ", job->TRANtempPairs,
+            job->TRANtempPairs == 1 ? "" : "s", low, high);
+    if (job->TRANtempStep > 0)
+        fprintf(stdout, "on the line between them, updated every %g s\n",
+                job->TRANtempStep);
+    else
+        fprintf(stdout, "a step at the time of each\n");
+}
 
 
 int
@@ -117,6 +254,25 @@ DCtran(CKTcircuit *ckt,
 #if defined SHARED_MODULE
     int redostep;
 #endif
+    /* A run that was stopped goes on. One with a schedule has the
+       temperature it had, which CKTdoJob() has given the circuit again.
+       One without has the temperature of the circuit: if 'option temp'
+       has changed that while the run was stopped, the run steps to it
+       here, at the time of the stop. What reads temper has its values
+       already (CKTdoJob()), the devices follow, and the step that comes
+       is the first one behind a change. */
+    if (!restart && job->TRANtempPairs == 0 && ckt->CKTtemp != job->TRANtemp) {
+        error = CKTtemp(ckt);
+        if (error)
+            return(error);
+        job->TRANtemp = ckt->CKTtemp;
+        ckt->CKTorder = 1;
+        ckt->CKTdelta /= 10;
+        fprintf(stdout, "Note: the temperature is %g degrees C from %.7g s "
+                "on, set while the transient was stopped\n",
+                ckt->CKTtemp - CONSTCtoK, ckt->CKTtime);
+    }
+
     if(restart || ckt->CKTtime == 0) {
         /* dctran() is entered here upon starting transient simulation
            with time 0 and restart 1.
@@ -216,6 +372,22 @@ DCtran(CKTcircuit *ckt,
                     if (ft_ngdebug)
                         printf("breakpoint set to time = %g\n", d->db_value2);
                 }
+        }
+
+        /* The run has the temperature of the circuit. A schedule begins
+           with its first pair: one at time 0 is the temperature of the
+           operating point too. */
+        job->TRANtemp = ckt->CKTtemp;
+        if (job->TRANtempPairs > 0) {
+            sched_note(job);
+            job->TRANtempSeg = 0;
+            job->TRANtempNext = SCHED_TIME(job, 0);
+            error = sched_update(ckt, job, 1);
+            if (error) {
+                SPfrontEnd->OUTendPlot(job->TRANplot);
+                job->TRANplot = NULL;
+                return(error);
+            }
         }
 
 #ifdef XSPICE
@@ -435,6 +607,20 @@ DCtran(CKTcircuit *ckt,
         EVTaccept(ckt, ckt->CKTtime);
 #endif
     ckt->CKTstat->STAToldIter = ckt->CKTstat->STATnumIter;
+
+    /* The schedule of the temperature: the timepoint is written, and an
+       update whose time it is changes the circuit before the run can be
+       stopped here, so a run that is stopped at an update has made it. */
+    if (job->TRANtempPairs > 0) {
+        error = sched_update(ckt, job, 0);
+        if (error) {
+            SPfrontEnd->OUTendPlot(job->TRANplot);
+            job->TRANplot = NULL;
+            UPDATE_STATS(0);
+            ckt->CKTag[0] = ckt->CKTag[1] = 0.;
+            return(error);
+        }
+    }
 
     /* $finish or $stop in the statement of a Verilog-A event that occurred
      * at this timepoint (src/osdi/osdievent.c). The timepoint has been

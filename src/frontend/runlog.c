@@ -22,6 +22,7 @@
 #include "ngspice/ftedefs.h"
 #include "ngspice/cktdefs.h"
 #include "ngspice/tskdefs.h"
+#include "ngspice/trandefs.h"
 #include "ngspice/sperror.h"
 #include "ngspice/dstring.h"
 #include "ngspice/features.h"
@@ -702,13 +703,15 @@ settings_differ(CKTcircuit *ckt, const char *name, const char *text)
 /* An analysis is about to run: the values it is run with, read from the
    circuit, where CKTdoJob() has put the options, the preset of the option
    accuracy and the TRTOL of a circuit with a code model. One line, and for
-   a transient a second with its five items more. Nothing when they are
+   a transient a second with its five items more, and a third when it has
+   a schedule of the temperature, read from its job. Nothing when they are
    the settings that were last printed for an analysis of this kind. */
 void
 runlog_begin(CKTcircuit *ckt, const char *analysis, bool tran)
 {
     DS_CREATE(ds, 300);
     DS_CREATE(more, 200);
+    DS_CREATE(sched, 100);
     DS_CREATE(both, 500);
     char value[32], def[32];
     TSKtask *task = NULL;
@@ -723,6 +726,7 @@ runlog_begin(CKTcircuit *ckt, const char *analysis, bool tran)
             CKTnewTask(ckt, &task, "runlog", NULL) != OK) {
         ds_free(&ds);
         ds_free(&more);
+        ds_free(&sched);
         ds_free(&both);
         return;
     }
@@ -798,19 +802,48 @@ runlog_begin(CKTcircuit *ckt, const char *analysis, bool tran)
         item_set(&more, "maxstep", value, value);
     }
 
-    /* both lines or neither: they are the settings of one analysis */
+    /* The temperature of the first line is the one the analysis starts
+       with. A transient with a schedule changes it: a third line has the
+       number of pairs, the lowest and the highest temperature of the
+       pairs, and the step if the temperature follows the line between
+       them. The job of a transient is a TRANan. */
+    if (tran && ckt->CKTcurJob &&
+            ((TRANan *) ckt->CKTcurJob)->TRANtempPairs > 0) {
+        TRANan *job = (TRANan *) ckt->CKTcurJob;
+        double low = job->TRANtempVec[1], high = low;
+        int k;
+
+        for (k = 1; k < job->TRANtempPairs; k++) {
+            low = MIN(low, job->TRANtempVec[2 * k + 1]);
+            high = MAX(high, job->TRANtempVec[2 * k + 1]);
+        }
+        line_start(&sched, PREFIX "+ ");
+        item(&sched, "schedule temp");
+        item(&sched, "pairs %d", job->TRANtempPairs);
+        item(&sched, "lowest %s", num_text(value, sizeof(value), low));
+        item(&sched, "highest %s", num_text(value, sizeof(value), high));
+        if (job->TRANtempStep > 0)
+            item(&sched, "step %s",
+                exp_text(value, sizeof(value), job->TRANtempStep));
+    }
+
+    /* all lines or none: they are the settings of one analysis */
     ds_cat_str(&both, ds_get_buf(&ds));
     ds_cat_char(&both, '\n');
     ds_cat_str(&both, ds_get_buf(&more));
+    ds_cat_char(&both, '\n');
+    ds_cat_str(&both, ds_get_buf(&sched));
     if (settings_differ(ckt, now.name, ds_get_buf(&both))) {
         line_out(&ds);
         if (tran)
             line_out(&more);
+        line_out(&sched);
     }
 
     tfree(task);
     ds_free(&ds);
     ds_free(&more);
+    ds_free(&sched);
     ds_free(&both);
 }
 

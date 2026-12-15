@@ -1,0 +1,13 @@
+INFO: fails sparse: the run ends in the error with 85 degrees
+INFO: device sparse: behind the run r6 has the resistance of 40 degrees
+INFO: op sparse: an operating point has the values of 40 degrees
+INFO: tran sparse: a run without a schedule has the values of 40 degrees
+INFO: cards sparse: the card with the schedule ends in the error with 85 degrees
+INFO: cards sparse: the card without a schedule behind it has the values of 40 degrees
+INFO: fails klu: the run ends in the error with 85 degrees
+INFO: device klu: behind the run r6 has the resistance of 40 degrees
+INFO: op klu: an operating point has the values of 40 degrees
+INFO: tran klu: a run without a schedule has the values of 40 degrees
+INFO: cards klu: the card with the schedule ends in the error with 85 degrees
+INFO: cards klu: the card without a schedule behind it has the values of 40 degrees
+INFO: success

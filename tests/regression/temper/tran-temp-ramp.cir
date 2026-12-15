@@ -1,0 +1,105 @@
+regression test tran-temp-ramp.cir, the temperature follows a line during a transient analysis
+
+* A schedule of the temperature with param_step,
+*   tran 10u 2m param=temp param_vec=[0.5m 40 1m 90 1.45m 45] param_step=100u
+* follows the straight line between its pairs in small steps: the
+* temperature is updated at the time of each pair and every 100 us behind
+* it, to the value that the line has at that instant, and is held in
+* between. Behind the last pair the last value is held. Each update is a
+* breakpoint: a row stands at its time and still has the values of the
+* temperature before it.
+* doc/claude/specs/tran-temperature.md
+*
+* The first part of the line is five steps long and the second four and a
+* half, so the updates are at 0.5 ms (40 degrees), 0.6 (50), 0.7 (60),
+* 0.8 (70), 0.9 (80), 1.0 (90), 1.1 (80), 1.2 (70), 1.3 (60), 1.4 (50)
+* and 1.45 ms (45), which is the last pair and half a step behind the
+* update before it. Before 0.5 ms the circuit has its own 27 degrees.
+*
+* The circuit: a behavioural source, v = temper, at t, and at a a divider
+* of 1 kOhm and a resistor of 1 kOhm with tc1 = 1m under 2 V, which has
+* 2 (1 + 1m (T - 27)) / (2 + 1m (T - 27)) at the temperature T.
+*
+* With Sparse and with KLU:
+*   rows    a row stands at each of the eleven updates
+*   values  t has the temperature of the stair in every row, and a the
+*           value of the divider at it
+*   held    the last row has 45 degrees
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+.options noinit
+
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+b1 t 0 v = temper
+
+.control
+set num_threads=1
+
+let fails = 0
+let tiny = 1e-10
+* what the checks read, with values that fail
+let err = 1
+let dist = 1
+
+foreach solver sparse klu
+  reset
+  option $solver
+
+  set before = "$curplot"
+  tran 10u 2m param=temp param_vec=[0.5m 40 1m 90 1.45m 45] param_step=100u
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: ramp $solver: the run with the schedule left no plot"
+    let const.fails = const.fails + 3
+  else
+    let const.dist = 0
+    foreach tu 0.5m 0.6m 0.7m 0.8m 0.9m 1m 1.1m 1.2m 1.3m 1.4m 1.45m
+      let const.dist = const.dist + vecmin(abs(time - $tu))
+    end
+    if not (const.dist < 1e-14)
+      echo "ERROR: ramp $solver: the rows next to the eleven updates are $&const.dist s from them together, expected a row at each"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: ramp $solver: a row stands at each update"
+    end
+    let m0 = time lt (0.5m + const.tiny)
+    let m1 = (time gt (0.5m + const.tiny)) * (time lt (1m + const.tiny))
+    let m2 = (time gt (1m + const.tiny)) * (time lt (1.45m + const.tiny))
+    let m3 = time gt (1.45m + const.tiny)
+    let stair = 27*m0 + (40 + 10*floor((time - 0.5m - const.tiny)/100u))*m1 + (90 - 10*floor((time - 1m - const.tiny)/100u))*m2 + 45*m3
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - stair)) + vecmax(abs(v(a) - 2*(1 + 1m*(stair - 27))/(2 + 1m*(stair - 27))))
+    if not (const.err < 1e-9)
+      echo "ERROR: ramp $solver: t and a are off by $&const.err together from the stair of the line: 27 degrees up to 0.5 ms, 40 to 80 in steps of 10 up to 1 ms, 90 to 50 up to 1.45 ms, 45 behind it"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: ramp $solver: the values of the line at the updates, held in between"
+    end
+    let const.err = 1
+    let const.err = abs(v(t)[length(v(t)) - 1] - 45)
+    if not (const.err < 1e-9)
+      echo "ERROR: ramp $solver: the last row is off by $&const.err from 45 degrees, the value of the last pair"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: ramp $solver: the last value is held"
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

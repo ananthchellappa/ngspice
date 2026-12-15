@@ -1,0 +1,196 @@
+regression test tran-temp-card.cir, a schedule of the temperature on the .tran card
+
+* The .tran card takes the schedule of the temperature that the 'tran'
+* line takes (tran-temp-step.cir, tran-temp-ramp.cir): the keywords stand
+* behind the positional values, in any order, the square brackets of
+* param_vec are not required, and a value may be an {expression} of .param
+* as anywhere on the card.
+* doc/claude/specs/tran-temperature.md
+*
+* The deck has two cards, and 'run' makes a plot of each. It makes that
+* of the last card first, so tran1 is the card that stands second in the
+* deck and tran2 the one that stands first:
+*   line  .tran 10u 2m param=temp param_vec=[0 27 1m 27 1.2m 125]
+*         param_step=20u, the example of the specification with a longer
+*         print step. The temperature is 27 degrees up to 1 ms and then
+*         follows the line to 125 degrees in ten updates, 9.8 degrees
+*         apart: a row at 1.02 ms, 1.04 ms and so on to 1.2 ms, and the
+*         stair 27, 36.8, ... 115.2, 125, which is held from 1.2 ms on.
+*   step  the list without brackets, with values in braces, and the
+*         keywords in another order behind a start time and a largest
+*         step. The card that ran before it has left the circuit at its
+*         own 27 degrees: 27 up to and at 0.5 ms, 85 up to and at
+*         1.2037 ms, -10 behind it.
+* The circuit: a behavioural source, v = temper, at t, and under 2 V two
+* dividers of 1 kOhm and a resistor of 1 kOhm that follows the
+* temperature: at a one with tc1 = 1m, and at c one of a model whose
+* parameter r is an expression of temper with the coefficient 3m, which
+* inp_evaluate_temper() gives the model anew. A divider with the
+* coefficient k has 2 (1 + k (T - 27)) / (2 + k (T - 27)) at the
+* temperature T. The card that runs first leaves the circuit at 125
+* degrees, so c in the first rows of the card that runs second holds that
+* the expressions of temper are evaluated again when the circuit returns
+* to its own temperature.
+* With Sparse and with KLU, and behind the runs an operating point, which
+* has the values of 27 degrees.
+*   again  a second 'run' without a 'reset': the jobs of the two cards
+*          run once more, and each has to start its schedule again. Its
+*          plots, tran3 and tran4, have the rows of tran1 and tran2.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+.options noinit
+.param thot = 85
+.param tchg = 1.2037m
+
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+.model rmod r r='1k*(1 + 3m*(temper - 27))'
+r5 in c 1k
+r6 c 0 rmod
+b1 t 0 v = temper
+
+* step, the plot tran2
+.tran 10u 2m 0 10u param_step=0 param_vec=0.5m {thot} {tchg} {thot-95} param=temp
+* line, the plot tran1
+.tran 10u 2m param=temp param_vec=[0 27 1m 27 1.2m 125] param_step=20u
+
+.control
+set num_threads=1
+
+let fails = 0
+let tiny = 1e-10
+* what the checks read, with values that fail
+let err = 1
+let dist = 1
+let plots = 0
+let nfirst = -1
+let nagain = -2
+
+foreach solver sparse klu
+  reset
+  option $solver
+* the plots of the two cards are tran1 and tran2
+  destroy all
+  run
+  let const.plots = 0
+  let const.plots = length(tran1.time) + length(tran2.time)
+  if not (const.plots > 2)
+    echo "ERROR: card $solver: 'run' left no plot of each of the two cards"
+    let const.fails = const.fails + 4
+  else
+
+* --- line
+    setplot tran1
+    let const.dist = 0
+    foreach tu 1.02m 1.04m 1.06m 1.08m 1.1m 1.12m 1.14m 1.16m 1.18m 1.2m
+      let const.dist = const.dist + vecmin(abs(time - $tu))
+    end
+    if not (const.dist < 1e-14)
+      echo "ERROR: line $solver: the rows next to the ten updates from 1.02 ms to 1.2 ms are $&const.dist s from them together, expected a row at each"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: line $solver: a row stands at each update"
+    end
+    let m0 = time lt (1m + const.tiny)
+    let m1 = (time gt (1m + const.tiny)) * (time lt (1.2m + const.tiny))
+    let m2 = time gt (1.2m + const.tiny)
+    let stair = 27*m0 + (27 + 9.8*floor((time - 1m - const.tiny)/20u))*m1 + 125*m2
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - stair)) + vecmax(abs(v(a) - 2*(1 + 1m*(stair - 27))/(2 + 1m*(stair - 27)))) + vecmax(abs(v(c) - 2*(1 + 3m*(stair - 27))/(2 + 3m*(stair - 27))))
+    if not (const.err < 1e-9)
+      echo "ERROR: line $solver: t, a and c are off by $&const.err together from the stair of the line: 27 degrees up to 1.02 ms, then 9.8 more at each update up to 1.2 ms, 125 behind it"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: line $solver: the values of the line at the updates, held in between"
+    end
+
+* --- step
+    setplot tran2
+    let const.dist = 1
+    let const.dist = vecmin(abs(time - 0.5m)) + vecmin(abs(time - 1.2037m))
+    if not (const.dist < 1e-15)
+      echo "ERROR: step $solver: no row stands at 0.5 ms and at 1.2037 ms, the two are off by $&const.dist s together"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: step $solver: a row stands at each change"
+    end
+    let m0 = time lt (0.5m + const.tiny)
+    let m1 = (time gt (0.5m + const.tiny)) * (time lt (1.2037m + const.tiny))
+    let m2 = time gt (1.2037m + const.tiny)
+    let stair = 27*m0 + 85*m1 - 10*m2
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - stair)) + vecmax(abs(v(a) - 2*(1 + 1m*(stair - 27))/(2 + 1m*(stair - 27)))) + vecmax(abs(v(c) - 2*(1 + 3m*(stair - 27))/(2 + 3m*(stair - 27))))
+    if not (const.err < 1e-9)
+      echo "ERROR: step $solver: t, a and c are off by $&const.err together from the values of 27 degrees up to 0.5 ms, of 85 up to 1.2037 ms and of -10 behind it"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: step $solver: old values up to each change, new values behind it"
+    end
+
+* --- again
+    run
+    let const.nfirst = -1
+    let const.nfirst = length(tran1.time)
+    let const.nagain = -2
+    let const.nagain = length(tran3.time)
+    let const.err = 1
+    if abs(const.nagain - const.nfirst) < 0.5
+      let const.err = vecmax(abs(tran3.time - tran1.time))*1e6 + vecmax(abs(tran3.v(t) - tran1.v(t))) + vecmax(abs(tran3.v(a) - tran1.v(a))) + vecmax(abs(tran3.v(c) - tran1.v(c)))
+    end
+    if not (const.err < 1e-9)
+      echo "ERROR: again $solver: the card line has $&const.nagain rows in the second 'run' and $&const.nfirst in the first, or the rows differ by $&const.err in where they stand and in t, a and c together: the card did not start its schedule again"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: again $solver: the card line has the rows of the first 'run' in the second"
+    end
+    let const.nfirst = -1
+    let const.nfirst = length(tran2.time)
+    let const.nagain = -2
+    let const.nagain = length(tran4.time)
+    let const.err = 1
+    if abs(const.nagain - const.nfirst) < 0.5
+      let const.err = vecmax(abs(tran4.time - tran2.time))*1e6 + vecmax(abs(tran4.v(t) - tran2.v(t))) + vecmax(abs(tran4.v(a) - tran2.v(a))) + vecmax(abs(tran4.v(c) - tran2.v(c)))
+    end
+    if not (const.err < 1e-9)
+      echo "ERROR: again $solver: the card step has $&const.nagain rows in the second 'run' and $&const.nfirst in the first, or the rows differ by $&const.err in where they stand and in t, a and c together: the card did not start its schedule again"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: again $solver: the card step has the rows of the first 'run' in the second"
+    end
+  end
+
+* --- after
+  set before = "$curplot"
+  op
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: after $solver: the operating point left no plot"
+    let const.fails = const.fails + 1
+  else
+    let const.err = 1
+    let const.err = abs(v(t) - 27) + abs(v(a) - 1) + abs(v(c) - 1)
+    if not (const.err < 1e-9)
+      echo "ERROR: after $solver: an operating point behind the runs is off by $&const.err together from the values of 27 degrees"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: after $solver: an operating point has the values of 27 degrees"
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

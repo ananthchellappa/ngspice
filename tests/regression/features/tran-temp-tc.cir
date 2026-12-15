@@ -1,0 +1,7 @@
+* tran-temp-tc.cir: a divider that follows the temperature by tc1 alone, and v = temper
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+b1 t 0 v = temper
+.options noinit
+.end

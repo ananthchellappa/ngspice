@@ -18,7 +18,6 @@ LTRAtemp(GENmodel *inModel, CKTcircuit *ckt)
  */
 {
   LTRAmodel *model = (LTRAmodel *) inModel;
-  LTRAinstance *here;
 
   NG_IGNORE(ckt);
 
@@ -85,10 +84,6 @@ LTRAtemp(GENmodel *inModel, CKTcircuit *ckt)
        * NULL; model->LTRAh3dashOthVals = NULL;
        */
 
-      model->LTRAh1dashCoeffs = NULL;
-      model->LTRAh2Coeffs = NULL;
-      model->LTRAh3dashCoeffs = NULL;
-
       if (!model->LTRAtruncDontCut) {
 
 	double xbig, xsmall, xmid, y1big, y1small, y1mid;
@@ -133,10 +128,6 @@ LTRAtemp(GENmodel *inModel, CKTcircuit *ckt)
       model->LTRAintH2 = 1.0;
       model->LTRAintH3dash = 0.0;
 
-      model->LTRAh1dashCoeffs = NULL;
-      model->LTRAh2Coeffs = NULL;
-      model->LTRAh3dashCoeffs = NULL;
-
       break;
 
     case LTRA_MOD_RG:
@@ -146,15 +137,15 @@ LTRAtemp(GENmodel *inModel, CKTcircuit *ckt)
       return (E_BADPARM);
     }
 
-    /* loop through all the instances of the model */
-    for (here = LTRAinstances(model); here != NULL;
-         here = LTRAnextInstance(here)) {
-
-      here->LTRAv1 = NULL;
-      here->LTRAi1 = NULL;
-      here->LTRAv2 = NULL;
-      here->LTRAi2 = NULL;
-    }
+    /*
+     * The lists of the coefficients and of the voltages and currents of
+     * the timepoints of a run (LTRAh1dashCoeffs ..., LTRAv1 ...) are left
+     * alone here. LTRAaccept() makes them anew when a transient begins.
+     * This function also runs in a transient: at a change of the
+     * temperature and for 'altermod' in a run that is stopped. The run
+     * goes on with the lists; with the pointers cleared the next
+     * timepoint wrote to address 0.
+     */
   }
   return (OK);
 }

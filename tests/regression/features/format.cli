@@ -47,7 +47,7 @@ out seq ^option\.maxord\.type=
 out seq ^analysis\.[a-z0-9]+=1$
 out seq ^device\.[A-Za-z0-9]+=.
 
-# the features and the capabilities by name, seven and twelve
+# the features and the capabilities by name, seven and thirteen
 out once ^feature\.klu=
 out once ^feature\.osdi=
 out once ^feature\.xspice=
@@ -68,7 +68,8 @@ out once ^capability\.safereset=
 out once ^capability\.opvmax=
 out once ^capability\.rebin=
 out once ^capability\.defas=
-out count 12 12 ^capability\.
+out once ^capability\.tran-temp=
+out count 13 13 ^capability\.
 
 # the analyses as they are typed, the option table not among them; pss
 # where the executable has it

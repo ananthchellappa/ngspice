@@ -1,0 +1,191 @@
+regression test tran-temp-fails.cir, a transient analysis with a schedule of the temperature that ends in an error
+
+* A transient analysis with a schedule of the temperature
+* (tran-temp-step.cir) leaves the circuit at its own temperature, also
+* when it ends in an error: an analysis behind it has the values of the
+* temperature of the deck, 40 degrees here (.options temp).
+* doc/claude/specs/tran-temperature.md
+*
+* The circuit:
+*   a  under 2 V a divider of 1 kOhm and a resistor of 1 kOhm with
+*      tc1 = 1m, which has 2 (1 + 1m (T - 27)) / (2 + 1m (T - 27)) at the
+*      temperature T
+*   c  under 2 V a divider of 1 kOhm and a resistor of a model whose
+*      parameter r is 1k (1 + 3m (temper - 27)): 1039 Ohm at 40 degrees
+*      and 1174 Ohm at 85
+*   t  a behavioural source, v = temper
+*   x  the current of b2 leaves the node, so
+*      v(x)^2 + v(x) + (time/1ms - 1) = 0 there, which has a solution up
+*      to 1.25 ms and none behind it: a transient ends there with
+*      "Timestep too small"
+* With Sparse and with KLU:
+*   fails  'tran 10u 2m param=temp param_vec=[0.5m 85]' ends in the error,
+*          behind 1.2 ms and before 1.3 ms, and its last row has 85 degrees
+*   device the resistance of r6, read from the device behind the run with
+*          no analysis in between, is that of 40 degrees. Every analysis
+*          line sets the circuit up at its own temperature, so 'op' and
+*          'tran' below do not hold that the run itself gave it back.
+*   op     an operating point behind it has the values of 40 degrees
+*   tran   a transient of 1 ms without a schedule behind it has them in
+*          every row
+*   cards  the deck has two .tran cards, and 'run' makes the card that
+*          stands second first: that one has the schedule and ends in the
+*          error (the plot tran1), and the card of 1 ms without a schedule
+*          that runs behind it in the same 'run' (tran2) has the values of
+*          40 degrees in every row
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+.options temp=40 noinit
+
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+.model rmod r r='1k*(1 + 3m*(temper - 27))'
+r5 in c 1k
+r6 c 0 rmod
+b1 t 0 v = temper
+
+b2 x 0 i = v(x)*v(x) + (time*1e3 - 1)
+r3 x 0 1
+
+* cards: the second one runs first and ends in the error
+.tran 10u 1m
+.tran 10u 2m param=temp param_vec=[0.5m 85]
+
+.control
+set num_threads=1
+
+let fails = 0
+let va40 = 2*(1 + 1m*13)/(2 + 1m*13)
+let vc40 = 2*(1 + 3m*13)/(2 + 3m*13)
+* what the checks read, with values that fail
+let err = 1
+let tlast = -1
+let tval = -1000
+let rval = -1
+let plots = 0
+
+foreach solver sparse klu
+  reset
+  option $solver
+
+* --- fails
+  set before = "$curplot"
+  tran 10u 2m param=temp param_vec=[0.5m 85]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: fails $solver: the run with the schedule left no plot"
+    let const.fails = const.fails + 1
+  else
+    let const.tlast = -1
+    let const.tlast = time[length(time) - 1]
+    let const.tval = -1000
+    let const.tval = v(t)[length(time) - 1]
+    if not (const.tlast > 1.2m and const.tlast < 1.3m and abs(const.tval - 85) < 1e-9)
+      echo "ERROR: fails $solver: the last row of the run is at $&const.tlast s and has t at $&const.tval, expected the end in an error at 1.25 ms and 85 degrees"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: fails $solver: the run ends in the error with 85 degrees"
+    end
+  end
+
+* --- device
+  let const.rval = -1
+  let const.rval = @r6[resistance]
+  if not (abs(const.rval - 1039) < 1e-6)
+    echo "ERROR: device $solver: behind the run that ended in the error r6 has $&const.rval Ohm, expected the 1039 Ohm of 40 degrees"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: device $solver: behind the run r6 has the resistance of 40 degrees"
+  end
+
+* --- op
+  set before = "$curplot"
+  op
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: op $solver: the operating point left no plot"
+    let const.fails = const.fails + 1
+  else
+    let const.err = 1
+    let const.err = abs(v(t) - 40) + abs(v(a) - const.va40) + abs(v(c) - const.vc40)
+    if not (const.err < 1e-9)
+      echo "ERROR: op $solver: an operating point behind the run is off by $&const.err together from the values of 40 degrees"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: op $solver: an operating point has the values of 40 degrees"
+    end
+  end
+
+* --- tran
+  set before = "$curplot"
+  tran 10u 1m
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: tran $solver: the run without a schedule left no plot"
+    let const.fails = const.fails + 1
+  else
+    let const.tlast = -1
+    let const.tlast = time[length(time) - 1]
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - 40)) + vecmax(abs(v(a) - const.va40)) + vecmax(abs(v(c) - const.vc40))
+    if not (abs(const.tlast - 1m) < 1e-12 and const.err < 1e-9)
+      echo "ERROR: tran $solver: the run without a schedule ends at $&const.tlast s and is off by $&const.err together from the values of 40 degrees"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: tran $solver: a run without a schedule has the values of 40 degrees"
+    end
+  end
+
+* --- cards
+* the plots of the two cards are tran1 and tran2
+  destroy all
+  run
+  let const.plots = 0
+  let const.plots = length(tran1.time) + length(tran2.time)
+  if not (const.plots > 2)
+    echo "ERROR: cards $solver: 'run' left no plot of each of the two cards"
+    let const.fails = const.fails + 2
+  else
+    setplot tran1
+    let const.tlast = -1
+    let const.tlast = time[length(time) - 1]
+    let const.tval = -1000
+    let const.tval = v(t)[length(time) - 1]
+    if not (const.tlast > 1.2m and const.tlast < 1.3m and abs(const.tval - 85) < 1e-9)
+      echo "ERROR: cards $solver: the last row of the card with the schedule is at $&const.tlast s and has t at $&const.tval, expected the end in an error at 1.25 ms and 85 degrees"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: cards $solver: the card with the schedule ends in the error with 85 degrees"
+    end
+    setplot tran2
+    let const.tlast = -1
+    let const.tlast = time[length(time) - 1]
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - 40)) + vecmax(abs(v(a) - const.va40)) + vecmax(abs(v(c) - const.vc40))
+    if not (abs(const.tlast - 1m) < 1e-12 and const.err < 1e-9)
+      echo "ERROR: cards $solver: the card without a schedule that runs behind it ends at $&const.tlast s and is off by $&const.err together from the values of 40 degrees"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: cards $solver: the card without a schedule behind it has the values of 40 degrees"
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

@@ -1,0 +1,9 @@
+# The driver deletes the path before the run: it is its own capture of the
+# standard error of the run, which the run writes anew.
+#
+# The reason of each of the five lines.
+grep tran-temp-refused-more.stderr param=temp needs param_vec
+grep tran-temp-refused-more.stderr param_step needs param_vec
+grep tran-temp-refused-more.stderr param_vec has no values
+grep tran-temp-refused-more.stderr param_step has no value
+grep tran-temp-refused-more.stderr unknown parameter on .tran

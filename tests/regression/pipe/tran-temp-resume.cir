@@ -1,0 +1,10 @@
+* tran-temp-resume.cir: two RC stages whose resistance follows the temperature
+v1 in 0 pulse(0 2 0.1m 10u 10u 0.4m 1m)
+.param rt = '1k*(1 + 5m*(temper - 27))'
+r1 in out r={rt}
+c1 out 0 100n
+r2 in o2 1k tc1=5m
+c2 o2 0 100n
+b1 t 0 v = temper
+.options noinit
+.end

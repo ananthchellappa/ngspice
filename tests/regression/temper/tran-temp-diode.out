@@ -1,0 +1,13 @@
+INFO: diode sparse: the forward voltage falls by more than 50 mV from 27 to 85 degrees
+INFO: diode sparse: a row stands at the change
+INFO: diode sparse: the forward voltage of 27 degrees up to the change, that of 85 behind it
+INFO: diode sparse: a run behind the schedule has the rows of the run before it
+INFO: diode sparse: a schedule of the pair 0 85 has the rows of a run at 85 degrees
+INFO: diode sparse: a schedule of the pair 0 27 has the rows of a run without one
+INFO: diode klu: the forward voltage falls by more than 50 mV from 27 to 85 degrees
+INFO: diode klu: a row stands at the change
+INFO: diode klu: the forward voltage of 27 degrees up to the change, that of 85 behind it
+INFO: diode klu: a run behind the schedule has the rows of the run before it
+INFO: diode klu: a schedule of the pair 0 85 has the rows of a run at 85 degrees
+INFO: diode klu: a schedule of the pair 0 27 has the rows of a run without one
+INFO: success

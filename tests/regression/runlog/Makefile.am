@@ -22,13 +22,15 @@
 ## whose reader has ended and asks for the whole rawfile. batch-linux.cli and peak-linux.cli are
 ## run on Linux only: the first asks for every datum of the start, the
 ## second for a "Maximum ngspice program size" that is a peak.
+## batch-tran-temp.cli is the third settings line of a transient that has
+## a schedule of the temperature (doc/claude/specs/tran-temperature.md).
 
 TESTS = batch-raw.cli batch-linux.cli batch-log.cli batch-control.cli \
 	batch-loop.cli \
 	batch-conservative.cli batch-fails.cli batch-merged.cli \
 	batch-norunlog.cli pipe-default.cli server-default.cli \
 	pipe-runlog.cli server-runlog.cli spiceserver-runlog.cli \
-	batch-reader-gone.cli peak-linux.cli
+	batch-reader-gone.cli peak-linux.cli batch-tran-temp.cli
 
 # A circuit with a code model: the model is loaded from the build tree.
 if XSPICE_WANTED
@@ -42,7 +44,7 @@ EXTRA_DIST = \
 	batch-codemodel.cli \
 	batch-norunlog.ref \
 	rc-tran.cir rc-control.cir rc-conservative.cir rc-codemodel.cir \
-	tran-fails.cir op-control.cir rc-loop.cir \
+	tran-fails.cir op-control.cir rc-loop.cir rc-tran-temp.cir \
 	tran.cmd tran-runlog.cmd peak.cmd
 
 # what a failing run leaves behind

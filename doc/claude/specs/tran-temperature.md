@@ -1,0 +1,422 @@
+# Temperature changes during a transient analysis
+
+Status: part 1 (built-in devices) is built and is described here as it is,
+2026-12-15. Part 2 (Verilog-A modules that join nodes by `$temperature`) is
+still the plan of 2026-12-15, unchanged below, and is rewritten into the
+description of what was built when it is done. Section 7 says where part 1
+was built otherwise than the plan had it.
+
+## 1. What the user gets
+
+A transient analysis whose temperature is not one number. Two ways to say
+so, both in degrees C and seconds.
+
+### 1.1 A schedule on the analysis
+
+Known before the run. The words are those of Spectre's dynamic parameters,
+so a deck moves over with little change:
+
+```
+.tran 1u 2m param=temp param_vec=[0 27 1m 27 1.2m 125] param_step=20u
+tran 1u 2m uic param=temp param_vec=[1m 85]
+```
+
+```
+.tran tstep tstop [tstart [tmax]] [uic] [param=temp param_vec=[t1 v1 t2 v2 ...] [param_step=h]]
+```
+
+- The words `uic`, `param`, `param_vec` and `param_step` stand behind the
+  positional values, in any order. The `.tran` card and the `tran` command
+  are read by the same code and take the same words.
+- `param=temp` names what changes. Only `temp` is accepted; the word is
+  kept so that other parameters can follow with the same syntax.
+- `param_vec` is a list of pairs *time value*: a time in seconds, 0 or
+  later, the times rising, and a temperature in degrees C above -273.15,
+  both finite. The square brackets are accepted and not required: they
+  are read as blanks, and the list ends at the first word that is no
+  number. The numbers take the scale factors of the card (`1m`, `20u`).
+  On the card a value may be an `{expression}` of `.param`, as anywhere
+  on it. A `tran` line is as long as its pairs make it (tested with 80
+  pairs on a line of 836 characters; `if_run()` had a buffer of 512, and
+  a longer line of any analysis ended ngspice).
+- `param_step` is optional. Without it, or with 0, the temperature
+  **steps** to the value of each pair at its time and holds it. With a
+  step *h* > 0 the temperature **follows the straight line** between the
+  pairs as a stair: it is updated at the time of each pair and every *h*
+  behind it, to the value that the line has at that instant, and holds
+  that value to the next update. Behind the last pair the last value is
+  held.
+- Before the first pair the circuit has its own temperature (`.option
+  temp`, `.temp`), also with a step: no line leads from it to the first
+  pair. A first pair at time 0 is the temperature of the operating point
+  too, and with `uic` that of the initial conditions.
+- A word that is given twice counts once, the last time.
+
+### 1.2 By hand in a run that is stopped
+
+`stop when time > 1m`, `tran ...`, `option temp = 85`, `resume`. Before
+this work that changed nothing, without a message (measured on the build
+of 7f964eb40 and on ngspice 45.2): the transient went on at its old
+temperature, and only an analysis behind it had the new one. Now it is a
+step of the temperature at the time of the stop, and one line says so.
+
+If the analysis has a schedule, the schedule decides: `option temp` in the
+stopped run changes no row, and sets what the circuit returns to when the
+analysis has ended.
+
+`altermod` in a transient that is stopped makes the temperature update of
+every device (`if_setparam()`); in a run with a schedule that update is
+made at the temperature the run has (probe of 2026-12-15, not a test).
+
+A circuit with a numerical device of CIDER takes neither (section 5): a
+schedule is refused, and `option temp` in its stopped transient changes
+nothing in that run.
+
+## 2. What a change is
+
+- An update that changes the temperature is a **breakpoint**: a timepoint
+  stands exactly there (within 1e-15 s in the tests), its solution still
+  belongs to the old temperature, and the first step behind it starts at
+  order 1 with a cut step, as behind any breakpoint.
+- At that timepoint, after it is accepted and written and before the run
+  can be stopped there, the circuit takes the new temperature exactly as a
+  point of a `dc temp` sweep does: `ckt->CKTtemp`, then
+  `inp_evaluate_temper()` for what depends on `temper`, then `CKTtemp()`
+  for every device. A run that is stopped at an update has made it.
+- An update that leaves the temperature as it is is no change: it gets no
+  breakpoint and no timepoint. Between two pairs of one value nothing is
+  updated. So a schedule that only repeats the circuit's temperature takes
+  the timepoints of a run without one (tested with `[0 27]`: the same
+  number of rows, the values within 1e-9).
+- **Nothing of the history is recomputed.** The charges and fluxes of the
+  last timepoint stay as they are, so charge is conserved across the
+  change: a capacitor whose capacitance has a temperature coefficient
+  keeps its charge and its voltage moves. This is the physical answer and
+  it is tested.
+- What follows: every device through its own temperature function, but
+  for the numerical devices of CIDER, which are refused (section 5);
+  `temper` in behavioural sources (read at each load) and in `.param` and
+  model expressions. By the temperature functions of the devices, and not
+  tested here: an instance with `dtemp` follows, and an instance that was
+  given its own `temp=` does not, as in every other analysis.
+- A lossy line (LTRA) does not depend on the temperature and computes
+  from the voltages and currents of all the timepoints of the run. It
+  keeps them across an update, so a run with a change has the rows of the
+  run without one (tested). Its temperature function cleared the pointers
+  to them, also for `altermod` in a stopped run before this work, and the
+  next timepoint ended ngspice with a segmentation fault.
+- At the **end** of the analysis, also when it ends in an error, the
+  circuit is back at the temperature of its task and the devices are
+  updated, so a second `.tran` card of the same `run`, an analysis behind
+  it and what is read from a device see the deck's temperature. The plot
+  of a run that ended in an error is kept, with its last rows at the
+  temperature the schedule gave them.
+- A **stopped** analysis keeps the temperature it has, and `resume` goes
+  on with the schedule; after a resume `temper` expressions and devices
+  are at the run's temperature, never half and half. The rows of a run
+  that was stopped and resumed, before and behind a change, are those of
+  the run that was not stopped (tested within 1e-9).
+
+## 3. What is printed
+
+All on the standard output, each beginning with `Note:`, so the filter of
+`tests/bin/check.sh` takes them out.
+
+When an analysis with a schedule begins, once, and not again on a resume:
+
+```
+Note: schedule of the temperature: 3 pairs, lowest 27 and highest 125 degrees C, on the line between them, updated every 2e-05 s
+Note: schedule of the temperature: 2 pairs, lowest 50 and highest 85 degrees C, a step at the time of each
+```
+
+No line per update. When a transient without a schedule is resumed at
+another temperature than it had, once:
+
+```
+Note: the temperature is 77.5 degrees C from 0.001001 s on, set while the transient was stopped
+```
+
+The line `Doing analysis at TEMP = ...` that every analysis prints has, on
+the resume of a run with a schedule, the temperature the run goes on with.
+
+On the standard error, for a circuit with a numerical device of CIDER
+(section 5): the error of a `tran` line or card with a schedule, and, at
+each `resume` of a transient that `option temp` has given another
+temperature than it has, a warning:
+
+```
+Error: the schedule of the temperature is refused: the numerical device d1 (CIDER) cannot follow a change of the temperature during a transient analysis
+Warning: the transient goes on at 27 degrees C, not at 85: the numerical device d1 (CIDER) cannot follow a change of the temperature during a transient analysis
+```
+
+The run log (`doc/claude/specs/run-log.md`) has a third settings line for a
+transient with a schedule, and prints the settings again on such a resume:
+
+```
+Run: + schedule temp, pairs 3, lowest 27, highest 125, step 2e-05
+```
+
+## 4. A schedule that cannot be read
+
+It is an error of the card that names what is wrong, and the analysis is
+not run without it. On a `tran` line the message is printed as `Error:
+<reason>` with the line behind it, no plot is made, and the commands behind
+it run. A batch run with such a `.tran` card ends with status 1 and writes
+no rawfile. One reason is given: that of the first word that cannot be
+read, where there is one (the first two rows), otherwise the first that
+applies in the order of the rows, the four checks of a pair taken pair by
+pair:
+
+| what | the reason |
+| --- | --- |
+| `param_step=` with no number behind it | `param_step has no value` |
+| a word the card does not know, also behind `uic` | ` Error: unknown parameter on .tran - ignored` (the text the card had before) |
+| `param=` other than `temp` | `param=<word>: a schedule of a parameter other than temp is not supported` |
+| `param_vec` and no `param` | `param_vec without param: param=temp names what the values are for` |
+| `param=temp` or `param_step` and no `param_vec` | `param=temp needs param_vec, the pairs of a time and a temperature`, `param_step needs param_vec, ...` |
+| `param_vec` with no number | `param_vec has no values: it takes pairs of a time and a temperature` |
+| an odd number of values | `param_vec has an odd number of values, <n>: it takes pairs of a time and a temperature` |
+| a time or a temperature that is not finite (`1e999` is read as infinity) | `param_vec has a value that is not finite: <t> s, <v> degrees C` |
+| a first time below 0 | `param_vec has a time below 0, <t> s` |
+| a time that is not later than the one before it | `param_vec has times that are not rising: <t> s stands behind <t> s` |
+| a temperature at or below -273.15 | `param_vec has a temperature of <v> degrees C, which is not above -273.15` |
+| a negative `param_step` | `param_step is a negative step, <h> s` |
+| a `param_step` that is not finite | `param_step is not finite, <h> s` |
+
+What stands behind `uic` is read like what stands before it. Before this
+work one word was read behind the positional values and the rest of the
+card was passed over without a message, so `.tran 1n 10n uic sweep` ran;
+it is an error now.
+
+On the card a word with its `=` and no value, at the end of the card
+(`param_step=`) or before the next word (`param_vec= param=temp`), has
+the reason of the table too. The reader of a deck puts braces around what
+stands behind an `=` for numparam; for a `.tran` card it leaves such an
+`=` alone (`inp_fix_param_values()`). Without that numparam ended the run
+with `Expression err`, and a `source` of such a deck in `ngspice -p`
+asked `Run Spice anyway? y/n ?` and took the command lines behind it for
+the answer.
+
+A schedule that can be read and that the circuit cannot take, in a
+circuit with a numerical device of CIDER, is section 5.
+
+## 5. Limits
+
+- Only the temperature, and only the transient analysis (`.tran`, `tran`).
+  PSS has no schedule.
+- The temperature is that of the circuit. Self-heating is another matter.
+- Every update that changes the temperature is a timepoint, and at each
+  one the temperature function of every device runs and every `temper`
+  expression is evaluated and given to its device or model (`alter`,
+  `altermod`). A small `param_step` on a large circuit costs that many
+  temperature updates; a `param_step` below the time step makes the
+  timepoints.
+- An update whose time is within `CKTminBreak` of a timepoint is made at
+  that timepoint (the breakpoint code keeps no two breakpoints closer than
+  that). `CKTminBreak` is 10 times the smallest step, 1e-15 s at least,
+  and, as before this work, 5e-5 of the largest step once a run has been
+  resumed.
+- A value that an expression of `temper` gives a device or a model passes
+  through six digits (`%g` in `inp_evaluate_temper()`), as in every
+  analysis.
+- A snapshot (`snsave`) does not hold the schedule. A run that `snload`
+  brings back goes on without one, at the temperature of the circuit, and
+  the line of section 3 says so (probe, not a test).
+- Read in the code and not run: a run that is stopped at time 0 and
+  resumed starts over, as before, and prints the line of its schedule
+  again; and `resume` of a `run` whose task has several analyses was not
+  right before this work (every job is entered again) and is not made
+  right here.
+- The words are read in any case, on the card and on the line (probe, not
+  a test).
+- A numerical device of CIDER (`numd`, `nbjt`, `numd2`, `nbjt2`, `numos`)
+  keeps the solution of the last timepoint inside itself, in units that
+  its temperature function sets anew, so its history cannot be carried
+  across a change: a diode under 1 mA had 0.973 V behind a step from 27
+  to 85 degrees, without a message, and has 0.761 V in a transient
+  entirely at 85. A circuit with such a device takes no change during a
+  transient. A `tran` line with a schedule, whatever its pairs, is
+  refused with the error of section 3 before anything runs: no plot, and
+  the commands behind it run (`doAnalyses: operation not supported`
+  follows the error). A batch run with such a `.tran` card ends with
+  status 1 and writes no rawfile (probe, not a test). `option temp` in a
+  transient of that circuit that is stopped is no step: each `resume`
+  prints the warning of section 3, the run goes on at its temperature
+  with the rows of the run that was not stopped, and when it has ended
+  the circuit has the temperature of the option, as with a schedule.
+  Carrying the state of such a device across a change is not built.
+- A Verilog-A module that joins two of its nodes under a condition on
+  `$temperature` is part 2. Until then a schedule that crosses such a
+  temperature ends the transient at the change: the module's error of
+  7f964eb40 (`does not join a and b at 127 degrees C, and did in the
+  setup, at 27`), then `Timestep too small`; the rows up to the change are
+  kept. A schedule that stays on one side runs (probe with `tie_hot` of
+  `tests/osdi`, not a test). A module without such a pair follows through
+  its temperature update as every device does.
+- Not run: the shared library (no tree is configured for it). The job owns
+  the vector of its pairs and nothing of the schedule is static, so a
+  reset of the library frees it with the task.
+- An `Error:` of a `tran` line that is refused is not freed (86 bytes in
+  the valgrind run), as the error of any line that `if_run()` refuses.
+
+## 6. Where the code is
+
+| file | what |
+| --- | --- |
+| `src/include/ngspice/trandefs.h` | `TRANan`: the pairs (`TRANtempPairs`, `TRANtempVec`), `TRANtempStep`, and the state of the run, `TRANtemp` (the temperature it has, in K), `TRANtempSeg`, `TRANtempNext` (the update that is next); `TRAN_PARAM_VEC`, `TRAN_PARAM_STEP` |
+| `src/spicelib/analysis/transetp.c` | `TRANsetParm()` takes `param_vec` (the job keeps the vector) and `param_step`; `TRANparms[]` |
+| `src/spicelib/parser/inp2dot.c` | `tran_words()`, called by `dot_tran()` for what stands behind the positional values: the words, the checks of section 4 |
+| `src/frontend/inpcom.c` | `inp_fix_param_values()` leaves the word behind `param=` of a `.tran` card as it is; it put braces around it, and numparam looked for a parameter `temp`. It also leaves an `=` of that card alone that has no value behind it |
+| `src/spicelib/analysis/dctran.c` | `sched_temp()`, `sched_advance()`: the value and the time of the next update; `sched_update()`: the updates that are due at a timepoint and the breakpoint of the next; `tran_temp()`: the change of section 2; `sched_note()`. In `DCtran()`: the start of the schedule ahead of the operating point; `sched_update()` behind the output of an accepted timepoint and ahead of the checks that stop the run; at the top, the step of a run without a schedule that is resumed at another temperature |
+| `src/spicelib/analysis/cktdojob.c` | `CKTdoJob()`: a run with a schedule that is resumed gets the temperature of the run, not of the task, ahead of `inp_evaluate_temper()`; `tran_temp_take_off()` gives the circuit the temperature of the task again when a transient has returned and is not stopped; `numerical_device()` and the two refusals of section 5 |
+| `src/spicelib/devices/ltra/ltratemp.c` | `LTRAtemp()` leaves the lists of the run alone (section 2) |
+| `src/spicelib/analysis/cktdelt.c` | `job_free()`: `CKTdelTask()` frees the pairs with the job |
+| `src/frontend/spiceif.c` | `if_run()`, `resume`: the task of a transient takes the temperature of the default task, where `option temp` puts it; `if_run()` makes the card of a command line as long as the line; `com_snload()` clears the schedule of the job it reads |
+| `src/frontend/runlog.c` | `runlog_begin()`: the third line |
+| `src/include/ngspice/features.h`, `src/frontend/features.c` | `capability.tran-temp=1` |
+
+The state of a run is in its job, because a run that is stopped goes on
+with it and two `.tran` cards of one deck each have their own.
+
+## 7. Built otherwise than planned
+
+- `uic` may stand anywhere among the words; the plan had the schedule
+  behind it. What stands behind `uic` is read now, and an unknown word
+  there is an error (section 4): otherwise a misspelled word of a schedule
+  behind `uic` would give a run at one temperature without a message,
+  which is what the plan rules out.
+- More is refused than the plan lists: `param=temp` or `param_step`
+  without `param_vec`, a `param_vec` without a number, a `param_step`
+  without a number. A word given twice is not refused; the last counts.
+- An update that leaves the temperature as it is has no breakpoint, and a
+  segment between two pairs of one value has no updates. The plan had a
+  breakpoint at every instant of the schedule; the acceptance asks that a
+  schedule which repeats the circuit's temperature gives the values of a
+  run without one, and this gives its timepoints too.
+- The circuit is given its own temperature again in `CKTdoJob()`, behind
+  the analysis, not in `DCtran()`: `DCtran()` has many ways out, and the
+  jobs of a task share the circuit there.
+- The step by `option temp` has no breakpoint to stand on: the run is
+  stopped at a timepoint, the step is made when it is resumed, the first
+  time step behind it is a tenth of the one that was next, and it starts
+  at order 1.
+- The run log names a schedule (section 3); the plan had no word on the
+  log.
+- `com_snload()` was touched (section 5); the plan had no word on
+  snapshots.
+- The capability has no variable of its own beside it.
+- Not every device follows: the numerical devices of CIDER are refused
+  (section 5). The plan had no word on them; the review of part 1 found
+  the wrong voltage.
+
+## Part 2: Verilog-A modules that change what they join
+
+A module can join two of its nodes under a condition on `$temperature`.
+The circuit's nodes are those of one setup. Since 846e4bd6a a `dc temp`
+sweep asks the modules ahead of the sweep what they join at each of its
+temperatures (`OSDItempSweep()`), and a pair that differs gets a branch
+that is a wire where the module joins and nothing where it does not
+(`make_switches()`). Since 7f964eb40 a change that nothing announced ends
+the analysis with an error.
+
+The schedule is known before the run, so the same look ahead serves it:
+
+- `CKTdoJob()` asks the modules at every temperature the schedule takes
+  (each given value, and each interpolated value when `param_step` is
+  given), ahead of the transient. Where a pair is not the same throughout,
+  the circuit is set up once more with a switched branch for it. A schedule
+  that switches nothing costs nothing.
+- At a change the temperature update tells the module, and the load opens
+  or closes the branch. Closing a branch between two nodes at different
+  voltages redistributes their charge in the step behind the breakpoint.
+- A change by hand in a stopped run is not known ahead. Where it makes a
+  module join otherwise than the setup, the error of 7f964eb40 stays, and
+  its text names the schedule as the way to have such a change followed.
+
+## Acceptance
+
+Part 1, built. Each point and the test that holds it; Sparse and KLU in
+every test of `tests/regression/temper/` and `pipe/`:
+
+| point | test |
+| --- | --- |
+| 1. Resistor divider with `tc1`: the closed-form value of the old temperature up to and at the time of the change, of the new one behind it; a timepoint exactly at the change | `temper/tran-temp-step.cir`, `tran-temp-card.cir` |
+| 2. A behavioural source `v = temper` reads the schedule: steps, and a ramp with `param_step` whose values are those of the line at the update instants and whose last value is held | `temper/tran-temp-step.cir`, `tran-temp-ramp.cir`, `tran-temp-card.cir` |
+| 3. A resistance given by a `.param` expression of `temper` follows | `temper/tran-temp-step.cir` |
+| 4. Diode at a fixed current: the forward voltage behind the change is that of a transient entirely at the new temperature | `temper/tran-temp-diode.cir` (1e-4) |
+| 5. Capacitor with a temperature coefficient on a node that nothing else charges: the charge is conserved across the change | `temper/tran-temp-charge.cir` (1e-7) |
+| 6. A schedule of one pair `0 T` gives the values of a run with `option temp = T`; one that only repeats the circuit's temperature gives the values of a run without one | `temper/tran-temp-diode.cir`, `tran-temp-charge.cir` |
+| 7. A scheduled run that is stopped and resumed, before the first change, between two, exactly at one and behind the last, ends with the values of the run that was not stopped, with a `temper` expression in the circuit; where it is stopped at a change the row has the old temperature and the device the new one | `pipe/tran-temp-resume.cmd` |
+| 8. Behind the analysis an operating point has the values of the deck's temperature, and `temper` reads it; also behind a run that ended in an error, where a device that is read with no analysis in between has them; and for the second `.tran` card of one `run`, also behind a card that ended in an error, with a model parameter from `temper` | `temper/tran-temp-step.cir`, `tran-temp-card.cir`, `tran-temp-diode.cir`, `tran-temp-fails.cir` |
+| 9. `option temp = T` in a stopped run without a schedule, then `resume`: old values before the stop, values of *T* behind it, one line said, also in a circuit that has no expression of `temper` in a model; with a schedule the schedule decides | `features/tran-temp-option.cli` |
+| 10. Each unreadable schedule is refused with its reason, the analysis does not run, and a batch run ends with a status that is not 0 and writes no rawfile; a word with `=` and no value on the card; a value that is not finite | `exitstatus/tran-temp-refused-card.cir`, `-uic.cir`, `-line.cir`, `-more.cir`, `-empty.cir`, `-empty-vec.cir` |
+| 11. Sparse and KLU alike; the `tran` line and the `.tran` card alike; a run with `uic` and one with a start time | the tests of `temper/`; `tran-temp-card.cir`; `tran-temp-charge.cir`; `tran-temp-step.cir` |
+| 12. The `features` query names the capability | `features/format.cli` |
+| One line for a schedule and none for an update | `features/tran-temp-said.cli` |
+| The line of the run log | `runlog/batch-tran-temp.cli` |
+| The job of a `.tran` card that runs a second time, without a `reset`, starts its schedule again | `temper/tran-temp-card.cir` |
+| A change within `CKTminBreak` of a breakpoint is made at the timepoint of the breakpoint | `temper/tran-temp-step.cir` |
+| A lossy line keeps its history across a schedule, `option temp` and `altermod` in a stopped run | `pipe/tran-temp-ltra.cmd` |
+| A `tran` line of more than 512 characters, 80 pairs | `pipe/tran-temp-longline.cmd` |
+| A circuit with a numerical device of CIDER: the schedule is refused, `option temp` in the stopped run changes nothing in it, the two messages | `exitstatus/tran-temp-refused-cider.cir` (a build with CIDER) |
+
+`run` makes the analyses of the cards of one kind from the last card to
+the first, so in `tran-temp-card.cir` the plot `tran1` is the card that
+stands second in the deck.
+
+Part 2, in `tests/osdi/`, with the modules of `coltemp.va`:
+
+13. A step of the schedule across the temperature at which `tie_hot`
+    joins: no error, and the values behind the change are those of a
+    transient entirely at the new temperature; both directions.
+14. A ramp with `param_step` across it.
+15. A module that joins a charged node to another: charge is conserved.
+16. Stopped and resumed across the change: as not stopped.
+17. A schedule that switches nothing leaves the circuit's unknowns as they
+    are (no branch added).
+18. `option temp` by hand across the join: the error, with the text that
+    names the schedule.
+19. Sparse and KLU alike; three threads.
+
+For both parts: valgrind on one test of each without invalid access, the
+whole suite as before, and deliberate faults in the new code that the new
+tests catch.
+
+For part 1 (2026-12-15): `temper/tran-temp-step.cir` under valgrind has no
+error and no loss; a scratch deck with a card, three `tran` lines, one of
+them refused, and `remcirc` has no invalid access and the one loss of
+section 5. Seven deliberate faults, each caught: no return to the task's
+temperature at the end (`tran-temp-card.cir`), no temperature of the run
+on a resume (`pipe/tran-temp-resume.cmd`), no temperature of the default
+task on a resume (`features/tran-temp-option.cli`), no check of rising
+times (`exitstatus/tran-temp-refused-line.cir`), no breakpoint for an
+update, no evaluation of `temper` expressions at a change
+(`tran-temp-step.cir` for both), no line between the pairs
+(`tran-temp-ramp.cir`).
+
+Seven more, which a review found that no test caught; each is caught
+since by the check that was added for it, and by nothing before: the
+schedule not started again for a job that runs a second time
+(`tran-temp-card.cir`, the second `run`); the temperature the run starts
+with not recorded (`pipe/tran-temp-resume.cmd`, the stop before the first
+change: the run is resumed at 0 K); no return to the task's temperature
+behind an error (`tran-temp-fails.cir`: the device read and the second
+card); no evaluation of `temper` expressions at that return
+(`tran-temp-card.cir`, the model resistor in the card that runs second);
+no temperature update of the devices in the step by `option temp`
+(`features/tran-temp-option.cli`, part C); the update moved behind the
+checks that stop the run (`pipe/tran-temp-resume.cmd`, the stop at 1 ms);
+no `CKTminBreak` in the test for a due update (`tran-temp-step.cir`, the
+change next to a breakpoint).
+
+Not shown to be caught by a test: the rule that an update which changes
+nothing has no timepoint behind time 0, the order 1 and the cut step
+behind the step by `option temp`, and the paths on which `CKTtemp()`
+fails.
+
+## Not in this work
+
+- Parameters other than the temperature in a schedule.
+- A vector of the temperature in the plot: `B1 t 0 v = temper` gives one.
+- A change by hand that switches a Verilog-A tie (stays an error).
+- Self-heating: the temperature here is the ambient one, given by the user.

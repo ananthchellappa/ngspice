@@ -1,0 +1,232 @@
+regression test tran-temp-step.cir, the temperature steps during a transient analysis
+
+* A transient analysis can be given a schedule of the temperature,
+*   tran 10u 2m param=temp param_vec=[0.5m 85 1.2037m -10]
+* pairs of a time in seconds and a temperature in degrees C. Without
+* param_step, or with 0, the temperature steps to each value at its time
+* and holds it. Before the first pair the circuit has its own, 40 degrees
+* here (.options temp). Each change is a breakpoint: a row stands at its
+* time and still has the values of the old temperature, and the rows
+* behind it have those of the new one. Behind the analysis the circuit is
+* back at its own temperature.
+* doc/claude/specs/tran-temperature.md
+*
+* The circuit has 2 V at in and 1 kOhm from in to each of three nodes:
+*   a  to ground a resistor of 1 kOhm with tc1 = 1m, which follows through
+*      the temperature function of the device
+*   b  a resistance that a .param expression of temper gives. The card is
+*      rewritten into a behavioural source, which reads temper at each load
+*   c  a resistor of a model whose parameter r is an expression of temper,
+*      which inp_evaluate_temper() gives the model anew
+*   t  a behavioural source, v = temper
+* A divider with the coefficient k has 2 (1 + k (T - 27)) / (2 + k (T - 27))
+* at the temperature T.
+*
+* With Sparse and with KLU, on the 'tran' line:
+*   step   the schedule above. A row at 0.5 ms and one at 1.2037 ms, which
+*          is no multiple of the print step. The four nodes have the values
+*          of 40 degrees up to and at 0.5 ms, those of 85 up to and at
+*          1.2037 ms, and those of -10 behind it
+*   start  the same schedule and a start time of 1 ms: the rows begin
+*          there, with the values of 85 degrees, which the run took at
+*          0.5 ms, where it has no row
+*   order  the keywords in another order, behind a start time and a
+*          largest step, and param_step=0
+*   near   a change 5e-16 s behind a breakpoint that the run has already,
+*          at 0.1 ms: 'stop when time > 0.1m' makes that time a breakpoint,
+*          and its second condition is never met. No two breakpoints are
+*          kept that close (CKTminBreak), so the run has no timepoint of
+*          its own for the change, and the change is made at the timepoint
+*          of the breakpoint: the row at 0.1 ms is the last one with the
+*          values of 40 degrees
+*   after  an operating point behind the three runs has the values of
+*          40 degrees
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+.options temp=40 noinit
+
+v1 in 0 dc 2
+
+r1 in a 1k
+r2 a 0 1k tc1=1m
+
+.param rt = '1k*(1 + 2m*(temper - 27))'
+r3 in b 1k
+r4 b 0 r={rt}
+
+.model rmod r r='1k*(1 + 3m*(temper - 27))'
+r5 in c 1k
+r6 c 0 rmod
+
+b1 t 0 v = temper
+
+.control
+set num_threads=1
+
+* the values of the three temperatures
+let fails = 0
+let tiny = 1e-10
+let va40 = 2*(1 + 1m*13)/(2 + 1m*13)
+let va85 = 2*(1 + 1m*58)/(2 + 1m*58)
+let vam10 = 2*(1 - 1m*37)/(2 - 1m*37)
+let vb40 = 2*(1 + 2m*13)/(2 + 2m*13)
+let vb85 = 2*(1 + 2m*58)/(2 + 2m*58)
+let vbm10 = 2*(1 - 2m*37)/(2 - 2m*37)
+let vc40 = 2*(1 + 3m*13)/(2 + 3m*13)
+let vc85 = 2*(1 + 3m*58)/(2 + 3m*58)
+let vcm10 = 2*(1 - 3m*37)/(2 - 3m*37)
+* what the checks read, with values that fail
+let err = 1
+let dist = 1
+let first = -1
+
+foreach solver sparse klu
+  reset
+  option $solver
+
+* --- step
+  set before = "$curplot"
+  tran 10u 2m param=temp param_vec=[0.5m 85 1.2037m -10]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: step $solver: the run with the schedule left no plot"
+    let const.fails = const.fails + 2
+  else
+    let const.dist = 1
+    let const.dist = vecmin(abs(time - 0.5m)) + vecmin(abs(time - 1.2037m))
+    if not (const.dist < 1e-15)
+      echo "ERROR: step $solver: no row stands at 0.5 ms and at 1.2037 ms, the two are off by $&const.dist s together"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: step $solver: a row stands at each change"
+    end
+    let m0 = time lt (0.5m + const.tiny)
+    let m1 = (time gt (0.5m + const.tiny)) * (time lt (1.2037m + const.tiny))
+    let m2 = time gt (1.2037m + const.tiny)
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - (40*m0 + 85*m1 - 10*m2))) + vecmax(abs(v(a) - (const.va40*m0 + const.va85*m1 + const.vam10*m2))) + vecmax(abs(v(b) - (const.vb40*m0 + const.vb85*m1 + const.vbm10*m2))) + vecmax(abs(v(c) - (const.vc40*m0 + const.vc85*m1 + const.vcm10*m2)))
+    if not (const.err < 1e-9)
+      echo "ERROR: step $solver: t, a, b and c are off by $&const.err together from the values of 40 degrees up to 0.5 ms, of 85 up to 1.2037 ms and of -10 behind it"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: step $solver: old values up to each change, new values behind it"
+    end
+  end
+
+* --- start
+  set before = "$curplot"
+  tran 10u 2m 1m param=temp param_vec=[0.5m 85 1.2037m -10]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: start $solver: the run with the schedule left no plot"
+    let const.fails = const.fails + 2
+  else
+    let const.first = -1
+    let const.first = time[0]
+    let const.err = 1
+    let const.err = abs(v(t)[0] - 85) + abs(v(a)[0] - const.va85) + abs(v(b)[0] - const.vb85) + abs(v(c)[0] - const.vc85)
+    if not (const.first > (1m - const.tiny) and const.first < 1.0101m and const.err < 1e-9)
+      echo "ERROR: start $solver: the first row is at $&const.first s and off by $&const.err from the values of 85 degrees, expected a row at 1 ms or within a print step behind it, with those values"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: start $solver: the rows begin at 1 ms with the values of 85 degrees"
+    end
+    let m1 = time lt (1.2037m + const.tiny)
+    let m2 = time gt (1.2037m + const.tiny)
+    let const.dist = 1
+    let const.dist = vecmin(abs(time - 1.2037m))
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - (85*m1 - 10*m2))) + vecmax(abs(v(a) - (const.va85*m1 + const.vam10*m2))) + vecmax(abs(v(b) - (const.vb85*m1 + const.vbm10*m2))) + vecmax(abs(v(c) - (const.vc85*m1 + const.vcm10*m2)))
+    if not (const.dist < 1e-15 and const.err < 1e-9)
+      echo "ERROR: start $solver: the row next to 1.2037 ms is $&const.dist s from it, and t, a, b and c are off by $&const.err together from the values of 85 degrees up to it and of -10 behind it"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: start $solver: a row stands at the change, new values behind it"
+    end
+  end
+
+* --- order
+  set before = "$curplot"
+  tran 10u 2m 0 5u param_step=0 param_vec=[0.5m 85 1.2037m -10] param=temp
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: order $solver: the run with the schedule left no plot"
+    let const.fails = const.fails + 1
+  else
+    let m0 = time lt (0.5m + const.tiny)
+    let m1 = (time gt (0.5m + const.tiny)) * (time lt (1.2037m + const.tiny))
+    let m2 = time gt (1.2037m + const.tiny)
+    let const.dist = 1
+    let const.dist = vecmin(abs(time - 0.5m)) + vecmin(abs(time - 1.2037m))
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - (40*m0 + 85*m1 - 10*m2))) + vecmax(abs(v(a) - (const.va40*m0 + const.va85*m1 + const.vam10*m2))) + vecmax(abs(v(b) - (const.vb40*m0 + const.vb85*m1 + const.vbm10*m2))) + vecmax(abs(v(c) - (const.vc40*m0 + const.vc85*m1 + const.vcm10*m2)))
+    if not (const.dist < 1e-15 and const.err < 1e-9)
+      echo "ERROR: order $solver: the rows next to 0.5 ms and 1.2037 ms are $&const.dist s from them together, and t, a, b and c are off by $&const.err together from the values of 40, 85 and -10 degrees"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: order $solver: the keywords in another order, the same rows and values"
+    end
+  end
+
+* --- near
+  stop when time > 0.1m when v(t) > 1000
+  set before = "$curplot"
+  tran 10u 2m param=temp param_vec=[0.1000000000005m 85]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  delete all
+  if $same eq 0
+    echo "ERROR: near $solver: the run with the schedule left no plot"
+    let const.fails = const.fails + 1
+  else
+    let m0 = time lt (0.1m + const.tiny)
+    let m1 = time gt (0.1m + const.tiny)
+    let const.dist = 1
+    let const.dist = vecmin(abs(time - 0.1m))
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - (40*m0 + 85*m1))) + vecmax(abs(v(a) - (const.va40*m0 + const.va85*m1))) + vecmax(abs(v(b) - (const.vb40*m0 + const.vb85*m1))) + vecmax(abs(v(c) - (const.vc40*m0 + const.vc85*m1)))
+    if not (const.dist < 1e-16 and const.err < 1e-9)
+      echo "ERROR: near $solver: the row next to 0.1 ms is $&const.dist s from it, and t, a, b and c are off by $&const.err together from the values of 40 degrees up to and at 0.1 ms and of 85 behind it: the change was not made at the row of the breakpoint"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: near $solver: a change next to a breakpoint is made at the row of the breakpoint"
+    end
+  end
+
+* --- after
+  set before = "$curplot"
+  op
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: after $solver: the operating point left no plot"
+    let const.fails = const.fails + 1
+  else
+    let const.err = 1
+    let const.err = abs(v(t) - 40) + abs(v(a) - const.va40) + abs(v(b) - const.vb40) + abs(v(c) - const.vc40)
+    if not (const.err < 1e-9)
+      echo "ERROR: after $solver: an operating point behind the runs is off by $&const.err together from the values of 40 degrees"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: after $solver: an operating point has the values of 40 degrees"
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

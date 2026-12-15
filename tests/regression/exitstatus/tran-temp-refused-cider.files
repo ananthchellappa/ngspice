@@ -1,0 +1,8 @@
+# The driver deletes the path before the run: it is its own capture of the
+# standard error of the run, which the run writes anew.
+#
+# The error of the line with a schedule, the warning of the 'resume', and
+# the name of the device, which both have.
+grep tran-temp-refused-cider.stderr schedule of the temperature is refused
+grep tran-temp-refused-cider.stderr goes on at 27 degrees C, not at 85
+grep tran-temp-refused-cider.stderr numerical device d1 (CIDER)

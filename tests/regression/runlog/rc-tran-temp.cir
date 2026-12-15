@@ -1,0 +1,16 @@
+* run log: an RC stage, transients with a schedule of the temperature
+*
+* The deck of batch-tran-temp.cli. Three transients by command: one whose
+* temperature follows a line with a step, one whose temperature steps at
+* its pairs, and one without a schedule.
+* doc/claude/specs/run-log.md, doc/claude/specs/tran-temperature.md
+v1 in 0 pulse(0 1 0 1n 1n 10n 20n)
+r1 in out 1k tc1=1m
+c1 out 0 1p
+.control
+set num_threads=1
+tran 0.1n 5n param=temp param_vec=[0 27 2n 27 4n 125] param_step=0.5n
+tran 0.1n 5n param=temp param_vec=[1n 85 3n -10]
+tran 0.1n 5n
+.endc
+.end

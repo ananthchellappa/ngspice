@@ -1,0 +1,7 @@
+INFO: ramp sparse: a row stands at each update
+INFO: ramp sparse: the values of the line at the updates, held in between
+INFO: ramp sparse: the last value is held
+INFO: ramp klu: a row stands at each update
+INFO: ramp klu: the values of the line at the updates, held in between
+INFO: ramp klu: the last value is held
+INFO: success

@@ -1,0 +1,124 @@
+* a circuit with a numerical device of CIDER takes no change of the temperature during a transient
+*
+* A transient analysis can be given a schedule of the temperature, and
+* 'option temp' in a transient that is stopped is a step of it
+* (doc/claude/specs/tran-temperature.md). A numerical device of CIDER
+* cannot follow either: it keeps the solution of the last timepoint in
+* units that its temperature function sets anew. The diode below, under
+* 1 mA, has 0.838 V at 27 degrees and 0.761 V at 85; behind a change from
+* 27 to 85 degrees during a transient it had 0.973 V, without a message.
+* So in a circuit with such a device
+*   schedule  a 'tran' line with a schedule is refused with an error that
+*             names the device, makes no plot, and the commands behind it
+*             run;
+*   option    'option temp = 85' in a transient that is stopped changes
+*             nothing in it: 'resume' says so and the run goes on at its
+*             27 degrees, with the rows of the run that was not stopped;
+*   after     an operating point behind the run has 85 degrees, where the
+*             diode has less than at 27.
+* A test of a build with CIDER only (--enable-cider).
+*
+* Asserted: status 0, which the control section ends with when each of
+* the three is as above; and on the standard error the two messages, each
+* with the name of the device (tran-temp-refused-cider.files reads the
+* capture of the driver).
+i1 0 a dc 1m
+d1 a 0 m_pn area=100
+c1 a 0 1n
+b1 t 0 v = temper
+.model m_pn numd level=1
++ options defa=1p
++ x.mesh loc=0.0 n=1
++ x.mesh loc=1.3 n=41
++ domain num=1 material=1
++ material num=1 silicon
++ doping gauss p.type conc=1e20 x.l=0.0 x.h=0.0 char.l=0.100
++ doping unif n.type conc=1e16 x.l=0.0 x.h=1.3
++ doping gauss n.type conc=5e19 x.l=1.3 x.h=1.3 char.l=0.100
++ models bgn srh conctau concmob fieldmob
++ method ac=direct
+.options noinit
+.control
+set num_threads=1
+let fails = 0
+* what the checks read, with values that fail
+let nref = -1
+let nrow = -2
+let v27 = -1000
+let tval = -1000
+let vval = 1000
+let err = 1
+
+* --- schedule
+set before = "$curplot"
+tran 10u 2m param=temp param_vec=[1m 85]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same ne 0
+  echo "ERROR: schedule: the line with a schedule left a plot where it is to be refused"
+  let const.fails = const.fails + 1
+end
+
+* --- option
+* the run that is not stopped: a stop on a time makes that time a
+* breakpoint, so it has the stop of the other run with a second condition
+* that is never met
+stop when time > 1m when v(t) > 1000
+set before = "$curplot"
+tran 10u 2m
+set pref = "$curplot"
+set same = 0
+strcmp same "$curplot" "$before"
+delete all
+if $same eq 0
+  echo "ERROR: option: the transient without a stop left no plot behind the line that is refused"
+  let const.fails = const.fails + 1
+else
+  let const.nref = length(time)
+  let const.v27 = v(a)[length(time) - 1]
+  stop when time > 1m
+  set before = "$curplot"
+  tran 10u 2m
+  set same = 0
+  strcmp same "$curplot" "$before"
+  delete all
+  if $same eq 0
+    echo "ERROR: option: the transient that is to be stopped left no plot"
+    let const.fails = const.fails + 1
+  else
+    option temp = 85
+    resume
+    let const.nrow = length(time)
+    let const.err = 1
+    if abs(const.nrow - const.nref) < 0.5
+      let const.err = vecmax(abs(time - {$pref}.time))*1e6 + vecmax(abs(v(a) - {$pref}.v(a))) + vecmax(abs(v(t) - {$pref}.v(t)))
+    end
+    if not (const.err < 1e-9)
+      echo "ERROR: option: the run that was given 'option temp = 85' where it was stopped has $&const.nrow rows and the run that was not stopped $&const.nref, or the two differ by $&const.err in the times, a and t together: expected the run to go on at 27 degrees"
+      let const.fails = const.fails + 1
+    end
+
+* --- after
+    set before = "$curplot"
+    op
+    set same = 0
+    strcmp same "$curplot" "$before"
+    if $same ne 0
+      let const.tval = v(t)
+      let const.vval = v(a)
+    end
+    if not (abs(const.tval - 85) < 1e-9 and const.vval < (const.v27 - 0.05) and const.vval > 0.5)
+      echo "ERROR: after: an operating point behind the run has t at $&const.tval and a at $&const.vval V, expected 85 degrees and a more than 50 mV below the $&const.v27 V of 27 degrees"
+      let const.fails = const.fails + 1
+    end
+  end
+end
+
+if const.fails eq 0
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+.endc
+.end

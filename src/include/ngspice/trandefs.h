@@ -25,6 +25,21 @@ typedef struct {
     double TRANinitTime;
     long TRANmode;
     runDesc *TRANplot;
+    /* A schedule of the temperature, param=temp param_vec=[...] on the
+       card: pairs of a time in seconds and a temperature in degrees C,
+       the times rising (doc/claude/specs/tran-temperature.md). */
+    int TRANtempPairs;      /* the number of pairs; 0: no schedule */
+    double *TRANtempVec;    /* the time and the temperature of each pair;
+                               the job owns it, CKTdelTask() frees it */
+    double TRANtempStep;    /* param_step. 0: the temperature steps at each
+                               pair; above 0: it follows the line between
+                               the pairs and is updated this often */
+    /* The run, kept here because a run that is stopped goes on with it
+       (DCtran()). */
+    double TRANtemp;        /* the temperature that the run has, in K */
+    int TRANtempSeg;        /* the pair at or before the update that is
+                               next; TRANtempPairs behind the last one */
+    double TRANtempNext;    /* the time of the update that is next */
 } TRANan;
 
 enum {
@@ -33,6 +48,8 @@ enum {
     TRAN_TSTEP,
     TRAN_TMAX,
     TRAN_UIC,
+    TRAN_PARAM_VEC,
+    TRAN_PARAM_STEP,
 };
 
 #endif

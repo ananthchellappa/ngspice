@@ -71,7 +71,10 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	rshunt-klu.cmd \
 	optran-smallsignal.cmd \
 	optran-smallsignal-itself.cmd \
-	klu-near-singular.cmd
+	klu-near-singular.cmd \
+	tran-temp-resume.cmd \
+	tran-temp-ltra.cmd \
+	tran-temp-longline.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -176,7 +179,9 @@ EXTRA_DIST = \
     klu-near-singular-count.sp \
     sp-too-few-ports.cmd \
     sp-too-few-ports-none.cir \
-    sp-too-few-ports-one.cir
+    sp-too-few-ports-one.cir \
+    tran-temp-resume.cir \
+    tran-temp-ltra.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.

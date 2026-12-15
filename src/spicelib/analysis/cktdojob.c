@@ -13,6 +13,10 @@ Modified: 2000 AlansFixes
 
 #include "analysis.h"
 
+#ifdef CIDER
+#include "ngspice/devdefs.h"
+#endif
+
 #ifdef XSPICE
 /* gtri - add - wbk - 11/26/90 - add include for MIF and EVT global data */
 #include "ngspice/mif.h"
@@ -122,6 +126,51 @@ accuracy_take_off(CKTcircuit* ckt, TSKtask* task)
     ckt->CKTintegrateMethod = task->TSKintegrateMethod;
 }
 
+/* A transient analysis can change the temperature of the circuit, by a
+ * schedule on its card (DCtran(), doc/claude/specs/tran-temperature.md).
+ * The jobs of a task share the circuit and its setup. So when the
+ * transient has ended, also in an error, the circuit is given the
+ * temperature of the task again, as a sweep of the temperature gives it
+ * back (DCtrCurv()): what reads temper, then the devices. A job behind it,
+ * and what is read from a device, have the values of that temperature. A
+ * run that is stopped keeps the temperature it has. */
+static int
+tran_temp_take_off(CKTcircuit* ckt, TSKtask* task)
+{
+    if (ckt->CKTtemp == task->TSKtemp)
+        return OK;
+    ckt->CKTtemp = task->TSKtemp;
+    inp_evaluate_temper(ft_curckt);
+    return CKTtemp(ckt);
+}
+
+/* A numerical device of CIDER keeps the solution of the last timepoint
+ * inside itself, in units that its temperature function sets anew
+ * (NUMDtemp(): GLOBcomputeGlobals(), ONEnormalize()). What it holds does
+ * not follow a change of the temperature during a transient analysis: a
+ * diode under 1 mA had 0.97 V behind a step from 27 to 85 degrees, and
+ * has 0.76 V at 85. So a circuit with such a device takes no change in a
+ * transient. The name of its first numerical device, or NULL when it has
+ * none. */
+static const char *
+numerical_device(CKTcircuit* ckt)
+{
+#ifdef CIDER
+    GENmodel* model;
+    int i;
+
+    /* the numerical devices are the ones with a DEVdump (CKTdump()) */
+    for (i = 0; i < DEVmaxnum; i++)
+        if (DEVices[i] && DEVices[i]->DEVdump)
+            for (model = ckt->CKThead[i]; model; model = model->GENnextModel)
+                if (model->GENinstances)
+                    return model->GENinstances->GENname;
+#else
+    NG_IGNORE(ckt);
+#endif
+    return NULL;
+}
+
 int
 CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
 {
@@ -147,6 +196,30 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
     startTime = SPfrontEnd->IFseconds();
 
     ckt->CKTtemp = task->TSKtemp;
+    /* A transient analysis with a schedule of the temperature that was
+       stopped goes on at the temperature it has, not at that of the task:
+       what reads temper is evaluated at it below, and the devices are at
+       it already. So does one without a schedule that 'option temp' has
+       given another temperature while it was stopped, if the circuit has
+       a numerical device: the run does not step to it (DCtran()), and
+       the circuit takes it when the run has ended. */
+    if (!reset && ckt->CKTcurJob &&
+            analInfo[ckt->CKTcurJob->JOBtype]->an_func == DCtran) {
+        TRANan *tran = (TRANan *) ckt->CKTcurJob;
+        const char *fixed;
+
+        if (tran->TRANtempPairs > 0) {
+            ckt->CKTtemp = tran->TRANtemp;
+        } else if (ckt->CKTtemp != tran->TRANtemp &&
+                (fixed = numerical_device(ckt)) != NULL) {
+            fprintf(stderr, "Warning: the transient goes on at %g degrees C, "
+                    "not at %g: the numerical device %s (CIDER) cannot "
+                    "follow a change of the temperature during a transient "
+                    "analysis\n", tran->TRANtemp - CONSTCtoK,
+                    ckt->CKTtemp - CONSTCtoK, fixed);
+            ckt->CKTtemp = tran->TRANtemp;
+        }
+    }
     ckt->CKTnomTemp = task->TSKnomTemp;
     ckt->CKTmaxOrder = task->TSKmaxOrder;
     ckt->CKTintegrateMethod = task->TSKintegrateMethod;
@@ -306,6 +379,21 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                 if (!reset)
                     error = OSDIresume(ckt);
 #endif
+                /* a schedule of the temperature in a circuit with a
+                 * numerical device is refused before anything is run */
+                if (!error && reset && analInfo[i]->an_func == DCtran &&
+                        ((TRANan *) job)->TRANtempPairs > 0) {
+                    const char *fixed = numerical_device(ckt);
+
+                    if (fixed) {
+                        fprintf(stderr, "Error: the schedule of the "
+                                "temperature is refused: the numerical "
+                                "device %s (CIDER) cannot follow a change "
+                                "of the temperature during a transient "
+                                "analysis\n", fixed);
+                        error = E_UNSUPP;
+                    }
+                }
                 if (!error && analInfo[i]->an_init)
                     error = analInfo[i]->an_init(ckt, job);
                 if (!error && analInfo[i]->do_ic)
@@ -344,6 +432,12 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                         runlog_end(ckt, error);
                         if (preset)
                             accuracy_take_off(ckt, task);
+                        if (analInfo[i]->an_func == DCtran &&
+                                error != E_PAUSE) {
+                            int error3 = tran_temp_take_off(ckt, task);
+                            if (!error)
+                                error = error3;
+                        }
                     }
                     /* txl, cpl addition */
                     if (error == 1111) break;
