@@ -85,10 +85,15 @@ system's ngspice. Their values were not compared.
 
 ## Root Cause
 
-Not looked into. Issue 0095 may be the same thing seen from another
-side: there a transient that follows the `sens` command in one session
-runs with its sources at zero. In both an analysis meets a circuit that
-a sensitivity analysis has left.
+Not looked into. It is not the cause of issue 0095, where a transient
+that followed the `sens` command in one session ran with its sources at
+zero. That cause went with the change of issue 0108 (`6512a04e9`), and
+on the build of `81940aa97` the deck of the summary still ends with the
+status 134, behind `Warning: source stepping failed` and the line of
+malloc, with one sensitivity plot of 2 points in the rawfile (run on
+2026-12-16). In both an analysis meets a circuit that a sensitivity
+analysis has left; what is left here is not what that change puts
+back.
 
 ## Acceptance Criteria
 

@@ -1,0 +1,36 @@
+* tests/regression/pipe: independent sources of both kinds into one node
+*
+* Four voltage and four current sources: one with a dc value alone, one
+* with a dc value, an ac value and a pwl waveform, one with a dc value
+* and a sine waveform, and one with a waveform and no dc value, whose
+* operating point is the waveform at time 0. Where a source has both,
+* its dc value is not the waveform at time 0, so an operating point and
+* a transient do not read the same number.
+*
+* Each source reaches the node out through a resistor of 1 kOhm of its
+* own. The node of a voltage source, n_<source>, has the value of the
+* source, and the current of a current source is
+* (v(n_<source>) - v(out)) / 1k. With the load of 1 kOhm,
+*
+*   v(out) = (sum of the voltages) / 5 + (sum of the currents) * 200
+*
+* so the sensitivity of v(out) is 0.2 to a voltage, 200 to a current and
+* v(out) / 5k to the load.
+vdc   n_vdc   0 dc 0.1
+vpwl  n_vpwl  0 dc 0.1 ac 1 pwl(0 0.3 1u 0.6)
+vsin  n_vsin  0 dc 0.1 sin(0.3 0.1 1meg)
+vwave n_vwave 0 sin(0.2 0.1 1meg)
+rvdc   n_vdc   out 1k
+rvpwl  n_vpwl  out 1k
+rvsin  n_vsin  out 1k
+rvwave n_vwave out 1k
+idc   0 n_idc   dc 1m
+ipwl  0 n_ipwl  dc 1m ac 1 pwl(0 3m 1u 6m)
+isin  0 n_isin  dc 1m sin(3m 1m 1meg)
+iwave 0 n_iwave pwl(0 2m 1u 4m)
+ridc   n_idc   out 1k
+ripwl  n_ipwl  out 1k
+risin  n_isin  out 1k
+riwave n_iwave out 1k
+rl out 0 1k
+.end

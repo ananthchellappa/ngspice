@@ -254,6 +254,13 @@ Ngspice-47, June ??, 2026
       module. The name was taken for a function around a name, as
       v(out) is, and nothing was saved, without a word.
       doc/codex/issues/0120-save-of-an-unknown-with-parentheses-in-its-name-saves-nothing.md
+    + sens: a test of its own holds the sources behind the command
+      sens. A transient behind it had every independent voltage source
+      at 0 V, with a dc value alone, a pwl or a sine waveform, and an
+      operating point took 0 for a source of either kind that has a
+      waveform and no dc value. The change of doc/codex/issues/0108
+      had cured both; no code is changed here.
+      doc/codex/issues/0095-a-transient-after-sens-runs-with-its-sources-at-zero.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

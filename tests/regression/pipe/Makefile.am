@@ -60,6 +60,7 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	sens-note.cmd \
 	sens-phase.cmd \
 	sens-rows-oct.cmd \
+	sens-keep-sources.cmd \
 	tf-nodeset.cmd \
 	tf-op-failed.cmd \
 	nodeset-klu-refused.cmd \
@@ -135,6 +136,7 @@ EXTRA_DIST = \
     sens-keep-supply.cir \
     sens-keep-dtemp.cir \
     sens-note.cir \
+    sens-keep-sources.cir \
     accuracy-rc.inc \
     accuracy-ran.sp \
     accuracy-equal.sp \
