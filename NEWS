@@ -213,10 +213,25 @@ Ngspice-47, June ??, 2026
       What stands behind uic on the card is read now, and a word there
       that the card does not know is an error; it was passed over
       without a message. A Verilog-A module that joins two of its
-      nodes under a condition on the temperature is not followed yet:
-      a schedule that crosses that temperature ends the transient
-      there with the error that names the module. ngspice --features
-      has capability.tran-temp.
+      nodes under a condition on the temperature follows a schedule:
+      the modules are asked ahead of the run what they join at each
+      of its temperatures, as ahead of a dc sweep of temp, and a pair
+      of nodes that is not joined throughout gets a branch that is a
+      wire while the module joins the two. Behind a change the values
+      are those of a transient at the new temperature, and two nodes
+      that a wire comes between share their charge. With the default
+      trapezoidal rule the currents in the rows behind such a closing
+      change their sign from row to row, as behind a switch that
+      closes; option method=gear has them right. A schedule that
+      switches nothing leaves the circuit its unknowns. A pair of
+      nodes that a parameter switches which is an expression of
+      temper is not asked ahead: the transient ends at that update
+      with the error that names the module, as a dc sweep of temp
+      does at such a point. option temp in a stopped transient is not
+      known ahead: where it changes what a module joins, the
+      transient ends where it was stopped, with that error, which
+      says there that a schedule is followed. ngspice --features has
+      capability.tran-temp.
       doc/claude/specs/tran-temperature.md
     + A lossy line (LTRA) keeps the voltages and currents of the run
       when the temperature update of the circuit is made during a

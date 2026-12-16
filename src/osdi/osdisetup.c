@@ -1779,13 +1779,21 @@ extern int OSDItemp(GENmodel *inModel, CKTcircuit *ckt) {
  * the module joins two of its nodes otherwise than when the circuit was
  * set up, and the circuit does not follow it. Its values would be those
  * of another circuit, so no analysis goes on with such an instance:
- * OSDIresume() asks where an analysis that was stopped is resumed, and
+ * OSDIresume() asks where an analysis that was stopped is resumed,
+ * OSDIoffSetup() behind a change of the temperature in a transient, and
  * OSDIload() at every load. The error is printed once for the module in a
  * setup: with the first such instance, the module, the two nodes of the
  * pair, whether the module joins them now or did in the setup, the
  * temperature of the instance now and in the setup where the two are not
- * the same, and the number of such instances if there are more. */
-bool osdi_off_setup(GENmodel *inModel) {
+ * the same, and the number of such instances if there are more.
+ *
+ * `hand` says that 'option temp' in a transient that was stopped has
+ * brought the change about. That is the one change which a schedule on
+ * the line of the analysis would have announced, and the error says so
+ * there and nowhere else: not in a sweep, not in a transient that has a
+ * schedule, and not where 'alter' has given an instance a parameter or a
+ * temperature of its own. */
+static bool say_off_setup(GENmodel *inModel, bool hand) {
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
   GENinstance *first = NULL;
@@ -1839,6 +1847,15 @@ bool osdi_off_setup(GENmodel *inModel) {
           "circuit up for\n"
           "    what the module is now.\n",
           joins ? "not joined" : "joined");
+  /* The temperature of the circuit is what a transient analysis can be
+   * told ahead, and then the circuit is set up for it: OSDItempAhead(). */
+  if (hand) {
+    fprintf(stderr,
+            "    A change of the temperature that the line of a transient "
+            "analysis says\n"
+            "    ahead is followed: tran ... param=temp param_vec=[<time> "
+            "<degrees C> ...]\n");
+  }
   if (num > 1) {
     fprintf(stderr,
             "    This is one of %d instances of the module that differ so "
@@ -1855,6 +1872,11 @@ bool osdi_off_setup(GENmodel *inModel) {
     }
   }
   return true;
+}
+
+/* for OSDIresume() and OSDIload(), where no step by hand is the cause */
+bool osdi_off_setup(GENmodel *inModel) {
+  return say_off_setup(inModel, false);
 }
 
 /* For CKTdoJob(): an analysis that was stopped goes on. What 'alter' has
@@ -1893,6 +1915,77 @@ int OSDIresume(CKTcircuit *ckt) {
   return off ? (E_UNSUPP) : (OK);
 }
 
+/* For DCtran(): the temperature of the circuit has changed in a transient
+ * analysis, and every module has been told (OSDItemp()). No instance may
+ * be off its setup, see say_off_setup(), which prints the error: the
+ * analysis ends here and not in the loads, each of which would be refused
+ * until the step control gives up. `hand` is not 0 where 'option temp' in
+ * the stopped run has changed the temperature, and 0 for an update of a
+ * schedule. */
+int OSDIoffSetup(CKTcircuit *ckt, int hand) {
+  bool off = false;
+
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (!head || !ft_sim->devices[type]->registry_entry) {
+      continue;
+    }
+    off = say_off_setup(head, hand != 0) || off;
+  }
+  return off ? (E_UNSUPP) : (OK);
+}
+
+/* One temperature of a look ahead, `temp` in K: every module that has
+ * pairs is asked what it joins there, see OSDItempSweep(). *found is set
+ * where a pair is put down. False where no module of the circuit has
+ * pairs, and there is nothing to ask at any temperature. */
+static bool look_ahead(CKTcircuit *ckt, double temp, bool *found) {
+  bool any = false;
+
+  ckt->CKTtemp = temp;
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (!head || !ft_sim->devices[type]->registry_entry) {
+      continue;
+    }
+    const OsdiDescriptor *descr = osdi_reg_entry_model(head)->descriptor;
+    if (descr->num_collapsible == 0) {
+      continue;
+    }
+    any = true;
+    setup_again(head, ckt, 0, found);
+  }
+  return any;
+}
+
+/* Behind the last temperature of a look ahead: the circuit has its own
+ * temperature `keep` again, and *again says whether a pair was put down. */
+static void look_ahead_end(CKTcircuit *ckt, double keep, bool found,
+                           int *again) {
+  ckt->CKTtemp = keep;
+
+  /* The setup that follows is for the whole circuit: an instance that
+   * has its pairs from an earlier sweep of this run keeps them over it. */
+  for (int type = 0; found && type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (!head || !ft_sim->devices[type]->registry_entry) {
+      continue;
+    }
+    const OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
+    for (GENmodel *gen_model = head; gen_model;
+         gen_model = gen_model->GENnextModel) {
+      for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+           gen_inst = gen_inst->GENnextInstance) {
+        OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+        if (extra->sw_pairs) {
+          extra->sw_pending = true;
+        }
+      }
+    }
+  }
+  *again = found;
+}
+
 /* For CKTdoJob(): a sweep of the temperature is about to start, from
  * `start` to `stop` degrees C in steps of `step`, and the circuit is set
  * up at its own temperature, which is still the one of the circuit.
@@ -1920,51 +2013,66 @@ int OSDItempSweep(CKTcircuit *ckt, double start, double stop, double step,
                   int *again) {
   double keep = ckt->CKTtemp;
   bool found = false;
-  bool any = true;
 
-  for (ckt->CKTtemp = start + CONSTCtoK;
-       any && !(SGN(step) * ((ckt->CKTtemp - CONSTCtoK) - stop) >
-                DBL_EPSILON * 1e+03);
-       ckt->CKTtemp += step) {
-    any = false;
-    for (int type = 0; type < DEVmaxnum; type++) {
-      GENmodel *head = ckt->CKThead[type];
-      if (!head || !ft_sim->devices[type]->registry_entry) {
-        continue;
-      }
-      const OsdiDescriptor *descr = osdi_reg_entry_model(head)->descriptor;
-      if (descr->num_collapsible == 0) {
-        continue;
-      }
-      any = true;
-      setup_again(head, ckt, 0, &found);
-    }
-    if (step == 0.0) {
+  for (double temp = start + CONSTCtoK;
+       !(SGN(step) * ((temp - CONSTCtoK) - stop) > DBL_EPSILON * 1e+03);
+       temp += step) {
+    if (!look_ahead(ckt, temp, &found) || step == 0.0) {
       break;
     }
   }
-  ckt->CKTtemp = keep;
+  look_ahead_end(ckt, keep, found, again);
+  return (OK);
+}
 
-  /* The setup that follows is for the whole circuit: an instance that
-   * has its pairs from an earlier sweep of this run keeps them over it. */
-  for (int type = 0; found && type < DEVmaxnum; type++) {
+/* For CKTdoJob(): a transient analysis with a schedule of the temperature
+ * is about to start, and the circuit is set up at its own temperature.
+ * The schedule is known ahead as the points of a sweep are, so the
+ * modules are asked in the same way what they join at each temperature
+ * that it will give the circuit: `next` hands them out, in K, one at a
+ * call for `walk`, and returns 0 behind the last. A pair that is not as
+ * the setup has it at one of them gets its branch in the setup that the
+ * caller then makes, and the temperature updates of the run open and
+ * close it. A schedule that switches nothing leaves the circuit as it
+ * is, and in a circuit without a module that has pairs nothing is asked.
+ *
+ * Asking is a call of the module's setup code, which leaves an instance
+ * with what it computes of the temperature, and its switched branches as
+ * the module has them at the temperature that was asked last. A sweep
+ * makes a temperature update for its first point. A transient makes none
+ * before the first update of its schedule, and up to there the circuit
+ * has its own temperature. So where no setup follows, the modules that
+ * were asked are told that temperature again, as a temperature update
+ * tells them. */
+int OSDItempAhead(CKTcircuit *ckt, int (*next)(void *walk, double *temp),
+                  void *walk, int *again) {
+  double keep = ckt->CKTtemp;
+  bool found = false;
+  bool asked = false;
+  double temp;
+
+  while (next(walk, &temp)) {
+    if (!look_ahead(ckt, temp, &found)) {
+      break;
+    }
+    asked = true;
+  }
+  look_ahead_end(ckt, keep, found, again);
+
+  for (int type = 0; asked && !found && type < DEVmaxnum; type++) {
     GENmodel *head = ckt->CKThead[type];
     if (!head || !ft_sim->devices[type]->registry_entry) {
       continue;
     }
-    const OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
-    for (GENmodel *gen_model = head; gen_model;
-         gen_model = gen_model->GENnextModel) {
-      for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
-           gen_inst = gen_inst->GENnextInstance) {
-        OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
-        if (extra->sw_pairs) {
-          extra->sw_pending = true;
-        }
-      }
+    const OsdiDescriptor *descr = osdi_reg_entry_model(head)->descriptor;
+    if (descr->num_collapsible == 0) {
+      continue;
+    }
+    int res = setup_again(head, ckt, 0, NULL);
+    if (res) {
+      return res;
     }
   }
-  *again = found;
   return (OK);
 }
 

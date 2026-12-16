@@ -1,0 +1,13 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The schedule says its temperatures ahead of the run, and a resume
+# tells the module nothing that the schedule has not announced: no error
+# and no warning names an instance.
+^Error: n.*: module [a-z]
+^Warning: n.*: module [a-z]
+# No transient ends early and no resume is refused. ngspice says of a
+# stop that a pause was requested, and of nothing else.
+^doAnalyses: [^p]
+^tran simulation(s) aborted
+^simulation aborted

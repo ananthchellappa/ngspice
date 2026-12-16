@@ -838,6 +838,101 @@ one library, and a card finds a module by its name: the two libraries
 cannot be loaded into one ngspice. The lists have to be read again when
 the files are built again.
 
+The sched-switch-*.cmd tests need the same of the two libraries once
+more, for a schedule of the temperature on a transient analysis
+(param=temp param_vec=[...], doc/claude/specs/tran-temperature.md) in
+the place of a sweep: tie_hot joins its terminals a and b below 350 K,
+which is 76.85 degrees C, and col_temp its inner net n and its terminal
+a, and each has that pair alone to say so, with no current of its own
+for it. With a library in which tie_hot has the second pair, a setup
+that has the tie ends in the error of tie-source.cmd, and no transient
+of these tests runs. A setup without the tie runs with such a library,
+and a schedule that comes down across 350 K ends it: the pair is taken
+for a branch of the module's own, the first load behind the update
+says that its equation is that of no branch of 0 V, and the transient
+ends in the step control, with 'Timestep too small' behind that error
+(tieres_up.osdi and tie-source-hot.cir at 127 degrees with
+param_vec=[0.5m 27], on 2026-12-15; no test holds it). tie_temp of
+that library follows a schedule down and up.
+sched-switch-param.cmd needs the pair of a and n of col_res in
+coltemp_up.osdi, which a parameter switches, and sched-switch-ahead.cmd
+the two modules of swtable_cur.osdi, of which sw_ttab has its table
+written by the setup code, of the temperature.
+
+    sched-switch-step.cmd     a schedule that steps across 350 K, up,
+                              down and with its first pair at time 0:
+                              no error, the values of the old
+                              temperature up to and at the change, and
+                              behind it those of a transient at the new
+                              one throughout
+    sched-switch-ramp.cmd     a ramp with param_step, up and down: the
+                              ties are switched at the updates at which
+                              the line has passed 350 K, between the
+                              pairs; and a ramp that the final time
+                              cuts short, so that the one pair above
+                              350 K lies behind the run and the update
+                              that switches is found between the pairs
+                              alone
+    sched-switch-charge.cmd   a wire that the schedule closes between
+                              two capacitors at different voltages: the
+                              charge of the two is 2 nC + 10 uA * time
+                              in every row, also across the step in
+                              which the wire closes, and behind it the
+                              two are at one voltage, that charge on
+                              4 nF; with 'option method=gear' the wire
+                              has the current that the two exchange,
+                              -0.9925 mA (with the trapezoidal rule it
+                              has not, see the spec)
+    sched-switch-resume.cmd   such a run, stopped and resumed before, at,
+                              between and behind its two changes, has
+                              the rows of the run that was not stopped;
+                              the same with col_temp, stopped between
+                              the two changes
+    sched-switch-none.cmd     a schedule that stays on the side of
+                              350 K on which the circuit is set up,
+                              below it at 27 degrees and above it at
+                              127, leaves the circuit its unknowns:
+                              their number, from 'rusage equations', is
+                              that of a run without a schedule, and no
+                              branch and no inner net is a vector more;
+                              the same for a schedule whose step across
+                              350 K stands just behind the final time,
+                              which the run does not make; with a
+                              schedule that does switch the number is
+                              larger
+    sched-switch-ahead.cmd    up to the first pair of its schedule a
+                              transient has the modules at the
+                              temperature of the circuit, also where
+                              they were asked ahead and no setup
+                              followed: sw_ttab under a schedule that
+                              switches nothing, the second of two .tran
+                              cards of one run, and a .tran card behind
+                              a .dc card that sweeps the temperature
+    sched-switch-hand.cmd     'option temp' across 350 K in a transient
+                              that is stopped, which nothing has
+                              announced: the transient ends where it was
+                              stopped, with one error that names the
+                              instance and says that a schedule is the
+                              way to have the change followed, with its
+                              plot ended and with no word of the step
+                              control; a temperature that switches
+                              nothing is a step, and the run goes on
+    sched-switch-param.cmd    a pair that a parameter switches, an
+                              expression of temper or what 'alter'
+                              gives an instance in a run that is
+                              stopped: no schedule follows it, the
+                              transient ends at the update or at the
+                              resume with one error, which names no
+                              schedule, with no word of the step
+                              control and with the devices at the
+                              temperature of the circuit again; a sweep
+                              of the temperature ends with that error
+                              too
+    sched-switch-threads.cmd  the step up and down with three instances
+                              of tie_hot, two of them between the same
+                              two nodes, and two of col_temp, evaluated
+                              by three threads (osdi_threads_from = 1)
+
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------
 

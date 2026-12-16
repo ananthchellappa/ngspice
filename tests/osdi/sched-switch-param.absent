@@ -1,0 +1,16 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The error says how a change of the temperature is followed, by a
+# schedule on the line of a transient, where 'option temp' in a stopped
+# run is its cause (sched-switch-hand.expect). Not here: B is a sweep, C
+# has a schedule, and in H a parameter is the cause. The lines of an
+# error behind its first are set in by four blanks, and the commands that
+# the log repeats are not.
+^    .*param_vec
+# C. The transient ends where the update of its schedule is made, not in
+# the step control behind loads that are refused. (The sweep of B ends
+# in the search for an operating point, and ngspice says so of it.)
+^doAnalyses: TRAN: .*[Tt]imestep too small
+# What was a warning is an error.
+^Warning: n.*: module [a-z]

@@ -1,0 +1,15 @@
+* tests/osdi: a tie that a schedule of the temperature switches, at a node with a capacitor
+* nh is tie_hot of tieres.va, as in tie-source-hot.cir, and b has 100 nF
+* beside its 1 kOhm. Up to 350 K b is at the 3 V of a. Above, b goes to
+* 1.2 V with the time constant of 900 Ohm and 100 nF, 90 us, so its rows
+* behind a change depend on the rows before them. Where the wire comes
+* back b is at 3 V in the next row.
+* t reads the temperature of the circuit, in degrees C.
+va a 0 dc 3
+rb b 0 1k
+cb b 0 100n
+vc c 0 dc 0
+.model mh tie_hot
+nh a b c mh
+b1 t 0 v = temper
+.end

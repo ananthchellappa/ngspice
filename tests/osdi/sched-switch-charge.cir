@@ -1,0 +1,23 @@
+* tests/osdi: a tie that a schedule of the temperature closes between two charged nodes
+* nh is tie_hot of tieres.va between two nodes that have a capacitor each:
+* 1 nF at a, which starts at 2 V, and 3 nF at b, which starts at 0 V
+* ('uic'). i1 puts 10 uA into a, and nothing else leads to a or b.
+* Whatever the module passes from a to b leaves a and arrives at b, so
+* the charge of the two together is what they started with and what i1
+* has brought since:
+*     1 nF v(a) + 3 nF v(b) = 2 nC + 10 uA * time
+* Above 350 K the module has 9 kOhm and 1 mA from a to b. Once the two
+* nodes rise alike, by 10 uA / 4 nF, b takes 7.5 uA through the module,
+* and a is (1 mA - 7.5 uA) * 9 kOhm = 8.9325 V below b; they come there
+* with a time constant of 9 kOhm times 0.75 nF, 6.75 us. Up to 350 K the
+* module has a wire from a to b, and the two are at one voltage, their
+* charge on 4 nF.
+* c is held at 0 V; t reads the temperature of the circuit, in degrees C.
+c1 a 0 1n ic=2
+c2 b 0 3n ic=0
+i1 0 a dc 10u
+vc c 0 dc 0
+.model mh tie_hot
+nh a b c mh
+b1 t 0 v = temper
+.end

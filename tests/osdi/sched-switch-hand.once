@@ -1,0 +1,25 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# A. tie_hot, set up at 27 degrees with the wire: at the temperature of
+# the option the module has taken it back. One line in the round with KLU
+# and one, with another temperature, in the round with Sparse. An error
+# that is said where the resume is refused and again in a load has two.
+^Error: nh: module tie_hot: does not join a and b at 127 degrees C, and did in the setup, at 27\.$
+^Error: nh: module tie_hot: does not join a and b at 137 degrees C, and did in the setup, at 27\.$
+# B. The same module, set up at the hot end without the wire: at the 27
+# degrees of the option it has the wire.
+^Error: nh: module tie_hot: joins a and b at 27 degrees C, and did not in the setup, at 127\.$
+^Error: nh: module tie_hot: joins a and b at 27 degrees C, and did not in the setup, at 137\.$
+# C. col_temp, an inner net that the setup made one node with its terminal.
+^Error: nc: module col_temp: does not join a and n at 127 degrees C, and did in the setup, at 27\.$
+^Error: nc: module col_temp: does not join a and n at 137 degrees C, and did in the setup, at 27\.$
+# E. The same error at the hot end of that part, and the line that ngspice
+# prints where the plot of a transient is ended, with the number of its
+# rows: the transient that is not gone on with has the rows that it was
+# stopped with, 37 with KLU and 41 with Sparse, and no other transient of
+# the test has that many. A plot that is left open has no such line.
+^Error: nh: module tie_hot: does not join a and b at 147 degrees C, and did in the setup, at 27\.$
+^Error: nh: module tie_hot: does not join a and b at 157 degrees C, and did in the setup, at 27\.$
+^No\. of Data Rows : 37$
+^No\. of Data Rows : 41$

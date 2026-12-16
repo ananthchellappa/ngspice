@@ -1,10 +1,10 @@
 # Temperature changes during a transient analysis
 
-Status: part 1 (built-in devices) is built and is described here as it is,
-2026-12-15. Part 2 (Verilog-A modules that join nodes by `$temperature`) is
-still the plan of 2026-12-15, unchanged below, and is rewritten into the
-description of what was built when it is done. Section 7 says where part 1
-was built otherwise than the plan had it.
+Status: both parts are built and are described here as they are,
+2026-12-15. Part 1 is the built-in devices, sections 1 to 7; section 7
+says where it was built otherwise than the plan had it. Part 2 is the
+Verilog-A modules that join nodes by `$temperature`, the section of that
+name, which ends with what was built otherwise than planned.
 
 ## 1. What the user gets
 
@@ -72,6 +72,14 @@ A circuit with a numerical device of CIDER takes neither (section 5): a
 schedule is refused, and `option temp` in its stopped transient changes
 nothing in that run.
 
+A Verilog-A module that joins two of its nodes under a condition on
+`$temperature` follows a schedule, and does not follow a step by hand
+that changes what it joins: the transient ends where it was stopped, with
+the error of the module (part 2). A pair of nodes that a parameter
+switches which is an expression of `temper` is not followed by a schedule
+either: the transient ends at that update with the error (part 2, "Not
+covered").
+
 ## 2. What a change is
 
 - An update that changes the temperature is a **breakpoint**: a timepoint
@@ -105,12 +113,13 @@ nothing in that run.
   run without one (tested). Its temperature function cleared the pointers
   to them, also for `altermod` in a stopped run before this work, and the
   next timepoint ended ngspice with a segmentation fault.
-- At the **end** of the analysis, also when it ends in an error, the
-  circuit is back at the temperature of its task and the devices are
-  updated, so a second `.tran` card of the same `run`, an analysis behind
-  it and what is read from a device see the deck's temperature. The plot
-  of a run that ended in an error is kept, with its last rows at the
-  temperature the schedule gave them.
+- At the **end** of the analysis, also when it ends in an error or with
+  a resume that is refused (part 2), the circuit is back at the
+  temperature of its task and the devices are updated, so a second
+  `.tran` card of the same `run`, an analysis behind it and what is read
+  from a device see the deck's temperature. The plot of a run that ended
+  in an error is kept, with its last rows at the temperature the schedule
+  gave them.
 - A **stopped** analysis keeps the temperature it has, and `resume` goes
   on with the schedule; after a resume `temper` expressions and devices
   are at the run's temperature, never half and half. The rows of a run
@@ -246,13 +255,13 @@ circuit with a numerical device of CIDER, is section 5.
   the circuit has the temperature of the option, as with a schedule.
   Carrying the state of such a device across a change is not built.
 - A Verilog-A module that joins two of its nodes under a condition on
-  `$temperature` is part 2. Until then a schedule that crosses such a
-  temperature ends the transient at the change: the module's error of
-  7f964eb40 (`does not join a and b at 127 degrees C, and did in the
-  setup, at 27`), then `Timestep too small`; the rows up to the change are
-  kept. A schedule that stays on one side runs (probe with `tie_hot` of
-  `tests/osdi`, not a test). A module without such a pair follows through
-  its temperature update as every device does.
+  `$temperature` is part 2: a schedule is followed across such a
+  temperature, and a step by hand across it ends the run with an error. A
+  module without such a pair follows through its temperature update as
+  every device does.
+- An update of the schedule whose time is behind the final time is not
+  made (part 2, "Built otherwise than planned"). One at the final time
+  is made at the last timepoint, where no row has its temperature.
 - Not run: the shared library (no tree is configured for it). The job owns
   the vector of its pairs and nothing of the schedule is static, so a
   reset of the library frees it with the task.
@@ -319,19 +328,275 @@ that is a wire where the module joins and nothing where it does not
 (`make_switches()`). Since 7f964eb40 a change that nothing announced ends
 the analysis with an error.
 
-The schedule is known before the run, so the same look ahead serves it:
+A schedule is known before the run as the points of a sweep are, and the
+same look ahead serves it. What follows is what was built, 2026-12-15, on
+top of issue 0118
+(`doc/codex/issues/0118-a-sweep-of-the-temperature-switches-a-tie-and-the-circuit-stays-as-it-was-set-up.md`),
+which has the branch, the look ahead of the sweep and the error.
 
-- `CKTdoJob()` asks the modules at every temperature the schedule takes
-  (each given value, and each interpolated value when `param_step` is
-  given), ahead of the transient. Where a pair is not the same throughout,
-  the circuit is set up once more with a switched branch for it. A schedule
-  that switches nothing costs nothing.
-- At a change the temperature update tells the module, and the load opens
-  or closes the branch. Closing a branch between two nodes at different
-  voltages redistributes their charge in the step behind the breakpoint.
-- A change by hand in a stopped run is not known ahead. Where it makes a
-  module join otherwise than the setup, the error of 7f964eb40 stays, and
-  its text names the schedule as the way to have such a change followed.
+### What the user gets
+
+- **A schedule is followed.** Where it takes the circuit across a
+  temperature at which a module joins or parts two of its nodes, nothing
+  is printed, the row at the time of the change has the values of the old
+  temperature, and the rows behind it have those of a transient that runs
+  at the new temperature throughout. Tested within 1e-9 for a wire
+  between two terminals (`tie_hot`) and for a net inside the module at a
+  terminal (`col_temp`), up and down: at a step, at an update of a ramp
+  that lies between two pairs, and for a first pair at time 0, where the
+  operating point is that of the new temperature.
+- **Up to the first pair** the modules are at the temperature of the
+  circuit, as section 1.1 has it, also where the schedule switches
+  nothing or the pairs were found by a job that ran before: a module
+  whose table is made of the temperature has the current of 27 degrees
+  up to a step to 50; the second of two `.tran` cards with one schedule
+  in one `run` has the rows of the first; and so has a `.tran` card
+  behind a `.dc temp` card that switches the same pairs. Tested within
+  1e-9.
+- The plot of such a run has what the plot of such a sweep has: for each
+  pair that is switched one more vector, the current of its branch
+  (`nh#tie:a:b#branch`, 2 mA in the test while the wire is there and 0
+  while it is not), and a net inside the module that the setup would have
+  made one node with a terminal is a vector of its own (`nc#n`).
+- Of two instances between the same two nodes one has the current in its
+  wire and the other none, as in a sweep (`close_switches()`); tested with
+  five instances on three threads.
+- **Charge is kept.** Where the change makes a module join two nodes that
+  are at different voltages, the wire moves charge from the one to the
+  other in the step behind the change, which is of order 1 as behind any
+  breakpoint, and takes none away. Tested with 1 nF and 3 nF that are
+  8.9325 V apart when the wire closes, and 10 uA into the first: the
+  charge of the two is 2 nC + 10 uA * time in every row within 1e-6 nC,
+  and behind the closing both are at that charge on 4 nF within 1 uV.
+  The currents in the rows behind such a closing are right with `option
+  method=gear` and not with the default method, see "Not covered".
+- **Stopped and resumed** before a change, at it, between two and behind
+  the last, the run has the rows of the run that was not stopped: as
+  many, with the time, the voltage and the temperature within 1e-9. A
+  resume tells the modules nothing that the schedule has not said.
+- **A schedule that switches nothing adds nothing.** The circuit has the
+  unknowns of a run without a schedule (11 in the deck of the test, and
+  13 where the schedule switches its two modules) and no vector more: for
+  a schedule that stays on the side of that temperature on which the
+  circuit's own temperature is, and for a part of the schedule behind
+  the final time, which the run does not come to. What counts is the
+  temperature of the circuit, at which it is set up: a schedule whose
+  first pair at time 0 puts every row on the other side has switched the
+  pairs once, and the circuit has the 13 unknowns (probe of 2026-12-15:
+  `param_vec=[0 127]` with `uic` on the circuit at 27 degrees).
+- **By hand it is an error.** `option temp` in a stopped run is not known
+  ahead. Where it changes what a module joins, the resume ends the
+  transient where it was stopped: the error below, the plot with the rows
+  it had (`No. of Data Rows`), `doAnalyses: operation not supported` and
+  `simulation aborted`. The line of section 3 for a step by hand is not
+  printed, and the step control is not reached; a transient that is run
+  anew is set up at the new temperature. A temperature by hand that
+  switches nothing is the step of part 1.
+
+The error, on the standard error, once for a module in a setup:
+
+```
+Error: nh: module tie_hot: does not join a and b at 127 degrees C, and did in the setup, at 27.
+    The circuit is as it was set up, with the two joined, and the analysis
+    cannot go on in it. Run the analysis again: that sets the circuit up for
+    what the module is now.
+    A change of the temperature that the line of a transient analysis says
+    ahead is followed: tran ... param=temp param_vec=[<time> <degrees C> ...]
+```
+
+The last two lines are new. They are printed for this step by hand and
+nowhere else: `DCtran()` says, where it asks the modules behind the
+step, that `option temp` in a stopped run is the cause. The error of a
+`dc temp` sweep, of an update of a schedule and of a resume behind
+`alter` (the `alter nh temp = 127` of issue 0118, or a parameter) is
+the first four lines: there a schedule is not the answer, or the line
+already has one. Tested: `sched-switch-param.absent` and
+`collapse-temp.absent` allow no such line.
+
+### How it is built
+
+1. **Ahead of the run.** `CKTdoJob()` calls `sched_setup()` for a
+   transient job with a schedule that starts: behind the refusal for a
+   numerical device, and ahead of `an_init`, the initial conditions, the
+   event setup, the hidden state and the plot. `sched_setup()` walks a
+   copy of the job through the updates of the schedule, with the
+   functions of the run (`TRANtempStart()`, and `TRANtempAhead()`, which
+   is `sched_temp()` and `sched_advance()` while `sched_left()`), so the
+   temperatures are those that the run will set, to the last bit, and it
+   hands them to `OSDItempAhead()` one by one. That asks every module
+   that has pairs what it joins at each, as `OSDItempSweep()` does at
+   the points of a sweep: the two share `look_ahead()`, one temperature,
+   and `look_ahead_end()`. In a circuit without such a module nothing is
+   asked behind the first temperature. Where a pair was put down, the
+   circuit is set up once more (`setup_once_more()`, which the sweep
+   uses too), and that setup makes the branches. Where none was, the
+   modules that were asked are told the temperature of the circuit
+   again, as a temperature update tells them. Asking is a call of the
+   setup code of the module, which leaves the instance with what that
+   code computes of the temperature it was asked about last and with
+   its switched branches as the module has them there. A sweep makes a
+   temperature update for its first point; a transient makes none
+   before the first update of its schedule.
+2. **In the run** nothing is new for a pair that is followed. An update
+   is `tran_temp()`, `CKTtemp()`, `OSDItemp()`: `setup_again()` says of
+   each switched branch whether the module joins its nodes now,
+   `close_switches()` which of them is the wire, and the loads of the
+   transient load it as a wire or as "the current is 0"
+   (`osdi_load_ties()`). The first step behind the change is solved with
+   Sparse and with KLU without a message.
+3. **Behind every change of the temperature in a transient**, of a
+   schedule and by hand, `temp_devices()` asks whether an instance is
+   off its setup (`OSDIoffSetup()`, which asks every module and is told
+   whether the change is one by hand: the two lines) and the run ends
+   with that error. By hand, at the top of `DCtran()`, the plot is
+   linked again as on any resume, so that a rawfile is the one of this
+   command, and ended. For a schedule it happens where something
+   switches a pair that the look ahead has not seen, which asks at the
+   temperature alone: a parameter that is an expression of `temper`,
+   which the run evaluates at each update ("Not covered"). The update
+   returns the error and `DCtran()` ends the plot there: the error of
+   the module, `doAnalyses: operation not supported`, `tran
+   simulation(s) aborted`, and the plot with its rows up to and at the
+   update.
+4. `OSDIresume()` and the test of `OSDIload()` are as they were. A
+   transient that `OSDIresume()` refuses has ended: `CKTdoJob()` gives
+   the circuit the temperature of its task again there as well
+   (`tran_temp_take_off()`). In a run with a schedule the devices were
+   left at the temperature of the run before: a resistor of 1 kOhm with
+   `tc1=0.01`, stopped at 50 degrees under 1 mA, reported 1 mA behind
+   the refusal, its 1.23 V over 1.23 kOhm, and reports 1.23 mA now.
+
+| file | what |
+| --- | --- |
+| `src/spicelib/analysis/cktdojob.c` | `sched_setup()`, called by `CKTdoJob()`; `setup_once_more()`, which `sweep_setup()` uses as well; `tran_temp_take_off()` where `OSDIresume()` refuses a transient |
+| `src/spicelib/analysis/dctran.c` | `TRANtempStart()`, `TRANtempAhead()`, `sched_left()`; `temp_devices()`, used by `tran_temp()` and by the step by hand at the top of `DCtran()`, which ends the plot on an error and says that it is a step by hand |
+| `src/include/ngspice/trandefs.h` | the two functions of the walk |
+| `src/osdi/osdisetup.c` | `OSDItempAhead()`, which tells the modules the temperature of the circuit again where no setup follows; `look_ahead()` and `look_ahead_end()`, taken out of `OSDItempSweep()`; `OSDIoffSetup()`; `say_off_setup()`, which is `osdi_off_setup()` with the two lines of the error for a step by hand |
+| `src/include/ngspice/osdiitf.h` | `OSDItempAhead()`, `OSDIoffSetup()` |
+| `src/osdi/osdidefs.h`, `src/osdi/osdiload.c` | comments |
+
+`src/osdi/osdi.h` is not touched, an instance's memory is handed out as
+before, and in `dctran.c` the restore of `CKTrhsAccepted` is as it was.
+
+### What it costs
+
+The look ahead calls the setup function of every instance of a module
+with pairs once for each update of the schedule up to the final time,
+and once more where no setup follows, which tells the modules the
+temperature of the circuit again (that call was added behind the
+measurement). Measured once, with 100 instances of `tie_hot` and a ramp of 10000
+updates that switches nothing (`tran 1u 1 param=temp param_vec=[0 27 1
+37] param_step=100u`, stopped behind 1 us, so that the run itself is 10
+rows): the analysis takes 0.049 s, and 0.003 s with 3 updates
+(`param_step=0.6`). That is 4.6 us for an update and 46 ns for an
+instance and an update. The run calls the same function once more for
+every instance at each update, in its temperature update.
+
+A pair that is switched has a branch, and a net inside the module a node
+of its own, whatever the temperature of the setup: up to one unknown
+more for a wire between two terminals and up to two for a net inside
+the module, 13 unknowns for 11 in the deck of the tests. What that costs
+in a large circuit was not measured (issue 0118).
+
+### Not covered
+
+- **A pair that a parameter switches.** The look ahead asks the modules
+  at the temperatures of the schedule with the parameters that their
+  instances have then. A parameter that is an expression of `temper`
+  (`r={temper > 76 ? 1k : 0}` on an instance of `col_res`) is evaluated
+  at each update of the run, as at each point of a sweep, and a pair
+  that it switches is not found ahead: the transient ends at that
+  update with the error of the module, without the two lines, as a `dc
+  temp` sweep ends at such a point (the sweep with the lines of its
+  search for an operating point behind the error, `DC: Timestep too
+  small`, as before). An operating point at each
+  temperature alone is right. `alter` of such a parameter in a run with
+  a schedule that is stopped is the refused resume of issue 0118.
+  Tested: `sched-switch-param.cmd`. Evaluating what reads `temper` in
+  the look ahead is not built.
+- **The currents behind a closing between charged nodes, with the
+  default method.** The step in which the wire closes is of order 1 and
+  moves the charge with a current of C dv / h. The trapezoidal rule
+  takes the current of a capacitor at the last timepoint into the next
+  one, with its sign turned where the voltage is held, and a wire holds
+  it. In `sched-switch-charge.cir` the wire has 0.904 A and -0.906 A in
+  turn from the closing to the last row, where -0.9925 mA is right; in
+  `sched-switch-rc.cir` with `param_vec=[0.2m 127 0.5m 27]` the source
+  has -0.848 A and 0.842 A, where -3 mA is right. The mean of the two
+  is the right current to two digits, and the
+  voltages and the charge are right. Measured 2026-12-15, with KLU and
+  with Sparse alike, no message. It is the rule and not the branch: a
+  switch of the simulator with 1 mOhm that closes between a source of
+  3 V and 100 nF has -2.03 A and 2.02 A in the source in turn to the
+  end of its run, on the same build without a Verilog-A module. `option
+  method=gear` has the right current from the third row behind the
+  closing on (tested for the wire of `sched-switch-charge.cir`, within
+  1 nA, part G of `sched-switch-charge.cmd`). Not built: a second step
+  of order 1 behind an update of the temperature, from which the
+  trapezoidal rule would start with the right currents.
+- **`tie_hot` of the library of the release compiler, down across
+  350 K.** In `tieres_up.osdi` that module says of the current of its
+  source what a module says of the current of a tie (issue 0117). Set
+  up above 350 K, without the tie, the pair is taken for a branch of
+  the module's own where the temperature brings the tie on, is followed
+  and not switched (criterion 7 of issue 0118), and the first load says
+  that its equation is that of no branch of 0 V. `tran 10u 1m
+  param=temp param_vec=[0.5m 27]` at 127 degrees ends at 0.5 ms with
+  that error and then `Timestep too small`, as the sweep down ends in
+  the search for an operating point: the question behind the update
+  sees nothing, since the error is that of a load, and a load's error
+  ends a transient in the step control. `tie_temp` of that library
+  follows a schedule down and up (1.5, 3, 1.5 V). Measured 2026-12-15,
+  held by no test. With the library of the fork's compiler
+  (`tieres_cur.osdi`), which the tests use, the pair gets its branch.
+- Read in the code and not run: `altermod` in a stopped run with a
+  schedule, a snapshot, the shared library, more than three threads, a
+  build without KLU or without OpenMP.
+- Not tried: an instance with more than one pair that is switched, and
+  a module with charges of its own at the two nodes.
+- Tried by hand and held by no test: `alter` of the `temp` of an
+  instance in a stopped run with a schedule. Where the circuit has the
+  branch of the pair the run follows it from the stop on, and where it
+  has none the resume is refused with the error of issue 0118.
+- Tried by hand and held by no test: a `.dc temp` card that switches
+  nothing and a `.tran` card with a schedule that does, in one `run`,
+  with KLU and with Sparse: 3 V at every point of the sweep, and the
+  transient with 3 V before the change and 1.2 V at its end. And an
+  update that switches at the final time itself: the run has all its
+  rows with the values of the old temperature and no message, and the
+  circuit has the branch.
+
+### Built otherwise than planned
+
+- The plan asked the modules at every temperature of the schedule. Asked
+  are the temperatures of the updates up to the final time, and the run
+  makes no update behind the final time (`sched_left()` in
+  `sched_update()`); before, one within `CKTminBreak` behind it was made
+  at the last timepoint, where no row could have it. So a schedule that
+  reaches beyond the run costs and adds nothing for that part, and what
+  the run makes is exactly what was asked.
+- The plan had the cost of a schedule that switches nothing as nothing.
+  It is the look ahead, see above; the circuit is not set up again and
+  has nothing more.
+- The error by hand was planned as the error of 7f964eb40 with a text
+  that names the schedule. Part 1 had left its end to the step control:
+  the error, then `Timestep too small`. The run is now ended at the
+  resume, ahead of its first load, and its plot is ended, which the
+  refusal of `OSDIresume()` does not do.
+- The two lines that name the schedule were planned as part of the
+  error wherever a temperature is the cause. They are printed for the
+  step by hand alone, see above.
+- Not planned: the modules are told the temperature of the circuit
+  again behind a look ahead that no setup follows (1. above), and a
+  transient whose resume is refused gives the circuit the temperature
+  of its task again (4. above). A review found both: without the first
+  a run had the values of the last temperature of its schedule from the
+  operating point on, without a message.
+- Not planned: the question behind every scheduled change (3. above),
+  so that a change the look ahead has not seen is an error and not a
+  circuit that is another one than its modules.
+- The look ahead takes a function that hands out the temperatures, not a
+  list: a schedule can have any number of updates, and nothing is kept.
 
 ## Acceptance
 
@@ -364,23 +629,91 @@ every test of `tests/regression/temper/` and `pipe/`:
 the first, so in `tran-temp-card.cir` the plot `tran1` is the card that
 stands second in the deck.
 
-Part 2, in `tests/osdi/`, with the modules of `coltemp.va`:
+Part 2, built. The tests are in `tests/osdi/`, with `tie_hot` of
+`tieres.va` (`tieres_cur.osdi`) and `col_temp` of `coltemp.va`
+(`coltemp_up.osdi`), which join two nodes below 350 K; `col_res` of
+`coltemp.va`, whose pair a parameter switches, and `sw_ttab` of
+`swtable.va` (`swtable_cur.osdi`), whose table is made of the
+temperature, in the last two tests of the table; KLU and Sparse in
+every test:
 
-13. A step of the schedule across the temperature at which `tie_hot`
-    joins: no error, and the values behind the change are those of a
-    transient entirely at the new temperature; both directions.
-14. A ramp with `param_step` across it.
-15. A module that joins a charged node to another: charge is conserved.
-16. Stopped and resumed across the change: as not stopped.
-17. A schedule that switches nothing leaves the circuit's unknowns as they
-    are (no branch added).
-18. `option temp` by hand across the join: the error, with the text that
-    names the schedule.
-19. Sparse and KLU alike; three threads.
+| point | test |
+| --- | --- |
+| 13. A step of the schedule across the temperature at which `tie_hot` joins, and `col_temp`: no error, the values of the old temperature up to and at the change, and behind it those of a transient entirely at the new temperature; both directions; a first pair at time 0 | `sched-switch-step.cmd` |
+| 14. A ramp with `param_step` across it, up and down, switched at updates between the pairs; and a ramp that the final time cuts short, whose pairs before it are all below the switch | `sched-switch-ramp.cmd` |
+| 15. A module that joins a charged node to another: the charge is conserved; with `option method=gear` the wire has the current that the two nodes exchange | `sched-switch-charge.cmd` |
+| 16. Stopped and resumed before, at, between and behind the changes: as not stopped; also with `col_temp`, stopped between two changes | `sched-switch-resume.cmd` |
+| 17. A schedule that switches nothing leaves the circuit's unknowns as they are, no branch added: below the switch for a circuit below it, above it for one above, and with its step across the switch just behind the final time; a schedule that does switch has more | `sched-switch-none.cmd` |
+| 18. `option temp` by hand across the join: the error once, with the text that names the schedule, the plot as it was stopped and ended, and no word of the step control; a temperature by hand that switches nothing is a step | `sched-switch-hand.cmd` |
+| 19. Sparse and KLU alike; three threads, with two instances between the same two nodes | every test; `sched-switch-threads.cmd` |
+| Up to the first pair the modules are at the temperature of the circuit where the look ahead is followed by no setup: a schedule that switches nothing with a module whose table is made of the temperature, the second of two `.tran` cards of one `run`, a `.tran` card behind a `.dc temp` card | `sched-switch-ahead.cmd` |
+| A pair that a parameter switches, an expression of `temper` or `alter` in a stopped run with a schedule: the transient ends at the update or at the resume with the error once, without the two lines and without a word of the step control, and the devices are at the circuit's temperature behind it; no two lines in a `dc temp` sweep either | `sched-switch-param.cmd` |
+| The error behind `alter` of issue 0118 has no line that names a schedule | `collapse-temp.cmd` (`collapse-temp.absent`) |
 
 For both parts: valgrind on one test of each without invalid access, the
 whole suite as before, and deliberate faults in the new code that the new
 tests catch.
+
+For part 2 (2026-12-15): on the build before it, of 4aee45c10, all seven
+tests fail. Five end at the change with the error of the module and
+`Timestep too small`; `sched-switch-none.cmd` fails in its last part, 11
+unknowns with a schedule that switches, as without one;
+`sched-switch-hand.cmd` fails for the line with `param_vec`, and without
+that expectation for `Timestep too small`. Two deliberate faults in the
+new code, each built, run against `sched-switch-none.cmd` and taken
+back: a look ahead that walks the schedule behind the final time (13
+unknowns for 11), and a run that makes an update just behind the final
+time, which was not asked ahead (the error of the module, which
+`sched-switch-none.absent` forbids). The binary built behind the two is
+the one built ahead of them. With the seven, `tests/osdi` had 123 PASS,
+and has 125 with the two of the review below; `tests/regression/temper`
+has 14, `pipe` 99 and its one known FAIL, `exitstatus` 36, `features`
+20, `runlog` 18, `sens` 4 and `opserver` 9, behind the review as before
+it.
+Under valgrind 3.26 `sched-switch-hand.cmd` and `sched-switch-step.cmd`
+have no invalid read or write and no use of a value that is not set. The
+first loses nothing. The second has one record of lost memory, 8 blocks
+of 171 bytes: the size of the loss of `i(...)` in a `let` that issue 0118
+describes, and as many as the test has such terms; the stack of the
+record has no names in this build. The whole suite was not run on part 2
+when this was written.
+
+A review of part 2 (2026-12-15) found two defects and the checks that
+were missing. On the build that was reviewed `sched-switch-ahead.cmd`
+fails in each of its three parts, each tried alone: the module with the
+table is off by 0.115 A up to 1 ms, and the card that runs second and
+the card behind a sweep are off by 1 V before the change.
+`sched-switch-param.cmd` fails there for the current of the resistor
+behind the resume that is refused, off by 0.23 mA, and its log has the
+two lines at the sweep, at the update and at the resume. The parts that
+were added to the other tests pass on that build: they are checks that
+were missing. Six deliberate faults, each built, run against the test
+named and taken back; the binary built behind them is the one built
+ahead of them. In the code as it was reviewed: a look ahead that is
+made again at every resume (`sched-switch-resume.cmd`, the part with
+`col_temp`: the run that was stopped is off by 1 in the sum of the
+test over times, voltages and temperature), and the two lines also for an
+instance with a `temp` of its own (`collapse-temp.absent`). In the code
+as it is now: a look ahead that asks at the pairs and not at the
+updates between them (`sched-switch-ramp.cmd`, part E: the run ends at
+0.9 ms), no question behind an update of a schedule
+(`sched-switch-param.absent`: `Timestep too small`), a plot that is not
+ended where the step by hand is refused (`sched-switch-hand.once`: no
+`No. of Data Rows : 37`), and the two lines wherever the temperature is
+not that of the setup (`collapse-temp.absent` and
+`sched-switch-param.absent`). A look ahead that is made again at a
+resume changes no value any more, now that the modules are told the
+temperature of the circuit behind it: built once in the code as it is
+now, `sched-switch-resume.cmd` passes. Under valgrind 3.26
+`sched-switch-ahead.cmd` has no error and loses nothing.
+`sched-switch-param.cmd` has no invalid read or write and no use of a
+value that is not set, and loses three descriptions of a run, 176 bytes
+each and 2753 bytes with what hangs on them: two are those of the
+transients of part H, the loss of a resume that is refused, which issue
+0118 describes, and one is that of a `dc temp` sweep that ends at a
+point with the error of the module (a deck with the two sweeps of part B
+alone loses that one). The code of the sweep is not changed here. The
+whole suite was not run behind the review when this was written.
 
 For part 1 (2026-12-15): `temper/tran-temp-step.cir` under valgrind has no
 error and no loss; a scratch deck with a card, three `tran` lines, one of

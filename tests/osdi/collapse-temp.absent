@@ -16,3 +16,9 @@
 # M. A tie between two terminals that the deck has at one node switches
 # nothing.
 ^Error: ns:
+# The error says that a schedule on the line of a transient is followed
+# where 'option temp' in a stopped run is its cause (sched-switch-hand.cmd).
+# Here 'alter' has given an instance a temperature of its own or a
+# parameter, which no schedule follows: no line of an error names one.
+# The lines of an error behind its first are set in by four blanks.
+^    .*param_vec

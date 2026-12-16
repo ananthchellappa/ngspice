@@ -1002,8 +1002,11 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
   /* A module that joins two of its nodes otherwise than the circuit was
    * set up for, which no analysis has announced: the values of this load
    * are those of another circuit. A sweep of the temperature has asked
-   * ahead and does not come here, see OSDItempSweep(), and an analysis
-   * that is resumed is stopped ahead of its first load, see OSDIresume(). */
+   * ahead and does not come here, see OSDItempSweep(), and neither does a
+   * transient with a schedule of the temperature, see OSDItempAhead(). An
+   * analysis that is resumed is stopped ahead of its first load, see
+   * OSDIresume(), and a transient behind each change of its temperature,
+   * see OSDIoffSetup(). */
   if (off_setup && osdi_off_setup(inModel)) {
     return E_UNSUPP;
   }

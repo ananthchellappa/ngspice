@@ -1,0 +1,22 @@
+* tests/osdi: two transients with one schedule of the temperature in one run
+* sched-switch.cir at 127 degrees, with two .tran cards whose schedule
+* steps down to 27 degrees at 0.5 ms. Above 350 K tie_hot has 1.2 V at b
+* and col_temp 1 V at d, with its inner net n at 2 V; up to 350 K b is at
+* 3 V and d at 1.5 V. A run is one setup of the circuit. The transient
+* that runs first finds the pairs that its schedule switches, and the
+* circuit is set up with their branches; the one that runs second asks
+* the modules what they join at 27 degrees and finds nothing new.
+* t reads the temperature of the circuit, in degrees C.
+va a 0 dc 3
+rb b 0 1k
+vc c 0 dc 0
+rd d 0 1k
+.model mh tie_hot
+.model mc col_temp
+nh a b c mh
+nc a d mc
+b1 t 0 v = temper
+.options temp=127
+.tran 10u 1m param=temp param_vec=[0.5m 27]
+.tran 10u 1m param=temp param_vec=[0.5m 27]
+.end

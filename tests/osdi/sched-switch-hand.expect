@@ -1,0 +1,11 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# What the error says behind its first line, on the lines that are set in
+# by four blanks: how a change of the temperature that switches a tie is
+# followed, by a schedule on the line of the analysis, which is named by
+# the word that the line has for its pairs. No command of the test has
+# that word, and the commands that the log repeats are not set in so.
+^    .*param_vec
+# What ngspice says of a transient that was not gone on with.
+^simulation aborted$

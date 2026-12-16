@@ -1,0 +1,21 @@
+* tests/osdi: a pair of nodes that a parameter switches, in a transient with a schedule of the temperature
+* nj and nk are col_res of coltemp.va, each with 3 V at a and 1 kOhm
+* behind it: r Ohm from a to the inner net n, and n at a with r = 0. With
+* r = 0 d and e are at 1.5 V; with 1 kOhm n is a node of its own and d is
+* at 1 V.
+* The r of nj is an expression of temper: 0 up to 76 degrees, 1 kOhm
+* above. The r of nk is 0.
+* r1 is 1 kOhm at 27 degrees and 1 % more with each degree, under 1 mA:
+* x is at 1 V at 27 degrees and at 1.23 V at 50, and the current that the
+* resistor reports is that voltage over the resistance it has now.
+* t reads the temperature of the circuit, in degrees C.
+va a 0 dc 3
+rd d 0 1k
+re e 0 1k
+.model mj col_res
+nj a d mj r={temper > 76 ? 1k : 0}
+nk a e mj r=0
+i1 0 x dc 1m
+r1 x 0 1k tc1=0.01
+b1 t 0 v = temper
+.end

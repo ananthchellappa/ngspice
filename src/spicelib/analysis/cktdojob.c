@@ -35,6 +35,23 @@ Modified: 2000 AlansFixes
 extern SPICEanalysis* analInfo[];
 
 #ifdef OSDI
+/* The circuit is set up once more, as CKTdoJob() sets it up for a run. */
+static int
+setup_once_more(CKTcircuit *ckt)
+{
+    int error = CKTunsetup(ckt);
+
+    if (!error)
+        error = CKTsetup(ckt);
+    if (!error) {
+        error = CKTtemp(ckt);
+        /* as behind the setup of a run, see CKTdoJob() */
+        if (error)
+            CKTunsetup(ckt);
+    }
+    return error;
+}
+
 /* A sweep of the temperature is about to start, with the circuit set up
  * at its own temperature. A Verilog-A module can join two of its nodes at
  * some temperatures and not at others, and the nodes of the circuit are
@@ -68,19 +85,35 @@ sweep_setup(CKTcircuit *ckt, TRCV *job)
         if (!again)
             continue;
 
-        error = CKTunsetup(ckt);
-        if (!error)
-            error = CKTsetup(ckt);
-        if (!error) {
-            error = CKTtemp(ckt);
-            /* as behind the setup of a run, see CKTdoJob() */
-            if (error)
-                CKTunsetup(ckt);
-        }
+        error = setup_once_more(ckt);
         if (error)
             return error;
     }
     return OK;
+}
+
+/* A transient analysis with a schedule of the temperature is about to
+ * start (doc/claude/specs/tran-temperature.md). The schedule says its
+ * temperatures ahead of the run as a sweep does, so the Verilog-A modules
+ * are asked in the same way what they join at each of them,
+ * OSDItempAhead(), and the circuit is set up once more where that is not
+ * the same throughout: the temperature updates of the run then open and
+ * close the branch of each such pair of nodes. The temperatures are
+ * those of the updates that the run will make, from a copy of the job
+ * that is walked as the run walks the job (TRANtempAhead()). A schedule
+ * that switches nothing keeps the setup it has. */
+static int
+sched_setup(CKTcircuit *ckt, const TRANan *job)
+{
+    TRANan walk = *job;
+    int again = 0;
+    int error;
+
+    TRANtempStart(&walk);
+    error = OSDItempAhead(ckt, TRANtempAhead, &walk, &again);
+    if (!error && again)
+        error = setup_once_more(ckt);
+    return error;
 }
 #endif
 
@@ -375,9 +408,15 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                  * it has. A Verilog-A module is told what 'alter' has
                  * given its instances since, and the analysis ends here
                  * if the module then joins two nodes otherwise than the
-                 * circuit was set up for. */
-                if (!reset)
+                 * circuit was set up for. A transient that ends so has
+                 * ended as one that has run: the circuit is given the
+                 * temperature of the task again, which a schedule may
+                 * have changed. */
+                if (!reset) {
                     error = OSDIresume(ckt);
+                    if (error && analInfo[i]->an_func == DCtran)
+                        (void) tran_temp_take_off(ckt, task);
+                }
 #endif
                 /* a schedule of the temperature in a circuit with a
                  * numerical device is refused before anything is run */
@@ -394,6 +433,13 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                         error = E_UNSUPP;
                     }
                 }
+#ifdef OSDI
+                /* a transient with a schedule of the temperature may need
+                 * a setup of its own, as a sweep of the temperature may */
+                if (!error && reset && analInfo[i]->an_func == DCtran &&
+                        ((TRANan *) job)->TRANtempPairs > 0)
+                    error = sched_setup(ckt, (TRANan *) job);
+#endif
                 if (!error && analInfo[i]->an_init)
                     error = analInfo[i]->an_init(ckt, job);
                 if (!error && analInfo[i]->do_ic)

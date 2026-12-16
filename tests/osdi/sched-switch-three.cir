@@ -1,0 +1,27 @@
+* tests/osdi: a schedule of the temperature that switches the ties of several instances
+* Three instances of tie_hot of tieres.va and two of col_temp of
+* coltemp.va, all at the 3 V of a, so that each module has instances to
+* divide among threads. Both modules join two of their nodes up to 350 K.
+* nh1 and nh2 lie between the same two nodes, a and b, as in
+* sweep-switch-par.cir: up to 350 K one wire is all that the circuit can
+* have between the two, and above it two times 9 kOhm and 1 mA lead to
+* the 1 kOhm at b, 24/11 V. nh3 has 3 V at e up to 350 K and 1.2 V above.
+* nc1 and nc2 have 1.5 V at d1 and d2 up to 350 K and 1 V above.
+* t reads the temperature of the circuit, in degrees C.
+va a 0 dc 3
+rb b 0 1k
+re e 0 1k
+rd1 d1 0 1k
+rd2 d2 0 1k
+vc1 c1 0 dc 0
+vc2 c2 0 dc 0
+vc3 c3 0 dc 0
+.model mh tie_hot
+.model mc col_temp
+nh1 a b c1 mh
+nh2 a b c2 mh
+nh3 a e c3 mh
+nc1 a d1 mc
+nc2 a d2 mc
+b1 t 0 v = temper
+.end

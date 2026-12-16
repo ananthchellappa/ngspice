@@ -1,0 +1,14 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The transient ends where the resume is refused, not in the step control
+# behind loads that cannot be made: ngspice does not report a time step
+# that is too small.
+^doAnalyses: .*[Tt]imestep too small
+# One error for an analysis, which names the instance: no other error,
+# and no warning that names one.
+^Error: [^n]
+^Warning: n
+# D. A temperature that switches nothing is a step of the temperature and
+# no error.
+^Error: .* 50 degrees C

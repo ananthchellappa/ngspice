@@ -765,6 +765,22 @@ A stopped sweep, AC or noise analysis that is resumed takes the same
 way through `CKTdoJob()` and was not run. More than three threads, and
 a build without KLU or without OpenMP, were not run.
 
+Later on 2026-12-15 this changed for the transient analysis, which can
+have a schedule of the temperature
+(`doc/claude/specs/tran-temperature.md`). `option temp` in a transient
+that is stopped is a step of the temperature now; where it changes what
+a module joins, the transient ends at the resume with the error of this
+section, which then has two more lines that name the schedule. They are
+printed for that step alone: the error of a sweep, of a resume behind
+`alter` and of an update of a schedule is the text above, which
+`collapse-temp.absent` holds for `alter`. A transient with such a
+schedule is no change that nothing announces: the modules are asked
+ahead as for a sweep (`OSDItempAhead()`), and the run follows them
+across the switch. A transient whose resume this section refuses has
+ended, and the circuit is given the temperature of its task again
+(`CKTdoJob()`), which a schedule may have changed. Part 2 of that spec
+has all of it, with the tests `tests/osdi/sched-switch-*.cmd`.
+
 **The build.** `osdidefs.h` and `osdiitf.h`, `osdisetup.c`,
 `osdiload.c`, `osdiparam.c`, and `cktdojob.c`. No warning in these.
 `src/osdi/osdi.h` and `dctran.c` are not touched.

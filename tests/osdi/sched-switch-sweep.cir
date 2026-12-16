@@ -1,0 +1,21 @@
+* tests/osdi: a sweep of the temperature and a transient with a schedule of the temperature in one run
+* sched-switch.cir at 127 degrees, see sched-switch-cards.cir. The sweep
+* comes first, from 127 to 27 degrees: it finds the pairs that tie_hot
+* and col_temp switch, and the circuit is set up with their branches.
+* The transient behind it has a schedule that steps down to 27 degrees
+* at 0.5 ms: it asks the modules what they join there and finds nothing
+* new.
+* t reads the temperature of the circuit, in degrees C.
+va a 0 dc 3
+rb b 0 1k
+vc c 0 dc 0
+rd d 0 1k
+.model mh tie_hot
+.model mc col_temp
+nh a b c mh
+nc a d mc
+b1 t 0 v = temper
+.options temp=127
+.dc temp 127 27 -100
+.tran 10u 1m param=temp param_vec=[0.5m 27]
+.end

@@ -42,6 +42,14 @@ typedef struct {
     double TRANtempNext;    /* the time of the update that is next */
 } TRANan;
 
+/* dctran.c: the walk through the updates of a schedule. The run makes it
+   with its job. CKTdoJob() makes it ahead of the run with a copy of the
+   job, for the temperatures that the run will have: TRANtempStart() puts
+   the copy at the first update, and each TRANtempAhead() gives the
+   temperature of the next one, in K, until it returns 0. */
+extern void TRANtempStart(TRANan *job);
+extern int TRANtempAhead(void *walk, double *temp);
+
 enum {
     TRAN_TSTART = 1,
     TRAN_TSTOP,

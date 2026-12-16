@@ -446,6 +446,63 @@
 ## each with KLU and with Sparse. It fails as well on a ngspice that
 ## hands the module the name of a file without its capitals.
 ##
+## The sched-switch-*.cmd tests are for a schedule of the temperature on
+## a transient analysis (param=temp param_vec=[...],
+## doc/claude/specs/tran-temperature.md) across the point at which a
+## module switches a tie. The schedule is known before the run, as the
+## temperatures of a sweep are, and the run follows the module. They
+## fail on a ngspice that leaves the circuit as it was set up: the
+## module says so in an error at the change, and the run ends there.
+## sched-switch-step.cmd holds a step up, a step down and a first pair
+## at time 0: the values of the old temperature up to and at the change
+## and those of a transient at the new one behind it.
+## sched-switch-ramp.cmd holds a ramp with param_step, up and down,
+## whose ties are switched at updates between the pairs, and a ramp
+## that the final time cuts short, with no pair above the switch before
+## it: that one fails on a ngspice that asks the modules ahead at the
+## temperatures of the pairs alone.
+## sched-switch-charge.cmd holds that a wire which the schedule closes
+## between two charged nodes keeps their charge, against the closed form
+## of its deck, and, with 'option method=gear', that the wire has the
+## current that the two nodes exchange. sched-switch-resume.cmd holds
+## that a run which is stopped and resumed before, at, between and
+## behind the changes has the rows of the run that was not stopped: it
+## fails on a ngspice that takes the temperature of the schedule for a
+## change by hand when the run is resumed, and, in its part with
+## col_temp, on one that asks the modules ahead once more at a resume.
+## sched-switch-none.cmd holds that a schedule which stays on the side
+## of the switch that the circuit is on leaves the unknowns of the
+## circuit as they are, and so does one whose step across the switch
+## stands just behind the final time, which the run does not make; it
+## reads their number from 'rusage equations', and its last part holds
+## that the number sees a branch where a schedule does switch.
+## sched-switch-ahead.cmd holds that asking the modules ahead leaves
+## them at the temperature of the circuit where no new setup follows:
+## a schedule that switches nothing, with a module whose table is made
+## of the temperature, the second of two .tran cards of one run, and a
+## .tran card behind a .dc card that sweeps the temperature. It fails on
+## a ngspice whose modules are at the last temperature that they were
+## asked about until the first update of the schedule.
+## sched-switch-hand.cmd is for 'option temp' in a stopped
+## transient, which nothing announces: the transient ends where it was
+## stopped, with one error that names the instance and says that a
+## schedule is the way to have the change followed, and with its plot
+## ended. It fails on a ngspice whose step control is left to give up
+## behind the error of the module, on one whose error does not name the
+## schedule, and on one that leaves the plot open.
+## sched-switch-param.cmd is for a pair that a parameter switches, an
+## expression of temper or what 'alter' gives an instance in a stopped
+## run: a schedule does not follow it, the transient ends at the update
+## or at the resume with one error, and that error names no schedule,
+## nor does it in a sweep of the temperature. It fails on a ngspice
+## whose error names the schedule there, on one that leaves the end of
+## a transient with a schedule to the step control, and on one that
+## leaves the devices at the temperature of the run when a resume is
+## refused.
+## sched-switch-threads.cmd is the step up and down for several
+## instances of each module, two of them between the same two nodes, on
+## three threads. All of them run with KLU and with Sparse.
+##
 ## instance-net.cmd is for a net inside an instance that an analysis is
 ## given as its output, n1#mid of the divider of unconn.va: tf, sens and
 ## noise, with KLU and with Sparse, as the first analysis of the circuit,
@@ -529,6 +586,9 @@ TESTS = \
 	tie-source.cmd tie-source-cur.cmd \
 	collapse-temp.cmd collapse-temp-up.cmd \
 	sweep-switch.cmd sweep-switch-file.cmd \
+	sched-switch-step.cmd sched-switch-ramp.cmd sched-switch-charge.cmd \
+	sched-switch-resume.cmd sched-switch-none.cmd sched-switch-hand.cmd \
+	sched-switch-threads.cmd sched-switch-ahead.cmd sched-switch-param.cmd \
 	instance-net.cmd \
 	simparamstr-analyses.cmd simparamstr-names.cmd simparamstr-cwd.cmd \
 	simparamstr-threads.cmd simparamstr-unknown.cmd
@@ -661,6 +721,17 @@ EXTRA_DIST = \
 	swtable.va swtable_cur.osdi sweep-switch-table.cir \
 	swfile.va swfile_cur.osdi sweep-switch-file.cir \
 	sweep-switch-file.absent \
+	sched-switch.cir sched-switch-charge.cir sched-switch-rc.cir \
+	sched-switch-three.cir sched-switch-cards.cir sched-switch-sweep.cir \
+	sched-switch-param.cir \
+	sched-switch-step.absent sched-switch-ramp.absent \
+	sched-switch-charge.absent sched-switch-resume.absent \
+	sched-switch-none.absent sched-switch-threads.absent \
+	sched-switch-ahead.absent \
+	sched-switch-hand.once sched-switch-hand.expect \
+	sched-switch-hand.absent \
+	sched-switch-param.once sched-switch-param.expect \
+	sched-switch-param.absent \
 	instance-net.cir instance-net-card.cir instance-net-tied.cir \
 	instance-net-alter.cir instance-net.once \
 	simstr.va simstr_hs.osdi simstr_compact.osdi \
@@ -674,11 +745,13 @@ EXTRA_DIST = \
 # idtref-conv-floor.cmd that of 'rusage rejected' and 'rusage traniter',
 # the first four threads-*.cmd and simparamstr-threads.cmd that of
 # 'version -f'. sweep-switch-file.cmd writes the two files of its tables.
+# sched-switch-none.cmd reads the report of 'rusage equations' from a file.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	save-text-array.raw threads-results.raw \
 	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp \
 	simparamstr-threads.tmp \
-	sweep-switch-file.tbl Sweep-Switch-File-2.tbl
+	sweep-switch-file.tbl Sweep-Switch-File-2.tbl \
+	sched-switch-none.tmp
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

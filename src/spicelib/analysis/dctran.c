@@ -36,6 +36,10 @@ extern struct dbcomm *dbs;
 #include "ngspice/ipctiein.h"
 #endif
 
+#ifdef OSDI
+#include "ngspice/osdiitf.h"
+#endif
+
 #ifdef SHARED_MODULE
 extern int add_bkpt(void);
 extern int sharedsync(double*, double*, double, double, double, int, int*, int);
@@ -120,6 +124,66 @@ sched_advance(TRANan *job)
         job->TRANtempNext = SCHED_TIME(job, i);
 }
 
+/* Whether the run has an update left. One behind the final time is none:
+ * the run does not come there. */
+static int
+sched_left(const TRANan *job)
+{
+    return job->TRANtempSeg < job->TRANtempPairs &&
+        job->TRANtempNext <= job->TRANfinalTime;
+}
+
+/* The schedule begins: its first update is the next one. */
+void
+TRANtempStart(TRANan *job)
+{
+    job->TRANtempSeg = 0;
+    job->TRANtempNext = SCHED_TIME(job, 0);
+}
+
+/* For CKTdoJob(), ahead of the run: the temperatures that the schedule
+ * will give the circuit, in K, one at a call in the order of its updates;
+ * 0 where none is left. A Verilog-A module can join two of its nodes at
+ * some of them and not at others, and is asked at each before the circuit
+ * is set up for the run (sched_setup() in cktdojob.c, OSDItempAhead()).
+ * They are the values of the run itself: walk is a copy of the job, at
+ * the start of its schedule, which is taken through the updates as
+ * sched_update() takes the job. */
+int
+TRANtempAhead(void *walk, double *temp)
+{
+    TRANan *job = (TRANan *) walk;
+
+    if (!sched_left(job))
+        return 0;
+    *temp = sched_temp(job);
+    sched_advance(job);
+    return 1;
+}
+
+/* The temperature function of every device, at the temperature that the
+ * circuit has now. A Verilog-A module can join two of its nodes otherwise
+ * at it than the circuit was set up for. The temperatures of a schedule
+ * were asked ahead and the circuit is set up for them. A change that
+ * nothing has announced, 'option temp' in a run that is stopped, is not
+ * followed: the module says so in an error (OSDIoffSetup()) and the run
+ * ends with it, not in the step control behind loads that are refused.
+ * hand: it is such a change, which a schedule would have announced, and
+ * the error says so; 0 for an update of a schedule. */
+static int
+temp_devices(CKTcircuit *ckt, int hand)
+{
+    int error = CKTtemp(ckt);
+
+#ifdef OSDI
+    if (!error)
+        error = OSDIoffSetup(ckt, hand);
+#else
+    NG_IGNORE(hand);
+#endif
+    return error;
+}
+
 /* The circuit takes the temperature temp, in K, as a point of a sweep of
  * the temperature does (DCtrCurv()): what an expression of temper gives a
  * device or a model, then the temperature function of every device.
@@ -134,7 +198,7 @@ tran_temp(CKTcircuit *ckt, TRANan *job, double temp)
     job->TRANtemp = ckt->CKTtemp = temp;
     ckt->CKTorder = 1;
     inp_evaluate_temper(ft_curckt);
-    return CKTtemp(ckt);
+    return temp_devices(ckt, 0);
 }
 
 /* The updates of the schedule whose time has come. The time of an update
@@ -148,6 +212,9 @@ tran_temp(CKTcircuit *ckt, TRANan *job, double temp)
  * temperature as it is is no change: it is passed over, and the run has
  * no timepoint for it.
  *
+ * An update behind the final time is not made, however near it is: the
+ * updates of the run are those that were asked ahead (TRANtempAhead()).
+ *
  * start: the analysis begins, at time 0. A first pair at 0 is due, and
  * is the temperature of the operating point too. */
 static int
@@ -157,7 +224,7 @@ sched_update(CKTcircuit *ckt, TRANan *job, int start)
     int moved = start;
     int error;
 
-    while (job->TRANtempSeg < job->TRANtempPairs) {
+    while (sched_left(job)) {
         if (job->TRANtempNext <= ckt->CKTtime + ckt->CKTminBreak ||
                 AlmostEqualUlps(job->TRANtempNext, ckt->CKTtime, 100))
             temp = sched_temp(job);
@@ -260,11 +327,24 @@ DCtran(CKTcircuit *ckt,
        has changed that while the run was stopped, the run steps to it
        here, at the time of the stop. What reads temper has its values
        already (CKTdoJob()), the devices follow, and the step that comes
-       is the first one behind a change. */
+       is the first one behind a change.
+       Nothing has said that step ahead of the run. Where a Verilog-A
+       module joins two of its nodes otherwise at the new temperature than
+       the circuit was set up for, the run is not gone on with: it ends
+       with the error of the module, and its plot with the rows that it
+       has (the plot is linked again first, as below, for a rawfile). */
     if (!restart && job->TRANtempPairs == 0 && ckt->CKTtemp != job->TRANtemp) {
-        error = CKTtemp(ckt);
-        if (error)
+        error = temp_devices(ckt, 1);
+        if (error) {
+            if (job->TRANplot &&
+                    SPfrontEnd->OUTpBeginPlot (NULL, NULL, NULL, NULL, 0,
+                                               666, NULL, 666,
+                                               &(job->TRANplot)) == OK)
+                SPfrontEnd->OUTendPlot(job->TRANplot);
+            job->TRANplot = NULL;
+            ckt->CKTag[0] = ckt->CKTag[1] = 0.;
             return(error);
+        }
         job->TRANtemp = ckt->CKTtemp;
         ckt->CKTorder = 1;
         ckt->CKTdelta /= 10;
@@ -380,8 +460,7 @@ DCtran(CKTcircuit *ckt,
         job->TRANtemp = ckt->CKTtemp;
         if (job->TRANtempPairs > 0) {
             sched_note(job);
-            job->TRANtempSeg = 0;
-            job->TRANtempNext = SCHED_TIME(job, 0);
+            TRANtempStart(job);
             error = sched_update(ckt, job, 1);
             if (error) {
                 SPfrontEnd->OUTendPlot(job->TRANplot);

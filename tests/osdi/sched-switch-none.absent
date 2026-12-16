@@ -1,0 +1,12 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# No schedule of this test asks for anything that the circuit cannot
+# follow: no error and no warning names an instance. (Parts C and H ask
+# for a vector that must not be there, and ngspice says "Error: RHS" of
+# that.)
+^Error: n.*: module [a-z]
+^Warning: n.*: module [a-z]
+# No transient ends early: ngspice has nothing to say of an analysis.
+^doAnalyses:
+^tran simulation(s) aborted

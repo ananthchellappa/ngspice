@@ -1,0 +1,19 @@
+* tests/osdi: a schedule of the temperature across the point at which two modules switch a tie
+* nh is tie_hot of tieres.va, as in tie-source-hot.cir: up to 350 K a wire
+* from a to b, 3 V at b, and above it 9 kOhm and 1 mA, 1.2 V at b. c is
+* held at 0 V and takes twice the current that the module reads between a
+* and b: 2 mA up to 350 K and 2.4 mA above.
+* nc is col_temp of coltemp.va, as in collapse-temp.cir: its inner net n is
+* at a up to 350 K, 1.5 V at d, and has 1 kOhm to a above, 1 V at d with n
+* at 2 V.
+* t reads the temperature of the circuit, in degrees C.
+va a 0 dc 3
+rb b 0 1k
+vc c 0 dc 0
+rd d 0 1k
+.model mh tie_hot
+.model mc col_temp
+nh a b c mh
+nc a d mc
+b1 t 0 v = temper
+.end

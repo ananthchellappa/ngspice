@@ -250,7 +250,9 @@ typedef struct OsdiExtraInstData {
    * temperatures of the sweep and not at others. sw_pending says that the
    * setup which makes their branches is still to come: that setup keeps
    * the flags, and the unsetup behind it frees them, so that they last
-   * for one setup of the circuit, the one of the sweep. */
+   * for one setup of the circuit, the one of the sweep. A schedule of the
+   * temperature on a transient analysis is such a sweep: OSDItempAhead()
+   * finds the pairs that it switches, and all of the above holds. */
   bool *sw_pairs;
   bool sw_pending;
 

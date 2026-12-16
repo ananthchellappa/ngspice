@@ -1,0 +1,11 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The schedule and the sweep say their temperatures ahead, and the
+# circuit is set up for all of them: no error and no warning names an
+# instance.
+^Error: n.*: module [a-z]
+^Warning: n.*: module [a-z]
+# No analysis ends early: ngspice has nothing to say of one.
+^doAnalyses:
+simulation(s) aborted

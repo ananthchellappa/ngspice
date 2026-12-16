@@ -1,0 +1,12 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The schedule says its temperatures ahead of the run, and the circuit is
+# set up for all of them: no error and no warning names an instance.
+^Error: n.*: module [a-z]
+^Warning: n.*: module [a-z]
+# No transient ends early, and the two wires between a and b are no loop:
+# ngspice has nothing to say of an analysis or of its matrix.
+^doAnalyses:
+^tran simulation(s) aborted
+^Warning: singular matrix

@@ -73,7 +73,16 @@ extern void osdi_forget_object_files(void);
  * the sweep and not at others. And an analysis that was stopped goes on:
  * the modules are told what 'alter' has given their instances since, and
  * the analysis ends if one of them now joins two nodes otherwise than the
- * circuit was set up for. */
+ * circuit was set up for. And a transient analysis with a schedule of the
+ * temperature is about to start: `next` hands out the temperatures that
+ * the schedule will give the circuit, in K, one at a call for `walk`, and
+ * returns 0 behind the last; *again is as for a sweep.
+ *
+ * osdisetup.c, for DCtran(): the temperature of the circuit has changed
+ * in a transient analysis and the devices have been told. An error if a
+ * module now joins two nodes otherwise than the circuit was set up for.
+ * `hand` is not 0 where 'option temp' in the stopped run has changed the
+ * temperature: the error then says that a schedule is followed. */
 extern void OSDIopBegin(CKTcircuit *ckt);
 extern int OSDIopEvents(CKTcircuit *ckt);
 extern int OSDIsweepStart(CKTcircuit *ckt);
@@ -82,5 +91,9 @@ extern int OSDIanalysisStart(CKTcircuit *ckt);
 extern int OSDItempSweep(CKTcircuit *ckt, double start, double stop,
                          double step, int *again);
 extern int OSDIresume(CKTcircuit *ckt);
+extern int OSDItempAhead(CKTcircuit *ckt,
+                         int (*next)(void *walk, double *temp), void *walk,
+                         int *again);
+extern int OSDIoffSetup(CKTcircuit *ckt, int hand);
 
 extern char *inputdir;

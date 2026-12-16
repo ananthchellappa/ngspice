@@ -1,0 +1,17 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# B. The sweep of the temperature comes to a point at which the expression
+# of temper has given nj a resistance, and the module has taken n off a.
+# One line in the round with KLU and one, with another temperature, in the
+# round with Sparse. An error that is said in more than one load has more.
+^Error: nj: module col_res: does not join a and n at 117 degrees C, and did in the setup, at 27\.$
+^Error: nj: module col_res: does not join a and n at 137 degrees C, and did in the setup, at 27\.$
+# C. The same at the update of a schedule. An error that is said where
+# the update is made and again in a load has two.
+^Error: nj: module col_res: does not join a and n at 127 degrees C, and did in the setup, at 27\.$
+^Error: nj: module col_res: does not join a and n at 147 degrees C, and did in the setup, at 27\.$
+# H. nk is given a resistance with 'alter' in a run that is stopped at the
+# temperature of its schedule.
+^Error: nk: module col_res: does not join a and n at 50 degrees C, and did in the setup, at 27\.$
+^Error: nk: module col_res: does not join a and n at 60 degrees C, and did in the setup, at 27\.$
