@@ -879,10 +879,10 @@ written by the setup code, of the temperature.
                               in every row, also across the step in
                               which the wire closes, and behind it the
                               two are at one voltage, that charge on
-                              4 nF; with 'option method=gear' the wire
-                              has the current that the two exchange,
-                              -0.9925 mA (with the trapezoidal rule it
-                              has not, see the spec)
+                              4 nF; the wire has the current that the
+                              two exchange, -0.9925 mA, in every row
+                              behind the first one behind the change,
+                              with the trapezoidal rule and with Gear
     sched-switch-resume.cmd   such a run, stopped and resumed before, at,
                               between and behind its two changes, has
                               the rows of the run that was not stopped;

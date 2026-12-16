@@ -1,0 +1,166 @@
+regression test tran-temp-current.cir, the currents behind a change of the temperature do not alternate
+
+* A change of the temperature during a transient analysis recomputes
+* nothing of the history (tran-temp-charge.cir). Where a source holds the
+* voltage of a capacitor whose capacitance has a temperature coefficient,
+* the capacitor takes the charge that it lacks in the one step behind the
+* change, with a current of that charge over the step. The trapezoidal
+* rule, which is the default, carries such a current on from row to row
+* with its sign turned, and Gear for one row, unless the step that comes
+* next is of order 1 too: the two steps behind a change are.
+* doc/claude/specs/tran-temperature.md
+*
+* The circuit: v1 holds a at 1 V; c1 is 1 nF with tc1 = 1m; r1 is 1 kOhm
+* without a coefficient; t reads the temperature. The source passes the
+* 1 mA of r1 at every temperature, i(v1) = -1 mA, and in the step behind a
+* change also the charge that c1 takes: 1 nF * 1m/K * 1 V = 1 pC a kelvin.
+* With Sparse and with KLU, with the trapezoidal rule and with Gear:
+*   hand   'option temp = 127' in the run that is stopped behind 1 ms, and
+*          'resume'. One row is not at -1 mA: the one behind the stop,
+*          with the 0.1 nC
+*   step   param_vec=[1m 127]. One row is not at -1 mA: the one behind the
+*          row at 1 ms. Its current over 1 mA, times its step, is the
+*          0.1 nC of 100 K
+*   ramp   param_vec=[0.5m 27 1.5m 127] param_step=50u. 20 updates change
+*          the temperature, by 5 K each: 20 rows are not at -1 mA, each of
+*          them below it, and the run ends at 127 degrees
+* The currents are held to 1 nA and the charges to 1e-5 of 0.1 nC.
+*
+* The test fails on a ngspice that raises the order behind the first
+* step: with the trapezoidal rule every row behind a change is then at
+* -2 mA or at 0, to the end of the run, and with Gear two rows are off.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+v1 a 0 dc 1
+c1 a 0 1n tc1=1m
+r1 a 0 1k
+b1 t 0 v = temper
+
+.options noinit
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let err = 1
+let cnt = -1
+let k = 0
+
+foreach solver sparse klu
+foreach meth trap gear
+  reset
+  option $solver
+  option method=$meth
+
+* --- hand
+  set before = "$curplot"
+  stop when time > 1m
+  tran 10u 2m
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: hand $solver $meth: the run left no plot"
+    let const.fails = const.fails + 2
+  else
+    let const.k = 0
+    let const.k = length(time)
+* the stop would hold again at the next row
+    delete all
+    option temp = 127
+    resume
+    let idx = vector(length(time))
+    let off = abs(i(v1) + 1m) gt 1e-9
+    let const.cnt = -1
+    let const.cnt = mean(off)*length(off)
+    let const.err = 1
+    let const.err = abs(time[length(time) - 1] - 2m)/2m + abs(v(t)[length(v(t)) - 1] - 127)
+    if not (abs(const.cnt - 1) < 0.5 and const.err < 1e-7)
+      echo "ERROR: hand $solver $meth: $&const.cnt rows are not at -1 mA, expected the one behind the stop; the end is off by $&const.err from 2 ms and 127 degrees"
+      let const.fails = const.fails + 2
+    else
+      echo "INFO: hand $solver $meth: one row is not at -1 mA"
+      let const.err = 1
+      let const.err = abs(vecmax(off*idx) - const.k) + abs((i(v1)[const.k] + 1m)*(time[const.k] - time[const.k - 1]) + 0.1n)/0.1n
+      if not (const.err < 1e-5)
+        echo "ERROR: hand $solver $meth: the row is not the first one of the resumed run, or it does not carry 0.1 nC (off by $&const.err)"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: hand $solver $meth: it is the first row behind the stop and carries the 0.1 nC"
+      end
+    end
+  end
+  delete all
+  option temp = 27
+
+* --- step
+  set before = "$curplot"
+  tran 10u 2m param=temp param_vec=[1m 127]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: step $solver $meth: the run left no plot"
+    let const.fails = const.fails + 2
+  else
+    let idx = vector(length(time))
+    let off = abs(i(v1) + 1m) gt 1e-9
+    let const.cnt = -1
+    let const.cnt = mean(off)*length(off)
+    if not (abs(const.cnt - 1) < 0.5)
+      echo "ERROR: step $solver $meth: $&const.cnt rows are not at -1 mA, expected the one behind the change"
+      let const.fails = const.fails + 2
+    else
+      echo "INFO: step $solver $meth: one row is not at -1 mA"
+      let const.k = 0
+      let const.k = vecmax(off*idx)
+      let const.err = 1
+      let const.err = abs(time[const.k - 1] - 1m)/1m + abs((i(v1)[const.k] + 1m)*(time[const.k] - time[const.k - 1]) + 0.1n)/0.1n
+      if not (const.err < 1e-5)
+        echo "ERROR: step $solver $meth: the row is not the one behind 1 ms, or it does not carry 0.1 nC (off by $&const.err, relative)"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: step $solver $meth: it is the one behind the change and carries the 0.1 nC"
+      end
+    end
+  end
+
+* --- ramp
+  set before = "$curplot"
+  tran 10u 2m param=temp param_vec=[0.5m 27 1.5m 127] param_step=50u
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: ramp $solver $meth: the run left no plot"
+    let const.fails = const.fails + 1
+  else
+    let off = abs(i(v1) + 1m) gt 1e-9
+    let const.cnt = -1
+    let const.cnt = mean(off)*length(off)
+    let const.err = 1
+    let const.err = abs(v(t)[length(v(t)) - 1] - 127)
+    let up = (i(v1) + 1m) gt 1e-9
+    if not (abs(const.cnt - 20) < 0.5 and vecmax(up) < 0.5 and const.err < 1e-7)
+      echo "ERROR: ramp $solver $meth: $&const.cnt rows are not at -1 mA, expected 20, one behind each update and none above -1 mA; the end is $&const.err from 127 degrees"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: ramp $solver $meth: one row below -1 mA behind each of the 20 updates"
+    end
+  end
+
+end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

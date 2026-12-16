@@ -40,6 +40,9 @@ typedef struct {
     int TRANtempSeg;        /* the pair at or before the update that is
                                next; TRANtempPairs behind the last one */
     double TRANtempNext;    /* the time of the update that is next */
+    int TRANtempHold;       /* not 0 behind a change of the temperature,
+                               until its first step is accepted: the
+                               order is not raised behind that step */
 } TRANan;
 
 /* dctran.c: the walk through the updates of a schedule. The run makes it

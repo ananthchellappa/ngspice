@@ -1,0 +1,21 @@
+INFO: hand sparse trap: one row is not at -1 mA
+INFO: hand sparse trap: it is the first row behind the stop and carries the 0.1 nC
+INFO: step sparse trap: one row is not at -1 mA
+INFO: step sparse trap: it is the one behind the change and carries the 0.1 nC
+INFO: ramp sparse trap: one row below -1 mA behind each of the 20 updates
+INFO: hand sparse gear: one row is not at -1 mA
+INFO: hand sparse gear: it is the first row behind the stop and carries the 0.1 nC
+INFO: step sparse gear: one row is not at -1 mA
+INFO: step sparse gear: it is the one behind the change and carries the 0.1 nC
+INFO: ramp sparse gear: one row below -1 mA behind each of the 20 updates
+INFO: hand klu trap: one row is not at -1 mA
+INFO: hand klu trap: it is the first row behind the stop and carries the 0.1 nC
+INFO: step klu trap: one row is not at -1 mA
+INFO: step klu trap: it is the one behind the change and carries the 0.1 nC
+INFO: ramp klu trap: one row below -1 mA behind each of the 20 updates
+INFO: hand klu gear: one row is not at -1 mA
+INFO: hand klu gear: it is the first row behind the stop and carries the 0.1 nC
+INFO: step klu gear: one row is not at -1 mA
+INFO: step klu gear: it is the one behind the change and carries the 0.1 nC
+INFO: ramp klu gear: one row below -1 mA behind each of the 20 updates
+INFO: success

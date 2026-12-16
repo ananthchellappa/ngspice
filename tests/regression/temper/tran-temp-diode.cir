@@ -15,8 +15,16 @@ regression test tran-temp-diode.cir, a diode through a change of the temperature
 *   1  no schedule, the 27 degrees of the deck
 *   2  param_vec=[1m 85]: a row at 1 ms, the forward voltage at a is that
 *      of run 1 up to and at 1 ms and that of run 6 behind it, within
-*      0.1 mV. The tolerances of the run allow 0.65 mV. The junction
-*      capacitance leaves a few microvolts behind the first step
+*      the tolerance of the run, 0.65 mV (reltol times the voltage). The
+*      junction capacitance leaves a few microvolts behind the first
+*      step. A row can be off by more than that and less than the
+*      tolerance: with default options the second row behind the change
+*      is 0.39 mV off, between two rows that are 0.01 and 0.02 mV off.
+*      (With reltol = 1e-6 the run takes steps of the order of 1e-10 s
+*      there, and its rows fall towards the voltage of 85 degrees one
+*      after the other.) The bound was 0.1 mV, which the rows kept
+*      while the second step was of order 2 (tran-temp-current.cir for
+*      why it is of order 1)
 *   3  no schedule again, behind run 2: the rows of run 1, so the circuit
 *      is back at its own temperature
 *   4  param_vec=[0 85], a first pair at 0, which is the temperature of the
@@ -103,7 +111,7 @@ foreach solver sparse klu
     let m1 = time gt (1m + const.tiny)
     let const.err = 1
     let const.err = vecmax(abs(v(a) - const.vf27)*m0) + vecmax(abs(v(a) - const.vf85)*m1)
-    if not (const.err < 1e-4)
+    if not (const.err < 6.5e-4)
       echo "ERROR: diode $solver: a is off by $&const.err V together from the forward voltage of 27 degrees up to 1 ms and from that of 85 degrees behind it"
       let const.fails = const.fails + 1
     else

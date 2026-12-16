@@ -463,8 +463,11 @@
 ## temperatures of the pairs alone.
 ## sched-switch-charge.cmd holds that a wire which the schedule closes
 ## between two charged nodes keeps their charge, against the closed form
-## of its deck, and, with 'option method=gear', that the wire has the
-## current that the two nodes exchange. sched-switch-resume.cmd holds
+## of its deck, and that the wire has the current that the two nodes
+## exchange in every row behind the first one behind the change, with
+## the trapezoidal rule and with Gear: it fails on a ngspice that raises
+## the order right behind the step in which the wire closes.
+## sched-switch-resume.cmd holds
 ## that a run which is stopped and resumed before, at, between and
 ## behind the changes has the rows of the run that was not stopped: it
 ## fails on a ngspice that takes the temperature of the schedule for a

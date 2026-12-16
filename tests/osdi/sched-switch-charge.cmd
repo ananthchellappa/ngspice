@@ -34,19 +34,20 @@
 *    that of the formula in every row: before the change, in the step in
 *    which the wire closes and behind it. In every row behind the change
 *    a and b are at one voltage, which with that charge is the one of
-*    the second formula.
-* G. The run of A with 'option method=gear', for the current of the
-*    wire. Behind the closing the two nodes rise alike, by 2500 V/s: the
-*    3 nF at b take 7.5 uA and the module passes 1 mA from a to b, so
-*    the wire has 7.5 uA - 1 mA = -0.9925 mA, counted from a to b. From
-*    110 us on every row has that current within 1 nA, and q is that of
-*    the formula in every row. With the trapezoidal rule, which is the
-*    default and the method of R and A, the voltages are right and this
-*    current is not: the step in which the wire closes moves the charge
-*    with a current of the order of 1 A, and that rule carries such a
-*    current on from row to row with its sign turned, to the end of the
-*    run, as it does behind a switch of the simulator that closes
-*    (doc/claude/specs/tran-temperature.md, part 2, "Not covered").
+*    the second formula. And the current of the wire: behind the closing
+*    the two nodes rise alike, by 2500 V/s, the 3 nF at b take 7.5 uA
+*    and the module passes 1 mA from a to b, so the wire has 7.5 uA -
+*    1 mA = -0.9925 mA, counted from a to b. The first row behind the
+*    change is the step in which the wire closes, which moves the charge
+*    with a current of the order of 1 A. Every row behind that one has
+*    the -0.9925 mA within 1 nA: the two steps behind a change of the
+*    temperature are of order 1, so the trapezoidal rule, which is the
+*    default and the method of R and A, does not carry the current of
+*    the closing on from row to row with its sign turned
+*    (tests/regression/temper/tran-temp-current.cir for a capacitor).
+* G. The run of A with 'option method=gear': q is that of the formula in
+*    every row, and the wire has the -0.9925 mA in every row behind the
+*    first one behind the change.
 * The charge is held to 1e-6 nC and the voltages behind the change to
 * 1 uV.
 *
@@ -58,8 +59,12 @@
 * It also fails on one that closes the wire and loses or makes charge in
 * doing so: one that sets one node to the voltage of the other, one that
 * starts the two anew from their initial conditions, and one whose wire
-* leaves a voltage between the two. Part G fails on one whose wire does
-* not have the current that the two nodes exchange.
+* leaves a voltage between the two. Parts A and G fail on one whose wire
+* does not have the current that the two nodes exchange, and on one that
+* raises the order right behind the step of the closing: with the
+* trapezoidal rule the current of the wire then turns its sign from row
+* to row to the last row (part A is off by 0.9 A on such a build), and
+* with Gear the second row behind the change is off.
 *
 * See transition-ramp.cmd for how this directory asserts, and
 * collapse-ref.cmd for the checks.
@@ -160,6 +165,16 @@ foreach solver klu sparse
     echo "ERROR: A, $solver: behind 100 us: expected a and b at one voltage, their charge on 4 nF, 0.5 V + 2500 V/s * time (off by $&const.c together)"
     quit 1
   end
+* the rows behind the first one behind the change
+  let idx = vector(length(time))
+  let m2 = idx gt (mean(m0) * length(m0) + 0.5)
+  let const.c = 1
+  let const.c = vecmax(abs(i(nh#tie:a:b) + 0.9925m) * m2) + abs(vecmax(m2) - 1)
+  if not (const.c < 1e-9)
+    print all
+    echo "ERROR: A, $solver: behind the step in which the wire closes: expected -0.9925 mA in the wire in every row, the 7.5 uA that b takes less the 1 mA that the module passes (off by $&const.c A)"
+    quit 1
+  end
 
 * --- G. the same run with Gear: the current of the wire behind the closing
   option method=gear
@@ -187,12 +202,14 @@ foreach solver klu sparse
     echo "ERROR: G, $solver: with Gear the charge of a and b is not 2 nC + 10 uA * time in every row (off by $&const.c nC)"
     quit 1
   end
-  let m2 = time gt 110u
+  let m0 = time lt (100u + const.tiny)
+  let idx = vector(length(time))
+  let m2 = idx gt (mean(m0) * length(m0) + 0.5)
   let const.c = 1
   let const.c = vecmax(abs(i(nh#tie:a:b) + 0.9925m) * m2) + abs(vecmax(m2) - 1)
   if not (const.c < 1e-9)
     print all
-    echo "ERROR: G, $solver: with Gear, from 110 us on: expected -0.9925 mA in the wire, the 7.5 uA that b takes less the 1 mA that the module passes (off by $&const.c A)"
+    echo "ERROR: G, $solver: with Gear, behind the step in which the wire closes: expected -0.9925 mA in the wire in every row, the 7.5 uA that b takes less the 1 mA that the module passes (off by $&const.c A)"
     quit 1
   end
   remcirc

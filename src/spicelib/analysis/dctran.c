@@ -191,12 +191,20 @@ temp_devices(CKTcircuit *ckt, int hand)
  * the last timepoint stay as they are, so what a device holds is conserved
  * across the change: a capacitor whose capacitance has a temperature
  * coefficient keeps its charge, and its voltage moves. The step that
- * comes is the first one behind a change, as behind a breakpoint. */
+ * comes is the first one behind a change, as behind a breakpoint, and
+ * the one behind it is of order 1 too (TRANtempHold). Where the voltage
+ * of such a capacitor is held, or where a Verilog-A module joins two
+ * charged nodes at the new temperature, the first step moves charge at
+ * once, with a current of that charge over the step. A step of order 2
+ * right behind it would take that current for the slope of the charge:
+ * the trapezoidal rule then turns its sign from row to row to the end of
+ * the run, and Gear has one wrong row. */
 static int
 tran_temp(CKTcircuit *ckt, TRANan *job, double temp)
 {
     job->TRANtemp = ckt->CKTtemp = temp;
     ckt->CKTorder = 1;
+    job->TRANtempHold = 1;
     inp_evaluate_temper(ft_curckt);
     return temp_devices(ckt, 0);
 }
@@ -347,6 +355,7 @@ DCtran(CKTcircuit *ckt,
         }
         job->TRANtemp = ckt->CKTtemp;
         ckt->CKTorder = 1;
+        job->TRANtempHold = 1;  /* as behind an update, see tran_temp() */
         ckt->CKTdelta /= 10;
         fprintf(stdout, "Note: the temperature is %g degrees C from %.7g s "
                 "on, set while the transient was stopped\n",
@@ -468,6 +477,8 @@ DCtran(CKTcircuit *ckt,
                 return(error);
             }
         }
+        /* no charge is there yet for a first pair at 0 to move */
+        job->TRANtempHold = 0;
 
 #ifdef XSPICE
         /* set a breakpoint at end of supply ramping time.
@@ -1133,7 +1144,11 @@ resume:
                 }
 #endif
                 /* don't raise the order for backward Euler */
-                if ((ckt->CKTorder == 1) && (ckt->CKTmaxOrder > 1)) {
+                if (job->TRANtempHold) {
+                    /* nor behind the first step that follows a change
+                       of the temperature, see tran_temp() */
+                    job->TRANtempHold = 0;
+                } else if ((ckt->CKTorder == 1) && (ckt->CKTmaxOrder > 1)) {
                     newdelta = ckt->CKTdelta;
                     ckt->CKTorder = 2;
                     error = CKTtrunc(ckt, &newdelta);

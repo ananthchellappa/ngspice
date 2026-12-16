@@ -101,6 +101,25 @@ covered").
   change: a capacitor whose capacitance has a temperature coefficient
   keeps its charge and its voltage moves. This is the physical answer and
   it is tested.
+- **The two steps behind a change are of order 1.** Where something
+  holds the voltage of a capacitor whose capacitance has changed, a
+  source or a second capacitor, and where a Verilog-A module joins two
+  charged nodes at the new temperature (part 2), the first step moves
+  charge at once, with a current of that charge over the step. A step of
+  order 2 right behind it takes that current for the slope of the
+  charge. Measured 2026-12-15 on the build without the second step of
+  order 1, default options: 1 nF with `tc1 = 1m` and 1 kOhm at a source
+  of 1 V, a step from 27 to 127 degrees. With the trapezoidal rule the
+  source had -2 mA and 0 in turn from the change to the last row, where
+  -1 mA is right, and with Gear the second row was off (-0.333 mA). No
+  message. So the order is not raised behind the first step
+  (`TRANtempHold`), for an update of a schedule and for the step by hand
+  alike: the one row behind the change carries the charge, 0.1 nC in
+  that circuit, and every row behind it has -1 mA within 1 nA, with both
+  methods (tested, `temper/tran-temp-current.cir`). A first pair at
+  time 0 has no charge to move and holds nothing. A switch of the
+  simulator that closes is not changed by this, see "Not covered" in
+  part 2.
 - What follows: every device through its own temperature function, but
   for the numerical devices of CIDER, which are refused (section 5);
   `temper` in behavioural sources (read at each load) and in `.param` and
@@ -368,8 +387,10 @@ which has the branch, the look ahead of the sweep and the error.
   8.9325 V apart when the wire closes, and 10 uA into the first: the
   charge of the two is 2 nC + 10 uA * time in every row within 1e-6 nC,
   and behind the closing both are at that charge on 4 nF within 1 uV.
-  The currents in the rows behind such a closing are right with `option
-  method=gear` and not with the default method, see "Not covered".
+  The step behind that one is of order 1 too (section 2), so the wire
+  has the current that the two nodes exchange, -0.9925 mA within 1 nA,
+  in every row behind the first one behind the change, with the default
+  method and with Gear.
 - **Stopped and resumed** before a change, at it, between two and behind
   the last, the run has the rows of the run that was not stopped: as
   many, with the time, the voltage and the temperature within 1e-9. A
@@ -514,26 +535,21 @@ in a large circuit was not measured (issue 0118).
   a schedule that is stopped is the refused resume of issue 0118.
   Tested: `sched-switch-param.cmd`. Evaluating what reads `temper` in
   the look ahead is not built.
-- **The currents behind a closing between charged nodes, with the
-  default method.** The step in which the wire closes is of order 1 and
-  moves the charge with a current of C dv / h. The trapezoidal rule
-  takes the current of a capacitor at the last timepoint into the next
-  one, with its sign turned where the voltage is held, and a wire holds
-  it. In `sched-switch-charge.cir` the wire has 0.904 A and -0.906 A in
-  turn from the closing to the last row, where -0.9925 mA is right; in
-  `sched-switch-rc.cir` with `param_vec=[0.2m 127 0.5m 27]` the source
-  has -0.848 A and 0.842 A, where -3 mA is right. The mean of the two
-  is the right current to two digits, and the
-  voltages and the charge are right. Measured 2026-12-15, with KLU and
-  with Sparse alike, no message. It is the rule and not the branch: a
-  switch of the simulator with 1 mOhm that closes between a source of
-  3 V and 100 nF has -2.03 A and 2.02 A in the source in turn to the
-  end of its run, on the same build without a Verilog-A module. `option
-  method=gear` has the right current from the third row behind the
-  closing on (tested for the wire of `sched-switch-charge.cir`, within
-  1 nA, part G of `sched-switch-charge.cmd`). Not built: a second step
-  of order 1 behind an update of the temperature, from which the
-  trapezoidal rule would start with the right currents.
+- **The currents behind a switch of the simulator that closes between
+  charged nodes** are as they were: the second step of order 1 (section
+  2) is behind a change of the temperature alone. Measured 2026-12-15
+  in the work on part 2: a switch with 1 mOhm that closes between a
+  source of 3 V and 100 nF has -2.03 A and 2.02 A in the source in turn
+  to the end of its run, with the trapezoidal rule, without a Verilog-A
+  module; on the build with the second step a switch whose control
+  rises in 1 ns, between such a source and 100 nF beside 1 kOhm, has
+  -4.31 mA and -1.69 mA in turn to the last row, where -3 mA is right.
+  Before the second step was built the wire of
+  `sched-switch-charge.cir` had 0.904 A and -0.906 A in turn from the
+  closing to the last row, where -0.9925 mA is right, and with Gear its
+  second row behind the change was off; the voltages and the charge
+  were right. Parts A and G of `sched-switch-charge.cmd` hold the
+  current now.
 - **`tie_hot` of the library of the release compiler, down across
   350 K.** In `tieres_up.osdi` that module says of the current of its
   source what a module says of the current of a tie (issue 0117). Set
@@ -608,8 +624,9 @@ every test of `tests/regression/temper/` and `pipe/`:
 | 1. Resistor divider with `tc1`: the closed-form value of the old temperature up to and at the time of the change, of the new one behind it; a timepoint exactly at the change | `temper/tran-temp-step.cir`, `tran-temp-card.cir` |
 | 2. A behavioural source `v = temper` reads the schedule: steps, and a ramp with `param_step` whose values are those of the line at the update instants and whose last value is held | `temper/tran-temp-step.cir`, `tran-temp-ramp.cir`, `tran-temp-card.cir` |
 | 3. A resistance given by a `.param` expression of `temper` follows | `temper/tran-temp-step.cir` |
-| 4. Diode at a fixed current: the forward voltage behind the change is that of a transient entirely at the new temperature | `temper/tran-temp-diode.cir` (1e-4) |
+| 4. Diode at a fixed current: the forward voltage behind the change is that of a transient entirely at the new temperature | `temper/tran-temp-diode.cir` (0.65 mV, the tolerance of the run) |
 | 5. Capacitor with a temperature coefficient on a node that nothing else charges: the charge is conserved across the change | `temper/tran-temp-charge.cir` (1e-7) |
+| 5a. Such a capacitor at a source: the charge that it takes is in the one row behind the change, and every row behind that one has the current of the resistor beside it; a step, a ramp of 20 updates and `option temp` with `resume`; the trapezoidal rule and Gear | `temper/tran-temp-current.cir` (1 nA) |
 | 6. A schedule of one pair `0 T` gives the values of a run with `option temp = T`; one that only repeats the circuit's temperature gives the values of a run without one | `temper/tran-temp-diode.cir`, `tran-temp-charge.cir` |
 | 7. A scheduled run that is stopped and resumed, before the first change, between two, exactly at one and behind the last, ends with the values of the run that was not stopped, with a `temper` expression in the circuit; where it is stopped at a change the row has the old temperature and the device the new one | `pipe/tran-temp-resume.cmd` |
 | 8. Behind the analysis an operating point has the values of the deck's temperature, and `temper` reads it; also behind a run that ended in an error, where a device that is read with no analysis in between has them; and for the second `.tran` card of one `run`, also behind a card that ended in an error, with a model parameter from `temper` | `temper/tran-temp-step.cir`, `tran-temp-card.cir`, `tran-temp-diode.cir`, `tran-temp-fails.cir` |
@@ -641,7 +658,7 @@ every test:
 | --- | --- |
 | 13. A step of the schedule across the temperature at which `tie_hot` joins, and `col_temp`: no error, the values of the old temperature up to and at the change, and behind it those of a transient entirely at the new temperature; both directions; a first pair at time 0 | `sched-switch-step.cmd` |
 | 14. A ramp with `param_step` across it, up and down, switched at updates between the pairs; and a ramp that the final time cuts short, whose pairs before it are all below the switch | `sched-switch-ramp.cmd` |
-| 15. A module that joins a charged node to another: the charge is conserved; with `option method=gear` the wire has the current that the two nodes exchange | `sched-switch-charge.cmd` |
+| 15. A module that joins a charged node to another: the charge is conserved, and the wire has the current that the two nodes exchange in every row behind the first one behind the change, with the trapezoidal rule and with Gear | `sched-switch-charge.cmd` |
 | 16. Stopped and resumed before, at, between and behind the changes: as not stopped; also with `col_temp`, stopped between two changes | `sched-switch-resume.cmd` |
 | 17. A schedule that switches nothing leaves the circuit's unknowns as they are, no branch added: below the switch for a circuit below it, above it for one above, and with its step across the switch just behind the final time; a schedule that does switch has more | `sched-switch-none.cmd` |
 | 18. `option temp` by hand across the join: the error once, with the text that names the schedule, the plot as it was stopped and ended, and no word of the step control; a temperature by hand that switches nothing is a step | `sched-switch-hand.cmd` |
@@ -675,8 +692,19 @@ have no invalid read or write and no use of a value that is not set. The
 first loses nothing. The second has one record of lost memory, 8 blocks
 of 171 bytes: the size of the loss of `i(...)` in a `let` that issue 0118
 describes, and as many as the test has such terms; the stack of the
-record has no names in this build. The whole suite was not run on part 2
-when this was written.
+record has no names in this build.
+
+The whole suite was run once on part 2 with the second step of order 1
+(section 2): 776 PASS and 2 FAIL. One is `pipe/resource-keyword-case.cmd`,
+which fails without this work too. The other was
+`temper/tran-temp-diode.cir` of part 1: it held every row behind the
+change to 0.1 mV of the forward voltage, where the tolerance of its run
+is 0.65 mV, and the second row behind the change is now 0.39 mV off,
+between two rows that are 0.01 and 0.02 mV off (default options; with
+`reltol = 1e-6` the run takes steps of the order of 1e-10 s there and
+its rows fall towards the voltage of 85 degrees one after the other).
+Its bound is the tolerance of the run now, and the directory `temper`
+has 15 PASS.
 
 A review of part 2 (2026-12-15) found two defects and the checks that
 were missing. On the build that was reviewed `sched-switch-ahead.cmd`
@@ -712,8 +740,7 @@ each and 2753 bytes with what hangs on them: two are those of the
 transients of part H, the loss of a resume that is refused, which issue
 0118 describes, and one is that of a `dc temp` sweep that ends at a
 point with the error of the module (a deck with the two sweeps of part B
-alone loses that one). The code of the sweep is not changed here. The
-whole suite was not run behind the review when this was written.
+alone loses that one). The code of the sweep is not changed here.
 
 For part 1 (2026-12-15): `temper/tran-temp-step.cir` under valgrind has no
 error and no loss; a scratch deck with a card, three `tran` lines, one of

@@ -194,7 +194,11 @@ Ngspice-47, June ??, 2026
       stopped transient changes nothing in that run and says so.
       Nothing of the past is computed again: a capacitor whose
       capacitance has a temperature coefficient keeps its charge, and
-      its voltage moves. When the analysis has ended, also in an
+      its voltage moves. The two steps behind a change are of order 1:
+      where a source holds the voltage of such a capacitor, the charge
+      that it takes is in the one row behind the change, and the rows
+      behind that one have the right currents, with the trapezoidal
+      rule and with Gear. When the analysis has ended, also in an
       error, the circuit has its own temperature again. A transient
       that is stopped and resumed goes on with its schedule.
       "option temp = 85" in a transient without a schedule that is
@@ -219,10 +223,9 @@ Ngspice-47, June ??, 2026
       of nodes that is not joined throughout gets a branch that is a
       wire while the module joins the two. Behind a change the values
       are those of a transient at the new temperature, and two nodes
-      that a wire comes between share their charge. With the default
-      trapezoidal rule the currents in the rows behind such a closing
-      change their sign from row to row, as behind a switch that
-      closes; option method=gear has them right. A schedule that
+      that a wire comes between share their charge, in the one row
+      behind the change; the rows behind that one have the current
+      that the two nodes exchange. A schedule that
       switches nothing leaves the circuit its unknowns. A pair of
       nodes that a parameter switches which is an expression of
       temper is not asked ahead: the transient ends at that update
