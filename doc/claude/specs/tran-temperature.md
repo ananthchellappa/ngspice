@@ -704,7 +704,8 @@ between two rows that are 0.01 and 0.02 mV off (default options; with
 `reltol = 1e-6` the run takes steps of the order of 1e-10 s there and
 its rows fall towards the voltage of 85 degrees one after the other).
 Its bound is the tolerance of the run now, and the directory `temper`
-has 15 PASS.
+has 15 PASS. The whole suite was then run a second time, on commit
+29122eb21: 777 PASS and the one known FAIL.
 
 A review of part 2 (2026-12-15) found two defects and the checks that
 were missing. On the build that was reviewed `sched-switch-ahead.cmd`
