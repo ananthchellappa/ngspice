@@ -1,0 +1,25 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The warning for a noise source whose power is negative, in the noise of
+# an S-parameter analysis: one line for a source of a model in an
+# analysis. It names the first instance and the frequency at which the
+# power was negative. Each analysis of the test with the negative power
+# starts at a frequency of its own.
+#
+# A. The first analysis of the round with KLU starts at 1 kHz and that of
+# the round with Sparse at 2 kHz; the analyses with the positive and with
+# the zero power start there as well, and a line of theirs would be a
+# second one.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 1000 Hz\.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 2000 Hz\.
+# The second analysis with the negative power, from 3 kHz and from 4 kHz
+# on.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 3000 Hz\.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 4000 Hz\.
+#
+# B. The three cards of one run: the S-parameter analyses from 7 kHz and
+# from 9 kHz on and the noise analysis from 8 kHz on.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 7000 Hz\.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 8000 Hz\.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 9000 Hz\.

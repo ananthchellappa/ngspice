@@ -1,0 +1,17 @@
+* tests/osdi: a noise source of a Verilog-A module with a negative power
+* n1 is negnoise of negnoise.va: 1 kOhm with its thermal noise, a white
+* source "extra" of the power pw and a flicker source "slow" of the power
+* pf / f, both negative here. vin is the input of the noise analysis and
+* holds the node in for the small signal, so out sees 500 Ohm: a source
+* of n1 of the power p A^2/Hz is sqrt(|p|) * 500 V per root Hz at out,
+* where the magnitude of p is what counts.
+* The two .noise cards are for the part of the test that runs the deck
+* with 'run': two analyses in one setup of the circuit. The other parts
+* give the analysis as a command.
+vin in 0 dc 0 ac 1
+r1 in out 1k
+.model mneg negnoise r=1k
+n1 out 0 mneg pw=-2e-23 pf=-2e-20
+.noise v(out) vin dec 1 7k 400k 1
+.noise v(out) vin dec 1 8k 400k 1
+.end

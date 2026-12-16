@@ -268,6 +268,14 @@ typedef struct OsdiExtraInstData {
   bool *sens_apart;
   bool sens_moved;
 
+  /* For the noise analysis: the noise sources whose negative power has
+   * been named in a warning, one flag for each noise source of the
+   * descriptor, NULL until there is one. The first instance of a model
+   * keeps the flags for all the instances of that model, so that a source
+   * of a model is named once. They are those of one analysis: the next
+   * one frees them when it starts. See negative_power() in osdinoise.c. */
+  bool *noise_neg_told;
+
   /* transition(): one state per call site of the module, in the order of
    * descr->transitions. NULL if the module has none. */
   OsdiTransState *trans;

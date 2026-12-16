@@ -1,0 +1,49 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The warning for a noise source whose power is negative: one line for a
+# source of a model in an analysis. It names the first instance and the
+# frequency at which the power was negative. Each analysis of the test
+# starts at a frequency of its own.
+#
+# A. n1 has "extra" and "slow" negative. The first analysis of the round
+# with KLU starts at 1 kHz and that of the round with Sparse at 2 kHz;
+# the analyses with positive and with zero powers start there as well,
+# and a line of theirs would be a second one.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, .*, at 1000 Hz\.
+^Warning: n1: the noise source "slow" (model mneg) has a negative power, .*, at 1000 Hz\.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, .*, at 2000 Hz\.
+^Warning: n1: the noise source "slow" (model mneg) has a negative power, .*, at 2000 Hz\.
+# The second analysis with the negative powers, from 3 kHz and from
+# 4 kHz on, with the power that the module handed back: pw, and pf / f.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 3000 Hz\.
+^Warning: n1: the noise source "slow" (model mneg) has a negative power, -6\.66667e-24, at 3000 Hz\.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 4000 Hz\.
+^Warning: n1: the noise source "slow" (model mneg) has a negative power, -5e-24, at 4000 Hz\.
+# The analysis behind reset, from 5 kHz and from 6 kHz on.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 5000 Hz\.
+^Warning: n1: the noise source "slow" (model mneg) has a negative power, -4e-24, at 5000 Hz\.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 6000 Hz\.
+^Warning: n1: the noise source "slow" (model mneg) has a negative power, -3\.33333e-24, at 6000 Hz\.
+#
+# B. Two instances of the model mtwo, na and nb, both negative: one line.
+# The model mone, with nc: a line of its own. The model msec, whose
+# instance nf is the negative one, between ne and ng: the line names it.
+^Warning: n[ab]: the noise source "extra" (model mtwo) has a negative power, -2e-23, at 1000 Hz\.
+^Warning: nc: the noise source "extra" (model mone) has a negative power, -3e-23, at 1000 Hz\.
+^Warning: nf: the noise source "extra" (model msec) has a negative power, -2e-23, at 1000 Hz\.
+^Warning: n[ab]: the noise source "extra" (model mtwo) has a negative power, -2e-23, at 2000 Hz\.
+^Warning: nc: the noise source "extra" (model mone) has a negative power, -3e-23, at 2000 Hz\.
+^Warning: nf: the noise source "extra" (model msec) has a negative power, -2e-23, at 2000 Hz\.
+#
+# C. "swing" is negative from the third point on, 100 kHz and 200 kHz, or
+# from the second, 10 kHz and 20 kHz, see the head of the test.
+^Warning: nv: the noise source "swing" (model mswing) has a negative power, -8e-23, at 100000* Hz\.
+^Warning: nv: the noise source "swing" (model mswing) has a negative power, -8e-23, at 200000* Hz\.
+#
+# D. The analyses of the two .noise cards of one run, from 7 kHz and from
+# 8 kHz on.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 7000 Hz\.
+^Warning: n1: the noise source "slow" (model mneg) has a negative power, -2\.85714e-24, at 7000 Hz\.
+^Warning: n1: the noise source "extra" (model mneg) has a negative power, -2e-23, at 8000 Hz\.
+^Warning: n1: the noise source "slow" (model mneg) has a negative power, -2\.5e-24, at 8000 Hz\.

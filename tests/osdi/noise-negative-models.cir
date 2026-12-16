@@ -1,0 +1,25 @@
+* tests/osdi: negative noise powers in several instances and models
+* Eight resistors at out, seven of them negnoise of negnoise.va with
+* 7 kOhm each, whose white source "extra" has the power pw. vin holds the
+* node in for the small signal, so out sees 500 Ohm.
+vin in 0 dc 0 ac 1
+r1 in out 1k
+* two instances of one model, both with a negative power: the model card
+* gives pw for all the instances of the model
+.model mtwo negnoise r=7k pw=-2e-23
+na out 0 mtwo
+nb out 0 mtwo
+* another model with a negative power
+.model mone negnoise r=7k
+nc out 0 mone pw=-3e-23
+* a model with a positive power
+.model mpos negnoise r=7k
+nd out 0 mpos pw=2e-23
+* a model with three instances, of which the one in the middle has a
+* negative power: it is not the first instance of the model, in the order
+* of the deck or in the reverse of it
+.model msec negnoise r=7k
+ne out 0 msec pw=2e-23
+nf out 0 msec pw=-2e-23
+ng out 0 msec pw=2e-23
+.end

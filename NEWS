@@ -289,6 +289,15 @@ Ngspice-47, June ??, 2026
       option.accuracy.rule, which says what the largest time step of
       a transient is without the option and under each preset.
       doc/claude/specs/accuracy.md
+    + OSDI: a noise source of a Verilog-A model whose power is
+      negative is named in a warning: one line for each such source
+      of a model in a noise analysis, and in the noise of an
+      S-parameter analysis, with the first instance and the frequency
+      at which the power was negative. Such a power is an error of
+      the model or of its parameters, and nothing was said of it. The
+      numbers are not changed: the magnitude of the power is used, as
+      before, since models in use may rely on that.
+      doc/codex/issues/0121-a-negative-noise-power-of-a-verilog-a-model-is-used-as-a-positive-one-without-a-word.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

@@ -2534,6 +2534,7 @@ static void free_absdelay_data(OsdiExtraInstData *extra, uint32_t n) {
  * instance outside the instance itself: the absdelay buffers, the list of
  * its branches of 0 V, what the module said of its pairs in that setup
  * and with a parameter that the sensitivity analysis moved,
+ * the noise sources that a noise analysis has named,
  * the transition() waveforms, the state of the events
  * and, in an instance that keeps one, the array of instances for the
  * threads. Every pointer is cleared, so it does no harm to come here
@@ -2556,6 +2557,7 @@ static void free_setup_data(const OsdiRegistryEntry *entry,
   tfree(extra->setup_collapsed);
   tfree(extra->sens_apart);
   extra->sens_moved = false;
+  tfree(extra->noise_neg_told);
   /* The pairs that a sweep of the temperature switches last for the
    * setup that made their branches. Those that OSDItempSweep() has just
    * put down are for the setup that follows this unsetup. */

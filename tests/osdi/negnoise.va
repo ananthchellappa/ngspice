@@ -1,0 +1,47 @@
+// Noise sources whose power a deck can give a sign. The power of a source
+// that is not correlated with another is not negative; a module that hands
+// the simulator a negative one has an error in its equations or in its
+// parameters. The modules here do so when the deck says so, for the tests
+// of what the simulator makes of it. Not devices.
+
+`include "constants.vams"
+`include "disciplines.vams"
+
+// r Ohm from a to b with its thermal noise, the source "thermal" of the
+// power 4kT/r, and two sources beside it: "extra", white, of the power
+// pw, and "slow", flicker, of the power pf at 1 Hz, which is pf / f at the
+// frequency f. Both powers are in A^2/Hz and parameters of the instance
+// without a range: an instance line gives one for its instance and a
+// model card for all instances of the model. 0, their default, is no
+// noise.
+module negnoise(a, b);
+    inout a, b;
+    electrical a, b;
+    parameter real r = 1k from (0:inf);
+    (* type = "instance" *) parameter real pw = 0;
+    (* type = "instance" *) parameter real pf = 0;
+    analog begin
+        I(a, b) <+ V(a, b) / r;
+        I(a, b) <+ white_noise(4.0 * `P_K * $temperature / r, "thermal");
+        I(a, b) <+ white_noise(pw, "extra");
+        I(a, b) <+ flicker_noise(pf, 1.0, "slow");
+    end
+endmodule
+
+// The same resistor with one source beside the thermal one: "swing",
+// white, of the power pw times the voltage at c, a terminal that the
+// module reads and loads nothing into. A deck whose voltage at c follows
+// the frequency of a noise analysis has a source that is positive at
+// some points of the analysis and negative at others.
+module negnoise_v(a, b, c);
+    inout a, b;
+    input c;
+    electrical a, b, c;
+    parameter real r = 1k from (0:inf);
+    (* type = "instance" *) parameter real pw = 0;
+    analog begin
+        I(a, b) <+ V(a, b) / r;
+        I(a, b) <+ white_noise(4.0 * `P_K * $temperature / r, "thermal");
+        I(a, b) <+ white_noise(pw * V(c), "swing");
+    end
+endmodule

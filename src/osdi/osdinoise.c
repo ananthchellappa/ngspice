@@ -44,6 +44,54 @@ static uint32_t noise_dense_len = 0;
  * therefore be num_noise_src + 1, not num_noise_src -- otherwise
  * nVar(OUTNOIZ, num_noise_src) aliases nVar(INNOIZ, 0). */
 #define nVar(i, j) noise_vals[(i) * (descr->num_noise_src + 1) + (j)]
+
+/* The noise source `src` of the descriptor has a negative power in
+ * `gen_inst`: load_noise() handed back `power` at `freq` Hz. The power of
+ * a source that is not correlated with another is not negative, so the
+ * module has an error in its equations or in its parameters. OSDInoise()
+ * goes on with the magnitude of the power all the same: models in use
+ * hand back such powers, and their results are to stay what they are. So
+ * it is said here, and no more than that. One line names the source for
+ * its model and the analysis, with the first instance and the frequency
+ * at which the power was negative; the points and the instances behind
+ * that one have no line.
+ *
+ * The first instance of the model keeps which sources have been named,
+ * for all the instances of the model: noise_neg_told of its extra data.
+ * An analysis that starts frees the flags, N_OPEN of the spectra below:
+ * the analyses of one run share a setup of the circuit. The flags also go
+ * with that setup and with the instance, free_setup_data() in osdisetup.c.
+ * An analysis that is resumed does not come through N_OPEN and names no
+ * source twice.
+ *
+ * No two calls of OSDInoise() run side by side: the analyses call the
+ * devices one after the other, on the thread that runs the analysis
+ * (CKTnoise(), and CKTspnoise() of the S-parameter analysis), and the
+ * loader divides the instances of a module among threads in OSDIload()
+ * alone. The buffers above rest on the same. */
+static void negative_power(const OsdiRegistryEntry *entry,
+                           const GENmodel *gen_model,
+                           const GENinstance *gen_inst, uint32_t src,
+                           double power, double freq) {
+  const OsdiDescriptor *descr = entry->descriptor;
+  OsdiExtraInstData *first =
+      osdi_extra_instance_data(entry, gen_model->GENinstances);
+
+  if (!first->noise_neg_told) {
+    first->noise_neg_told = TMALLOC(bool, descr->num_noise_src);
+  }
+  if (first->noise_neg_told[src]) {
+    return;
+  }
+  first->noise_neg_told[src] = true;
+  fprintf(stderr,
+          "Warning: %s: the noise source \"%s\" (model %s) has a negative "
+          "power, %g, at %g Hz. Its magnitude is used, here and wherever an "
+          "instance of that model has it negative in this analysis.\n",
+          gen_inst->GENname, descr->noise_sources[src].name,
+          gen_model->GENmodName, power, freq);
+}
+
 /*
  * HICUMnoise (mode, operation, firstModel, ckt, data, OnDens)
  *
@@ -101,6 +149,12 @@ int OSDInoise(int mode, int operation, GENmodel *inModel, CKTcircuit *ckt,
       switch (operation) {
 
       case N_OPEN:
+        /* an analysis starts: none of its sources has been named for a
+         * negative power yet, see negative_power() */
+        if (mode == N_DENS) {
+          OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+          tfree(extra->noise_neg_told);
+        }
         /* see if we have to to produce a summary report */
         /* if so, name all the noise generators */
         if (job->NStpsSm != 0) {
@@ -139,6 +193,12 @@ int OSDInoise(int mode, int operation, GENmodel *inModel, CKTcircuit *ckt,
           node_mapping =
               (uint32_t *)(((char *)inst) + descr->node_mapping_offset);
           for (i = 0; i < descr->num_noise_src; i++) {
+            /* a negative power counts as a positive one of its size,
+             * and the source is named: negative_power() */
+            if (noise_dens[i] < 0.0) {
+              negative_power(entry, gen_model, gen_inst, i, noise_dens[i],
+                             data->freq);
+            }
             noise_dens[i] = fabs(noise_dens[i]);
             src = descr->noise_sources[i];
             node1 = node_mapping[src.nodes.node_1];

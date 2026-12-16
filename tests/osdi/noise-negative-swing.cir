@@ -1,0 +1,11 @@
+* tests/osdi: a noise source whose power is negative at some frequencies
+* nv is negnoise_v of negnoise.va: 1 kOhm with its thermal noise and a
+* white source "swing" of the power pw times the voltage at c, which the
+* source bc makes of the frequency: 1 V below 5 kHz and -4 V from there
+* on. The power is 2e-23 A^2/Hz while bc has 1 V and -8e-23 behind that.
+vin in 0 dc 0 ac 1
+r1 in out 1k
+bc c 0 v = hertz < 5k ? 1 : -4
+.model mswing negnoise_v r=1k
+nv out 0 c mswing pw=2e-23
+.end

@@ -1,0 +1,11 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# The thermal noise of the modules is never negative.
+noise source "thermal"
+# B. The model whose "extra" is positive, and the two instances of the
+# model msec that have a positive one, the first and the last.
+(model mpos)
+^Warning: n[eg]:
+# C. "swing" is positive at the first point of the analysis.
+^Warning: nv: .* at [12]000 Hz

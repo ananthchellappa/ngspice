@@ -565,6 +565,28 @@
 ## for a function around a name and saves nothing: by the .save card, by
 ## the save command, inside v() and with a comma in the name. It also holds
 ## that v() and i() around an ordinary name do what they did.
+##
+## noise-negative.cmd is for a noise source of a module whose power is
+## negative, with the modules of negnoise.va, whose powers are parameters.
+## It fails on a ngspice that uses the magnitude of such a power without
+## a word: a line names each such source of a model in an analysis, with
+## the first instance and the frequency at which the power was negative,
+## through the .once and .absent files. Two instances of a model are one
+## line and two models two, a second analysis and one behind 'reset' have
+## their lines again, and so has each of two .noise cards of one run,
+## which share a setup of the circuit: it fails on a loader that names a
+## source once for a setup. It also holds that the numbers are those of
+## the positive powers, the spectra and the integrated noise, with KLU
+## and with Sparse.
+## noise-negative-sp.cmd is for the same in the noise of an S-parameter
+## analysis, 'sp ... 1', which has the modules hand it the powers through
+## a routine of its own and has an arm of its own in the loader. It fails
+## on a ngspice that has no line there, or none for the analyses that run
+## second and third of the three cards of one run, two S-parameter
+## analyses and a noise analysis. It also holds that NF, Rn, NFmin, SOpt
+## and the noise matrix of the ports are those of the positive power, and
+## that the magnitude of the power is in the matrix in full, with KLU and
+## with Sparse.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -617,7 +639,13 @@ TESTS = \
 	instance-net.cmd \
 	simparamstr-analyses.cmd simparamstr-names.cmd simparamstr-cwd.cmd \
 	simparamstr-threads.cmd simparamstr-unknown.cmd \
-	save-flow.cmd
+	save-flow.cmd \
+	noise-negative.cmd
+
+# The S-parameter analysis, which --disable-sp leaves out.
+if SP_WANTED
+TESTS += noise-negative-sp.cmd
+endif
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -766,7 +794,12 @@ EXTRA_DIST = \
 	simparamstr-analyses.cir simparamstr-names.cir simparamstr-threads.cir \
 	simparamstr-unknown.cir \
 	simparamstr-names.absent simparamstr-threads.absent \
-	simparamstr-unknown.expect
+	simparamstr-unknown.expect \
+	negnoise.va negnoise_compact.osdi \
+	noise-negative.cir noise-negative-models.cir noise-negative-swing.cir \
+	noise-negative.once noise-negative.absent \
+	noise-negative-sp.cmd noise-negative-sp.cir \
+	noise-negative-sp.once noise-negative-sp.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

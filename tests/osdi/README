@@ -796,6 +796,52 @@ directory of the build: the test writes its two files there with 'echo'
 and removes them, and 'make clean' removes what a run that failed has
 left.
 
+negnoise_compact.osdi is the library of noise-negative.cmd and of
+noise-negative-sp.cmd, built of negnoise.va with the compiler of the
+fork, without '-s':
+
+    openvaf-r --target_cpu generic -o negnoise_compact.osdi negnoise.va
+
+It is built here with a binary that was given as a build of that
+compiler's commit e0a8ad69 (it prints "OpenVAF-Reloaded
+20260616-342-ge0a8ad69" for --version) and has the sha256
+8b051cb668ad4b6f3ad23ae606c9244dc326db52d0419ef91ee85ab99449c198. Two
+builds, in two directories of different names, are the same 32784 bytes
+(sha256
+6d595a8fa5020d39a9258ed6bef876072daa3e185430e58837c0f1b4caf15421), and
+the compiler has no warning for the source. The file has the mode 755,
+says OSDI 0.5, with two descriptors of 416 bytes, and objdump finds no
+VEX- or EVEX-encoded instruction in it. Its two modules are the only
+ones of this directory with noise sources. negnoise is a resistor of
+r Ohm with three of them: "thermal", white, of the power 4kT/r;
+"extra", white, of the power pw; and "slow", flicker, of the power pf
+at 1 Hz with the exponent 1, which is pf / f at the frequency f.
+negnoise_v has "thermal" and "swing", white, of the power pw times the
+voltage at its third terminal c, which the module reads and loads
+nothing into. pw and pf are parameters of the instance without a range,
+in A^2/Hz: a deck gives them either sign.
+
+What noise-negative.cmd and noise-negative-sp.cmd need of the file:
+each call of white_noise() and flicker_noise() is a noise source of the
+descriptor under the name that the module gives it (strings finds
+"thermal", "extra", "slow" and "swing"), and load_noise() hands the
+loader the power with its sign. The order of the sources is not what
+the tests rest on. With a library that takes the magnitude itself, or
+leaves out a source whose power is not positive, the loader sees no
+negative power, and the tests fail with their lines missing. The loader
+goes on with the magnitude of a negative power, in the spectra, in the
+integrated noise and in the noise of an S-parameter analysis, and names
+the source in a warning: once for a source of a model in an analysis,
+with the first instance and the frequency at which the power was
+negative (negative_power() in src/osdi/osdinoise.c). A power that is
+not a number is not named, nor one of plus infinity: the spectra are
+nan, or inf, and the integrated noise is nan, with no message. A power
+of minus infinity is a negative one and is named, as -inf: the spectra
+are inf and the integrated noise is nan, as they were without the line
+(by hand on 2026-12-16, negnoise_v with pw = 1e400 and 0 V at c, with
+pw = 1e200 and 1e200 V at c, and with pw = -1e200 and 1e200 V at c; no
+test holds it).
+
 What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
 is what each says of the pairs of its modules, read as the list of
 collapse_compact.osdi above; R is the reference node:
@@ -1873,6 +1919,37 @@ What the tests hold
                               the analysis of the module that asks,
                               with the text of the module; ngspice goes
                               on and solves the next circuit
+    noise-negative.cmd        a noise source whose power is negative
+                              counts with its magnitude and is named in
+                              one line for its model and the analysis,
+                              with the first instance and the frequency
+                              at which it was negative: the spectra and
+                              the integrated noise of a white and of a
+                              flicker source are those of the positive
+                              power; no line for a positive power or
+                              one of 0, nor for the thermal source; one
+                              line for two instances of a model, one
+                              for each of two models, and the instance
+                              in the middle of three is the one named;
+                              a source that is negative from a later
+                              point of the analysis on is named with
+                              that frequency; a second analysis, one
+                              behind reset and each of the two .noise
+                              cards of one run have their lines again;
+                              with KLU and with Sparse
+    noise-negative-sp.cmd     the same in the noise of an S-parameter
+                              analysis: NF, Rn, NFmin, SOpt and the
+                              noise matrix of the ports are those of
+                              the positive power, and the magnitude of
+                              the power is what the matrix has more
+                              than with a power of 0; one line for the
+                              analysis, none for a positive power or
+                              one of 0, nor for the thermal source; a
+                              second analysis has its line again, and
+                              so has each of three cards of one run,
+                              two S-parameter analyses and a noise
+                              analysis; with KLU and with Sparse; only
+                              in a build with the S-parameter analysis
 
 A message that is not freed
 ---------------------------

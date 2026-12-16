@@ -1,0 +1,22 @@
+* tests/osdi: a negative noise power in the noise of an S-parameter analysis
+* n1 is negnoise of negnoise.va: 1 kOhm with its thermal noise and a white
+* source "extra" of the power pw, negative here, from mid to ground. mid
+* is 100 Ohm from each of the two ports, v1 and v2. The noise matrix Cy of
+* the ports has the currents into the shorted ports: 10/21 of a current
+* into mid goes to each of them, so a source of n1 of the power p A^2/Hz
+* adds |p| * 100 / 441 to each entry of Cy, where the magnitude of p is
+* what counts.
+* The three cards are for the part of the test that runs the deck with
+* 'run': an S-parameter analysis with noise, a noise analysis and a second
+* S-parameter analysis in one setup of the circuit. The other part gives
+* the analysis as a command.
+v1 p1 0 dc 0 ac 1 portnum 1 z0 50
+v2 p2 0 dc 0 ac 0 portnum 2 z0 50
+r1 p1 mid 100
+r2 mid p2 100
+.model mneg negnoise r=1k
+n1 mid 0 mneg pw=-2e-23
+.sp dec 1 7k 400k 1
+.noise v(mid) v1 dec 1 8k 400k 1
+.sp dec 1 9k 400k 1
+.end
