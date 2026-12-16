@@ -6,6 +6,16 @@ says where it was built otherwise than the plan had it. Part 2 is the
 Verilog-A modules that join nodes by `$temperature`, the section of that
 name, which ends with what was built otherwise than planned.
 
+For a program that writes the deck, such as a schematic editor: sections
+1 to 5 are what it needs, and "What the user gets" of part 2 where a deck
+has such a module. Whether an executable takes a schedule is one line of
+`ngspice --features` (`features-switch.md`, beside this file):
+`capability.tran-temp=1`. An executable without the line must not be
+given the words: ngspice 45.2 ends a batch run of a deck whose `.tran`
+card has them with `Undefined parameter [temp]`, status 1 and no rawfile
+(measured 2026-12-15). Decks to copy from are
+`tests/regression/temper/tran-temp-*.cir`.
+
 ## 1. What the user gets
 
 A transient analysis whose temperature is not one number. Two ways to say
