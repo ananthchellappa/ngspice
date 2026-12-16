@@ -1,0 +1,36 @@
+* tests/osdi: a parameter of the model whose default reads one of the instance
+* pdep of pdep.va has p siemens from its terminal a and w siemens from its
+* terminal b to the reference node. w is a parameter of the instance, 1
+* where no card gives it, and p one of the model, 2 * w where no card
+* gives it. Each instance has a source of 1 V of its own at each terminal:
+* the current of the source at a is -p ampere and that of the source at b
+* is -w ampere, with the p and the w that the instance works with.
+*   n1  w = 4 on the model card                        w 4, p 8
+*   n2  w = 4 on the instance line                     w 4, p 8
+*   n3  the model of n2, w on no card                  w 1, p 2
+*   n4  w = 4 on the model card                        w 4, p 8
+*   n5  the model of n4, w = 3 on the instance line    w 3, p 6
+*   n6  w = 4 and p = 5 on the model card              w 4, p 5
+va1 a1 0 1
+vb1 b1 0 1
+va2 a2 0 1
+vb2 b2 0 1
+va3 a3 0 1
+vb3 b3 0 1
+va4 a4 0 1
+vb4 b4 0 1
+va5 a5 0 1
+vb5 b5 0 1
+va6 a6 0 1
+vb6 b6 0 1
+.model pcard pdep w=4
+.model pline pdep
+.model ptwo pdep w=4
+.model pboth pdep w=4 p=5
+n1 a1 b1 pcard
+n2 a2 b2 pline w=4
+n3 a3 b3 pline
+n4 a4 b4 ptwo
+n5 a5 b5 ptwo w=3
+n6 a6 b6 pboth
+.end

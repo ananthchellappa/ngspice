@@ -587,6 +587,22 @@
 ## and the noise matrix of the ports are those of the positive power, and
 ## that the magnitude of the power is in the matrix in full, with KLU and
 ## with Sparse.
+##
+## instparam-default.cmd is for a parameter of the model whose default
+## reads a parameter of the instance, p = 2 * w in pdep.va. ngspice
+## writes the w of a model card into each instance of the model, as it
+## writes the w of an instance line, and the library works p out for each
+## instance when it sets the instance up. The test passed on the ngspice
+## that it was written on: no loader is known that fails it. It fails
+## with a library in which p does not follow the w of the instance, as a
+## library of OpenVAF-Reloaded before its commit 5962000d is said to be:
+## such an instance has w = 4 and p = 2 (doc/codex/issues/0099; README
+## says with which library that was seen). It holds w and p of six
+## instances, by their currents and by their output variables: w on the
+## model card, on the instance line, on both and on neither, and p given
+## beside w; behind alter of w, behind altermod of p and behind reset; on
+## one thread and on three, with KLU and with Sparse. Its .expect file
+## holds that altermod refuses w, which is no parameter of the model.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -640,7 +656,8 @@ TESTS = \
 	simparamstr-analyses.cmd simparamstr-names.cmd simparamstr-cwd.cmd \
 	simparamstr-threads.cmd simparamstr-unknown.cmd \
 	save-flow.cmd \
-	noise-negative.cmd
+	noise-negative.cmd \
+	instparam-default.cmd
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
@@ -799,20 +816,24 @@ EXTRA_DIST = \
 	noise-negative.cir noise-negative-models.cir noise-negative-swing.cir \
 	noise-negative.once noise-negative.absent \
 	noise-negative-sp.cmd noise-negative-sp.cir \
-	noise-negative-sp.once noise-negative-sp.absent
+	noise-negative-sp.once noise-negative-sp.absent \
+	pdep.va pdep_compact.osdi \
+	instparam-default.cir instparam-default.expect
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
 # idtref-conv-floor.cmd that of 'rusage rejected' and 'rusage traniter',
 # the first four threads-*.cmd and simparamstr-threads.cmd that of
 # 'version -f'. sweep-switch-file.cmd writes the two files of its tables.
-# sched-switch-none.cmd reads the report of 'rusage equations' from a file.
+# sched-switch-none.cmd reads the report of 'rusage equations' from a file,
+# instparam-default.cmd that of 'version -f'.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	save-text-array.raw threads-results.raw \
 	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp \
 	simparamstr-threads.tmp \
 	sweep-switch-file.tbl Sweep-Switch-File-2.tbl \
-	sched-switch-none.tmp
+	sched-switch-none.tmp \
+	instparam-default.tmp
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

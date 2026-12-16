@@ -842,6 +842,84 @@ are inf and the integrated noise is nan, as they were without the line
 pw = 1e200 and 1e200 V at c, and with pw = -1e200 and 1e200 V at c; no
 test holds it).
 
+pdep_compact.osdi is the library of instparam-default.cmd, built of
+pdep.va with the compiler of the fork, without '-s':
+
+    openvaf-r --target_cpu generic -o pdep_compact.osdi pdep.va
+
+It is built here with the binary of negnoise_compact.osdi, which was
+given as a build of that compiler's commit e0a8ad69 (it prints
+"OpenVAF-Reloaded 20260616-342-ge0a8ad69" for --version) and has the
+sha256
+8b051cb668ad4b6f3ad23ae606c9244dc326db52d0419ef91ee85ab99449c198. Two
+builds, in two directories of different names, are the same 26736 bytes
+(sha256
+450f378b796c79afc00f638a2ea6f3aa6e2aa95f6c2f8bb87b1e320278bb0714), and
+the compiler has no warning for the source. The file has the mode 755,
+says OSDI 0.5, with one descriptor of 416 bytes, and objdump finds no
+VEX- or EVEX-encoded instruction in it. Its module, pdep, has p siemens
+from its terminal a and w siemens from its terminal b to the reference
+node, and the two numbers once more as the output variables pv and wv.
+w is a parameter of the instance with the default 1, and p a parameter
+of the model with the default 2 * w. The descriptor has $mfactor as
+parameter 0 and w as parameter 1, both of the instance, p as parameter
+2, of the model, and the two output variables behind them.
+
+What instparam-default.cmd needs of the file is that the library works
+the default of p out for each instance, with the w that the instance
+has. The module has a p in its model and one more in each instance. It
+was read with a few lines of C that load the file with dlopen() and
+call it as the loader does, with src/osdi/osdi.h and with instance and
+model data that start as zero:
+
+    w = 4 written into the instance, access(inst, NULL, 1,
+    ACCESS_FLAG_SET | ACCESS_FLAG_INSTANCE), which is what ngspice does
+    with the w of an instance line and with the w of a model card:
+    setup_model leaves 2 in the p of the model, twice the w of the
+    model, which nothing gave; setup_instance leaves 8 in the double at
+    byte 64 of the instance data, which the evaluation reads for the
+    current and for pv, and 8 at byte 72, p times the multiplier, which
+    is the entry of the Jacobian
+    w given nowhere: 2 in the model and 2 in the instance
+    w = 4 written into the model alone, access(NULL, model, 1,
+    ACCESS_FLAG_SET), which ngspice does not do: 8 in the model and 8
+    in the instance
+    4 in the model and 3 in the instance: 8 in the model and 6 in the
+    instance
+    as the first, then 6 written into the instance and both set up
+    again: 2 in the model and 12 in the instance
+
+The disassembly of setup_instance_0 says the same: p is copied from the
+model where a flag of the model says that it was given, and is twice
+the w of the instance otherwise. access() hands back the p of the model
+however it is asked, and NULL with ACCESS_FLAG_INSTANCE: a simulator
+cannot read the p of an instance. So @model[p] and showmod have the p
+of the model, 2 for every model of the deck that does not give p, where
+the instances work with 8, 2 and 6; the module shows the number of the
+instance in pv, and the test reads that and the current.
+The sensitivity analysis takes the p of the model for the one the
+instance works with, and its sensitivity to p is wrong for n1, n2, n4
+and n5: that is open, doc/codex/issues/0122, and no test holds it. With
+a library
+that takes the p of the model for every instance the test fails at its
+first check. One was made to see that, with the same compiler, of
+pdep.va with "parameter real p = 2;" in the place of the default that
+reads w, and is not kept: n1 has w = 4 and p = 2 there, the numbers
+that a library of the compiler's commit 8ea6a5ae had for the module of
+the issue on 2026-12-12 (doc/codex/issues/0099). That compiler is said
+to work such a default out for each instance from its commit 5962000d
+on; no library of an older one was at hand to run the test with.
+
+What ngspice does with the w of a model card: w is no parameter of the
+model for it. The reader of the card keeps the word and its value as
+text with the model (INPgetMod() in src/spicelib/parser/inpgmod.c), and
+each instance of the model is given them ahead of what its own line
+gives, through OSDIparam() (INPdevParse() in
+src/spicelib/parser/inpdpar.c). OSDImParam() takes the parameters of
+the model alone, and so does altermod: 'altermod <model> w = 5' is
+refused with "Error: no such parameter w.", which the .expect file of
+the test holds, and changes nothing.
+
 What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
 is what each says of the pairs of its modules, read as the list of
 collapse_compact.osdi above; R is the reference node:
@@ -1950,6 +2028,24 @@ What the tests hold
                               two S-parameter analyses and a noise
                               analysis; with KLU and with Sparse; only
                               in a build with the S-parameter analysis
+    instparam-default.cmd     a parameter of the model whose default
+                              reads a parameter of the instance, p =
+                              2 * w, is worked out for each instance:
+                              w = 4 on the model card and w = 4 on the
+                              instance line are p = 8, no w is p = 2,
+                              w = 3 on an instance beside the 4 of its
+                              model card is p = 6 for it and 8 for the
+                              other instance of the model, and a p that
+                              the card gives is that p; in a second
+                              analysis; behind alter of w, where p
+                              follows; behind altermod of p, where p is
+                              the value of the command; behind reset,
+                              with the values of the deck, and behind
+                              alter once more; altermod of w is
+                              refused and changes nothing; on three
+                              threads, in an operating point and at
+                              every timepoint of a transient; with KLU
+                              and with Sparse
 
 A message that is not freed
 ---------------------------

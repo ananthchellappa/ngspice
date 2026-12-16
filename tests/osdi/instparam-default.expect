@@ -1,0 +1,6 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+
+# 'altermod ptwo w = 5': w is a parameter of the instance, and altermod
+# has the parameters of the model alone. The command says so.
+^Error: no such parameter w\.$

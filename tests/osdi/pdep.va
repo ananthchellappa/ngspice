@@ -1,0 +1,30 @@
+// A parameter of the model whose default reads a parameter of the
+// instance. By the language the default of a parameter is worked out with
+// the values that the other parameters have, so an instance whose w is 4
+// has a p of 8 unless a card gives p. The module shows both numbers as it
+// works with them, for the tests of what a simulator hands it. Not a
+// device.
+
+`include "disciplines.vams"
+
+// Two conductances to the reference node: p siemens at the terminal a and
+// w siemens at the terminal b. With 1 V at each terminal the current into
+// a is p ampere and the current into b is w ampere. pv and wv are the
+// same two numbers as output variables of the instance, as the last
+// evaluation had them. w is a parameter of the instance: an instance line
+// gives it for its instance and a model card for all instances of the
+// model. p is a parameter of the model, twice w where no card gives it.
+module pdep(a, b);
+    inout a, b;
+    electrical a, b;
+    (* type = "instance" *) parameter real w = 1;
+    parameter real p = 2 * w;
+    (* desc = "p as the evaluation had it" *) real pv;
+    (* desc = "w as the evaluation had it" *) real wv;
+    analog begin
+        pv = p;
+        wv = w;
+        I(a) <+ V(a) * p;
+        I(b) <+ V(b) * w;
+    end
+endmodule

@@ -1020,6 +1020,24 @@ Ngspice-47, June ??, 2026
       that point with the error of 0117, where it went on with
       1.2 V for 3 V.
       See doc/codex/issues/0118.
+    + Verilog-A (OSDI): a parameter of the model whose default reads
+      a parameter of the instance ("parameter real p = 2 * w;", w of
+      the instance) had the value that follows from the default of w,
+      whatever w the model card or the instance line gave, with a
+      library of an older OpenVAF-Reloaded (seen with its commit
+      8ea6a5ae). That was cured in the compiler, which is said to
+      work such a default out for each instance from its commit
+      5962000d on and does so at e0a8ad69: compile the model again.
+      Nothing is changed in ngspice, and a test now holds it.
+      @model[p] still has the number of the model for such a p, not
+      that of an instance.
+      doc/codex/issues/0099-instance-parameter-on-a-model-card-is-not-seen-by-model-set-up.md
+      Not cured, and found with it: the sensitivity analysis takes
+      that number of the model for the p of the instance, and the
+      sensitivity it prints to such a p is wrong, without a message
+      (3e6 where -1 is right, on the deck of the test), for every
+      instance that works with another p than its model has.
+      doc/codex/issues/0122-the-sensitivity-to-a-model-parameter-whose-default-reads-an-instance-parameter-is-wrong.md
 
 
 Ngspice-46, March 29th, 2026
