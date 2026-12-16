@@ -858,6 +858,13 @@ sched-switch-param.cmd needs the pair of a and n of col_res in
 coltemp_up.osdi, which a parameter switches, and sched-switch-ahead.cmd
 the two modules of swtable_cur.osdi, of which sw_ttab has its table
 written by the setup code, of the temperature.
+sens-collapse.cmd needs that pair of col_res too, with no current of
+its own for it, and that the module has r Ohm between a and n as a
+current, I(a, n) <+ V(a, n) / r, whose entries the setup code leaves in
+the instance: an ac sensitivity analysis evaluates nothing. It also
+needs that with r = 0 the entries of the module have nothing between a
+and n, and at n the 1 mS to b alone: the value for r is worked out
+from them, and is held to 1e-9 of it.
 
     sched-switch-step.cmd     a schedule that steps across 350 K, up,
                               down and with its first pair at time 0:
@@ -932,6 +939,18 @@ written by the setup code, of the temperature.
                               of tie_hot, two of them between the same
                               two nodes, and two of col_temp, evaluated
                               by three threads (osdi_threads_from = 1)
+    sens-collapse.cmd         the sensitivity to r of col_res, which is
+                              0 in the deck and has n at a: the voltage
+                              across r Ohm in series, at DC and at two
+                              frequencies, with the terminal at a
+                              source, behind a resistor of the deck and
+                              at the reference node, for two instances
+                              in series, one with a multiplier, to
+                              1e-9 where no source holds the terminal;
+                              what the analysis has for the other
+                              devices is as it was; a second analysis,
+                              one behind 'reset' and the operating
+                              point behind them
 
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------

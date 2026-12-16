@@ -897,6 +897,7 @@ static void keep_setup_pairs(const OsdiDescriptor *descr, void *inst,
   extra->off_setup = false;
   extra->off_told = false;
   extra->par_set = false;
+  extra->sens_moved = false;
 }
 
 /* The matrix entries of the branches of 0 V of one instance, see OsdiTie:
@@ -1526,6 +1527,120 @@ static bool pair_is_one_node(const OsdiDescriptor *descr,
   return node_2 < connected && terminals[node_1] == terminals[node_2];
 }
 
+/* Whether an unknown of the circuit is named after the node `node` of the
+ * module: it is the first node of the module at its node of the circuit,
+ * and that is not the reference node (repr_nodes()). Asked of a node that
+ * is no connected terminal, behind write_node_mapping(). */
+static bool names_unknown(const uint32_t *node_mapping, uint32_t node) {
+  if (node_mapping[node] == 0) {
+    return false;
+  }
+  for (uint32_t i = 0; i < node; i++) {
+    if (node_mapping[i] == node_mapping[node]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/* Whether the nets on one side of the pair `pair`, which was on in the
+ * setup, hang on the rest of the circuit by that pair alone.
+ *
+ * The pairs that were on in the setup make parts of the nodes of the
+ * module, the reference node among them (collapse_nodes()). Without the
+ * pair its two nodes are in two parts, unless other pairs join them
+ * still. A part floats if it has nothing that the circuit knows: not the
+ * reference node, no connected terminal, and no net that an unknown of
+ * the circuit is named after. Its nets are then one node of the circuit
+ * with the other part, and the pair was the only way from the one to the
+ * other.
+ *
+ * `side`, if it is not NULL, is given the nodes of the part that floats,
+ * one flag for each node of the module. False where no part floats: other
+ * pairs join the two nodes, or each part has something of the circuit, as
+ * two terminals have that a branch of 0 V holds together (make_ties()). */
+static bool floating_side(const OsdiDescriptor *descr, void *inst,
+                          const OsdiExtraInstData *extra,
+                          uint32_t connected_terminals, uint32_t pair,
+                          bool *side) {
+  const uint32_t *node_mapping =
+      (const uint32_t *)(((char *)inst) + descr->node_mapping_offset);
+  /* the reference node stands behind the nodes of the module */
+  const int ref = (int)descr->num_nodes;
+  int *part = TMALLOC(int, ref + 1);
+  int end[2] = {0, 0};
+  int floats = -1;
+
+  for (int n = 0; n <= ref; n++) {
+    part[n] = n;
+  }
+  for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+    uint32_t node_2 = descr->collapsible[k].node_2;
+    int other = node_2 == UINT32_MAX ? ref : (int)node_2;
+    int first = tied_node(part, (int)descr->collapsible[k].node_1);
+    if (k == pair) {
+      end[0] = first;
+      end[1] = other;
+    } else if (extra->setup_collapsed[k]) {
+      part[first] = tied_node(part, other);
+    }
+  }
+  end[0] = tied_node(part, end[0]);
+  end[1] = tied_node(part, end[1]);
+
+  for (int e = 0; e < 2 && floats < 0 && end[0] != end[1]; e++) {
+    bool known = false;
+    for (int n = 0; n <= ref && !known; n++) {
+      if (tied_node(part, n) == end[e]) {
+        known = n == ref || (uint32_t)n < connected_terminals ||
+                names_unknown(node_mapping, (uint32_t)n);
+      }
+    }
+    if (!known) {
+      floats = e;
+    }
+  }
+  if (floats >= 0 && side) {
+    for (int n = 0; n < ref; n++) {
+      side[n] = tied_node(part, n) == end[floats];
+    }
+  }
+  tfree(part);
+  return floats >= 0;
+}
+
+/* For the sensitivity analysis, which has moved a parameter of the
+ * instance: `collapsed` is what the module says of its pairs with the
+ * new value. A pair that the setup has made one node and that the module
+ * does not join now is put down in sens_apart, and sens_moved says that
+ * there is one, if a part of the module floats without it, see
+ * floating_side(). That is the resistance of a compact model which is 0
+ * in the deck: with the new value the module has a current between two
+ * nets that are one node of the circuit. OSDIsensLoad() has what that
+ * does. Not put down is a pair that the loads follow, pair_followed(),
+ * and a pair of two nodes of the circuit: what the analysis has for the
+ * parameter of such a one is not made right. */
+static void note_apart(const OsdiDescriptor *descr, void *inst,
+                       OsdiExtraInstData *extra, const bool *collapsed,
+                       uint32_t connected_terminals) {
+  extra->sens_moved = false;
+  if (extra->sens_apart) {
+    memset(extra->sens_apart, 0, sizeof(bool) * descr->num_collapsible);
+  }
+  for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+    if (!extra->setup_collapsed[k] || collapsed[k] ||
+        pair_followed(descr, extra, k) ||
+        !floating_side(descr, inst, extra, connected_terminals, k, NULL)) {
+      continue;
+    }
+    if (!extra->sens_apart) {
+      extra->sens_apart = TMALLOC(bool, descr->num_collapsible);
+    }
+    extra->sens_apart[k] = true;
+    extra->sens_moved = true;
+  }
+}
+
 /* OSDI does not differentiate between setup and temperature update so we just
  * call the setup routines again. The nodes, the branches of 0 V and the
  * matrix of an instance stay those of the setup, whatever the module now
@@ -1567,11 +1682,12 @@ static bool pair_is_one_node(const OsdiDescriptor *descr,
  * pairs what it said in the setup. Nothing else changes here. No
  * analysis goes on with such an instance: osdi_off_setup().
  *
- * Nothing is compared where the sensitivity analysis moves a parameter,
- * at the temperature of the setup: it loads the instance once and puts
- * the parameter back, and what it has for a parameter that switches a
- * tie of the circuit is not made right here (issue 0118, "Also Met, Not
- * Changed").
+ * Where the sensitivity analysis moves a parameter, at the temperature of
+ * the setup, no instance is off its setup: the analysis loads the
+ * instance once and puts the parameter back. What the module says of its
+ * pairs with the new value is read all the same, for the pairs that the
+ * setup has made one node and that the module does not join then:
+ * note_apart().
  */
 static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
                        uint32_t inst_flags, bool *look) {
@@ -1658,12 +1774,15 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
       }
 
       /* Every flag is cleared, so that those which are set behind the
-       * call are what the module says now. Not for a parameter that the
-       * sensitivity analysis moves: CKTsensTemp is set around its call. */
+       * call are what the module says now. It is held against the setup
+       * but for a parameter that the sensitivity analysis moves:
+       * CKTsensTemp is set around its call, and there the pairs that
+       * the new value takes apart are all that is looked for. */
       bool compare = extra_inst_data->setup_collapsed &&
                      (temp != extra_inst_data->setup_temp ||
                       !ckt->CKTsensTemp);
-      if (compare) {
+      bool moved = extra_inst_data->setup_collapsed && !compare && !look;
+      if (compare || moved) {
         if (!before) {
           before = TMALLOC(bool, descr->num_collapsible);
         }
@@ -1675,6 +1794,15 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
       osdi_simparams_inst(sim_params, gen_inst);
       descr->setup_instance((void *)&handle, inst, model, temp,
                             connected_terminals, sim_params, &init_info);
+
+      /* the pairs that a parameter of the sensitivity analysis takes
+       * apart, and none in any other update */
+      if (moved) {
+        note_apart(descr, inst, extra_inst_data, collapsed,
+                   connected_terminals);
+      } else if (!look) {
+        extra_inst_data->sens_moved = false;
+      }
 
       /* The branches that the module has from here on are listed. Then
        * the first pair that is not as the setup had it, that is not
@@ -1718,7 +1846,7 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
                                         : extra_inst_data->setup_collapsed);
         }
       }
-      if (compare) {
+      if (compare || moved) {
         for (uint32_t k = 0; k < descr->num_collapsible; k++) {
           collapsed[k] = collapsed[k] || before[k];
         }
@@ -1734,6 +1862,8 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
           res = (OK);
         } else {
           errRtn = "OSDI setup_instance (OSDItemp)";
+          /* the analysis loads an instance that has an error as before */
+          extra_inst_data->sens_moved = false;
         }
         continue;
       }
@@ -2076,6 +2206,279 @@ int OSDItempAhead(CKTcircuit *ckt, int (*next)(void *walk, double *temp),
   return (OK);
 }
 
+/* For sens_sens(): whether the parameter that the sensitivity analysis
+ * has moved takes two nets of an instance apart that are one node of the
+ * circuit, see note_apart(). The lists are those that the analysis has
+ * cut down to the instance whose parameter it is, of any device: false
+ * for one that is no Verilog-A module. */
+int OSDIsensApart(GENmodel *inModel) {
+  if (!ft_sim->devices[inModel->GENmodType]->registry_entry) {
+    return 0;
+  }
+  const OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      if (osdi_extra_instance_data(entry, gen_inst)->sens_moved) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
+/* What the instance has in the entries of its Jacobian, in the order of
+ * the descriptor: `resist` the resistive part of each and `react` the
+ * reactive one, 0 where an entry has none. The module adds each to where
+ * a pointer of the instance leads. For the two calls the pointers lead
+ * here, and then into the matrix again. */
+static void jacobian_values(const OsdiDescriptor *descr, void *inst,
+                            void *model, double *resist, double *react) {
+  double **ptr_resist =
+      (double **)(((char *)inst) + descr->jacobian_ptr_resist_offset);
+  uint32_t num = descr->num_jacobian_entries;
+  double **kept = TMALLOC(double *, 2 * num);
+
+  for (uint32_t i = 0; i < num; i++) {
+    uint32_t react_off = descr->jacobian_entries[i].react_ptr_off;
+    resist[i] = 0.0;
+    react[i] = 0.0;
+    kept[i] = ptr_resist[i];
+    ptr_resist[i] = &resist[i];
+    if (react_off != UINT32_MAX) {
+      double **ptr_react = (double **)(((char *)inst) + react_off);
+      kept[num + i] = *ptr_react;
+      *ptr_react = &react[i];
+    }
+  }
+  descr->load_jacobian_resist(inst, model);
+  descr->load_jacobian_react(inst, model, 1.0);
+  for (uint32_t i = 0; i < num; i++) {
+    uint32_t react_off = descr->jacobian_entries[i].react_ptr_off;
+    ptr_resist[i] = kept[i];
+    if (react_off != UINT32_MAX) {
+      *((double **)(((char *)inst) + react_off)) = kept[num + i];
+    }
+  }
+  tfree(kept);
+}
+
+/* For sens_sens(), behind its load of an instance with the values of the
+ * deck and ahead of the first parameter of that instance that it moves:
+ * the entries of the Jacobian of the instance as they are then, `resist`
+ * of jacobian_values() and `react` behind it, for OSDIsensLoad(). The
+ * caller frees them. Every parameter is put back behind its load, so
+ * they hold for all the parameters of the instance. NULL for a device
+ * that is no Verilog-A module, and for an instance without a pair that
+ * the setup has made one node: no parameter takes two nets of such a one
+ * apart. The lists are those of OSDIsensApart(). */
+double *OSDIsensKeep(GENmodel *inModel) {
+  if (!ft_sim->devices[inModel->GENmodType]->registry_entry) {
+    return NULL;
+  }
+  const OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  const OsdiDescriptor *descr = entry->descriptor;
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      const OsdiExtraInstData *extra =
+          osdi_extra_instance_data(entry, gen_inst);
+
+      for (uint32_t k = 0;
+           extra->setup_collapsed && k < descr->num_collapsible; k++) {
+        if (extra->setup_collapsed[k]) {
+          double *jac = TMALLOC(double, 2 * descr->num_jacobian_entries);
+          jacobian_values(descr, osdi_instance_data(entry, gen_inst),
+                          osdi_model_data(gen_model), jac,
+                          jac + descr->num_jacobian_entries);
+          return jac;
+        }
+      }
+    }
+  }
+  return NULL;
+}
+
+/* What one pair of sens_apart does, see OSDIsensLoad(): `side` has the
+ * nodes of the part that floats without the pair, `out` is the node of
+ * the pair in that part and `in` the other one. `moved` is the resistive
+ * part of the entries of the Jacobian with the new value; `resist` and
+ * `react` are the entries with the value of the deck, in which the pair
+ * is a tie and has nothing.
+ *
+ * The conductance y that the new value has put between the two is what
+ * the entry (in, out) has more than with the value of the deck, negated,
+ * or the entry (out, out) of a pair with the reference node: 1e6 S for a
+ * resistance of 1e-6 Ohm. The current into the part is what leaves its
+ * nets through the rest of the module: their resistive residuals at the
+ * operating point, and their rows of the Jacobian times the solution in
+ * an ac analysis. The part is lower by that current over y, so each row
+ * of the circuit is given that voltage times the entries of the row in
+ * the columns of the part.
+ *
+ * Every entry but y is one of the deck's value. With the new value the
+ * entry (out, out) is the 1e6 S and what else the module has at that net
+ * in one number, which has lost seven digits of the second: taken from
+ * there, the result is off by 6e-11 S over the conductance at the net.
+ * What the module has in parallel to the 1e6 S, a charge for one, is not
+ * in y: the voltage across a resistance that goes to 0 is the resistance
+ * times the current, whatever stands beside it. */
+static void load_apart(const OsdiDescriptor *descr, void *inst, uint32_t pair,
+                       const bool *side, const double *moved,
+                       const double *resist, const double *react,
+                       double omega, bool is_dc, const double *sol,
+                       const double *isol, double *rhs, double *irhs) {
+  const uint32_t *node_mapping =
+      (const uint32_t *)(((char *)inst) + descr->node_mapping_offset);
+  uint32_t out = descr->collapsible[pair].node_1;
+  uint32_t in = descr->collapsible[pair].node_2;
+  double y = 0.0;
+  double i_re = 0.0, i_im = 0.0;
+
+  if (in != UINT32_MAX && side[in]) {
+    in = out;
+    out = descr->collapsible[pair].node_2;
+  }
+
+  for (uint32_t e = 0; e < descr->num_jacobian_entries; e++) {
+    uint32_t row = descr->jacobian_entries[e].nodes.node_1;
+    uint32_t col = descr->jacobian_entries[e].nodes.node_2;
+    if (col == out && row == in) {
+      y = resist[e] - moved[e];
+      break;
+    }
+    if (col == out && row == out && in == UINT32_MAX) {
+      y = moved[e] - resist[e];
+      break;
+    }
+  }
+  /* nothing between the two, or no number: the new value has no effect
+   * that can be said */
+  if (!(fabs(y) > 0.0) || fabs(y) > DBL_MAX) {
+    return;
+  }
+
+  if (is_dc) {
+    for (uint32_t n = 0; n < descr->num_nodes; n++) {
+      uint32_t off = descr->nodes[n].resist_residual_off;
+      if (side[n] && off != UINT32_MAX) {
+        i_re += *((double *)(((char *)inst) + off));
+      }
+    }
+  }
+  for (uint32_t e = 0; !is_dc && e < descr->num_jacobian_entries; e++) {
+    uint32_t row = descr->jacobian_entries[e].nodes.node_1;
+    uint32_t col = descr->jacobian_entries[e].nodes.node_2;
+    uint32_t at = node_mapping[col];
+    double re = resist[e];
+    double im = omega * react[e];
+    if (!side[row] || at == 0) {
+      continue;
+    }
+    i_re += re * sol[at] - im * isol[at];
+    i_im += re * isol[at] + im * sol[at];
+  }
+
+  /* the voltage that the part is lower by: the current over y */
+  double v_re = i_re / y;
+  double v_im = i_im / y;
+
+  for (uint32_t e = 0; e < descr->num_jacobian_entries; e++) {
+    uint32_t row = descr->jacobian_entries[e].nodes.node_1;
+    uint32_t col = descr->jacobian_entries[e].nodes.node_2;
+    uint32_t at = node_mapping[row];
+    double re = resist[e];
+    double im = omega * react[e];
+    if (!side[col] || at == 0) {
+      continue;
+    }
+    rhs[at] += v_re * re - v_im * im;
+    irhs[at] += v_re * im + v_im * re;
+  }
+}
+
+/* For sens_sens(), in the place of the load of an instance whose moved
+ * parameter takes two of its nets apart (OSDIsensApart()): what the new
+ * value does to the circuit, into the right-hand side of the analysis,
+ * CKTrhs and CKTirhs, which the analysis has cleared with its matrix.
+ * `jac` is what OSDIsensKeep() has of the instance, its entries with the
+ * values of the deck. `sol` and `isol` are the solution of the circuit
+ * that the analysis works on, and are read in an ac analysis (`is_dc` is
+ * 0).
+ *
+ * The parameter is a resistance that is 0 in the deck: the setup has
+ * made the two nets one node, and with the new value the module has a
+ * current between them, 1e6 S for the 1e-6 Ohm of the analysis. A load
+ * of that is nothing in the one node, and beside an entry of 1e6 the
+ * others of the instance have lost seven digits, which is more than the
+ * parameter moves anything. What the new value does is a voltage: the
+ * part of the module behind the pair is lower by the current that flows
+ * into it, over what the module has between the two nets. The rest of
+ * the module sees that voltage at the nets of the part, and its currents
+ * change by it times the entries of its Jacobian in their columns:
+ * load_apart(). Nothing else that the new value may change in the
+ * instance is in the result.
+ *
+ * At the operating point the instance is evaluated with the new value,
+ * as a load would. In an ac analysis nothing is evaluated, as in the
+ * load of that analysis: what the module has between the two nets is
+ * read as the setup code left it, which is where a resistance stands. */
+int OSDIsensLoad(GENmodel *inModel, CKTcircuit *ckt, const double *jac,
+                 const double *sol, const double *isol, int is_dc) {
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+  const OsdiDescriptor *descr = entry->descriptor;
+  uint32_t num_trans = osdi_num_transitions(entry);
+  double omega = is_dc ? 0.0 : ckt->CKTomega;
+  char *sim_str[OSDI_NUM_STR];
+  OsdiSimInfo sim_info = osdi_sim_info(ckt, entry, ckt->CKTmode, sim_str);
+  /* the entries with the new value, of which the resistive part is read */
+  double *moved = TMALLOC(double, 2 * descr->num_jacobian_entries);
+  bool *side = TMALLOC(bool, descr->num_nodes);
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    void *model = osdi_model_data(gen_model);
+
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      void *inst = osdi_instance_data(entry, gen_inst);
+      OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+      const int *terminals = (const int *)(gen_inst + 1);
+      uint32_t connected_terminals = descr->num_terminals;
+
+      if (!extra->sens_moved) {
+        continue;
+      }
+      for (uint32_t i = 0; i < descr->num_terminals; i++) {
+        if (terminals[i] == -1) {
+          connected_terminals = i;
+          break;
+        }
+      }
+      if (is_dc) {
+        osdi_eval(descr, gen_inst, inst, extra, model, &sim_info, num_trans);
+      }
+      jacobian_values(descr, inst, model, moved,
+                      moved + descr->num_jacobian_entries);
+      for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+        if (extra->sens_apart[k] &&
+            floating_side(descr, inst, extra, connected_terminals, k, side)) {
+          load_apart(descr, inst, k, side, moved, jac,
+                     jac + descr->num_jacobian_entries, omega, is_dc != 0,
+                     sol, isol, ckt->CKTrhs, ckt->CKTirhs);
+        }
+      }
+    }
+  }
+  tfree(moved);
+  tfree(side);
+  return (OK);
+}
+
 /* The variables of every instance of one module are put back to what
  * OSDIsetup made them. It is a temperature update that says so: the nodes,
  * the matrix and the states of the instances are left as they are. */
@@ -2129,7 +2532,8 @@ static void free_absdelay_data(OsdiExtraInstData *extra, uint32_t n) {
 
 /* Release what OSDIsetup and the analyses behind it allocated for one
  * instance outside the instance itself: the absdelay buffers, the list of
- * its branches of 0 V, what the module said of its pairs in that setup,
+ * its branches of 0 V, what the module said of its pairs in that setup
+ * and with a parameter that the sensitivity analysis moved,
  * the transition() waveforms, the state of the events
  * and, in an instance that keeps one, the array of instances for the
  * threads. Every pointer is cleared, so it does no harm to come here
@@ -2150,6 +2554,8 @@ static void free_setup_data(const OsdiRegistryEntry *entry,
   tfree(extra->ties);
   extra->num_ties = 0;
   tfree(extra->setup_collapsed);
+  tfree(extra->sens_apart);
+  extra->sens_moved = false;
   /* The pairs that a sweep of the temperature switches last for the
    * setup that made their branches. Those that OSDItempSweep() has just
    * put down are for the setup that follows this unsetup. */

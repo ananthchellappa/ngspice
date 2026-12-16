@@ -15,6 +15,10 @@ Modified: 2000 AlanFixes
 #include "ngspice/sensdefs.h"
 #include "ngspice/sensgen.h"
 
+#ifdef OSDI
+#include "ngspice/osdiitf.h"
+#endif
+
 /* #define ASDEBUG */
 #ifdef ASDEBUG
 #define DEBUG(X)	if ((X) < Sens_Debug)
@@ -90,6 +94,9 @@ struct answers {
     int n;                  /* and with those of the model */
     double *value;          /* what each answered */
     char *has;              /* whether it is one to ask, and answered */
+    double *jac;            /* a Verilog-A instance: what it has in its
+                             * Jacobian with these values, or NULL
+                             * (OSDIsensKeep()) */
 };
 
 static void ask_all(sgen *sg, CKTcircuit *ckt, struct answers *a);
@@ -198,7 +205,7 @@ int sens_sens(CKTcircuit* ckt, int restart)
           * saved_irhs = NULL;
     SMPmatrix* saved_matrix = NULL;
     struct kept kept_inst, kept_mod;
-    struct answers asked = { NULL, 0, 0, NULL, NULL };
+    struct answers asked = { NULL, 0, 0, NULL, NULL, NULL };
 
 #ifdef KLU
     int size_CSC;
@@ -756,7 +763,29 @@ int sens_sens(CKTcircuit* ckt, int restart)
             }
 #endif
 
-            sens_load(sg, ckt, is_dc);
+#ifdef OSDI
+            /* A Verilog-A module can have two of its nets as one node of
+             * the circuit while a parameter is what the deck gives, a
+             * resistance of 0, and a current between the two with the
+             * new value. A load of that tells nothing: the current is
+             * between a node and itself, and the entries of 1e6 S that
+             * it brings have rounded what the instance loads beside
+             * them. So nothing of the first load is kept, and the
+             * loader says what the new value does, a voltage between
+             * the two nets: in the right-hand side alone. It works
+             * that out with what the instance had in its Jacobian
+             * when it was asked, with the values of the deck. */
+            if (asked.jac && OSDIsensApart(sg->model)) {
+                SMPcClear(delta_Y);
+                for (j = 0; j < size; j++) {
+                    delta_I[j] = 0.0;
+                    delta_iI[j] = 0.0;
+                }
+                (void) OSDIsensLoad(sg->model, ckt, asked.jac, E, iE, is_dc);
+            }
+            else
+#endif
+                sens_load(sg, ckt, is_dc);
 
 #ifdef ASDEBUG
             DEBUG(2) {
@@ -1197,6 +1226,14 @@ ask_all(sgen *sg, CKTcircuit *ckt, struct answers *a)
 
     for (i = 0; i < a->n; i++)
         a->has[i] = (char) !ask_one(sg, ckt, a->n_inst, i, &a->value[i]);
+
+#ifdef OSDI
+    /* The load ahead of this was one with these values, as the first
+     * load of every parameter of the instance is: what a Verilog-A
+     * instance has in its Jacobian behind it holds for all of them
+     * too. */
+    a->jac = OSDIsensKeep(sg->model);
+#endif
 }
 
 /* Let the answers go. */
@@ -1206,6 +1243,7 @@ ask_forget(struct answers *a)
     a->of = NULL;
     FREE(a->value);
     FREE(a->has);
+    FREE(a->jac);
 }
 
 /* Set every parameter that answers another value than it answered then

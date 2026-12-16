@@ -1,0 +1,10 @@
+* tests/osdi: an inner net at a terminal that the deck has at the reference node, under a real parameter
+* nq is col_res of coltemp.va with r = 0 and its terminal a at the
+* reference node: n is there too, and b has the 1 kOhm of the module and
+* the 1 kOhm of the deck to it. 1 mA into b: 0.5 V, which changes by
+* 1m * 1k^2 / 2k^2 = 0.25 mV per Ohm of r.
+ib 0 b dc 1m
+rb b 0 1k
+.model mq col_res
+nq 0 b mq r=0
+.end

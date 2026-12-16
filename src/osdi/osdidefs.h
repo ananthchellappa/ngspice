@@ -256,6 +256,18 @@ typedef struct OsdiExtraInstData {
   bool *sw_pairs;
   bool sw_pending;
 
+  /* For the sensitivity analysis, which moves a parameter of the instance
+   * and has the module told (setup_again() in osdisetup.c). sens_moved
+   * says that the module, with the new value, does not join a pair that
+   * the setup made one node of the circuit, and sens_apart which pairs:
+   * one flag for each pair of the descriptor, NULL until there is one.
+   * The analysis then takes the effect of the parameter from
+   * OSDIsensLoad() there and not from a load of the instance. Both hold
+   * from the update with the new value to the next update, which the
+   * analysis makes with the value of the deck. */
+  bool *sens_apart;
+  bool sens_moved;
+
   /* transition(): one state per call site of the module, in the order of
    * descr->transitions. NULL if the module has none. */
   OsdiTransState *trans;

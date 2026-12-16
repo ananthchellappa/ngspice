@@ -72,8 +72,7 @@
 * G. collapse-temp-res.cir, col_res with r = 0 in 'sens v(b)'. The
 *    analysis moves r, the module takes its tie back, and the analysis
 *    puts r back: nothing is said. What the analysis has for the source
-*    is held, 0.5; what it has for r is not (issue 0118, "Also Met, Not
-*    Changed").
+*    is held, 0.5; what it has for r is held by sens-collapse.cmd.
 * H. collapse-temp-stop.cir, set up at 17 degrees with the tie. The
 *    instance is given 77 degrees and then 127, with a temperature update
 *    behind each. The module has taken the tie back at both: one error.

@@ -82,7 +82,20 @@ extern void osdi_forget_object_files(void);
  * in a transient analysis and the devices have been told. An error if a
  * module now joins two nodes otherwise than the circuit was set up for.
  * `hand` is not 0 where 'option temp' in the stopped run has changed the
- * temperature: the error then says that a schedule is followed. */
+ * temperature: the error then says that a schedule is followed.
+ *
+ * osdisetup.c, for sens_sens(), of the one instance that is in the lists
+ * of `model`, of any device. OSDIsensKeep(): the analysis has loaded it
+ * with the values of the deck; what a Verilog-A instance has in the
+ * entries of its Jacobian then, for the caller to free, or NULL where
+ * no parameter can take two of its nets apart. The other two: the
+ * analysis has moved a parameter and has had it told. Whether that takes
+ * two nets of a Verilog-A module apart which are one node of the
+ * circuit, a resistance that is 0 in the deck; and then, in the place of
+ * a load of the instance, what the new value does to the circuit: into
+ * the right-hand side of the analysis, which has cleared it and its
+ * matrix. `jac` is what OSDIsensKeep() gave, `sol` and `isol` are the
+ * solution that the analysis works on. */
 extern void OSDIopBegin(CKTcircuit *ckt);
 extern int OSDIopEvents(CKTcircuit *ckt);
 extern int OSDIsweepStart(CKTcircuit *ckt);
@@ -95,5 +108,9 @@ extern int OSDItempAhead(CKTcircuit *ckt,
                          int (*next)(void *walk, double *temp), void *walk,
                          int *again);
 extern int OSDIoffSetup(CKTcircuit *ckt, int hand);
+extern double *OSDIsensKeep(GENmodel *model);
+extern int OSDIsensApart(GENmodel *model);
+extern int OSDIsensLoad(GENmodel *model, CKTcircuit *ckt, const double *jac,
+                        const double *sol, const double *isol, int is_dc);
 
 extern char *inputdir;

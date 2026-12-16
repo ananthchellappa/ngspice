@@ -414,6 +414,22 @@
 ## library has a test of its own, since a card finds a module by its
 ## name.
 ##
+## sens-collapse.cmd is for the sensitivity to a parameter whose value in
+## the deck makes two nets of a module one node, a resistance of 0: r of
+## col_res, which has an inner net at its terminal then. It fails on a
+## ngspice that takes the load of the instance with r moved for the
+## effect of r, which is 0 where the terminal is at a source and the
+## rounding of that load elsewhere: at DC and at two frequencies, with
+## the terminal at a source, behind a resistor of the deck, which r is
+## in series with, and at the reference node, for two instances in
+## series, one of them with a multiplier, with KLU and with Sparse. It
+## also holds what the analysis has for the other devices, that a
+## second analysis and one behind 'reset' have the same, and the
+## operating point behind it. Where no source holds the terminal it
+## holds the value for r to 1e-9 of the one worked out by hand, and
+## fails on a ngspice that reads what the module has at its inner net
+## with r moved, in one number with 1e6 S: off by 4.7e-8 of the value.
+##
 ## sweep-switch.cmd is for a sweep of the temperature across the point at
 ## which a module switches a tie. The modules are asked ahead of the
 ## sweep what they join at each of its temperatures, and the circuit is
@@ -593,7 +609,7 @@ TESTS = \
 	collapse-branch-alter.cmd collapse-branch-analyses.cmd \
 	collapse-branch-name.cmd collapse-branch-loop.cmd \
 	tie-source.cmd tie-source-cur.cmd \
-	collapse-temp.cmd collapse-temp-up.cmd \
+	collapse-temp.cmd collapse-temp-up.cmd sens-collapse.cmd \
 	sweep-switch.cmd sweep-switch-file.cmd \
 	sched-switch-step.cmd sched-switch-ramp.cmd sched-switch-charge.cmd \
 	sched-switch-resume.cmd sched-switch-none.cmd sched-switch-hand.cmd \
@@ -726,6 +742,7 @@ EXTRA_DIST = \
 	collapse-temp-stop.cir collapse-temp-stop-col.cir \
 	collapse-temp-stop-two.cir collapse-temp-stop-res.cir \
 	collapse-temp-stop-same.cir \
+	sens-collapse.cir sens-collapse-two.cir sens-collapse-ref.cir \
 	sweep-switch-par.cir sweep-switch-fix.cir sweep-switch-ref.cir \
 	sweep-switch-ns.cir sweep-switch-twice.cir \
 	sweep-switch-run.cir sweep-switch-noise.cir sweep-switch.absent \

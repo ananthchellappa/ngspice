@@ -261,6 +261,17 @@ Ngspice-47, June ??, 2026
       waveform and no dc value. The change of doc/codex/issues/0108
       had cured both; no code is changed here.
       doc/codex/issues/0095-a-transient-after-sens-runs-with-its-sources-at-zero.md
+    + sens has the sensitivity to a parameter of a Verilog-A instance
+      whose value in the deck makes a net inside the module one node
+      with another, the resistance of a compact model that is 0: the
+      effect of that resistance in series with the net, at DC and in
+      sens ... ac, with KLU and with Sparse. At DC it had 0 for such
+      a parameter where a source holds that node, and the rounding of
+      a load with 1e6 S in it where none does; in sens ... ac it had
+      0. All of it without a message. The circuit is set up as
+      before, with no unknown more. Not changed: a parameter that
+      takes two terminals of a module apart.
+      doc/codex/issues/0118-a-sweep-of-the-temperature-switches-a-tie-and-the-circuit-stays-as-it-was-set-up.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

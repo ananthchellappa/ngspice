@@ -13,7 +13,12 @@ at each temperature alone, without a warning. In a third step of the
 same day the warning went: a temperature or a parameter that changes
 behind a setup without an announcement, in an analysis that is stopped,
 ends that analysis with an error, see "A change that nothing announces
-ends the analysis".
+ends the analysis". On 2026-12-16 one of the two things that were met
+and left was done: the sensitivity analysis has the right value for a
+parameter whose value in the deck makes a net inside the module one
+node with another, see "The sensitivity to a parameter that takes two
+nets apart". What is still open of it stands there under "Not covered",
+and the other thing in "Also Met, Not Changed".
 
 | | defect | state on branch `ver_55`, 2026-12-14 | 2026-12-15 |
 | --- | --- | --- | --- |
@@ -256,13 +261,38 @@ place of criteria 1, 3, 4 and 13:
 19. An analysis that is run anew behind the error has the values of
     the circuit as the instance now is.
 
+Of 2026-12-16, for the sensitivity analysis:
+
+20. `sens` has, for a parameter of a Verilog-A instance whose value in
+    the deck makes a net inside the module one node with another and
+    whose moved value does not, what the circuit with the two nets
+    apart has: -0.75 mV per Ohm for `col_res` with r = 0 between 3 V
+    and 1 kOhm. At DC and in `sens ... ac`, with KLU and with Sparse,
+    with the node of the two held by a source, behind a resistor of
+    the deck and at the reference node, and with a multiplier of the
+    instance.
+21. Every other value of the analysis is what it was, and so is every
+    value of a circuit that has no such parameter.
+22. The circuit is set up as before: no unknown more, no setup more
+    and no solve more.
+23. Nothing is compared and no error is said where the analysis moves
+    a parameter, as criterion 14 has it.
+24. The circuit is left as the analysis found it (issue 0108): a
+    second analysis has the same values, an operating point behind
+    them is that of the deck, and so is the analysis behind `reset`.
+25. What the analysis has for such a parameter has nothing of the
+    rounding of a number of the size of 1e6 S in it: it is the value
+    worked out by hand to 1e-9 of it, also where no source holds the
+    node of the two nets.
+
 ## Resolution
 
 The sections up to "Tests" are the step of 2026-12-14, the warning.
 "The sweep made right, 2026-12-15" behind them is the second step, and
 "A change that nothing announces ends the analysis, 2026-12-15" the
 third, which takes the warning away: what the first two say of it is
-how it was.
+how it was. "The sensitivity to a parameter that takes two nets apart,
+2026-12-16" is the fourth, for the sensitivity analysis alone.
 
 ### What is compared
 
@@ -757,7 +787,9 @@ moves.
 
 **Not covered.** The sensitivity analysis is as it was: what it has for
 a parameter that switches a tie of the circuit is wrong without a
-message ("Also Met, Not Changed"). `option temp` in an analysis that is
+message ("Also Met, Not Changed"; done on 2026-12-16 for a net inside
+the module, see the section behind this one). `option temp` in an
+analysis that is
 stopped changes nothing for any device, as before. A built-in device
 that `alter` gives a temperature in a stopped transient is told as
 little as before; only the Verilog-A instances are told at the resume.
@@ -842,6 +874,314 @@ of the test with three threads passes.
 PASS and 1 FAIL, as before:
 `tests/regression/pipe/resource-keyword-case.cmd`.
 
+### The sensitivity to a parameter that takes two nets apart, 2026-12-16
+
+**What was left.** `sens v(b)` had 0, without a message, for the r of
+`col_res` with r = 0, where -0.75 mV per Ohm is right ("Also Met, Not
+Changed" as it stood). Measured on the build of commit df6d8bcc3, with
+KLU and with Sparse alike, and on the build with this change:
+
+| deck | parameter | before | right | now |
+| --- | --- | --- | --- | --- |
+| `collapse-temp-res.cir`: 3 V at a, 1 kOhm from b to the reference node | `nq_r` | 0 | -0.75 mV per Ohm | -7.50000e-04 |
+| `sens-collapse.cir`: the same behind 1 kOhm of the deck, `rs` | `nq_r` | 5.463759e-02 | what `rs` has, -3.33333e-04 | -3.33333e-04 |
+| the same in `sens v(b) ac`, at 1e3 rad/s | `nq_r` | 0 | (-1.005917e-04, 4.142012e-05) | (-1.00592e-04, 4.142012e-05) |
+| `sens-collapse-two.cir`: two in series, the first with m=2 | `nq1_r`, `nq2_r` | 0 and 5.796552e-02 | -0.24 and -0.48 mV per Ohm | -2.40000e-04 and -4.80000e-04 |
+| `sens-collapse-ref.cir`: a at the reference node, 1 mA into b | `nq_r` | 0 | 0.25 mV per Ohm | 2.500000e-04 |
+
+So it was not always 0: where no source holds the node of the two
+nets, the analysis had a number that is 160 times too large and has
+the wrong sign.
+
+**The cause.** `sens_sens()` of `cktsens.c` takes the effect of a
+parameter from two loads of the instance into a matrix and a
+right-hand side of its own, `delta_Y` and `delta_I`: one with the
+value of the deck, which it negates, and one with the value moved by
+1e-6. The setup has n at a, one unknown. With r = 1e-6 the module
+takes its tie back in `setup_instance` and has 1e6 S from a to n. Its
+four entries of that, (a, a), (a, n), (n, a) and (n, n), lead to one
+element of the matrix, where they are 0 together, and its current is
+1e6 S times a voltage between a node and itself. So behind the second
+`sens_load()` the two hold nothing of r. What they do hold is the
+rounding of that load: the entry (n, n) is 1000000.001, the 1 mS to b
+beside 1e6 S, with seven of its digits gone, and the right-hand side
+of the instance is off by 2.5e-10 A (measured with the library in a
+harness: 2.4586915966726131e-10). Where a source holds the node that
+is nothing, 0; where none does, it is taken for the effect of r,
+0.0546 V per Ohm.
+
+**Why the circuit is not set up otherwise.** The plan was that of the
+sweep: ask ahead which pairs the moved value would switch, and set the
+circuit up with a branch for each, so that the two nets can come
+apart. That alone cannot give the value. The analysis is of first
+order: it solves the matrix of the deck with what the load changed,
+`Y^-1 (delta_I - delta_Y E)`. With n an unknown of its own and a wire
+from a to n, the moved value takes the wire away and puts 1e6 S in
+its place, which is no small change of the matrix. For the divider of
+the measured case, with numbers: that formula has 750 V per Ohm. With
+the change written as a voltage across the wire, V(a) - V(n) = dr i,
+it has -0.00075, and the circuit solved with r = 1e-6 has
+-0.00075000006. So a setup that can switch would still need the effect
+put as a voltage and not as the load of the module, and with the
+effect put as a voltage no unknown is needed for it. That is what is
+built, without the look ahead and without a second setup.
+
+**What is built.** Nothing of the setup changes.
+
+- `setup_again()` of `osdisetup.c`, the temperature update, reads what
+  the module says of its pairs where the sensitivity analysis moves a
+  parameter (`CKTsensTemp`, at the temperature of the setup): the
+  flags are cleared ahead of `setup_instance` and joined with what
+  they were behind it, so they are what they were without this.
+  Nothing is compared and no instance is off its setup there, as
+  before. `note_apart()` puts down, in `sens_apart` and `sens_moved`
+  of the instance (`osdidefs.h`), each pair that the setup made one
+  node, that the module does not join with the new value, that the
+  loads do not follow (`pair_followed()`), and behind which a part of
+  the module floats: `floating_side()`, nets that have nothing the
+  circuit knows, not the reference node, no connected terminal and no
+  net that an unknown is named after. That is the net inside a
+  compact model that stands at a terminal while a resistance is 0.
+  The note lasts to the next update, which the analysis makes with
+  the value of the deck.
+- `sens_sens()` has what the instance holds in the entries of its
+  Jacobian with the values of the deck: `OSDIsensKeep()`, once for an
+  instance in a pass of the analysis, where it asks the parameters of
+  the instance behind its first load of it (`ask_all()`), and only
+  for a Verilog-A instance with a pair that the setup has made one
+  node. The entries are kept with the answers, `jac` of
+  `struct answers`. Every parameter is put back behind its load
+  (issue 0108), so they hold for all the parameters of the instance.
+- `sens_sens()` asks `OSDIsensApart()` behind the update with the new
+  value, of an instance that has such entries. Where it says yes, the
+  analysis clears `delta_Y` and both right-hand sides and calls
+  `OSDIsensLoad()` in the place of the second load. For every other
+  parameter and every other device the two loads are made as before.
+- `OSDIsensLoad()` evaluates the instance with the new value at the
+  operating point, as the load did, and nothing in an ac analysis, as
+  the load of that analysis. It reads the entries of the Jacobian
+  with the new value by leading the pointers of the instance to a
+  place of its own for the two calls of the module
+  (`jacobian_values()`, as `OSDIsensKeep()` does), which is the same
+  with KLU and with Sparse. For each pair, `load_apart()`: y is what
+  the new value has put between the two nets, the entry of the one
+  net in the row of the other less what it was with the value of the
+  deck, 1e6 S; i is the current into the part that floats, the sum of
+  the residuals of its nets, or in an ac analysis their rows of the
+  Jacobian times the solution; the part is lower by i / y, which is
+  dr times i; and each row of the circuit is given that voltage times
+  the entries of the row in the columns of the part. The analysis
+  divides by dr as for any parameter.
+- Every entry in these sums is one of the deck's value, in which the
+  pair is a tie and has nothing. y alone is read with the new value.
+  With that value the module has the 1e6 S and what else stands at
+  the net in one number, 1000000.001 for the 1 mS of `col_res`, and
+  the second is known there to half a unit in the last place of the
+  first, 5.8e-11 S, whatever its size. As this step was first built
+  it took the entry of the net from there, less y, and
+  `sens-collapse.cir` had -3.3333331750084961e-04 for r where
+  -3.3333333333333333e-04 is right: off by 4.75e-8 of it, which is
+  (1000000.001 - 1e6) / 1e-3 - 1. A net with 1 uS at it would have
+  been off by up to 6e-5 of the value and one with 1 nS by up to 6
+  percent. It has -3.3333333333333338e-04 now. At DC, where a
+  source holds the node of the two nets or the node is the reference
+  node, that entry stands in no row that v(b) hangs on, and the
+  value was right to 1e-15 of it before as well.
+- What the module has in parallel to the 1e6 S with the new value, a
+  charge between the two nets for one, is not in y, which is a real
+  number: the voltage across a resistance that goes to 0 is the
+  resistance times the current, whatever stands beside it.
+- No variable of the program is added. What is put down is in the
+  instance, is cleared in each setup (`keep_setup_pairs()`) and is
+  let go with the setup (`free_setup_data()`), so `reset` and a
+  second circuit begin without it. The entries of the deck's value
+  are the analysis's own, for one instance at a time, and are let go
+  where its answers are (`ask_forget()`): at the start of each pass,
+  at the end of the analysis and where an error ends it.
+
+**What it costs.** For a device that is no Verilog-A module, one call
+for each instance in a pass, which returns at its first line, and
+the test of a pointer for each parameter. For an instance of a
+module with pairs, in each update of the analysis: one flag for each
+pair copied, cleared and joined. For an instance with a pair that
+the setup has made one node, in addition: once in a pass, two calls
+of the module that write its Jacobian, into 16 bytes for each entry,
+which the analysis holds for one instance at a time; and for each
+parameter one call that reads a flag of the instance. For a
+parameter that takes a pair apart: the one evaluation that the load
+made before, two calls of the module that write its Jacobian, and
+two passes over its entries. No unknown more, no setup more and no
+solve more, for any circuit. A transistor model with rs, rd and rg at
+0 has three such parameters in each instance, and each of the three
+costs what is said here; its other parameters cost the flags and
+that one call. Once for an instance in a setup, the array
+`sens_apart` is allocated; the pointer is a
+word of the instance that the update has changed, so `keep_moved()`
+of issue 0108 asks the parameters of the instance once more
+(`set_again()`), finds them all as they were and sets none.
+
+**Not covered.**
+
+- A pair of two nodes of the circuit: two terminals, or a terminal
+  and the reference node, which a branch of 0 V of the loader holds
+  (issue 0105). Neither side floats, the analysis loads the instance
+  as before, and what it has for the parameter is as before. It was
+  not measured: no library of `tests/osdi` has such a module with a
+  real parameter, and none could be built here. It would be
+
+  ```
+  module res0(a, b);
+      inout a, b;
+      electrical a, b;
+      (* type = "instance" *) parameter real r = 0 from [0:inf);
+      analog begin
+          if (r > 0)
+              I(a, b) <+ V(a, b) / r;
+          else
+              V(a, b) <+ 0;
+      end
+  endmodule
+  ```
+
+  The cure for it would be the same voltage, in the equation of the
+  branch of 0 V: one entry of `delta_Y`. It is not built, as nothing
+  here could have shown it wrong. `tie_res`, which has the current of
+  its branch as a node and r in the equation of that branch, has
+  -3 mV per Ohm as before (`tie-source.cmd`, part D of
+  `collapse-temp.cmd`).
+- A pair that a sweep of the temperature has switched in the same
+  setup (`sw_pairs`): the loads follow it, and the analysis is as
+  before.
+- Whatever else the new value changes in the instance is not in the
+  result: beside 1e6 S it cannot be told from rounding in a load.
+- In an ac analysis nothing is evaluated. The module of the test has
+  what stands between the two nets from its setup code, which
+  `setup_instance` runs. A module that has it from its evaluation
+  alone has 0 for the parameter there, as before.
+- With nothing between the two nets with the new value, the result is
+  0.
+- Lines that no number of a test holds, as no module of `tests/osdi`
+  has what they are for under a real parameter. The one pair of
+  `col_res` is (a, n): the net that floats is its second node, the
+  part behind it is that one net, and the module has no charge. A
+  test would need, each built like `col_res`:
+  - for a pair whose first node is the one that floats
+    (`load_apart()`, where it takes the two nodes of the pair as the
+    descriptor has them): the tie written `V(n, a) <+ 0`;
+  - for a pair of a net with the reference node, whose y is the
+    entry of the net in its own row (`load_apart()`): an inner net
+    that is at the reference node while a real parameter is 0, as a
+    thermal node is with a thermal resistance of 0,
+    `if (rth > 0) I(t) <+ V(t) / rth; else V(t) <+ 0;`
+  - for a part of more than one net (`floating_side()`, and the sums
+    of `load_apart()` over the nets of the part): two inner nets in
+    series behind one terminal, `V(a, n1) <+ 0` under one real
+    parameter and `V(n1, n2) <+ 0` under a second, both 0 in the
+    deck;
+  - for the reactive entries of the deck's value in an ac analysis,
+    and for what stands in parallel to the resistance: a charge
+    inside the module at the net that floats, and one between the
+    two nets beside `V(a, n) / r`.
+
+  None of these could be built here, and the lines are left in: taken
+  out, such a parameter would have what it had before this step, and
+  the lines that keep it out would be held by no test either. No
+  library of a transistor model was at hand.
+- The current of a branch that the setup has at the reference node
+  counts as a part that floats: `floating_side()` asks which nodes of
+  the module the circuit knows, and the node of such a current is
+  none of them. `tie_res` with r = 0 and both terminals at one node
+  of the deck (`nt a a mt r=0`) is that case with the libraries that
+  are there. No branch is made between two terminals that the deck
+  has at one node, the current of the module's branch is at the
+  reference node, and with r moved the module takes it from there.
+  The pair of that current and the reference node, (flow(br), R) in
+  the list of `tests/osdi/README`, has the node that floats as its
+  first. The analysis has 0 for r. That is right, as there is no
+  voltage across a resistance between a node and itself, and it is
+  what the analysis had before this step: with `tieres_cur.osdi` and
+  with `tieres_up.osdi`, with KLU and with Sparse, at DC and in
+  `sens ... ac`. The one difference in what is printed is the sign
+  of the zero in the ac rows with Sparse, -0 before, which is how it
+  is known that `OSDIsensLoad()` stands in the place of the load
+  there. No test holds it: a check on 0 could not fail on these
+  lines.
+- The shared library was not built or run, and more than three
+  threads were not run.
+
+**The build.** `osdidefs.h`, `osdiitf.h`, `osdisetup.c` and
+`cktsens.c`; `cktdojob.c` is not changed. No warning in these.
+`src/osdi/osdi.h` and `dctran.c` are not touched.
+
+**Tests.** `tests/osdi/sens-collapse.cmd`, with `coltemp_up.osdi` and
+the decks `collapse-temp-res.cir`, `sens-collapse.cir`,
+`sens-collapse-two.cir` and `sens-collapse-ref.cir`, each part with
+KLU and with Sparse and held to 1e-4 of the value. What the analysis
+has for r is no difference of two loads, and in B, C and D, where no
+source holds the node of the two nets, it is held to 1e-9 of the
+value worked out by hand as well:
+
+- A. The measured case: -0.75 mV per Ohm for r, 0.5 for the source
+  and 0.75 mV per Ohm for the resistor of the deck. A second analysis
+  has the same r to 1e-12, an operating point behind them has 1.5 V
+  at b, and the analysis behind `reset` has the same r.
+- B. Behind 1 kOhm of the deck: for r what the analysis has for that
+  resistor, which is in series with it, -1/3 mV per Ohm; and for r
+  that value to 1e-9 of it. What the analysis has for the resistor
+  is off by 1e-6 of it, the step that it moves a parameter by.
+- C. `sens v(b) ac` at 1e3 and 1e4 rad/s with 1 uF at b: for r and
+  for the resistor -zb / (zb + 2k)^2 at both, to 1e-8; and for r to
+  1e-9 of it at both.
+- D. Two instances in series, the first with m=2: -0.24 and
+  -0.48 mV per Ohm; and both to 1e-9 of them.
+- E. The terminal a at the reference node and 1 mA into b:
+  0.25 mV per Ohm.
+
+On the build before the change the test fails in part A: "expected a
+sensitivity of v(b) to r of -0.75m (off by 1 of it)". A copy that goes
+on behind each failure fails there in A, B (off by 164.913), C, D and
+E for r alone, with both solvers; the other values of each part, the
+second analysis, the operating point and `reset` pass on that build.
+
+On the build of this step as it was first made, with the entry of the
+inner net read with r moved, the test fails in part B: "expected a
+sensitivity of v(b) to r of -1/3 m to 1e-9 of it, as it is no
+difference of two loads (off by 4.74975E-08 of it)". Measured on that
+build, with both solvers: B off by 4.75e-8 of the value, C by 3.4e-8
+and 4.7e-9 at the two frequencies, the r of the second instance of D
+by 2.4e-8; A, E and the r of the first instance of D right to 1e-15.
+Now every one of them is right to 1.1e-15 of it. The r of `col_res`
+is the third parameter of its instance that the analysis moves,
+behind `$mfactor` and `m`: the entries that are kept ahead of the
+first are those that the third is worked out with.
+
+No test held the 0: part G of `collapse-temp.cmd` holds the 0.5 of the
+source and that nothing is said, and only its comment is changed. The
+whole printed output of `sens v(b)`, `sens v(b) ac` and `op` for the
+decks of A and B was compared between the two builds: the lines of
+`nq_r` differ and no other, but for the sign of a zero in the ac rows
+of `nq_r` with Sparse.
+
+Under valgrind 3.26 with `--leak-check=full` the test has no invalid
+read or write and no use of a value that is not set. It has five
+records of memory that is lost at the end, 528 bytes in 45 blocks of
+2 to 32 bytes each; none is of the 112 bytes that the analysis keeps
+for an instance of `col_res`. The program is built without symbols,
+so the records name no function, and they were not held against the
+build before this step. A copy of the test with three threads
+passes.
+
+`make check` in `tests/osdi`: 127 PASS, the 126 of before and the new
+one. `tests/regression/sens` 4 PASS, `tests/regression/model` 14 PASS,
+`tests/regression/casedist` 44 PASS, `tests/lint` 2 PASS,
+`tests/regression/pipe` 100 PASS and the 1 FAIL of before,
+`resource-keyword-case.cmd`. The whole suite was not run for this
+step. `tests/sensitivity` and `tests/general` are not among the
+directories of `make check` (`DIST_SUBDIRS` alone) and fail with
+either build, 1 of 1 and 8 of 8, against references of another time;
+what their nine decks print is the same with both builds, behind the
+filter of `check.sh`.
+
 ## Also Met, Not Changed
 
 - **With the release library, a source beside a tie whose two ends the
@@ -855,17 +1195,22 @@ PASS and 1 FAIL, as before:
   error of issue 0117 is not printed. The warning of this change is
   printed in the sweep, at 127 degrees. With the fork's library the
   deck has -2 mA throughout.
-- **A sensitivity analysis does not take a net apart either.** `col_res`
+- **A sensitivity analysis does not take a net apart either.** Done on
+  2026-12-16 for a net inside the module, see "The sensitivity to a
+  parameter that takes two nets apart": `sens v(b)` has -0.75 mV per
+  Ohm for the r of `col_res`. As it was met: `col_res`
   of `tests/osdi/coltemp.va` is `col_temp` with r Ohm from a to n and n
   at a with r = 0. `sens v(b)` with r = 0 moves r by 1e-6 in the setup
-  that has n at a, the two stay one node, and the analysis has 0 for r
+  that has n at a, the two stay one node, and the analysis had 0 for r
   where -0.75 mV per Ohm is right, without a message, with KLU and with
-  Sparse, on the build before this change and after it. What it has for
+  Sparse, up to the build of commit df6d8bcc3. What it has for
   the source and for the resistor of the deck, 0.5 and 0.75 mV per Ohm,
   is right. `tie_res`, whose branch is the module's, has -3 mV per Ohm,
-  which is right. The warning of this change is for the temperature and
-  is not printed there, and the error of 2026-12-15 is not said there
-  either: nothing is compared where that analysis moves a parameter.
+  which is right. Nothing is compared and no error is said where that
+  analysis moves a parameter, then as now. Still as it was: a parameter
+  that takes two nodes of the circuit apart, two terminals of a module
+  that has no current of its own for the branch, which no library of
+  the tests has.
 - **The instance parameter for a difference of temperature is `dt`.**
   `dtemp=10` on the line of an instance of a module that has no
   parameter of that name is "unknown parameter (dtemp)".

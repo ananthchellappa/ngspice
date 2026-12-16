@@ -1,0 +1,13 @@
+* tests/osdi: two inner nets at their terminals under a real parameter, one behind the other
+* nq1 and nq2 are col_res of coltemp.va with r = 0, in series from the
+* source to b, the first of them twice in parallel (m=2): (1k + r1) / 2,
+* then 1k + r2, then the 1 kOhm of the deck. 1.2 V at b, which changes by
+* -3 * 1k / 2.5k^2 / 2 = -0.24 mV per Ohm of r1 and by twice that per Ohm
+* of r2. The terminal a of the first is at the source, that of the second
+* is the node m between the two.
+va a 0 dc 3
+rb b 0 1k
+.model mq col_res
+nq1 a m mq r=0 m=2
+nq2 m b mq r=0
+.end
