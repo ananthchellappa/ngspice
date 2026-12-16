@@ -5,7 +5,10 @@
 # executable with a feature prints is there as often as feature.<name>
 # says, 0 times or once. The run log names its features from the same
 # table. The capabilities have the numbers of the variables that announce
-# them to a deck.
+# them to a deck. capability.accuracy has no such variable: it is 2, and
+# from 2 on a deck reads the preset that is in force in the variable
+# curaccuracy, which for a deck without the option is the default that the
+# switch names.
 # doc/claude/specs/features-switch.md
 args -b
 deck build.cir
@@ -35,3 +38,6 @@ out once ^featchk stb_version @out2:capability.stb@$
 out once ^featchk safereset_version @out2:capability.safereset@$
 out once ^featchk opvmax_version @out2:capability.opvmax@$
 out once ^featchk rebin_version @out2:capability.rebin@$
+
+out2 once ^capability\.accuracy=2$
+out once ^featchk curaccuracy @out2:option.accuracy.default@$

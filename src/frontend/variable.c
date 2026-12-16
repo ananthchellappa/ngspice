@@ -665,8 +665,9 @@ void cp_remvar(char *varname)
         break;
 
     case US_READONLY:
-        /* 'plots' and 'curcasemode', both computed in cp_enqvar().  Refusing
-           is the whole of the arm; the node stays where it was found. */
+        /* 'plots', 'curcasemode' and 'curaccuracy', all computed in
+           cp_enqvar().  Refusing is the whole of the arm; the node stays
+           where it was found. */
         fprintf(cp_err, "Error: %s is read-only.\n", v->va_name);
         break;
 
@@ -1188,6 +1189,25 @@ static int vcmp(const void *a, const void *b)
 }
 
 
+/* Whether a name that cp_vprint() lists from a list other than 'variables'
+   can be read.  cp_enqvar() answers some names itself, ahead of the
+   environments of the plot and of the circuit, and one of its answers can
+   be that the name is not defined: 'curaccuracy' while no circuit is loaded
+   (src/frontend/options.c).  The 'Option:' line of a raw file still puts a
+   node of that name into the plot's environment.  $?name is 0 for it and
+   vareval() says "no such variable", so the listing leaves it out. */
+static bool listed_name_is_defined(const char *name)
+{
+    int tbfreed = 0;
+    struct variable * const v = cp_enqvar(name, &tbfreed);
+
+    if (v && tbfreed)
+        free_struct_variable(v);
+
+    return v != NULL;
+}
+
+
 /* Print the values of currently defined variables. */
 void cp_vprint(void)
 {
@@ -1248,6 +1268,9 @@ void cp_vprint(void)
             continue;
         }
         v = vars[j].x_v;
+        if (vars[j].x_char != ' ' && !listed_name_is_defined(v->va_name)) {
+            continue;
+        }
         if (v->va_type == CP_BOOL) {
             out_printf("%c %s\n", vars[j].x_char, v->va_name);
         }

@@ -7,8 +7,10 @@
 # the defaults of itl2 and itl4 do; trtol runs as 1 in a circuit with a
 # code model, in an executable with XSPICE; a transient has the orders 1
 # and 2, so maxord above 2 runs as 2; and under a preset of accuracy a
-# transient runs another reltol and, conservative, another method. An
-# option that .options does not take (itl3, itl5, acct) has no line.
+# transient runs another reltol and, conservative, another method. The
+# largest time step of a transient is no option: its rule stands under
+# accuracy, the option whose word changes it. An option that .options does
+# not take (itl3, itl5, acct) has no line.
 # doc/claude/specs/features-switch.md
 args --features
 
@@ -35,6 +37,9 @@ out once ^option\.maxord\.rule=.*above 2 runs as 2
 out lacks ^option\.maxord\.rule=.*as 6
 out once ^option\.reltol\.rule=.*accuracy=liberal.*10 times.*accuracy=conservative.*a tenth
 out once ^option\.method\.rule=.*accuracy=conservative.*gear
+# the largest time step: tstep counts without the option and under
+# conservative, and not under liberal, whose bound follows a ';'
+out once ^option\.accuracy\.rule=.*no tmax.*tstep or \(tstop-tstart\)/50, the smaller, without the option.*tstep or \(tstop-tstart\)/100, the smaller, under accuracy=conservative.*[^r] \(tstop-tstart\)/50 under accuracy=liberal.*a tmax on the card holds
 
 # a rule is one line of words, and only these options have one for
 # certain; abstol and gmin run as they are set

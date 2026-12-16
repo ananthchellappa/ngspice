@@ -107,6 +107,24 @@ A build without this feature has no such variable and answers
 'Error: curcasemode: no such variable.' on stderr, which is how a caller can
 detect the capability before committing to it. Writing it is refused.
 
+**
+The preset of accuracy that is in force
+The option accuracy (conservative, moderate or liberal) is written with
+    ngSpice_Command("option accuracy=liberal");
+What is in force for the current circuit is the read-only variable
+'curaccuracy', which answers one of the three words at the moment it is read:
+    ngSpice_Command("echo $curaccuracy");
+A caller that sets another preset for one transient reads the word first and
+writes it back afterwards. The variable 'accuracy' does not serve for that: it
+is the word as it was written, a netlist without the option has none, and a
+word that was refused stays in it.
+While no circuit is loaded 'curaccuracy' is not defined, and the echo answers
+'Error: curaccuracy: no such variable.' on stderr. A build without the
+variable answers so with a circuit loaded too. With a circuit loaded,
+    ngSpice_Command("echo $?curaccuracy");
+answers 1 in a build that has the variable and 0 in one that has not.
+Writing it is refused.
+
 ***************** If XSPICE is enabled *************************************
 **
 ngCM_Input_Path(const char*)

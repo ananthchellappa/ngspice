@@ -24,7 +24,9 @@
 #define CAPABILITY_SAVEDECK     1   /* the commands savedeck and loaddeck */
 #define CAPABILITY_PROBE        1   /* .probe I(...) of any terminal */
 #define CAPABILITY_CASEMODE     1   /* the variable casemode */
-#define CAPABILITY_ACCURACY     1   /* .options accuracy=<preset> */
+#define CAPABILITY_ACCURACY     2   /* .options accuracy=<preset>; from 2
+                                       the variable curaccuracy reads the
+                                       preset in force */
 #define CAPABILITY_RUNLOG       1   /* the lines "Run: " of a batch run */
 #define CAPABILITY_FEATURES     FEATURES_FORMAT /* the switch: its format */
 #define CAPABILITY_STB          1   /* the loop-gain analysis stb */

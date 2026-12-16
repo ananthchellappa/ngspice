@@ -3,8 +3,9 @@
 * The deck of agree-build.cli: an operating point, so that the run has
 * made an analysis and returns 0; then the full version, the variable
 * that an executable with OSDI sets, the help of the command pss, which
-* only an executable with that analysis has, and the variables that
-* announce a capability.
+* only an executable with that analysis has, the variables that
+* announce a capability, and the variable curaccuracy, which an executable
+* with capability.accuracy 2 has.
 * doc/claude/specs/features-switch.md
 v1 a 0 1
 r1 a 0 1k
@@ -25,5 +26,6 @@ echo featchk stb_version $stb_version
 echo featchk safereset_version $safereset_version
 echo featchk opvmax_version $opvmax_version
 echo featchk rebin_version $rebin_version
+echo featchk curaccuracy $curaccuracy
 .endc
 .end

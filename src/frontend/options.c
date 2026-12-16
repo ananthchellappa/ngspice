@@ -14,6 +14,8 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #include "ngspice/ftedefs.h"
 #include "ngspice/dvec.h"
 #include "ngspice/fteinp.h"
+#include "ngspice/cktdefs.h"
+#include "ngspice/tskdefs.h"
 
 #include "circuits.h"
 #include "options.h"
@@ -44,7 +46,7 @@ static struct variable *cp_enqvec_as_var(const char *vec_name,
  * Note that if tbfreed is set to 1 that any changes will have no effect
  * on the original variable. The variables that are copied are as follows:
  *      "curplotname", "curplottitle", "curplotdate", "curplot",
- *      "plots", and "curcasemode".
+ *      "plots", "curcasemode", and "curaccuracy".
  *
  * The $&v notation returns the values of a real vector v or the real part
  * of a complex vector v. If there is only a single element, it is returned
@@ -71,6 +73,30 @@ struct variable *cp_enqvar(const char *word, int *tbfreed)
         *tbfreed = 1;
         return var_alloc_string(copy(word),
                 copy(inp_case_mode_name()), NULL);
+    }
+
+    /* The preset of the option accuracy that is in force for the current
+       circuit, in small letters: the word that 'option' without arguments
+       lists (com_option.c), which the next transient takes.  'accuracy', the
+       variable that a card or the option command leaves with the circuit,
+       is the word as it was written: a deck without the option has none,
+       and a word that was refused stays in it.  Read from the default task
+       of the circuit at every read and kept nowhere, so it follows the
+       option command, set, reset and setcirc.  Without a circuit it is not
+       defined.  Like 'curcasemode' it is answered here, ahead of the
+       environments of the plot and of the circuit, also where the answer
+       is that it is not defined: the 'Option:' line of a raw file and an
+       option card that names it cannot give it a value.  The write is
+       refused in cp_usrset() below.  doc/claude/specs/accuracy.md */
+    if (eqc(word, "curaccuracy")) {
+        if (!ft_curckt || !ft_curckt->ci_ckt || !ft_curckt->ci_defTask) {
+            *tbfreed = 0;
+            return (struct variable *) NULL;
+        }
+        *tbfreed = 1;
+        return var_alloc_string(copy(word),
+                copy(CKTaccuracyWord(ft_curckt->ci_defTask->TSKaccuracy)),
+                NULL);
     }
 
     if (plot_cur) { /* a current plot is defined */
@@ -312,8 +338,9 @@ inp_getoptsc(char *line, struct card *options)
 }
 
 
-/* The variables that we consider read-only are plots and curcasemode.  The
- * ones that are 'dontrecord' are curplottitle, curplotname, and curplotdate.
+/* The variables that we consider read-only are plots, curcasemode and
+ * curaccuracy.  The ones that are 'dontrecord' are curplottitle,
+ * curplotname, and curplotdate.
  *
  * A name the current plot's environment happens to carry is neither, and the
  * note further down -- where the scan that made it read-only used to be --
@@ -484,6 +511,10 @@ cp_usrset(struct variable *var, bool isset)
         /* Computed in cp_enqvar(), never stored, and not the selector:
            'casemode' is what a caller writes to ask for a mode, and this
            reports the one in force. doc/codex/issues/0060 criterion 5. */
+        return (US_READONLY);
+    } else if (eqc(var->va_name, "curaccuracy")) {
+        /* Computed in cp_enqvar() and never stored: 'accuracy' is the
+           option that is written, this is the preset in force. */
         return (US_READONLY);
     }
 

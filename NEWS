@@ -272,6 +272,23 @@ Ngspice-47, June ??, 2026
       before, with no unknown more. Not changed: a parameter that
       takes two terminals of a module apart.
       doc/codex/issues/0118-a-sweep-of-the-temperature-switches-a-tie-and-the-circuit-stays-as-it-was-set-up.md
+    + The variable curaccuracy is the preset of .option accuracy that
+      is in force for the current circuit, in small letters, as the
+      option command lists it: moderate for a deck without the option,
+      the word of the card or of the last option command, the word
+      that was in force before one that is refused, the word of the
+      deck after reset. It is read-only, and not defined while no
+      circuit is loaded. A program that drives ngspice and sets
+      another preset for one transient keeps the word and puts it
+      back (set x = $curaccuracy, option accuracy=liberal, tran ...,
+      option accuracy=$x). The variable accuracy does not serve for
+      that: it is the word as it was written, a deck without the
+      option has none, and a word that was refused stays in it.
+      ngspice --features announces the variable with
+      capability.accuracy=2 and has one more line,
+      option.accuracy.rule, which says what the largest time step of
+      a transient is without the option and under each preset.
+      doc/claude/specs/accuracy.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

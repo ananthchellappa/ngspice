@@ -48,6 +48,7 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	accuracy-tran-only.cmd \
 	option-defas.cmd \
 	accuracy-xspice.cmd \
+	accuracy-read.cmd \
 	instance-net-analysis.cmd \
 	sens-keep-tran.cmd \
 	sens-keep-alter.cmd \
@@ -142,6 +143,8 @@ EXTRA_DIST = \
     accuracy-equal.sp \
     accuracy-differ.sp \
     accuracy-init.sp \
+    accuracy-word.sp \
+    accuracy-listed.sp \
     instance-net-analysis.cir \
     instance-net-analysis-card.cir \
     instance-net-pss.cmd \
@@ -199,6 +202,7 @@ CLEANFILES = \
 	shkc_*.txt shkc_*.raw shkc_*.svg \
 	variable-keyword-case*.raw variable-keyword-case*.tmp \
 	ccp_*.cir ccp_*.raw \
+	acr_*.raw acr_*.txt \
 	rop_*.cir rop_*.raw \
 	rcn_*.raw rcn_*.txt \
 	rch_*.cir rch_*.raw rch_*.txt \

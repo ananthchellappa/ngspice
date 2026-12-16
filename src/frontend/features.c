@@ -13,7 +13,8 @@
  * makes it; its name, its type and its description are those of the
  * option table; its words are those that CKTsetOpt() reads. What is new
  * text is in one table: the unit of an option, and a rule where what runs
- * is not what is set.
+ * is not what is set, or where the word of the option changes something
+ * that is no option of its own.
  *
  * doc/claude/specs/features-switch.md
  */
@@ -110,8 +111,9 @@ static const struct {
 
 /* ---- what the option table does not say about an option
 
-   Its unit, and one line of words where what runs is not what is set. An
-   option that is not named here has neither. */
+   Its unit, and one line of words where what runs is not what is set, or
+   where the word of the option changes something that is no option of its
+   own. An option that is not named here has neither. */
 
 static const struct {
     int id;
@@ -152,6 +154,15 @@ static const struct {
     { OPT_METHOD,       NULL,
       "a transient under accuracy=conservative runs gear unless a method"
       " is given" },
+    /* TRANinit(), traninit.c. The largest time step is no option; its
+       rule stands under the option whose word changes it. */
+    { OPT_ACCURACY,     NULL,
+      "with no tmax on the .tran card the largest time step of a transient"
+      " is tstep or (tstop-tstart)/50, the smaller, without the option,"
+      " which is accuracy=moderate; tstep or (tstop-tstart)/100, the"
+      " smaller, under accuracy=conservative; (tstop-tstart)/50 under"
+      " accuracy=liberal; tstep does not count when the variable"
+      " nostepsizelimit is set; a tmax on the card holds" },
     { OPT_DEFL,         "m",    NULL },
     { OPT_DEFW,         "m",    NULL },
     /* DCtran(), where a transient starts */

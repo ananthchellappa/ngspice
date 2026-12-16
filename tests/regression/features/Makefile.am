@@ -4,9 +4,10 @@
 ## of the standard output, for a program that asks before it starts a run:
 ## the version, the build, what was compiled in, the capabilities the
 ## fork adds, every option that .options takes with its type, its default,
-## its unit and what runs when that is not what is set, the analyses and
-## the device families. It reads no deck and no init file and looks at no
-## other word of the command line. doc/claude/specs/features-switch.md
+## its unit and what runs when that is not what is set, or what its word
+## changes that is no option of its own, the analyses and the device
+## families. It reads no deck and no init file and looks at no other word
+## of the command line. doc/claude/specs/features-switch.md
 ##
 ## A test here is a <name>.cli that tests/bin/check_cli.sh reads; the
 ## header of the driver has the statements. format.cli has the grammar,

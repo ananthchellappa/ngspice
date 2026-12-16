@@ -34,7 +34,7 @@ answers at once and without a deck:
     ngspice --features
 
 prints one fact on a line of the standard output, `key=value`, and returns 0.
-297 lines in the build named above, in 10 to 15 ms (section 8).
+299 lines in the build named above, in 10 to 15 ms (section 8).
 
 ## 2. What the run does and does not do
 
@@ -90,7 +90,7 @@ and takes a first line that is not `format=<n>` for "no switch".
 | `option.<name>.default` | the default of this executable, as it is typed in `.options`; empty when the option has none |
 | `option.<name>.unit` | the unit of the value, only where the option has one |
 | `option.<name>.description` | the one line of the option table |
-| `option.<name>.rule` | one line of plain words, only where what runs is not what is set |
+| `option.<name>.rule` | one line of plain words, only where what runs is not what is set, or where the word of the option changes something of the run that is no option of its own |
 | `analysis.<name>` | `1`, for each analysis of this executable; the name is the command that starts it |
 | `device.<name>` | the description of a built-in device family; the name as the device table spells it |
 
@@ -111,7 +111,7 @@ OSDI XSPICE CIDER OpenMP`) and are printed from the same table,
 | `savedeck` | the commands `savedeck` and `loaddeck` | the variable `savedeck_version` |
 | `probe` | `.probe I(...)` of a terminal of any instance | the variable `probe_version` |
 | `casemode` | the variable `casemode`: fold, preserve, distinguish | |
-| `accuracy` | `.options accuracy=conservative\|moderate\|liberal` | |
+| `accuracy` | `.options accuracy=conservative\|moderate\|liberal`; from 2 on also the variable `curaccuracy`, the preset that is in force (`doc/claude/specs/accuracy.md`, section 6) | |
 | `runlog` | the run log, the lines `Run: ` | |
 | `features` | this switch; the number is the format number | |
 | `stb` | the loop-gain analysis `stb` | the variable `stb_version` |
@@ -126,6 +126,15 @@ the same macros, so a variable and its line cannot differ. A line can be
 added without a new format number: `defas` was, for a program that has to
 know whether it can leave `defas` to the executable, and `tran-temp`, for
 one that has to know whether it can write a schedule on the card.
+
+A number goes up when what a program relies on changes. `accuracy` is 2:
+it was 1 for the option alone, and went up with the variable
+`curaccuracy`, for a program that sets another preset for one transient
+and has to put back the one that was in force. Such a program reads the
+variable where the number is 2 or more. With 1 the executable has the
+option and no way to read what is in force. No variable of a deck carries
+this number: in a run, `$?curaccuracy` is 1 with a circuit loaded only
+where the variable is there.
 
 ### 4.3 Options
 
@@ -173,7 +182,12 @@ build: `abstol` A; `vntol`, `opvmax`, `absdv`, `lteabstol` V; `chgtol` C;
 without the line has no unit.
 
 **rule.** Where the value that an analysis runs with is not the value that
-is set:
+is set, and where the word of an option changes something of the run that
+is no option of its own. The second kind has one line: the largest time
+step of a transient is set by tmax on the `.tran` card and by no option,
+and what it is without a tmax depends on the preset, so its rule stands
+under `accuracy`. That line does not say that `accuracy` runs as another
+word than the one that is set; it says what the word does to the step.
 
 | option | rule | from |
 | --- | --- | --- |
@@ -182,6 +196,7 @@ is set:
 | `maxord` | a value above 2 runs as 2: a transient has the orders 1 and 2 | `DCtran()` raises the order from 1 to 2 and nowhere further, for trap and for gear. `CKTsetOpt()` takes 1 to 6 |
 | `reltol` | a transient under accuracy=liberal runs 10 times the value, up to 0.01, and under accuracy=conservative a tenth of it | `accuracy_put_on()`, `cktdojob.c` |
 | `method` | a transient under accuracy=conservative runs gear unless a method is given | the same |
+| `accuracy` | with no tmax on the .tran card the largest time step of a transient is tstep or (tstop-tstart)/50, the smaller, without the option, which is accuracy=moderate; tstep or (tstop-tstart)/100, the smaller, under accuracy=conservative; (tstop-tstart)/50 under accuracy=liberal; tstep does not count when the variable nostepsizelimit is set; a tmax on the card holds | `TRANinit()`, `traninit.c`; the table of section 2 of `doc/claude/specs/accuracy.md` |
 | `minbreak` | 0 runs as a time that the transient analysis works out | `DCtran()` |
 | `newtrunc` (no predictor) | runs as off: this executable was built without the predictor | `CKTsetOpt()` |
 
@@ -237,7 +252,7 @@ capability.pipe-server=1
 capability.savedeck=1
 capability.probe=1
 capability.casemode=1
-capability.accuracy=1
+capability.accuracy=2
 capability.runlog=1
 capability.features=1
 capability.stb=1
@@ -322,9 +337,9 @@ added for this directory, and its header describes them.
 | --- | --- |
 | `format` | the first line; every line by one expression that is the grammar of sections 3 and 4; plain ASCII; no key twice; nothing on the standard error; the order of the groups and of the lines of an option; the seven features and the thirteen capabilities by name; the analyses; four devices |
 | `twelve` | type, unit or its absence, default and description of `reltol`, `abstol`, `vntol`, `chgtol`, `trtol`, `gmin`, `method`, `maxord`, `itl1`, `itl4`, `gminsteps`, `srcsteps`; the words of `method` |
-| `other-options` | `accuracy` with its words and `moderate`; the empty default of `cshunt` and `rshunt`; the rules of `itl1`, `itl2`, `itl4`, `trtol`, `maxord`, `reltol` and `method`; no rule for the options that run as set; no line for `itl3`, `itl5`, `acct`; the options of KLU; at least 47 options |
+| `other-options` | `accuracy` with its words and `moderate`; the empty default of `cshunt` and `rshunt`; the rules of `itl1`, `itl2`, `itl4`, `trtol`, `maxord`, `reltol`, `method` and `accuracy`; no rule for the options that run as set; no line for `itl3`, `itl5`, `acct`; the options of KLU; at least 47 options |
 | `agree-option` | section 5: every value of the option listing after an operating point against `option.<name>.default`, and the number of lines of the listing, so that a line that is added there has to be added to the test |
-| `agree-build` | `version`, `build.date`; each feature against the line of `version -f`, the variable or the command that only an executable with it has; the words of the run log against the features; the seven variables against their capabilities |
+| `agree-build` | `version`, `build.date`; each feature against the line of `version -f`, the variable or the command that only an executable with it has; the words of the run log against the features; the seven variables against their capabilities; `capability.accuracy` is 2, and the variable `curaccuracy` of a deck without the option is `option.accuracy.default` |
 | `method-trap`, `method-trapezoidal`, `method-gear` | a deck with each word of `option.method.words` runs, and nothing is said on the standard error |
 | `method-euler` | a word that is not among them is refused on the standard error |
 | `reads-nothing` | with a `spinit` and a `.spiceinit` that print a line and end the run with status 3, and without `-n`: byte for byte the same output, status 0 |

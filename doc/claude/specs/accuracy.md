@@ -6,6 +6,12 @@ Implemented on `ver_55`. This file describes the feature as built. It is
 written from the code; where it and the code could disagree the code decides
 and the difference is a defect of this file.
 
+Added afterwards, for a program that drives ngspice (section 6): the
+variable `curaccuracy`, which reads the preset that is in force, and the
+line `option.accuracy.rule` of `ngspice --features`, which says what the
+largest time step is. Nothing has changed in how the option is set or
+applied, in the `Note:` line or in the run log.
+
 Files:
 
 | file | part |
@@ -16,7 +22,11 @@ Files:
 | `src/spicelib/analysis/traninit.c` | the largest time step |
 | `src/include/ngspice/optdefs.h`, `tskdefs.h`, `cktdefs.h` | `OPT_ACCURACY`; `TSKaccuracy`, `TSKmethodGiven`; `CKTaccuracy`, the `ACCURACY_` values |
 | `src/frontend/com_option.c` | the line of the `option` listing |
-| `tests/regression/pipe/accuracy-*.cmd`, `tests/regression/pipeserver/serve-accuracy.srv`, `tests/regression/exitstatus/accuracy-bad-word.cir` | the tests |
+| `src/frontend/options.c` | the variable `curaccuracy`: `cp_enqvar()` answers it, `cp_usrset()` refuses to write it |
+| `src/frontend/variable.c` | `cp_vprint()`: the listing of `set` leaves out a name that is not defined |
+| `src/include/ngspice/sharedspice.h` | the variable, for a caller of the shared library |
+| `src/frontend/features.c`, `src/include/ngspice/features.h` | `option.accuracy.rule` and `capability.accuracy` of `ngspice --features` |
+| `tests/regression/pipe/accuracy-*.cmd`, `tests/regression/pipeserver/serve-accuracy.srv`, `tests/regression/exitstatus/accuracy-bad-word.cir`, `tests/regression/features/agree-build.cli`, `other-options.cli` | the tests |
 
 ## 1. What it is
 
@@ -138,7 +148,90 @@ it had, the other options of the card are taken and the run goes on; in
 batch mode the exit status is 0. On a card with `{}` the deck is refused
 (`Warning:  can't set option accuracy`, `Error: circuit not parsed.`).
 
-## 6. Spectre, and what has no counterpart here
+## 6. Reading the word that is in force
+
+The variable `curaccuracy` is the preset that is in force for the current
+circuit, in small letters: `conservative`, `moderate` or `liberal`. It is
+the word that `option` without arguments lists as `accuracy = <word>`,
+the one that the next transient takes.
+
+It is there for a program that drives ngspice and sets another preset for
+one analysis. Such a program keeps the word and puts it back:
+
+```
+set kept = $curaccuracy
+option accuracy=liberal
+tran 1 200
+option accuracy=$kept
+```
+
+A transient behind these lines has the rows and the values that it has
+without them.
+
+The variable `accuracy` does not serve for this. It is the word as a card
+or a command wrote it, kept with the circuit. A deck without the option
+has no such variable, though its preset is moderate. A word that was
+refused stays in it: after `option accuracy=fast` it reads `fast` and the
+preset is what it was. And a name typed in capital letters is a second
+variable: after `option ACCURACY=Liberal` the preset is liberal,
+`$ACCURACY` reads `Liberal` and `$accuracy` what it read before.
+
+| | `$curaccuracy` |
+| --- | --- |
+| a deck without the option | `moderate` |
+| a card, with or without `{}`, the `option` command, `set accuracy=` | the word, in small letters; of several the one that holds (section 4) |
+| a word that is refused, typed or on a card | the word that was in force before it |
+| `reset` | the word of the deck |
+| an `option` line of a command file that is read before the deck | that word, for a deck without a card of its own |
+| more than one circuit | the word of the current circuit; it changes with `setcirc` |
+| no circuit is loaded | not defined: `$?curaccuracy` is 0 and `echo $curaccuracy` says `Error: curaccuracy: no such variable.` |
+
+It is the preset as it is set, the one that a transient takes when it
+starts. What a preset does that is given while a transient is stopped is
+in section 9.
+
+How: `cp_enqvar()` (`options.c`) answers the name at every read with
+`CKTaccuracyWord()` of `TSKaccuracy` of the default task of the current
+circuit, which is where `option` without arguments takes its line from.
+Nothing is kept anywhere else, so there is nothing that a `reset`, another
+circuit or, in the shared library, `ngSpice_Reset` could leave behind.
+Batch mode, `ngspice -p`, `--pipe-server` and the shared library replace
+a variable in a command in the same place, so the variable is the same in
+all of them. For a caller of the shared library it is described in
+`sharedspice.h`, behind `curcasemode`.
+
+It cannot be written. `set curaccuracy=liberal` and `option
+curaccuracy=liberal` say `Error: curaccuracy is a read-only variable.`,
+`unset curaccuracy` says `Error: curaccuracy is read-only.`, and nothing
+changes; the option is written under its own name. Nothing else answers
+for the name either: a card `.options curaccuracy=liberal` is no option
+and is passed over, and the `Option:` line of a raw file that is loaded
+gives the name no value, with a circuit and without. The name is taken in
+small and in capital letters, as `curplot` and `curcasemode` are, and
+`set` without arguments does not list it, as it does not list
+`curcasemode`; where such a card or raw file has brought the name, the
+listing has it with the word of the preset (`+ curaccuracy moderate` for
+a card, `* curaccuracy moderate` for a raw file). While no circuit is
+loaded only a raw file can have brought the name, and the variable is not
+defined: the listing leaves the name out then and says nothing about it
+(`cp_vprint()`, `variable.c`, which lists from the environment of a plot
+or of a circuit only a name that can be read).
+
+An executable has the variable when `ngspice --features` prints
+`capability.accuracy=2` or more (`doc/claude/specs/features-switch.md`).
+With `capability.accuracy=1` it has the option and not the variable:
+there `$?curaccuracy` is 0 with a circuit too.
+
+`ngspice --features` also has the line `option.accuracy.rule`, which says
+in one sentence what the rows "largest time step" of the table of
+section 2 say. The largest time step is no option of its own, so the
+sentence stands under the option whose word changes it:
+
+```
+option.accuracy.rule=with no tmax on the .tran card the largest time step of a transient is tstep or (tstop-tstart)/50, the smaller, without the option, which is accuracy=moderate; tstep or (tstop-tstart)/100, the smaller, under accuracy=conservative; (tstop-tstart)/50 under accuracy=liberal; tstep does not count when the variable nostepsizelimit is set; a tmax on the card holds
+```
+
+## 7. Spectre, and what has no counterpart here
 
 Source: the description of the `tran` analysis in the "Spectre Circuit
 Simulator Reference" (release 23.1) and the chapter on the analyses of the
@@ -190,7 +283,7 @@ nothing that corresponds:
 
 So the same word does not give the same time points as in Spectre.
 
-## 7. Measured
+## 8. Measured
 
 Three decks of `tests/general`, the `tran` command with the values of the
 deck's card, the preset given with the `option` command, one thread, Sparse.
@@ -214,7 +307,7 @@ In the third deck tstep is above T/50, so moderate and liberal have the same
 largest step and it bounds every step: the looser RELTOL saves iterations
 only.
 
-## 8. Limits
+## 9. Limits
 
 - A device that takes a value from RELTOL when the circuit is set up, not
   while it is solved, has RELTOL as it is set: the set-up is made once for
@@ -241,8 +334,12 @@ only.
   and `meas tran ... find v(out) at=2.9n` reads 0.0176 V where it reads 0
   without. A tmax on the card holds the step as before.
 - The bad word on a card with `{}` is not tested.
+- `curaccuracy` is not tested in the shared library: `tests/shared` has no
+  test of it. That it is there is read from the code: `ngSpice_Command`
+  gives its command to `cp_evloop()`, which also runs the lines that
+  `ngspice -p` reads.
 
-## 9. Tests
+## 10. Tests
 
 All on one circuit, `tests/regression/pipe/accuracy-rc.inc`: two RC sections
 and a diode, in seconds, so that T/50 and T/100 of a transient of 200 s are
@@ -261,6 +358,21 @@ another, so an equality cannot hold by accident.
   `.tran`, `.tf` and `.noise` by `run`, and the same analyses as commands.
 - `pipe/accuracy-xspice.cmd`: a circuit with a code model; TRTOL is brought
   to 1 with each preset.
+- `pipe/accuracy-read.cmd`: section 6. The variable `curaccuracy` in
+  every row of its table, by a read that is compared with the word; that
+  it is not written and that a card and a raw file do not answer for it;
+  the listing of `set` where a raw file has brought the name, read back
+  from a file: one line with the word of the preset with a circuit, no
+  line and no `no such variable` without one;
+  and what it is for, once for a deck with a card and once for a deck
+  without: the word is kept, one transient runs under liberal, the option
+  is put back, and the transient behind that equals the transient of the
+  same deck without those lines. The transient under liberal is held to
+  differ from it first.
+- `features/agree-build.cli`: `capability.accuracy` is 2, and in a batch
+  run of a deck without the option `curaccuracy` is the default that
+  `ngspice --features` names. `features/other-options.cli`: the line
+  `option.accuracy.rule`.
 - `pipeserver/serve-accuracy.srv`: the `Note:` line with its values, the
   line of the listing, and RELTOL and the method of the listing after a
   transient with a preset.
