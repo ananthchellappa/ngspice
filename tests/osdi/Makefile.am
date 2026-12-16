@@ -543,6 +543,12 @@
 ## simparamstr-unknown.cmd holds that a string which ngspice does not have
 ## ends the analysis of the module that asked, with the text of the
 ## module, and that the next circuit is solved.
+##
+## save-flow.cmd fails on a frontend that takes the name of an unknown with
+## parentheses of its own, the current flow(br) of a branch of tiepar.va,
+## for a function around a name and saves nothing: by the .save card, by
+## the save command, inside v() and with a comma in the name. It also holds
+## that v() and i() around an ordinary name do what they did.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -594,7 +600,8 @@ TESTS = \
 	sched-switch-threads.cmd sched-switch-ahead.cmd sched-switch-param.cmd \
 	instance-net.cmd \
 	simparamstr-analyses.cmd simparamstr-names.cmd simparamstr-cwd.cmd \
-	simparamstr-threads.cmd simparamstr-unknown.cmd
+	simparamstr-threads.cmd simparamstr-unknown.cmd \
+	save-flow.cmd
 
 TESTS_ENVIRONMENT = \
 	ngspice_vpath=$(srcdir) \
@@ -711,6 +718,7 @@ EXTRA_DIST = \
 	tie-source-hot.cir \
 	tie-source.expect tie-source.once tie-source.absent \
 	tie-source-cur.absent \
+	save-flow.cir \
 	tieres_cur.osdi coltemp.va coltemp_up.osdi \
 	collapse-temp.cir collapse-temp-res.cir collapse-temp-two.cir \
 	collapse-temp.once collapse-temp.expect collapse-temp.absent \

@@ -219,7 +219,48 @@ ft_savenone(void)
 }
 
 
-/* v(2) --> 2, i(vds) --> vds#branch, 3 --> 3, @mn1[vth0] --> @mn1[vth0]
+/* The name of an unknown that has parentheses of its own, in a word of a
+ * save. The current of a branch of a Verilog-A module is such an unknown:
+ * n1#flow(br), or n1#flow(a,b) for a branch without a name. What tells the
+ * name from a function around a name, as v(out), i(vdd) or vdb(out) are, is
+ * the '#' before its parenthesis: no function has one. The functions that
+ * may stand around the name are taken off, v(n1#flow(br)) being how a raw
+ * file writes it. Returns a copy of the name, or NULL if the word holds no
+ * such name or does not close its parenthesis.
+ */
+
+char *
+save_name_with_parens(const char *word)
+{
+    const char *seg = word; /* the text before the next '(' begins here */
+    const char *p, *e;
+    int depth;
+
+    for (p = word; *p; p++) {
+        if (*p == '(') {
+            if (memchr(seg, '#', (size_t) (p - seg))) {
+                depth = 0;
+                for (e = p; *e; e++) {
+                    if (*e == '(')
+                        depth++;
+                    else if (*e == ')' && --depth == 0)
+                        return copy_substring(seg, e + 1);
+                }
+                return NULL;
+            }
+            seg = p + 1;
+        }
+        else if (*p == ',' || *p == ')') {
+            seg = p + 1;
+        }
+    }
+
+    return NULL;
+}
+
+
+/* v(2) --> 2, i(vds) --> vds#branch, 3 --> 3, @mn1[vth0] --> @mn1[vth0],
+ * n1#flow(br) --> n1#flow(br), v(n1#flow(br)) --> n1#flow(br)
  *   derived from wordlist *gettoks(char *s)
  */
 
@@ -237,6 +278,11 @@ copynode(char *s)
         return NULL;
     }
     s = stripWhiteSpacesInsideParens(s);
+    ret = save_name_with_parens(s);
+    if (ret) {
+        free(s);    // Not the original!
+        return ret;
+    }
     l = strrchr(s, '(');
     r = strchr(s, ')');
 

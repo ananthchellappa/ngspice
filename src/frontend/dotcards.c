@@ -652,6 +652,7 @@ gettoks(char *s)
 {
     char        *t, *s0;
     char        *l, *r, *c;     /* left, right, center/comma */
+    char        *own;           /* a name with parentheses of its own */
     wordlist    *wl, *list, **prevp;
 
 
@@ -678,6 +679,16 @@ gettoks(char *s)
         l = strrchr(t, '(');
         if (!l) {
             wl = wl_cons(copy(t), NULL);
+            *prevp = wl;
+            prevp = &wl->wl_next;
+            tfree(t);
+            continue;
+        }
+
+        /* n1#flow(br) is the name of an unknown, not a function around br */
+        own = save_name_with_parens(t);
+        if (own) {
+            wl = wl_cons(own, NULL);
             *prevp = wl;
             prevp = &wl->wl_next;
             tfree(t);

@@ -1,0 +1,18 @@
+* tests/osdi: the current of a branch of a module, named in a save
+* ns0 is tie_sw of tiepar.va with tie = 0: 1 kOhm between a0 and b0, in
+* series with 1 kOhm to the reference node, on 3 V. Its current is the
+* unknown flow(br) of the module. np0 is tie_par of the same file: a tie
+* between a and b, whose current is the unknown flow(a,b), with 9 kOhm and
+* a source of 1 mA beside it.
+.model ms tie_sw
+.model mp0 tie_par sense=0
+va0 a0 0 dc 3
+rb0 b0 0 1k
+vc0 c0 0 dc 0
+ns0 a0 b0 c0 ms tie=0
+va a 0 dc 3
+rb b 0 1k
+vc c 0 dc 0
+np0 a b c mp0
+.save ns0#flow(br) v(b0)
+.end
