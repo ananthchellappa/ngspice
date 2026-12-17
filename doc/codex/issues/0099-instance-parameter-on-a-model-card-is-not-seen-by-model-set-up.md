@@ -20,10 +20,13 @@ Verilog-A compiler and measured here the same day on the build of
 
 One limit stays and is written down under "Limits": what a deck reads
 back for such a parameter is the number of the model and not that of an
-instance. The sensitivity analysis works from that number and prints a
-wrong sensitivity to such a parameter, without a message, 3e6 where -1
-is right on the deck of the test. That is no limit but a defect of its
-own, found here and open: issue `0122`.
+instance. The sensitivity analysis worked from that number and printed
+a wrong sensitivity to such a parameter, without a message, 3e6 where
+-1 is right on the deck of the test. That was no limit but a defect of
+its own, found here: issue `0122`, resolved on 2026-12-17. The analysis
+now asks the instance, which a library of OpenVAF-Reloaded from
+`d6a432af` on answers, and leaves the parameter out, with a warning,
+where the library hands out nothing.
 
 ## Summary
 
@@ -106,9 +109,9 @@ other rows is the limit under "Limits", which no test holds.
 - No model in the tree is known to depend on it.
 - With a library of the newer compiler the module works with the right
   numbers. What a deck reads back with `@model[p]` is still the number
-  of the model: see "Limits". The sensitivity analysis takes that
-  number for the one the instance works with and prints a wrong
-  sensitivity to `p`: issue `0122`, open.
+  of the model: see "Limits". The sensitivity analysis took that
+  number for the one the instance works with and printed a wrong
+  sensitivity to `p`: issue `0122`, resolved on 2026-12-17.
 
 ## Root Cause
 
@@ -259,17 +262,23 @@ work with 8, 8, 2, and 8 and 6. One number for a model cannot be that of
 two instances with different `w`. The library of `e0a8ad69` does not
 hand out the `p` of an instance: `access()` returns the `p` of the model
 for that parameter, and `NULL` with `ACCESS_FLAG_INSTANCE`. The loader
-has nothing to read it with. A module can show it as an output
+has nothing to read it with. (A library of `d6a432af` or later hands
+it out for that call. The sensitivity analysis reads it, issue `0122`;
+no command does, and what a deck reads back is as this paragraph says
+with either library.) A module can show it as an output
 variable, as `pdep` does with `pv`. In the other direction,
 `@model[w]` is refused ("Error: no such parameter w."), and `@instance[w]`
 has the `w` of each instance, also the one that came from the card.
 
-The sensitivity analysis is no limit: it works from the number that is
-read back, the `p` of the model, and prints a wrong sensitivity to `p`
-for every instance that works with another `p`, 3e6 where -1 is right
-on the deck of the test, without a message. That is a defect, found
-while this issue was looked into and not cured with it: issue `0122`,
-open, has the table, the cause and what a cure needs.
+The sensitivity analysis was no limit: it worked from the number that
+is read back, the `p` of the model, and printed a wrong sensitivity to
+`p` for every instance that works with another `p`, 3e6 where -1 is
+right on the deck of the test, without a message. That was a defect,
+found while this issue was looked into and not cured with it: issue
+`0122` has the table, the cause and the cure of 2026-12-17. With a
+library of `d6a432af` or later the analysis has the derivative at the
+`p` of the instance; with the library of `e0a8ad69`, which the test of
+this issue uses, it leaves `p` of such an instance out and says so.
 
 `altermod` of the instance parameter. `altermod <model> w = 5` is
 refused with "Error: no such parameter w." and changes nothing, for

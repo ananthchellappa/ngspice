@@ -40,6 +40,9 @@ static int sens_temp(sgen* sg, CKTcircuit* ckt);
 static int sens_eval(sgen* sg, CKTcircuit* ckt, double* op, double* scratch);
 static int sens_evaluates(int dev);
 static int sens_perturbs(int dev);
+#ifdef OSDI
+static int sens_inst_value(sgen* sg, CKTcircuit* ckt, IFvalue* val);
+#endif
 static int count_steps(int type, double low, double high, int steps, double* stepsize);
 static double inc_freq(double freq, int type, double step_size);
 
@@ -117,6 +120,10 @@ static void ask_all(sgen *sg, CKTcircuit *ckt, struct answers *a);
 static void ask_forget(struct answers *a);
 static int set_again(sgen *sg, CKTcircuit *ckt, const struct answers *then,
                      struct kept *inst, struct kept *mod);
+
+#ifdef OSDI
+static int sens_value_holds(sgen *sg, CKTcircuit *ckt, GENinstance **set_up);
+#endif
 
 char **Sens_filter;
 
@@ -234,6 +241,11 @@ int sens_sens(CKTcircuit* ckt, int restart)
     int ac_pass, evaluated;
     int eval_dev = -1, eval_it = 0;
     int left_out = 0;
+#ifdef OSDI
+    GENinstance *set_up = NULL;
+    int unknown = 0;
+    char first_unknown[513];
+#endif
 
 #ifdef KLU
     int size_CSC;
@@ -408,19 +420,35 @@ int sens_sens(CKTcircuit* ckt, int restart)
 
             /* Check against the filter list. A parameter of a code
              * model is left out as one that the list does not name
-             * (sens_perturbs()), and the analysis says so, once. */
+             * (sens_perturbs()), and the analysis says so, once. So is
+             * a parameter of a Verilog-A model that the instance does
+             * not work with at the value which the analysis has for it
+             * (sens_value_holds()); the line for those is behind the
+             * loop, with their number. */
 
             if (!Sens_filter || check_filter(namebuf)) {
-                if (sens_perturbs(sg->dev)) {
+                if (!sens_perturbs(sg->dev)) {
+                    if (!left_out++)
+                        SPfrontEnd->IFerrorf(ERR_WARNING, "sens: no sensitivity is worked out for the parameters of XSPICE code models; they are left out of the result (the first of them is %s).", namebuf);
+                }
+#ifdef OSDI
+                else if (!sens_value_holds(sg, ckt, &set_up)) {
+                    if (!unknown++)
+                        strcpy(first_unknown, namebuf);
+                }
+#endif
+                else {
                     num_vars++;
                     SPfrontEnd->IFnewUid(ckt, output_names + k, NULL,
                                          namebuf, UID_OTHER, NULL);
                 }
-                else if (!left_out++)
-                    SPfrontEnd->IFerrorf(ERR_WARNING, "sens: no sensitivity is worked out for the parameters of XSPICE code models; they are left out of the result (the first of them is %s).", namebuf);
             }
             k += 1;
         }
+#ifdef OSDI
+        if (unknown)
+            SPfrontEnd->IFerrorf(ERR_WARNING, "sens: no sensitivity is worked out for %d model parameter(s) of Verilog-A modules; they are left out of the result (the first of them is %s). The module sets its instance up differently once such a parameter is given, so a step of its value is no derivative. A parameter that the model card gives is worked out.", unknown, first_unknown);
+#endif
         if (num_vars == k) {
             vec_names = output_names;
         } else {
@@ -1634,6 +1662,120 @@ sens_perturbs(int dev)
     return 1;
 }
 
+#ifdef OSDI
+/* The value that the instance works with for the parameter of its model
+ * that sg is at, where the instance has one of its own and its library
+ * hands it out: a parameter of a Verilog-A model whose default reads a
+ * parameter of the instance, p = 2 * w, is 8 in an instance whose w is
+ * 4, and the model answers 2 for it, twice the default of w, where no
+ * card gives p (OSDIask() in src/osdi/osdiparam.c). Returns 0 with the
+ * value in *val; otherwise not 0, and *val is left as it is: for a
+ * parameter that the instance takes from its model, for a library that
+ * hands out no value of an instance, and for any other device. */
+static int
+sens_inst_value(sgen* sg, CKTcircuit* ckt, IFvalue* val)
+{
+    SPICEdev *dev = DEVices[sg->dev];
+    IFvalue v;
+
+    if (sg->is_instparam || !dev->DEVpublic.registry_entry || !dev->DEVask)
+        return 1;
+    if (dev->DEVask(ckt, sg->instance,
+                    dev->DEVpublic.modelParms[sg->param].id, &v, NULL))
+        return 1;
+    *val = v;
+
+    return 0;
+}
+
+/* Is the one instance in the lists of the model another one once its
+ * model has the parameter that sg is at as a given one, with the value
+ * that the analysis has for it and moves, sg->value?
+ *
+ * The instance comes here as its setup code has left it with the model
+ * as it is, and leaves so. The model is given the value, the module
+ * sets the instance up, and what the instance holds then is held
+ * against what it held. Nothing is loaded. What the call changed is
+ * put back as behind a perturbation (struct kept), and the module sets
+ * the instance up once more. */
+static int
+given_differs(sgen *sg, CKTcircuit *ckt)
+{
+    SPICEdev *dev = DEVices[sg->dev];
+    struct kept inst, mod;
+    IFvalue v;
+    int differs;
+
+    if (!dev->DEVmodParam)
+        return 0;
+
+    keep(&inst, sg->instance, *dev->DEVinstSize);
+    keep(&mod, sg->model, *dev->DEVmodSize);
+
+    v.rValue = sg->value;
+    (void) dev->DEVmodParam(dev->DEVpublic.modelParms[sg->param].id, &v,
+                            sg->model);
+    /* what the call changed: nothing else has written into the two
+     * since they were copied */
+    keep_note(&inst, inst.before);
+    keep_note(&mod, mod.before);
+    (void) sens_temp(sg, ckt);
+    differs = memcmp(inst.before, inst.place, inst.size) != 0;
+
+    keep_put_back(&inst);
+    keep_put_back(&mod);
+    (void) sens_temp(sg, ckt);
+    keep_free(&inst);
+    keep_free(&mod);
+
+    return differs;
+}
+
+/* Does the instance work with the value that the analysis has for the
+ * parameter that sg is at (sens_getp())? It does for a parameter of an
+ * instance, and for a parameter of the model of a device that is no
+ * Verilog-A module.
+ *
+ * For a parameter of a Verilog-A model the analysis has the value of
+ * the instance where the library hands one out, and the value that the
+ * model answers otherwise. An instance need not work with either. Where
+ * no card gives the parameter, the module may have a value of its own
+ * in the instance that the analysis is not handed: the default that
+ * reads a parameter of the instance, in a library of a compiler that
+ * hands no such value out, or what the module takes in the place of a
+ * parameter that is not given, be its value in the instance handed out
+ * or not. The analysis gives the model the moved value for its second
+ * load, and an instance that works with another number than the
+ * analysis has makes the step from its own to that: 3e6 where -1 is
+ * right (doc/codex/issues/0122).
+ *
+ * So it is tried what giving does, with the value unchanged: an
+ * instance that is the same behind its setup code works with the value
+ * (given_differs()). Each parameter of the model is tried alone, as the
+ * second load has it. The parameters of one instance are not tried
+ * together: a module may take one number where two of them are given
+ * and another where one of the two is. That is two calls of the setup
+ * code for a parameter, once in an analysis, and one more for an
+ * instance, which is set up before the first of its parameters is
+ * tried: `set_up` is the instance that was. Returns 0 for a parameter
+ * that makes the instance another one: the value that the instance
+ * works with is not known, and the caller leaves the parameter out. */
+static int
+sens_value_holds(sgen *sg, CKTcircuit *ckt, GENinstance **set_up)
+{
+    if (sg->is_instparam || !DEVices[sg->dev]->DEVpublic.registry_entry)
+        return 1;
+
+    /* as the setup code leaves it, before anything is given */
+    if (*set_up != sg->instance) {
+        *set_up = sg->instance;
+        (void) sens_temp(sg, ckt);
+    }
+
+    return !given_differs(sg, ckt);
+}
+#endif
+
 /* Get parameter value */
 int
 sens_getp(sgen* sg, CKTcircuit* ckt, IFvalue* val)
@@ -1661,6 +1803,17 @@ sens_getp(sgen* sg, CKTcircuit* ckt, IFvalue* val)
             error = fn(ckt, sg->model, pid, val);
         else
             return 1;
+#ifdef OSDI
+        /* The value that the analysis moves is the one that the
+         * instance works with, which it has alone with its model here.
+         * A Verilog-A instance can have a value of its own for a
+         * parameter of its model, and the model then answers another
+         * one: see sens_inst_value(). The first load is one with the
+         * value of the instance and the second one with that value
+         * moved, which the model is given. */
+        if (!error)
+            (void) sens_inst_value(sg, ckt, val);
+#endif
     }
 
     if (error) {

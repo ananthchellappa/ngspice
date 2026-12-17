@@ -712,6 +712,32 @@
 ## beside w; behind alter of w, behind altermod of p and behind reset; on
 ## one thread and on three, with KLU and with Sparse. Its .expect file
 ## holds that altermod refuses w, which is no parameter of the model.
+##
+## sens-kept.cmd is for the sensitivity to such a parameter. The analysis
+## asked the model for its value, 2, where the instance works with 8, and
+## had the effect of a step from 8 to 2.000002 for the sensitivity: 3e6
+## where -1 is right (doc/codex/issues/0122). It fails on a ngspice that
+## does not ask the instance, which a library of OpenVAF-Reloaded from
+## d6a432af on answers (pdep_inst.osdi and pkept_compact.osdi; README).
+## It holds the six instances of instparam-default.cir at DC and at two
+## frequencies, the circuit behind the analyses, a second analysis, a
+## second parameter that reads the first, one that reads an integer, a
+## plain parameter beside them, a .sens card and two threads, with KLU
+## and with Sparse.
+##
+## sens-kept-leftout.cmd is for a library that hands out no value,
+## pdep_compact.osdi, and for a parameter that a module replaces where
+## it is not given: pk_given of pkept.va, pk_both, whose library hands
+## out a value for it that the module does not work with, and pk_pair,
+## which is another one where the parameter alone is given and not
+## where a second one is given with it. It fails on a ngspice that
+## works such a parameter out, on one that makes no trial where the
+## library hands out a value, on one that tries the parameters of an
+## instance together, and on one that leaves out a parameter whose
+## instance works with the value of its model. It holds that the
+## parameter is not in the plot, that one line says so for an analysis,
+## also for one of two frequencies, and none where the words of the
+## command name no such parameter, and that the circuit is what it was.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -768,7 +794,8 @@ TESTS = \
 	simparamstr-threads.cmd simparamstr-unknown.cmd \
 	save-flow.cmd \
 	noise-negative.cmd \
-	instparam-default.cmd
+	instparam-default.cmd \
+	sens-kept.cmd sens-kept-leftout.cmd
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
@@ -944,7 +971,10 @@ EXTRA_DIST = \
 	noise-negative-sp.cmd noise-negative-sp.cir \
 	noise-negative-sp.once noise-negative-sp.absent \
 	pdep.va pdep_compact.osdi \
-	instparam-default.cir instparam-default.expect
+	instparam-default.cir instparam-default.expect \
+	pdep_inst.osdi pkept.va pkept_compact.osdi \
+	sens-kept.cir sens-kept-card.cir sens-kept-given.cir \
+	sens-kept-both.cir sens-kept-pair.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
@@ -952,14 +982,17 @@ EXTRA_DIST = \
 # the first four threads-*.cmd and simparamstr-threads.cmd that of
 # 'version -f'. sweep-switch-file.cmd writes the two files of its tables.
 # sched-switch-none.cmd reads the report of 'rusage equations' from a file,
-# instparam-default.cmd that of 'version -f'.
+# instparam-default.cmd that of 'version -f'. sens-kept.cmd reads the list
+# of the vectors of a plot from a file, and sens-kept-leftout.cmd that and
+# what each of its analyses printed.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	save-text-array.raw threads-results.raw \
 	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp \
 	simparamstr-threads.tmp \
 	sweep-switch-file.tbl Sweep-Switch-File-2.tbl \
 	sched-switch-none.tmp \
-	instparam-default.tmp tie-many.tmp
+	instparam-default.tmp tie-many.tmp \
+	sens-kept.tmp sens-kept-leftout-*.tmp
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

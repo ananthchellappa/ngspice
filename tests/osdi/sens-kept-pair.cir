@@ -1,0 +1,15 @@
+* tests/osdi: a model parameter that the module replaces where it alone is given
+* pk_pair of pkept.va draws bi^2 * a1 ampere at 1 V. bi is b1 where a
+* card gives b1, 5 * a1 where a card gives a1 and not b1, and 3 where no
+* card gives either. The models answer 1 for a1 and 3 for b1. Each
+* instance has a source of 1 V of its own.
+*   np1  no parameter on the card: bi is 3, 9 A. With a1 alone given it
+*        would be 5, and with both given 3 again
+*   np2  b1 = 3 on the model card: bi is 3, 9 A, whatever else is given
+vp1 pa1 0 1
+vp2 pa2 0 1
+.model kp pk_pair
+.model kr pk_pair b1=3
+np1 pa1 kp
+np2 pa2 kr
+.end

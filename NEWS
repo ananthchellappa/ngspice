@@ -432,6 +432,39 @@ Ngspice-47, June ??, 2026
       analysis has the operating point of a circuit whose code models
       have no output offset, since tf does not tell them either.
       doc/codex/issues/0125-sens-never-tells-the-code-models-of-xspice-which-analysis-runs.md
+    + sens has the sensitivity to a model parameter of a Verilog-A
+      module at the value that the instance works with. A model
+      parameter whose default reads an instance parameter, p = 2 * w,
+      is another number in each instance, and the model answers one
+      for all of them: with w = 4 the instance works with 8 and the
+      model answers 2. sens stepped from the 2 and had the effect of
+      a step from 8 to 2.000002 for the sensitivity, 3e6 where -1 is
+      right, without a message, at DC and in sens ... ac, from the
+      command and from a .sens card, with KLU and with Sparse. A
+      library that OpenVAF-Reloaded compiles from its commit d6a432af
+      on hands out the value of the instance, and sens steps from it;
+      a second parameter that reads the first, and one that reads an
+      integer, are right with it too. For each model parameter of a
+      Verilog-A module sens now tries what giving it does, with the
+      value unchanged: where the module sets the instance up as
+      another one, the instance does not work with the value that sens
+      has, and the parameter is left out of the plot with one warning,
+      "sens: no sensitivity is worked out for <n> model parameter(s)
+      of Verilog-A modules; they are left out of the result (the first
+      of them is <instance>:<parameter>)". So it is with a library of
+      an older compiler, which hands out nothing, for an instance that
+      does not work with the value of its model: compile such a module
+      again for the number. And so it is, with any library, for a
+      parameter that the module replaces by another number where no
+      card gives it; a card that gives it has it worked out. The trial
+      is two calls of the module's setup code for a parameter, once in
+      an analysis, and no load. A parameter that the card gives, an
+      instance at the defaults, a plain model parameter and every
+      built-in device have what they had. Not cured: a module that
+      replaces a parameter which is not given by a number that it
+      works out from a voltage, in its analog block, still has a wrong
+      sensitivity to it without a message.
+      doc/codex/issues/0122-the-sensitivity-to-a-model-parameter-whose-default-reads-an-instance-parameter-is-wrong.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

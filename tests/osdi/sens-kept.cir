@@ -1,0 +1,25 @@
+* tests/osdi: model parameters that an instance has a value of its own for
+* The modules of pkept.va, each with a source of 1 V of its own at each
+* terminal: the current of the source is minus what the module draws.
+*   nc1  pk_chain, w = 4 on the model card: fixed 8 and next 24, so
+*        64 A at a and 576 A at b
+*   nc2  pk_chain, fixed = 5 on the model card and w = 3 on the instance
+*        line: fixed 5 and next 15, so 25 A at a and 225 A at b
+*   ni1  pk_int, nf = 3 on the instance line: ni 6 and g 3, so 54 A
+*   nq1  pk_plain, w = 4 on the instance line and the q of the model, 3:
+*        36 A
+vca1 ca1 0 dc 1 ac 1
+vcb1 cb1 0 dc 1 ac 1
+vca2 ca2 0 1
+vcb2 cb2 0 1
+vi1 ia1 0 1
+vq1 qa1 0 1
+.model kc pk_chain w=4
+.model kd pk_chain fixed=5
+.model ki pk_int
+.model kq pk_plain
+nc1 ca1 cb1 kc
+nc2 ca2 cb2 kd w=3
+ni1 ia1 ki nf=3
+nq1 qa1 kq w=4
+.end

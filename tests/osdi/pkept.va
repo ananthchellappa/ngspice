@@ -1,0 +1,135 @@
+// Parameters of the model that an instance has a value of its own for,
+// for the tests of what the sensitivity analysis takes for the value of
+// such a parameter. The default of a parameter is worked out with the
+// values that the other parameters have, so a parameter of the model
+// whose default reads a parameter of the instance is another number in
+// each instance, unless a card gives it. Each module has a current that
+// is not linear in the parameter: its derivative says at which value it
+// was taken. Not devices.
+
+`include "disciplines.vams"
+
+// A second parameter of the model whose default reads the first:
+// fixed is 2 * w and next is 3 * fixed where no card gives them. With
+// 1 V at each terminal the current into a is fixed^2 ampere and the
+// current into b is next^2 ampere. fv and nv are the two numbers as
+// output variables of the instance.
+module pk_chain(a, b);
+    inout a, b;
+    electrical a, b;
+    (* type = "instance" *) parameter real w = 1;
+    parameter real fixed = 2 * w;
+    parameter real next = 3 * fixed;
+    (* desc = "fixed as the evaluation had it" *) real fv;
+    (* desc = "next as the evaluation had it" *) real nv;
+    analog begin
+        fv = fixed;
+        nv = next;
+        I(a) <+ V(a) * fixed * fixed;
+        I(b) <+ V(b) * next * next;
+    end
+endmodule
+
+// An integer parameter of the model whose default reads an integer
+// parameter of the instance, ni = 2 * nf, and a real one whose default
+// reads that, g = 0.5 * ni. With 1 V at the terminal the current is
+// g^2 * ni ampere. iv and gv are the two numbers as output variables.
+module pk_int(a);
+    inout a;
+    electrical a;
+    (* type = "instance" *) parameter integer nf = 1;
+    parameter integer ni = 2 * nf;
+    parameter real g = 0.5 * ni;
+    (* desc = "ni as the evaluation had it" *) real iv;
+    (* desc = "g as the evaluation had it" *) real gv;
+    analog begin
+        iv = ni;
+        gv = g;
+        I(a) <+ V(a) * g * g * ni;
+    end
+endmodule
+
+// A parameter of the model with a plain default, beside a parameter of
+// the instance: every instance works with the q of its model. With 1 V
+// at the terminal the current is q^2 * w ampere.
+module pk_plain(a);
+    inout a;
+    electrical a;
+    (* type = "instance" *) parameter real w = 1;
+    parameter real q = 3;
+    analog begin
+        I(a) <+ V(a) * q * q * w;
+    end
+endmodule
+
+// A parameter of the model with a plain default that the module does not
+// work with where no card gives it: it takes 3 * w then. The model
+// answers 2 for q, and an instance whose w is 4 works with 12. With 1 V
+// at the terminal the current is the square of that number, which qv
+// shows as an output variable.
+module pk_given(a);
+    inout a;
+    electrical a;
+    (* type = "instance" *) parameter real w = 1;
+    parameter real q = 2;
+    real qi;
+    (* desc = "what the evaluation had in the place of q" *) real qv;
+    analog begin
+        if ($param_given(q))
+            qi = q;
+        else
+            qi = 3 * w;
+        qv = qi;
+        I(a) <+ V(a) * qi * qi;
+    end
+endmodule
+
+// A parameter of the model whose default reads a parameter of the
+// instance, so that a library hands out the value of the instance for
+// it, and that the module does not work with where no card gives it: it
+// takes 3 * w then. An instance whose w is 4 has 8 for p and works with
+// 12. With 1 V at the terminal the current is the square of the number
+// that the module works with, which xv shows as an output variable.
+module pk_both(a);
+    inout a;
+    electrical a;
+    (* type = "instance" *) parameter real w = 1;
+    parameter real p = 2 * w;
+    real x;
+    (* desc = "what the evaluation had in the place of p" *) real xv;
+    analog begin
+        if ($param_given(p))
+            x = p;
+        else
+            x = 3 * w;
+        xv = x;
+        I(a) <+ V(a) * x * x;
+    end
+endmodule
+
+// Two plain parameters of the model, of which the second is replaced by
+// what the first is given as: the module works with b1 where a card
+// gives b1, with 5 * a1 where a card gives a1 and not b1, and with 3
+// where no card gives either. So an instance is as with neither given
+// once both are given the values that the model answers, 1 and 3, and
+// it is another one with a1 alone given. With 1 V at the terminal the
+// current is bi^2 * a1 ampere, where bi is the number in the place of
+// b1, which bv shows as an output variable.
+module pk_pair(a);
+    inout a;
+    electrical a;
+    parameter real a1 = 1;
+    parameter real b1 = 3;
+    real bi;
+    (* desc = "what the evaluation had in the place of b1" *) real bv;
+    analog begin
+        if ($param_given(b1))
+            bi = b1;
+        else if ($param_given(a1))
+            bi = 5 * a1;
+        else
+            bi = 3;
+        bv = bi;
+        I(a) <+ V(a) * bi * bi * a1;
+    end
+endmodule

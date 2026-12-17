@@ -1,0 +1,10 @@
+* tests/osdi: a .sens card for a model parameter that follows the instance
+* nc1 of sens-kept.cir alone: pk_chain of pkept.va with w = 4 on the model
+* card, so fixed is 8 and next is 24, and the current of the source at b
+* is -next^2 ampere.
+vca1 ca1 0 1
+vcb1 cb1 0 1
+.model kc pk_chain w=4
+nc1 ca1 cb1 kc
+.sens i(vcb1)
+.end

@@ -1,0 +1,15 @@
+* tests/osdi: a model parameter with a value in the instance that the module does not work with
+* pk_both of pkept.va has p = 2 * w, so that the library hands out a p
+* for each instance. The module draws the square of p ampere at 1 V
+* where a card gives p, and the square of 3 * w where none does. Each
+* instance has a source of 1 V of its own.
+*   nk1  w = 4 on the instance line, p on no card: p is 8 by the
+*        library and 2 by the model, and the module works with 12, 144 A
+*   nk2  p = 7 on the model card, w = 4 on the instance line: 49 A
+vk1 ka1 0 1
+vk2 ka2 0 1
+.model kk pk_both
+.model kl pk_both p=7
+nk1 ka1 kk w=4
+nk2 ka2 kl w=4
+.end

@@ -189,6 +189,26 @@ extern int OSDIask(CKTcircuit *ckt, GENinstance *instPtr, int id,
   uint32_t flags = ACCESS_FLAG_READ;
   if (id < (int)descr->num_instance_params) {
     flags |= ACCESS_FLAG_INSTANCE;
+  } else if (id < (int)descr->num_params) {
+    /* A parameter of the model. The table of the instance does not have
+     * it, so no command asks an instance for one. The sensitivity
+     * analysis does (sens_getp() in cktsens.c), for the value that this
+     * instance works with: a parameter of the model whose default reads
+     * a parameter of the instance, p = 2 * w, is another number in each
+     * instance, and the model has one for all of them. A library that
+     * keeps such a parameter in the instance hands that value out where
+     * it is asked for the instance without ACCESS_FLAG_SET, and has
+     * NULL for a parameter that it keeps in the model alone. A library
+     * of an older compiler has NULL for every parameter of the model.
+     * The pointer holds from the setup code of the instance to the next
+     * change of a parameter. NULL is no value of the instance: who asks
+     * has the value of the model from OSDImAsk(). */
+    void *kept = descr->access(inst, model, (uint32_t)id,
+                               ACCESS_FLAG_READ | ACCESS_FLAG_INSTANCE);
+    if (!kept) {
+      return (E_BADPARM);
+    }
+    return osdi_read_param(kept, value, id, descr);
   }
 
   void *src = descr->access(inst, model, (uint32_t)id, flags);

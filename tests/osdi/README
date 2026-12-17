@@ -899,12 +899,16 @@ cannot read the p of an instance. So @model[p] and showmod have the p
 of the model, 2 for every model of the deck that does not give p, where
 the instances work with 8, 2 and 6; the module shows the number of the
 instance in pv, and the test reads that and the current.
-The sensitivity analysis takes the p of the model for the one the
-instance works with, and its sensitivity to p is wrong for n1, n2, n4
-and n5: that is open, doc/codex/issues/0122, and no test holds it. With
+The sensitivity analysis took the p of the model for the one the
+instance works with, and its sensitivity to p was wrong for n1, n2, n4
+and n5 (doc/codex/issues/0122). With this library it cannot know the p
+of an instance, finds out that the instance does not work with the p of
+its model, and leaves the parameter out with a warning:
+sens-kept-leftout.cmd holds that, and pdep_inst.osdi below is the same
+source from a compiler that hands the value out. With
 a library
-that takes the p of the model for every instance the test fails at its
-first check. One was made to see that, with the same compiler, of
+that takes the p of the model for every instance instparam-default.cmd
+fails at its first check. One was made to see that, with the same compiler, of
 pdep.va with "parameter real p = 2;" in the place of the default that
 reads w, and is not kept: n1 has w = 4 and p = 2 there, the numbers
 that a library of the compiler's commit 8ea6a5ae had for the module of
@@ -921,6 +925,116 @@ src/spicelib/parser/inpdpar.c). OSDImParam() takes the parameters of
 the model alone, and so does altermod: 'altermod <model> w = 5' is
 refused with "Error: no such parameter w.", which the .expect file of
 the test holds, and changes nothing.
+
+pdep_inst.osdi and pkept_compact.osdi are the libraries of sens-kept.cmd,
+and pkept_compact.osdi is one of the two of sens-kept-leftout.cmd, whose
+other one is pdep_compact.osdi above. They are built of pdep.va, the
+source of pdep_compact.osdi, and of pkept.va, with the compiler of the
+fork, without '-s':
+
+    openvaf-r --target_cpu generic -o pdep_inst.osdi pdep.va
+    openvaf-r --target_cpu generic -o pkept_compact.osdi pkept.va
+
+They are built here with a binary that was given as a build of that
+compiler's commit d6a432af (it prints "OpenVAF-Reloaded
+20260616-349-gd6a432af" for --version) and has the sha256
+b2ff1e375392796a274c4274d7f151a583c7462d234dfc9d88161131486eee26. Two
+builds of each, in two directories of different names, are the same
+bytes: pdep_inst.osdi 26736 bytes (sha256
+3df14c0ba79050480ec6e72a1b353e2cd411eb19be1f2c125fddc5f9b3e5c34b) and
+pkept_compact.osdi 51920 bytes (sha256
+863ede8b7c2d0a81cdfdb1929363f7d61f08138035c38ead0e8b1fa5d74a9478). The
+compiler has no warning for either source. A library has the name of
+its file in it, without the directory and without '.osdi', so
+pdep_inst.osdi is other bytes than the same source built as
+pdep_compact.osdi by the same compiler (sha256
+3a4a9fa4494fea578139192afbc2b32779902b276af476bea69d053b2790cc9a, not
+kept): the name after '-o' has to be the one above. Each file has the
+mode 755 and says OSDI 0.5, pdep_inst.osdi with one descriptor of 416
+bytes and pkept_compact.osdi with six; neither needs anything of
+another library (nm -D --undefined-only), strings -a finds no name of
+a directory in them, and objdump finds no VEX- or EVEX-encoded
+instruction.
+
+What the two tests need of the files is what that compiler has from
+its commit d6a432af on, and none before it: access(inst, model, id,
+ACCESS_FLAG_INSTANCE), without ACCESS_FLAG_SET, returns a pointer to
+the value that this instance works with, for a parameter of the model
+that the module keeps in each instance, one whose default reads a
+parameter of the instance. For a parameter that the module keeps in the
+model alone it returns NULL, as every library before it does for every
+parameter of a model: of the 174 parameters of the models in the 53
+libraries of this directory that were there before these two, none had
+an answer. The descriptor has no mark for such a parameter, and the
+OSDI version and the size of the descriptor are as before: the call is
+the only way to know. It was read with a few lines of C that load a
+file with dlopen() and call it as the loader does, with instance and
+model data that start as zero and w = 4 written into the instance:
+
+    library             module    parameter  the model  the instance
+    pdep_compact.osdi   pdep      p          2          NULL
+    pdep_inst.osdi      pdep      p          2          8, at byte 64
+    pkept_compact.osdi  pk_chain  fixed      2          8, at byte 64
+    pkept_compact.osdi  pk_chain  next       6          24, at byte 72
+    pkept_compact.osdi  pk_int    ni         2          2, an int32
+    pkept_compact.osdi  pk_int    g          1          1
+    pkept_compact.osdi  pk_plain  q          3          NULL
+    pkept_compact.osdi  pk_given  q          2          NULL
+    pkept_compact.osdi  pk_both   p          2          8, at byte 56
+    pkept_compact.osdi  pk_pair   a1         1          NULL
+    pkept_compact.osdi  pk_pair   b1         3          NULL
+
+(pk_int has no w: its nf was left at 1.) Before the first call of
+setup_instance the pointer shows 0. With ACCESS_FLAG_SET beside
+ACCESS_FLAG_INSTANCE, and without an instance, the call returns NULL
+for these parameters. The sensitivity analysis asks so through
+OSDIask() (src/osdi/osdiparam.c), for the one instance that it has
+alone with its model, and steps from that value.
+
+pkept.va has six modules, each with a current that is not linear in
+its parameter, so that a sensitivity says at which value it was taken.
+pk_chain has a second parameter of the model whose default reads the
+first, fixed = 2 * w and next = 3 * fixed, and draws fixed^2 ampere at
+a and next^2 ampere at b. pk_int has an integer, ni = 2 * nf, whose
+default reads an integer parameter of the instance, and a real one that
+reads it, g = 0.5 * ni; it draws g^2 * ni ampere. pk_plain has a plain
+parameter of the model, q = 3, beside w, and draws q^2 * w ampere.
+pk_given has a plain parameter of the model that it does not work with
+where no card gives it: it takes 3 * w then, in the code that sets the
+instance up, and draws the square of that. No library hands out a
+value for a parameter like this one: the model answers 2, and an
+instance with w = 4 works with 12. pk_both is pk_given with p = 2 * w
+in the place of the plain default: the library hands out a p for each
+instance, 8 with w = 4, and the instance works with 12 all the same
+where no card gives p. pk_pair has two plain parameters of the model,
+a1 = 1 and b1 = 3, and draws bi^2 * a1 ampere, where bi is b1 where a
+card gives b1, 5 * a1 where a card gives a1 and not b1, and 3 where no
+card gives either: an instance without either is the same once both
+are given as the model answers them, and another one once a1 alone is.
+
+How the analysis knows that an instance does not work with the value
+that it has for a parameter of the model, which is the one that the
+library hands out for the instance and the one that the model answers
+where it hands out nothing: it gives the model that value, unchanged,
+has the module set the instance up, and holds what the instance holds
+then against what it held (given_differs() in
+src/spicelib/analysis/cktsens.c), for each parameter alone, as it gives
+the model each parameter alone for its second load. That was tried
+with a few lines of C that call a library so, on every real parameter
+of every model of the 53 libraries, with the parameters of the instance
+at their defaults: all 134 leave the instance as it was. Of the two
+libraries above, with w = 4, the instance is the same for p of pdep in
+pdep_inst.osdi, given the 8 of the instance, for fixed, next, g and the
+q of pk_plain, and for b1 of pk_pair; it is another one for p of pdep
+in pdep_compact.osdi, given the 2 of the model, for q of pk_given, for
+p of pk_both, given the 8 of the instance, and for a1 of pk_pair. With
+a1 and b1 of pk_pair both given, the instance is the same.
+sens-kept-leftout.cmd needs that pdep_compact.osdi has no answer for p,
+that pkept_compact.osdi has one for the p of pk_both, and that pk_given,
+pk_both and pk_pair take their other value in the setup code: with a
+library that worked it out in the evaluation the instance would be the
+same, the parameter would be worked out, and the test would fail in its
+parts B, C and D.
 
 sensapart_compact.osdi is the library of sens-apart.cmd,
 sens-terminal.cmd, sens-ring.cmd, sens-unworked.cmd, sens-lean.cmd,
@@ -2289,6 +2403,42 @@ What the tests hold
                               threads, in an operating point and at
                               every timepoint of a transient; with KLU
                               and with Sparse
+    sens-kept.cmd             the sensitivity to such a parameter is
+                              the derivative at the value that the
+                              instance works with, where the library
+                              hands that out: -1 for p of each of the
+                              six instances of instparam-default.cir,
+                              at DC and at two frequencies; the
+                              circuit is what it was behind the
+                              analyses and a second one has the same
+                              numbers; a second parameter whose
+                              default reads the first, a real one that
+                              reads an integer, a plain one beside
+                              them and one that the card gives, in
+                              modules that are not linear in them; no
+                              vector for an integer; a .sens card; on
+                              two threads; with KLU and with Sparse
+    sens-kept-leftout.cmd     where the library hands out no value, a
+                              model parameter that the instance does
+                              not work with as its model answers it is
+                              left out of the plot, and one line says
+                              so, with the number of them and the
+                              first: once for an analysis, also for
+                              one of two frequencies, and not where
+                              the words of the command name no such
+                              parameter; an analysis that names
+                              nothing else leaves no plot; the
+                              parameter of an instance at the default
+                              and one that the card gives are worked
+                              out; the circuit is what it was; the
+                              same for a parameter that a module
+                              replaces where it is not given, for one
+                              that the library hands out a value for
+                              which the module does not work with, and
+                              for one that makes the instance another
+                              one where it alone is given and not
+                              where a second one is given with it;
+                              with KLU and with Sparse
 
 A message that is not freed
 ---------------------------

@@ -1,0 +1,14 @@
+* tests/osdi: a model parameter that the module does not work with unless a card gives it
+* pk_given of pkept.va draws the square of q ampere at 1 V where a card
+* gives q, and the square of 3 * w where none does. The model answers 2
+* for q then, its plain default. Each instance has a source of 1 V of its
+* own.
+*   ng1  w = 4 on the instance line, q on no card: works with 12, 144 A
+*   ng2  q = 7 on the model card, w = 4 on the instance line: 49 A
+vg1 ga1 0 1
+vg2 ga2 0 1
+.model kg pk_given
+.model kh pk_given q=7
+ng1 ga1 kg w=4
+ng2 ga2 kh w=4
+.end
