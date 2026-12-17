@@ -443,10 +443,84 @@
 ## of ap_term, a tie between two terminals, between the same two nodes:
 ## the one that is not moved is a tie still. Every part passed on the
 ## ngspice that it was written on; the head of the file says which
-## ngspice each would fail on. It does not hold the r of one ap_term
-## alone, for which the analysis has 0, nor the r of ap_eval in
-## 'sens ... ac', for which it has 0 as well: both are open,
-## doc/codex/issues/0118.
+## ngspice each would fail on. It does not hold the r of ap_eval in
+## 'sens ... ac', for which the analysis has 0: that is open,
+## doc/codex/issues/0118. sens-apart.absent and sens-collapse.absent
+## hold that none of their parameters is said to be not worked out.
+##
+## sens-terminal.cmd is for a parameter whose value in the deck makes a
+## module a tie between two terminals, two nodes of the circuit that a
+## branch of 0 V of the simulator holds together: ap_term. The effect of
+## its r is a voltage across that branch, r times its current. It fails
+## on a ngspice that takes the load of the instance with r moved for the
+## effect of r, which is 0: behind a resistor of the deck, at a source,
+## behind a current source, with a terminal at the reference node, and
+## for two instances in series on one thread and on three, each value to
+## 1e-9 of the one worked out by hand, at DC and at two frequencies,
+## with KLU and with Sparse. It holds the 0 where that is the value:
+## both terminals at one node of the deck, two instances between the
+## same two nodes, three in a ring, an ap_term beside a tie_res of
+## tieres.va that leans on its branch, and two arms of a star with a
+## third instance across their ends. It fails on a ngspice that takes
+## the current of a branch for that of the instance which has the
+## branch, whatever leans on it, and on one that has 0 for every
+## instance of a group of nodes in which one has no branch of its own:
+## the third instance of part G is in series with the other two, and
+## the third arm of the star of part J is not on the way between the
+## ends of the other two. Part K holds the value where the module has a
+## resistor at one node of its tie, ap_row with one of its two
+## resistances at 0, for which a ngspice that loads the instance has
+## the rounding of that load, 3.3 mV per Ohm where -0.375 is right.
+##
+## sens-lean.cmd is the same for a tie whose branch is the module's own,
+## tie_res of tieres.va, which the loads follow: the load of the
+## instance with r moved is the current of the branch through r, and
+## that is the value where the instance is alone between its two nodes.
+## It fails on a ngspice that takes that load for the effect of r where
+## another instance leans on the branch, two tie_res or a tie_res and an
+## ap_term between the same two nodes: -0.75 mV per Ohm where 0 is
+## right. It holds the value of one tie_res alone and of one in series
+## with two that lean on each other, and fails there on a ngspice that
+## has 0 for every instance whose branch is its module's own.
+## tieres_cur.osdi is loaded ahead of sensapart_compact.osdi in it, so
+## that tie_res is set up first and has the branch; part I of
+## sens-terminal.cmd has the two libraries the other way round.
+##
+## tie-many.cmd is for the time that the setup takes where many
+## instances are a tie between the same two nodes: 40000 ap_term from
+## one node to the reference node, written as subcircuits of ten. All
+## but one find their two nodes joined, and the setup says of the
+## branches on the way between them that another instance leans on
+## them, once for all of them. The operating point is to take no longer
+## than ten times that of the same 40000 with a node of its own each,
+## which has 80002 unknowns in the place of 3, and two seconds. It fails
+## on a ngspice that looks for the way once for each such instance,
+## over all the instances and branches of the circuit: 45 s to 75 s
+## against 0.2 s to 0.3 s on the machine that it was written on. Both
+## times are read from 'rusage totalcputime' in the one run.
+##
+## sens-ring.cmd is for three ties in a ring inside a module, with a
+## parameter of its own under each: rp_ring. With one moved the other
+## two hold the nets together, and 0 is the value of each. It fails on a
+## ngspice that loads the instance with the moved value, which has 1e6 S
+## between two nets of one node there and prints the rounding of that
+## load, 0.056 V per Ohm where the 1 kOhm of the deck has -0.0004.
+##
+## sens-unworked.cmd is for a tie that the moved value takes away and
+## whose effect the analysis does not work out: one parameter under the
+## three ties of a ring (rp_one), a tie among three terminals in a row
+## (ap_row), and a tie between two terminals in a circuit that has a
+## branch which a sweep of the temperature switches. The parameter has 0,
+## with no rounding of a load in it, and one warning in an analysis,
+## which names the instance, the module and the parameter:
+## sens-unworked.once has each line, once, also for an ac analysis of
+## two frequencies, and sens-unworked.absent that no other parameter and
+## no other device has one. A parameter with which the module has
+## nothing in the place of its ties (rp_open) has 0 and no warning. Each
+## analysis has a circuit of its own, written line by line, so that its
+## instance has a name of its own. It fails on a ngspice that loads the
+## instance, which has a number of the size of 0.07 and no line, and on
+## one that has the 0 and says nothing.
 ##
 ## sweep-switch.cmd is for a sweep of the temperature across the point at
 ## which a module switches a tie. The modules are asked ahead of the
@@ -666,7 +740,8 @@ TESTS = \
 	collapse-branch-name.cmd collapse-branch-loop.cmd \
 	tie-source.cmd tie-source-cur.cmd \
 	collapse-temp.cmd collapse-temp-up.cmd sens-collapse.cmd \
-	sens-apart.cmd \
+	sens-apart.cmd sens-terminal.cmd sens-ring.cmd sens-unworked.cmd \
+	sens-lean.cmd tie-many.cmd \
 	sweep-switch.cmd sweep-switch-file.cmd \
 	sched-switch-step.cmd sched-switch-ramp.cmd sched-switch-charge.cmd \
 	sched-switch-resume.cmd sched-switch-none.cmd sched-switch-hand.cmd \
@@ -807,10 +882,20 @@ EXTRA_DIST = \
 	collapse-temp-stop-two.cir collapse-temp-stop-res.cir \
 	collapse-temp-stop-same.cir \
 	sens-collapse.cir sens-collapse-two.cir sens-collapse-ref.cir \
+	sens-collapse.absent \
 	sensapart.va sensapart_compact.osdi \
 	sens-apart-rev.cir sens-apart-ref.cir sens-apart-two.cir \
 	sens-apart-inner.cir sens-apart-cap.cir sens-apart-eval.cir \
-	sens-apart-pair.cir sens-apart-chain.cir \
+	sens-apart-pair.cir sens-apart-chain.cir sens-apart.absent \
+	sens-terminal.cir sens-terminal-src.cir sens-terminal-cur.cir \
+	sens-terminal-ref.cir sens-terminal-same.cir sens-terminal-two.cir \
+	sens-terminal-lean.cir sens-terminal-ring.cir sens-terminal.absent \
+	sens-terminal-star.cir sens-terminal-row.cir \
+	sens-lean-two.cir sens-lean-mix.cir sens-lean-one.cir \
+	sens-lean-way.cir sens-lean.absent \
+	tie-many-same.cir tie-many-own.cir \
+	sens-ring.cir sens-ring.absent \
+	sens-unworked.once sens-unworked.absent \
 	sweep-switch-par.cir sweep-switch-fix.cir sweep-switch-ref.cir \
 	sweep-switch-ns.cir sweep-switch-twice.cir \
 	sweep-switch-run.cir sweep-switch-noise.cir sweep-switch.absent \
@@ -856,7 +941,7 @@ CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	simparamstr-threads.tmp \
 	sweep-switch-file.tbl Sweep-Switch-File-2.tbl \
 	sched-switch-none.tmp \
-	instparam-default.tmp
+	instparam-default.tmp tie-many.tmp
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

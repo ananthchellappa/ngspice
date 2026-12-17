@@ -1,0 +1,30 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The warning for a parameter whose tie the sensitivity analysis does not
+# work out: one line for a parameter of an instance in an analysis. Each
+# analysis of the test has a circuit of its own, whose instance has the
+# name of the analysis and of the solver.
+#
+# A. r of rp_one, one parameter under the three ties of a ring: the DC
+# analysis, and the ac analysis, which has two frequencies and one line.
+^Warning: ndklu: module rp_one: the sensitivity to r is not worked out, and 0 is given for it\.$
+^Warning: naklu: module rp_one: the sensitivity to r is not worked out, and 0 is given for it\.$
+^Warning: ndsparse: module rp_one: the sensitivity to r is not worked out, and 0 is given for it\.$
+^Warning: nasparse: module rp_one: the sensitivity to r is not worked out, and 0 is given for it\.$
+#
+# B. r1 and r2 of ap_row, three terminals tied in a row: a line for each
+# of the two parameters in each analysis.
+^Warning: nrdklu: module ap_row: the sensitivity to r1 is not worked out, and 0 is given for it\.$
+^Warning: nrdklu: module ap_row: the sensitivity to r2 is not worked out, and 0 is given for it\.$
+^Warning: nraklu: module ap_row: the sensitivity to r1 is not worked out, and 0 is given for it\.$
+^Warning: nraklu: module ap_row: the sensitivity to r2 is not worked out, and 0 is given for it\.$
+^Warning: nrdsparse: module ap_row: the sensitivity to r1 is not worked out, and 0 is given for it\.$
+^Warning: nrdsparse: module ap_row: the sensitivity to r2 is not worked out, and 0 is given for it\.$
+^Warning: nrasparse: module ap_row: the sensitivity to r1 is not worked out, and 0 is given for it\.$
+^Warning: nrasparse: module ap_row: the sensitivity to r2 is not worked out, and 0 is given for it\.$
+#
+# C. r of ap_term in a run whose sweep of the temperature switches the
+# tie of another module.
+^Warning: nsklu: module ap_term: the sensitivity to r is not worked out, and 0 is given for it\.$
+^Warning: nssparse: module ap_term: the sensitivity to r is not worked out, and 0 is given for it\.$

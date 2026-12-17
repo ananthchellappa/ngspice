@@ -1,0 +1,12 @@
+* tests/osdi: a tie between a terminal and one that the deck has at the reference node, under a real parameter
+* nq is ap_term of sensapart.va with r = 0 and its terminal b at the
+* reference node: the branch of 0 V runs from a to that node. 1 mA into
+* a, which has 1 kOhm and 1 uF to the reference node beside the
+* instance: v(a) = 1m * r za / (r + za), which is 0 and changes by 1 mV
+* per Ohm of r at any frequency.
+ia 0 a dc 1m ac 1m
+ra a 0 1k
+ca a 0 1u
+.model mq ap_term
+nq a 0 mq r=0
+.end

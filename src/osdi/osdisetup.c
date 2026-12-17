@@ -381,6 +381,196 @@ static OsdiTie *add_tie(OsdiExtraInstData *extra, int *tied, int pos, int neg,
   return tie;
 }
 
+/* A tie of an instance for which make_ties() makes no branch: branches of
+ * 0 V join its two nodes of the circuit, `pos` and `neg`, already, and
+ * they are two nodes. Those of one setup of a module are listed, for
+ * lean_on() behind the last of its instances. */
+typedef struct OsdiLeaning {
+  const OsdiExtraInstData *own;
+  int pos;
+  int neg;
+} OsdiLeaning;
+
+typedef struct OsdiLeanings {
+  OsdiLeaning *list;
+  uint32_t num;
+  /* how many the list has room for */
+  uint32_t size;
+} OsdiLeanings;
+
+/* One tie more in the list: see OsdiLeaning. */
+static void note_leaning(OsdiLeanings *leanings, const OsdiExtraInstData *own,
+                         int pos, int neg) {
+  if (leanings->num == leanings->size) {
+    leanings->size = leanings->size ? 2 * leanings->size : 16;
+    leanings->list = TREALLOC(OsdiLeaning, leanings->list, leanings->size);
+  }
+  OsdiLeaning *leaning = &leanings->list[leanings->num++];
+  leaning->own = own;
+  leaning->pos = pos;
+  leaning->neg = neg;
+}
+
+/* The ties of `leanings` got no branch in this setup of a module, as
+ * branches of 0 V join the two nodes of each already. The branches on the
+ * way from the one node to the other carry the current of that tie from
+ * then on. Each of them that is another instance's is told so, `leant` of
+ * OsdiTie: its current is no longer that of its own tie alone, and where
+ * its instance takes that tie away the two nodes of the branch stay
+ * joined, by the rest of the way and this tie. A branch on the way that
+ * is the instance's own is not told: what the ties of one instance do to
+ * each other, note_apart() reads from its pairs.
+ *
+ * The branches that join nodes are a forest: none is made between two
+ * nodes that are joined, and one that a sweep of the temperature switches
+ * joins nothing (tied_nodes()). So there is one way between two nodes,
+ * and a branch that is made behind a tie of the list is not on the way
+ * of that tie, as it joins two trees. The ways are therefore looked for
+ * here, once behind the last instance of the module and not once for
+ * each tie, over the branches of the instances of the circuit that are
+ * set up by then.
+ *
+ * That is one pass over those instances, their branches and the unknowns
+ * of the circuit, whatever the number of the ties. A circuit can have
+ * thousands of instances that are a tie between the same two nodes. Each
+ * tree is given a root: `up` leads from a node to the branch towards the
+ * root, and `depth` counts the branches from there. The way between two
+ * nodes is climbed from both until the two meet, the deeper one first.
+ * `skip` leads from a node up over the branches that are told already
+ * (tied_node()): a branch is told once, and what a tie climbs beside
+ * those that it tells are branches of its own instance. */
+static void lean_on(CKTcircuit *ckt, const OsdiLeanings *leanings) {
+  const int nodes = ckt->CKTmaxEqNum;
+  OsdiTie **list = NULL;
+  /* the instance of each branch of the list */
+  const OsdiExtraInstData **owner = NULL;
+  int num = 0;
+
+  /* counted in the first round, listed in the second */
+  for (int round = 0; round < 2; round++) {
+    num = 0;
+    for (int type = 0; type < DEVmaxnum; type++) {
+      GENmodel *head = ckt->CKThead[type];
+      if (!head || !ft_sim->devices[type]->registry_entry) {
+        continue;
+      }
+      const OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
+      for (GENmodel *gen_model = head; gen_model;
+           gen_model = gen_model->GENnextModel) {
+        for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+             gen_inst = gen_inst->GENnextInstance) {
+          OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
+          if (!extra->is_setup) {
+            continue;
+          }
+          for (uint32_t k = 0; k < extra->num_ties; k++) {
+            if (extra->ties[k].sw) {
+              continue;
+            }
+            if (list) {
+              list[num] = &extra->ties[k];
+              owner[num] = extra;
+            }
+            num++;
+          }
+        }
+      }
+    }
+    if (!list) {
+      list = TMALLOC(OsdiTie *, num + 1);
+      owner = TMALLOC(const OsdiExtraInstData *, num + 1);
+    }
+  }
+
+  /* the branches at each node: those at the node n are at[first[n]] up to
+   * at[first[n + 1]], and fill[n] is where its next one goes */
+  int *first = TMALLOC(int, nodes + 1);
+  int *fill = TMALLOC(int, nodes + 1);
+  int *at = TMALLOC(int, 2 * num + 1);
+  for (int n = 0; n <= nodes; n++) {
+    first[n] = 0;
+  }
+  for (int e = 0; e < num; e++) {
+    first[list[e]->pos + 1]++;
+    first[list[e]->neg + 1]++;
+  }
+  for (int n = 0; n < nodes; n++) {
+    first[n + 1] += first[n];
+    fill[n] = first[n];
+  }
+  for (int e = 0; e < num; e++) {
+    at[fill[list[e]->pos]++] = e;
+    at[fill[list[e]->neg]++] = e;
+  }
+
+  /* the trees, each from its node with the smallest number. `fill` is
+   * used once more: it has the nodes of a tree in the order in which they
+   * are reached, and each is looked at from there */
+  int *up = TMALLOC(int, nodes + 1);
+  int *depth = TMALLOC(int, nodes + 1);
+  int *skip = TMALLOC(int, nodes + 1);
+  for (int n = 0; n < nodes; n++) {
+    up[n] = -1;
+    depth[n] = -1;
+    skip[n] = n;
+  }
+  for (int root = 0; root < nodes; root++) {
+    int reached = 0;
+    if (depth[root] >= 0 || first[root] == first[root + 1]) {
+      continue;
+    }
+    depth[root] = 0;
+    fill[reached++] = root;
+    for (int next = 0; next < reached; next++) {
+      int n = fill[next];
+      for (int i = first[n]; i < first[n + 1]; i++) {
+        const OsdiTie *tie = list[at[i]];
+        int other = tie->pos == n ? tie->neg : tie->pos;
+        if (depth[other] < 0) {
+          depth[other] = depth[n] + 1;
+          up[other] = at[i];
+          fill[reached++] = other;
+        }
+      }
+    }
+  }
+
+  for (uint32_t l = 0; l < leanings->num; l++) {
+    const OsdiLeaning *leaning = &leanings->list[l];
+    int a = tied_node(skip, leaning->pos);
+    int b = tied_node(skip, leaning->neg);
+    while (a != b) {
+      /* the deeper of the two is below the node at which the two meet,
+       * and the branch above it is on the way */
+      if (depth[a] < depth[b]) {
+        int temp = a;
+        a = b;
+        b = temp;
+      }
+      /* two roots, which two nodes that are joined do not come to */
+      if (up[a] < 0) {
+        break;
+      }
+      OsdiTie *tie = list[up[a]];
+      int above = tie->pos == a ? tie->neg : tie->pos;
+      if (owner[up[a]] != leaning->own) {
+        tie->leant = true;
+        skip[a] = above;
+      }
+      a = tied_node(skip, above);
+    }
+  }
+
+  tfree(skip);
+  tfree(depth);
+  tfree(up);
+  tfree(at);
+  tfree(fill);
+  tfree(first);
+  tfree(owner);
+  tfree(list);
+}
+
 /* Whether the Jacobian of the module has the entry (row, column). */
 static bool has_entry(const OsdiDescriptor *descr, uint32_t row,
                       uint32_t column) {
@@ -632,7 +822,11 @@ static void warn_reads_zero(const OsdiDescriptor *descr,
  * instance, or by a branch of another instance, of this module or of
  * another. A second branch between two such nodes is a loop of voltage
  * sources, with any current in it. `tied` has what is tied, see
- * tied_nodes(), and is made with the first instance that needs it.
+ * tied_nodes(), and is made with the first instance that needs it. The
+ * tie of this instance then flows through the branches that are there.
+ * Where its two nodes are two nodes of the circuit it is put down in
+ * `leanings`, and those of the branches that are another instance's are
+ * told so behind the last instance of the module: lean_on().
  *
  * A current of a tie that the module reads and that is not made an
  * unknown here is 0 for the module, while the branch that makes the tie
@@ -643,7 +837,8 @@ static void warn_reads_zero(const OsdiDescriptor *descr,
 static int make_ties(CKTcircuit *ckt, const OsdiDescriptor *descr, void *inst,
                      GENinstance *gen_inst, OsdiExtraInstData *extra,
                      const uint32_t *group, uint32_t connected_terminals,
-                     uint32_t *num_nodes, int **tied, uint32_t *zero_flow) {
+                     uint32_t *num_nodes, int **tied, OsdiLeanings *leanings,
+                     uint32_t *zero_flow) {
   const int *terminals = (const int *)(gen_inst + 1);
   uint32_t *node_mapping =
       (uint32_t *)(((char *)inst) + descr->node_mapping_offset);
@@ -682,6 +877,9 @@ static int make_ties(CKTcircuit *ckt, const OsdiDescriptor *descr, void *inst,
       int pos = terminals[first];
       int neg = second == UINT32_MAX ? 0 : terminals[second];
       if (tied_node(*tied, pos) == tied_node(*tied, neg)) {
+        if (pos != neg) {
+          note_leaning(leanings, extra, pos, neg);
+        }
         continue;
       }
       node_mapping[flow] = (*num_nodes)++;
@@ -722,6 +920,9 @@ static int make_ties(CKTcircuit *ckt, const OsdiDescriptor *descr, void *inst,
     int pos = terminals[first];
     int neg = second == UINT32_MAX ? 0 : terminals[second];
     if (tied_node(*tied, pos) == tied_node(*tied, neg)) {
+      if (pos != neg) {
+        note_leaning(leanings, extra, pos, neg);
+      }
       continue;
     }
 
@@ -1092,6 +1293,8 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   uint32_t *term_group = node_repr + descr->num_nodes;
   /* the nodes of the circuit that branches of 0 V join, see make_ties() */
   int *tied = NULL;
+  /* the ties that got no branch between two nodes, see lean_on() */
+  OsdiLeanings leanings = {NULL, 0, 0};
   /* the instances of the module that have 0 for a current of a tie which
    * they read: the one that is named, its current, and how many there are */
   const GENinstance *zero_inst = NULL;
@@ -1113,6 +1316,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
     if (res) {
         fprintf(stderr, "Error in model %s\n", gen_model->GENmodName);
         errRtn = "OSDI setup_model";
+        free(leanings.list);
         free(tied);
         free(node_repr);
         free(node_ids);
@@ -1139,6 +1343,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       if (extra_inst_data->is_setup) {
         res = instance_new_matrix(matrix, entry, gen_inst, states, num_states);
         if (res) {
+          free(leanings.list);
           free(tied);
           free(node_repr);
           free(node_ids);
@@ -1172,6 +1377,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       if (res) {
           fprintf(stderr, "Error in instance (or model for instance) %s\n", gen_inst->GENname);
           errRtn = "OSDI setup_instance";
+          free(leanings.list);
           free(tied);
           free(node_repr);
           free(node_ids);
@@ -1206,13 +1412,15 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       /* the ties between its terminals, which may add to the nodes */
       uint32_t flow;
       err = make_ties(ckt, descr, inst, gen_inst, extra_inst_data, term_group,
-                      connected_terminals, &num_nodes, &tied, &flow);
+                      connected_terminals, &num_nodes, &tied, &leanings,
+                      &flow);
       /* the flags are what the module said again */
       if (extra_inst_data->sw_pairs) {
         memcpy(collapsed, extra_inst_data->setup_collapsed,
                sizeof(bool) * descr->num_collapsible);
       }
       if (err) {
+        free(leanings.list);
         free(tied);
         free(node_repr);
         free(node_ids);
@@ -1240,6 +1448,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
           error = CKTmkVolt(ckt, &tmp, gen_inst->GENname, node->name);
         }
         if (error) {
+          free(leanings.list);
           free(tied);
           free(node_repr);
           free(node_ids);
@@ -1262,6 +1471,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
         err = init_tie_matrix(matrix, extra_inst_data);
       }
       if (err) {
+        free(leanings.list);
         free(tied);
         free(node_repr);
         free(node_ids);
@@ -1288,6 +1498,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
 
         err = init_absdelay_matrix(matrix, descr, inst, extra);
         if (err) {
+          free(leanings.list);
           free(tied);
           free(node_repr);
           free(node_ids);
@@ -1312,6 +1523,7 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       extra_inst_data->swept = false;
       res = osdi_events_setup(entry, gen_inst);
       if (res) {
+        free(leanings.list);
         free(tied);
         free(node_repr);
         free(node_ids);
@@ -1335,6 +1547,12 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
     warn_reads_zero(descr, zero_inst, zero_flow, num_zero);
   }
 
+  /* the branches that the ties without one lean on */
+  if (leanings.num > 0) {
+    lean_on(ckt, &leanings);
+  }
+
+  free(leanings.list);
   free(tied);
   free(node_repr);
   free(node_ids);
@@ -1372,21 +1590,15 @@ int OSDIpzSetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   return (OK);
 }
 
-/* Whether the loads follow what the module says of its pair `pair` behind
- * the setup: it is the pair of a branch of the module among the ties of
- * the instance, which has the current of the branch at the reference
- * node, or the pair of the two ends of such a branch. The module's own
- * equation is that branch, with the tie and without it. Or it is a pair
- * that a sweep of the temperature switches, extra->sw_pairs: this setup
- * has a branch for it, see make_switches(), or the next one will have. */
-static bool pair_followed(const OsdiDescriptor *descr,
-                          const OsdiExtraInstData *extra, uint32_t pair) {
+/* The branch of the module among the ties of the instance that the pair
+ * `pair` belongs to, NULL if there is none: the pair is the one of that
+ * branch, which has the current of the branch at the reference node, or
+ * the pair of the two ends of the branch. */
+static const OsdiTie *module_branch(const OsdiDescriptor *descr,
+                                    const OsdiExtraInstData *extra,
+                                    uint32_t pair) {
   uint32_t node_1 = descr->collapsible[pair].node_1;
   uint32_t node_2 = descr->collapsible[pair].node_2;
-
-  if (extra->sw_pairs && extra->sw_pairs[pair]) {
-    return true;
-  }
 
   for (uint32_t k = 0; k < extra->num_ties; k++) {
     const OsdiTie *tie = &extra->ties[k];
@@ -1394,10 +1606,24 @@ static bool pair_followed(const OsdiDescriptor *descr,
         (tie->pair == pair ||
          (node_1 == tie->end[0] && node_2 == tie->end[1]) ||
          (node_1 == tie->end[1] && node_2 == tie->end[0]))) {
-      return true;
+      return tie;
     }
   }
-  return false;
+  return NULL;
+}
+
+/* Whether the loads follow what the module says of its pair `pair` behind
+ * the setup: it is the pair of a branch of the module among the ties of
+ * the instance, see module_branch(). The module's own equation is that
+ * branch, with the tie and without it. Or it is a pair that a sweep of
+ * the temperature switches, extra->sw_pairs: this setup has a branch for
+ * it, see make_switches(), or the next one will have. */
+static bool pair_followed(const OsdiDescriptor *descr,
+                          const OsdiExtraInstData *extra, uint32_t pair) {
+  if (extra->sw_pairs && extra->sw_pairs[pair]) {
+    return true;
+  }
+  return module_branch(descr, extra, pair) != NULL;
 }
 
 /* The branches of the module that it has at this temperature and that are
@@ -1609,34 +1835,202 @@ static bool floating_side(const OsdiDescriptor *descr, void *inst,
   return floats >= 0;
 }
 
-/* For the sensitivity analysis, which has moved a parameter of the
- * instance: `collapsed` is what the module says of its pairs with the
- * new value. A pair that the setup has made one node and that the module
- * does not join now is put down in sens_apart, and sens_moved says that
- * there is one, if a part of the module floats without it, see
- * floating_side(). That is the resistance of a compact model which is 0
- * in the deck: with the new value the module has a current between two
- * nets that are one node of the circuit. OSDIsensLoad() has what that
- * does. Not put down is a pair that the loads follow, pair_followed(),
- * and a pair of two nodes of the circuit: what the analysis has for the
- * parameter of such a one is not made right. */
-static void note_apart(const OsdiDescriptor *descr, void *inst,
-                       OsdiExtraInstData *extra, const bool *collapsed,
-                       uint32_t connected_terminals) {
-  extra->sens_moved = false;
-  if (extra->sens_apart) {
-    memset(extra->sens_apart, 0, sizeof(bool) * descr->num_collapsible);
+/* Whether the two nets of the pair `pair`, which the module joined in the
+ * setup and does not join with the moved value, are held together
+ * without that pair all the same: `collapsed` is what the module says of
+ * its pairs with that value. They are, over the other pairs that the
+ * module joined in the setup and joins still, and over terminals that
+ * the deck has at one node of the circuit or at the reference node. The
+ * moved value then puts a current between two nets that stay at one
+ * voltage, which is none: a ring of ties inside the module with a
+ * parameter of its own under each, or a tie between two terminals at one
+ * node. The pairs that the setup had are not asked: with one parameter
+ * under all the ties of a ring, each is held by the others in the setup
+ * and by nothing with the moved value. */
+static bool still_joined(const OsdiDescriptor *descr,
+                         const GENinstance *gen_inst,
+                         const OsdiExtraInstData *extra,
+                         const bool *collapsed, uint32_t connected_terminals,
+                         uint32_t pair) {
+  const int *terminals = (const int *)(gen_inst + 1);
+  /* the reference node stands behind the nodes of the module */
+  const int ref = (int)descr->num_nodes;
+  int *part = TMALLOC(int, ref + 1);
+
+  for (int n = 0; n <= ref; n++) {
+    part[n] = n;
   }
   for (uint32_t k = 0; k < descr->num_collapsible; k++) {
-    if (!extra->setup_collapsed[k] || collapsed[k] ||
-        pair_followed(descr, extra, k) ||
-        !floating_side(descr, inst, extra, connected_terminals, k, NULL)) {
+    uint32_t node_2 = descr->collapsible[k].node_2;
+    if (k == pair || !extra->setup_collapsed[k] || !collapsed[k]) {
       continue;
     }
-    if (!extra->sens_apart) {
-      extra->sens_apart = TMALLOC(bool, descr->num_collapsible);
+    part[tied_node(part, (int)descr->collapsible[k].node_1)] =
+        tied_node(part, node_2 == UINT32_MAX ? ref : (int)node_2);
+  }
+  for (uint32_t i = 0; i < connected_terminals; i++) {
+    if (terminals[i] == 0) {
+      part[tied_node(part, (int)i)] = tied_node(part, ref);
     }
-    extra->sens_apart[k] = true;
+    for (uint32_t j = 0; j < i; j++) {
+      if (terminals[j] == terminals[i]) {
+        part[tied_node(part, (int)i)] = tied_node(part, (int)j);
+        break;
+      }
+    }
+  }
+
+  uint32_t node_2 = descr->collapsible[pair].node_2;
+  bool joined = tied_node(part, (int)descr->collapsible[pair].node_1) ==
+                tied_node(part, node_2 == UINT32_MAX ? ref : (int)node_2);
+  tfree(part);
+  return joined;
+}
+
+/* What the sensitivity analysis has for the pair `pair`, which the
+ * module joined in the setup and does not join with the moved value,
+ * where neither side of it floats (floating_side()) and nothing else of
+ * the instance holds the two together (still_joined()).
+ *
+ * APART_BRANCH: the pair is the one tie of the instance between two
+ * nodes of the circuit, and a branch of 0 V of the loader that is this
+ * instance's holds the two together, given in *branch. Every other pair
+ * that the module joined in the setup is within one node of the circuit,
+ * so each side of this one is one node, and the current of the branch is
+ * the current through this tie. With the moved value that is a current
+ * through a resistance: load_branch().
+ *
+ * APART_NOTHING: as before, but another instance holds the two nodes
+ * together and still does with the value moved. Either this instance
+ * has no branch between them, which is so where make_ties() found them
+ * joined, or another instance leans on its branch (`leant`, lean_on()).
+ * Nothing changes: the parameter has 0, and that is its value.
+ *
+ * APART_UNKNOWN: anything else, of which nothing is worked out. The two
+ * nets are one node of the circuit that other pairs made one, as in a
+ * ring of ties with one parameter under all of them. The instance has
+ * another tie between two nodes of the circuit, as three terminals tied
+ * in a row have: its branches run from the first terminal of the group
+ * and not along the pairs, and the current through a pair is a sum of
+ * them. The branch between the two nodes is the module's own. Or the
+ * circuit has branches that a sweep of the temperature switches, of
+ * which one that is open may lean on the branch as an instance without
+ * a branch does (close_switches()), and no flag says so. */
+enum { APART_NOTHING, APART_BRANCH, APART_UNKNOWN };
+
+static int apart_nodes(const OsdiDescriptor *descr, void *inst,
+                       const OsdiExtraInstData *extra, uint32_t pair,
+                       const OsdiTie **branch) {
+  uint32_t first, second;
+  int pos, neg;
+  const OsdiTie *own = NULL;
+
+  pair_nodes(descr, inst, pair, &first, &second, &pos, &neg);
+  if (pos == neg) {
+    return APART_UNKNOWN;
+  }
+  for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+    int other_pos, other_neg;
+    if (k == pair || !extra->setup_collapsed[k]) {
+      continue;
+    }
+    pair_nodes(descr, inst, k, &first, &second, &other_pos, &other_neg);
+    if (other_pos != other_neg) {
+      return APART_UNKNOWN;
+    }
+  }
+
+  for (uint32_t t = 0; t < extra->num_ties && !own; t++) {
+    const OsdiTie *tie = &extra->ties[t];
+    if (!tie->sw && ((tie->pos == pos && tie->neg == neg) ||
+                     (tie->pos == neg && tie->neg == pos))) {
+      own = tie;
+    }
+  }
+  if (!own || (own->branch != 0 && own->leant)) {
+    return APART_NOTHING;
+  }
+  if (own->branch == 0 || live_switches > 0) {
+    return APART_UNKNOWN;
+  }
+  *branch = own;
+  return APART_BRANCH;
+}
+
+/* For the sensitivity analysis, which has moved a parameter of the
+ * instance: `collapsed` is what the module says of its pairs with the
+ * new value. sens_moved says that there is a pair which the module
+ * joined in the setup and does not join now, and which the loads do not
+ * follow (pair_followed()). That is a resistance which is 0 in the deck:
+ * with the new value the module has a current between two nets that the
+ * circuit holds at one voltage. A load of that tells nothing, and
+ * OSDIsensLoad() stands in its place.
+ *
+ * What such a pair does is put down in sens_apart where it is worked
+ * out. A part of the module floats without it, floating_side(): the net
+ * inside a compact model that stands at a terminal while the resistance
+ * is 0. Or the pair is the one tie between two nodes of the circuit,
+ * with a branch of the loader that is its own, apart_nodes(). Nothing is
+ * put down for a pair that does nothing: what else holds its two nets
+ * together still does with the new value, still_joined() and
+ * APART_NOTHING. Any other pair has no number, and is put down as one
+ * of those, behind the flags of the pairs that have: OSDIsensLoad()
+ * loads nothing for a parameter with such a pair.
+ *
+ * A pair that the loads follow is one of a branch of the module, whose
+ * equation has the moved value in it: the load of the instance is the
+ * current of that branch through the resistance, and the analysis has
+ * its value from there. Not so where another instance leans on the
+ * branch (`leant`, lean_on()): the current of the branch is that of both
+ * then, and with this tie away the other instance holds the two nodes
+ * together still. The parameter does nothing there. sens_moved says so
+ * as well, with nothing put down, unless the moved value takes another
+ * pair apart that the loads are to follow: such an instance is loaded
+ * with the moved value, as one without a branch that is leant on. */
+static void note_apart(const OsdiDescriptor *descr, void *inst,
+                       const GENinstance *gen_inst, OsdiExtraInstData *extra,
+                       const bool *collapsed, uint32_t connected_terminals) {
+  /* a pair that the loads follow, and one whose branch is leant on */
+  bool followed = false, leant = false;
+
+  extra->sens_moved = false;
+  if (extra->sens_apart) {
+    memset(extra->sens_apart, 0, sizeof(bool) * 2 * descr->num_collapsible);
+  }
+  for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+    const OsdiTie *branch;
+    bool known = true;
+    if (!extra->setup_collapsed[k] || collapsed[k]) {
+      continue;
+    }
+    if (pair_followed(descr, extra, k)) {
+      branch = module_branch(descr, extra, k);
+      if (branch && branch->leant &&
+          !(extra->sw_pairs && extra->sw_pairs[k])) {
+        leant = true;
+      } else {
+        followed = true;
+      }
+      continue;
+    }
+    extra->sens_moved = true;
+    if (still_joined(descr, gen_inst, extra, collapsed, connected_terminals,
+                     k)) {
+      continue;
+    }
+    if (!floating_side(descr, inst, extra, connected_terminals, k, NULL)) {
+      int what = apart_nodes(descr, inst, extra, k, &branch);
+      if (what == APART_NOTHING) {
+        continue;
+      }
+      known = what == APART_BRANCH;
+    }
+    if (!extra->sens_apart) {
+      extra->sens_apart = TMALLOC(bool, 2 * descr->num_collapsible);
+    }
+    extra->sens_apart[known ? k : descr->num_collapsible + k] = true;
+  }
+  if (leant && !followed) {
     extra->sens_moved = true;
   }
 }
@@ -1686,8 +2080,7 @@ static void note_apart(const OsdiDescriptor *descr, void *inst,
  * the setup, no instance is off its setup: the analysis loads the
  * instance once and puts the parameter back. What the module says of its
  * pairs with the new value is read all the same, for the pairs that the
- * setup has made one node and that the module does not join then:
- * note_apart().
+ * module joined in the setup and does not join then: note_apart().
  */
 static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
                        uint32_t inst_flags, bool *look) {
@@ -1798,7 +2191,7 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
       /* the pairs that a parameter of the sensitivity analysis takes
        * apart, and none in any other update */
       if (moved) {
-        note_apart(descr, inst, extra_inst_data, collapsed,
+        note_apart(descr, inst, gen_inst, extra_inst_data, collapsed,
                    connected_terminals);
       } else if (!look) {
         extra_inst_data->sens_moved = false;
@@ -2207,8 +2600,8 @@ int OSDItempAhead(CKTcircuit *ckt, int (*next)(void *walk, double *temp),
 }
 
 /* For sens_sens(): whether the parameter that the sensitivity analysis
- * has moved takes two nets of an instance apart that are one node of the
- * circuit, see note_apart(). The lists are those that the analysis has
+ * has moved takes two nets of an instance apart that the circuit holds
+ * together, see note_apart(). The lists are those that the analysis has
  * cut down to the instance whose parameter it is, of any device: false
  * for one that is no Verilog-A module. */
 int OSDIsensApart(GENmodel *inModel) {
@@ -2272,8 +2665,8 @@ static void jacobian_values(const OsdiDescriptor *descr, void *inst,
  * caller frees them. Every parameter is put back behind its load, so
  * they hold for all the parameters of the instance. NULL for a device
  * that is no Verilog-A module, and for an instance without a pair that
- * the setup has made one node: no parameter takes two nets of such a one
- * apart. The lists are those of OSDIsensApart(). */
+ * the module joined in the setup: no parameter takes two nets of such a
+ * one apart. The lists are those of OSDIsensApart(). */
 double *OSDIsensKeep(GENmodel *inModel) {
   if (!ft_sim->devices[inModel->GENmodType]->registry_entry) {
     return NULL;
@@ -2303,17 +2696,41 @@ double *OSDIsensKeep(GENmodel *inModel) {
   return NULL;
 }
 
-/* What one pair of sens_apart does, see OSDIsensLoad(): `side` has the
- * nodes of the part that floats without the pair, `out` is the node of
- * the pair in that part and `in` the other one. `moved` is the resistive
- * part of the entries of the Jacobian with the new value; `resist` and
- * `react` are the entries with the value of the deck, in which the pair
- * is a tie and has nothing.
+/* The conductance that the new value has put between the nodes `out` and
+ * `in` of the module, the two of a pair that the value of the deck makes
+ * a tie; `in` is UINT32_MAX for the reference node. It is what the entry
+ * (in, out) of the Jacobian has more than with the value of the deck,
+ * negated, or the entry (out, out) of a pair with the reference node:
+ * 1e6 S for a resistance of 1e-6 Ohm. `moved` is the resistive part of
+ * the entries with the new value and `resist` that with the value of the
+ * deck, in which the pair is a tie and has nothing. 0 where the module
+ * has no such entry. */
+static double pair_conductance(const OsdiDescriptor *descr, uint32_t out,
+                               uint32_t in, const double *moved,
+                               const double *resist) {
+  for (uint32_t e = 0; e < descr->num_jacobian_entries; e++) {
+    uint32_t row = descr->jacobian_entries[e].nodes.node_1;
+    uint32_t col = descr->jacobian_entries[e].nodes.node_2;
+    if (col == out && row == in) {
+      return resist[e] - moved[e];
+    }
+    if (col == out && row == out && in == UINT32_MAX) {
+      return moved[e] - resist[e];
+    }
+  }
+  return 0.0;
+}
+
+/* What one pair of sens_apart does behind which a part of the module
+ * floats, see OSDIsensLoad(): `side` has the nodes of the part that
+ * floats without the pair, `out` is the node of the pair in that part
+ * and `in` the other one. `moved` is the resistive part of the entries
+ * of the Jacobian with the new value; `resist` and `react` are the
+ * entries with the value of the deck, in which the pair is a tie and has
+ * nothing.
  *
- * The conductance y that the new value has put between the two is what
- * the entry (in, out) has more than with the value of the deck, negated,
- * or the entry (out, out) of a pair with the reference node: 1e6 S for a
- * resistance of 1e-6 Ohm. The current into the part is what leaves its
+ * y is the conductance that the new value has put between the two,
+ * pair_conductance(). The current into the part is what leaves its
  * nets through the rest of the module: their resistive residuals at the
  * operating point, and their rows of the Jacobian times the solution in
  * an ac analysis. The part is lower by that current over y, so each row
@@ -2336,7 +2753,6 @@ static void load_apart(const OsdiDescriptor *descr, void *inst, uint32_t pair,
       (const uint32_t *)(((char *)inst) + descr->node_mapping_offset);
   uint32_t out = descr->collapsible[pair].node_1;
   uint32_t in = descr->collapsible[pair].node_2;
-  double y = 0.0;
   double i_re = 0.0, i_im = 0.0;
 
   if (in != UINT32_MAX && side[in]) {
@@ -2344,18 +2760,7 @@ static void load_apart(const OsdiDescriptor *descr, void *inst, uint32_t pair,
     out = descr->collapsible[pair].node_2;
   }
 
-  for (uint32_t e = 0; e < descr->num_jacobian_entries; e++) {
-    uint32_t row = descr->jacobian_entries[e].nodes.node_1;
-    uint32_t col = descr->jacobian_entries[e].nodes.node_2;
-    if (col == out && row == in) {
-      y = resist[e] - moved[e];
-      break;
-    }
-    if (col == out && row == out && in == UINT32_MAX) {
-      y = moved[e] - resist[e];
-      break;
-    }
-  }
+  double y = pair_conductance(descr, out, in, moved, resist);
   /* nothing between the two, or no number: the new value has no effect
    * that can be said */
   if (!(fabs(y) > 0.0) || fabs(y) > DBL_MAX) {
@@ -2401,14 +2806,44 @@ static void load_apart(const OsdiDescriptor *descr, void *inst, uint32_t pair,
   }
 }
 
+/* What one pair of sens_apart does that is the tie between two nodes of
+ * the circuit, see OSDIsensLoad() and apart_nodes(): `branch` is the
+ * branch of 0 V of the loader that holds the two together. `moved` and
+ * `resist` are those of load_apart().
+ *
+ * The equation of the branch is V(pos) - V(neg) = 0, and its unknown is
+ * the current from pos to neg, all of which is the current through this
+ * tie. With the new value the module has the conductance y there,
+ * pair_conductance(), and the equation is V(pos) - V(neg) = current / y:
+ * the row of the branch is given that voltage, with the current that the
+ * solution has. As in load_apart(), what the module has in parallel to
+ * that conductance is not in it. */
+static void load_branch(const OsdiDescriptor *descr, uint32_t pair,
+                        const OsdiTie *branch, const double *moved,
+                        const double *resist, bool is_dc, const double *sol,
+                        const double *isol, double *rhs, double *irhs) {
+  double y = pair_conductance(descr, descr->collapsible[pair].node_1,
+                              descr->collapsible[pair].node_2, moved, resist);
+
+  if (!(fabs(y) > 0.0) || fabs(y) > DBL_MAX) {
+    return;
+  }
+  rhs[branch->branch] += sol[branch->branch] / y;
+  if (!is_dc) {
+    irhs[branch->branch] += isol[branch->branch] / y;
+  }
+}
+
 /* For sens_sens(), in the place of the load of an instance whose moved
  * parameter takes two of its nets apart (OSDIsensApart()): what the new
  * value does to the circuit, into the right-hand side of the analysis,
  * CKTrhs and CKTirhs, which the analysis has cleared with its matrix.
  * `jac` is what OSDIsensKeep() has of the instance, its entries with the
  * values of the deck. `sol` and `isol` are the solution of the circuit
- * that the analysis works on, and are read in an ac analysis (`is_dc` is
- * 0).
+ * that the analysis works on, its real and its imaginary part. `sol` is
+ * read in both analyses: at DC (`is_dc` is not 0) it is the operating
+ * point, of which load_branch() takes the current of the branch. `isol`
+ * is read in an ac analysis alone.
  *
  * The parameter is a resistance that is 0 in the deck: the setup has
  * made the two nets one node, and with the new value the module has a
@@ -2420,8 +2855,21 @@ static void load_apart(const OsdiDescriptor *descr, void *inst, uint32_t pair,
  * into it, over what the module has between the two nets. The rest of
  * the module sees that voltage at the nets of the part, and its currents
  * change by it times the entries of its Jacobian in their columns:
- * load_apart(). Nothing else that the new value may change in the
+ * load_apart(). Where the two nets are two nodes of the circuit that a
+ * branch of 0 V holds together, the voltage is one across that branch:
+ * load_branch(). Nothing else that the new value may change in the
  * instance is in the result.
+ *
+ * An instance with no pair in sens_apart loads nothing: its parameter
+ * does nothing, as what else holds the two nets together still does
+ * (note_apart()). The analysis has 0 for it, and no rounding of a load.
+ *
+ * Nothing is loaded either where a pair of the parameter has no number
+ * and the new value has put something between its two nets: no part of
+ * a value then, 0 for the parameter, and 1 is returned, for the analysis
+ * to say so. A pair with nothing between its two nets does nothing,
+ * whether it has a number or not, as in load_apart(). Without such a
+ * pair 0 is returned.
  *
  * At the operating point the instance is evaluated with the new value,
  * as a load would. In an ac analysis nothing is evaluated, as in the
@@ -2438,6 +2886,7 @@ int OSDIsensLoad(GENmodel *inModel, CKTcircuit *ckt, const double *jac,
   /* the entries with the new value, of which the resistive part is read */
   double *moved = TMALLOC(double, 2 * descr->num_jacobian_entries);
   bool *side = TMALLOC(bool, descr->num_nodes);
+  int result = 0;
 
   for (GENmodel *gen_model = inModel; gen_model;
        gen_model = gen_model->GENnextModel) {
@@ -2449,10 +2898,18 @@ int OSDIsensLoad(GENmodel *inModel, CKTcircuit *ckt, const double *jac,
       OsdiExtraInstData *extra = osdi_extra_instance_data(entry, gen_inst);
       const int *terminals = (const int *)(gen_inst + 1);
       uint32_t connected_terminals = descr->num_terminals;
+      bool any = false, blind = false;
 
-      if (!extra->sens_moved) {
+      for (uint32_t k = 0; extra->sens_moved && extra->sens_apart &&
+                           k < 2 * descr->num_collapsible;
+           k++) {
+        any = any || extra->sens_apart[k];
+      }
+      if (!any) {
         continue;
       }
+      /* the pairs that have no number, behind those that have */
+      const bool *unknown = extra->sens_apart + descr->num_collapsible;
       for (uint32_t i = 0; i < descr->num_terminals; i++) {
         if (terminals[i] == -1) {
           connected_terminals = i;
@@ -2465,18 +2922,37 @@ int OSDIsensLoad(GENmodel *inModel, CKTcircuit *ckt, const double *jac,
       jacobian_values(descr, inst, model, moved,
                       moved + descr->num_jacobian_entries);
       for (uint32_t k = 0; k < descr->num_collapsible; k++) {
-        if (extra->sens_apart[k] &&
-            floating_side(descr, inst, extra, connected_terminals, k, side)) {
+        double y = unknown[k]
+                       ? pair_conductance(descr, descr->collapsible[k].node_1,
+                                          descr->collapsible[k].node_2, moved,
+                                          jac)
+                       : 0.0;
+        blind = blind || (fabs(y) > 0.0 && fabs(y) <= DBL_MAX);
+      }
+      if (blind) {
+        result = 1;
+        continue;
+      }
+      for (uint32_t k = 0; k < descr->num_collapsible; k++) {
+        const OsdiTie *branch;
+        if (!extra->sens_apart[k]) {
+          continue;
+        }
+        if (floating_side(descr, inst, extra, connected_terminals, k, side)) {
           load_apart(descr, inst, k, side, moved, jac,
                      jac + descr->num_jacobian_entries, omega, is_dc != 0,
                      sol, isol, ckt->CKTrhs, ckt->CKTirhs);
+        } else if (apart_nodes(descr, inst, extra, k, &branch) ==
+                   APART_BRANCH) {
+          load_branch(descr, k, branch, moved, jac, is_dc != 0, sol, isol,
+                      ckt->CKTrhs, ckt->CKTirhs);
         }
       }
     }
   }
   tfree(moved);
   tfree(side);
-  return (OK);
+  return result;
 }
 
 /* The variables of every instance of one module are put back to what

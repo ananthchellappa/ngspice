@@ -1,0 +1,10 @@
+* tests/osdi: a tie between two terminals under a real parameter, behind a current source
+* nq is ap_term of sensapart.va with r = 0. 1 mA into a, and 1 kOhm with
+* 1 uF from b to the reference node: v(a) = 1m * (r + zb), which changes
+* by 1 mV per Ohm of r at any frequency.
+ia 0 a dc 1m ac 1m
+rb b 0 1k
+cb b 0 1u
+.model mq ap_term
+nq a b mq r=0
+.end

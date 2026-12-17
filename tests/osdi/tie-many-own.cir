@@ -1,0 +1,85 @@
+* tests/osdi: 40000 ties between nodes of their own
+* tie-many-same.cir with each nq, ap_term of sensapart.va with r = 0,
+* from a node of its own to the reference node: n1 to n10 of c1 are
+* inside that subcircuit. Each has a branch of 0 V of its own, and none
+* finds its two nodes joined. 1 mA into t and 1 kOhm from there: 1 V.
+i1 0 t dc 1m
+r1 t 0 1k
+.model mq ap_term
+.subckt c1 t
+nq1 n1 0 mq r=0
+nq2 n2 0 mq r=0
+nq3 n3 0 mq r=0
+nq4 n4 0 mq r=0
+nq5 n5 0 mq r=0
+nq6 n6 0 mq r=0
+nq7 n7 0 mq r=0
+nq8 n8 0 mq r=0
+nq9 n9 0 mq r=0
+nq10 n10 0 mq r=0
+.ends
+.subckt c2 t
+x1 t c1
+x2 t c1
+x3 t c1
+x4 t c1
+x5 t c1
+x6 t c1
+x7 t c1
+x8 t c1
+x9 t c1
+x10 t c1
+.ends
+.subckt c3 t
+x1 t c2
+x2 t c2
+x3 t c2
+x4 t c2
+x5 t c2
+x6 t c2
+x7 t c2
+x8 t c2
+x9 t c2
+x10 t c2
+.ends
+x1 t c3
+x2 t c3
+x3 t c3
+x4 t c3
+x5 t c3
+x6 t c3
+x7 t c3
+x8 t c3
+x9 t c3
+x10 t c3
+x11 t c3
+x12 t c3
+x13 t c3
+x14 t c3
+x15 t c3
+x16 t c3
+x17 t c3
+x18 t c3
+x19 t c3
+x20 t c3
+x21 t c3
+x22 t c3
+x23 t c3
+x24 t c3
+x25 t c3
+x26 t c3
+x27 t c3
+x28 t c3
+x29 t c3
+x30 t c3
+x31 t c3
+x32 t c3
+x33 t c3
+x34 t c3
+x35 t c3
+x36 t c3
+x37 t c3
+x38 t c3
+x39 t c3
+x40 t c3
+.end

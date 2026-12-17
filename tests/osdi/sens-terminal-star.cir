@@ -1,0 +1,21 @@
+* tests/osdi: three ties in a star and a fourth across two of its ends, each under a real parameter
+* nq0 to nq3 are ap_term of sensapart.va with r = 0. The one that stands
+* last is set up first: nq0 from g to h, nq2 from b to h and nq1 from a
+* to h have a branch of 0 V each, and nq3 from a to b has none. The way
+* from a to b leads over h, along the branches of nq1 and nq2, and the
+* branch of nq0 is not on it. With the r of nq1, nq2 or nq3 moved the
+* other two are ties still: 0 for each. nq0 is in series with rs, the
+* 1 kOhm of the deck from the source to g, and its current is its own:
+* -3 * 1k / 2k^2 = -0.75 mV per Ohm. a and b have 2 kOhm each to the
+* reference node, and b 1 uF beside it.
+va s 0 dc 3 ac 1
+rs s g 1k
+ra a 0 2k
+rb b 0 2k
+cb b 0 1u
+.model mq ap_term
+nq3 a b mq r=0
+nq1 a h mq r=0
+nq2 b h mq r=0
+nq0 g h mq r=0
+.end

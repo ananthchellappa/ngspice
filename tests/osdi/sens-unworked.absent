@@ -1,0 +1,14 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The multiplier of an instance takes no tie away: it has its value, 0,
+# and no line.
+^Warning: .*mfactor is not worked out
+^Warning: .*: the sensitivity to m is not worked out
+# The devices of the deck have no tie, and the tie of tie_hot in C is
+# under no parameter.
+^Warning: [rvc][a-z]*: module
+^Warning: nh: module
+# D. With r moved rp_open has nothing between the nets that it tied: the
+# 0 is what such a parameter has, and nothing is said.
+^Warning: no[a-z]*: module

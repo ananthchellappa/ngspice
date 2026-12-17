@@ -1,0 +1,11 @@
+* tests/osdi: a tie between two terminals that the deck has at one node, under a real parameter
+* nq is ap_term of sensapart.va with r = 0 and both terminals at a: no
+* branch is made, and r Ohm between a node and itself is nothing. 1.5 V
+* at a, behind the 1 kOhm of the deck, rs.
+va s 0 dc 3 ac 1
+rs s a 1k
+ra a 0 1k
+ca a 0 1u
+.model mq ap_term
+nq a a mq r=0
+.end

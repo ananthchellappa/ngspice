@@ -774,14 +774,28 @@ int sens_sens(CKTcircuit* ckt, int restart)
              * loader says what the new value does, a voltage between
              * the two nets: in the right-hand side alone. It works
              * that out with what the instance had in its Jacobian
-             * when it was asked, with the values of the deck. */
+             * when it was asked, with the values of the deck. Where it
+             * has no number for the parameter, it loads nothing and
+             * says so: the parameter has 0, which is said once in the
+             * analysis, at its first frequency. */
             if (asked.jac && OSDIsensApart(sg->model)) {
                 SMPcClear(delta_Y);
                 for (j = 0; j < size; j++) {
                     delta_I[j] = 0.0;
                     delta_iI[j] = 0.0;
                 }
-                (void) OSDIsensLoad(sg->model, ckt, asked.jac, E, iE, is_dc);
+                if (OSDIsensLoad(sg->model, ckt, asked.jac, E, iE, is_dc)
+                    && i == 0)
+                    fprintf(stderr,
+                        "Warning: %s: module %s: the sensitivity to %s is not worked out, and 0 is given for it.\n"
+                        "    With its value in the deck the module has a tie that it does not have with\n"
+                        "    the value moved. The analysis works out what that does where the tie alone\n"
+                        "    holds a net inside the module, or alone joins two nodes of the circuit,\n"
+                        "    and this one does neither. With a value at which the module has no tie,\n"
+                        "    the parameter is worked out as any other.\n",
+                        sg->instance->GENname,
+                        DEVices[sg->dev]->DEVpublic.name,
+                        sg->ptable[sg->param].keyword);
             }
             else
 #endif

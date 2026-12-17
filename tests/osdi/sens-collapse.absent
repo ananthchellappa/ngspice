@@ -1,0 +1,6 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# Every parameter of the test has its value: none is said to be not
+# worked out (sens-unworked.cmd).
+^Warning: .*: module .*: the sensitivity to .* is not worked out

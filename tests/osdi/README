@@ -920,8 +920,10 @@ the model alone, and so does altermod: 'altermod <model> w = 5' is
 refused with "Error: no such parameter w.", which the .expect file of
 the test holds, and changes nothing.
 
-sensapart_compact.osdi is the library of sens-apart.cmd, built of
-sensapart.va with the compiler of the fork, without '-s':
+sensapart_compact.osdi is the library of sens-apart.cmd,
+sens-terminal.cmd, sens-ring.cmd, sens-unworked.cmd, sens-lean.cmd and
+tie-many.cmd, built of sensapart.va with the compiler of the fork,
+without '-s':
 
     openvaf-r --target_cpu generic -o sensapart_compact.osdi sensapart.va
 
@@ -929,29 +931,43 @@ It is built here with a binary that was given as a build of that
 compiler's commit ab1a0664 (it prints "OpenVAF-Reloaded
 20260616-347-gab1a0664" for --version) and has the sha256
 46691d6d64eb5fb1062f38c3bf7c9f570537f69f8915a7a392e0b95e085be1db. Two
-builds, in two directories of different names, are the same 59592 bytes
+builds, in two directories of different names, are the same 90616 bytes
 (sha256
-5ce0f8b8fe9fff5c9c40a48bca1d70df00b4932b6472c357fdab536220548a38), and
+ed7ee9dfe9e2ea941c820286caa434b3a5d9a1f9542c9f253c79cf1e6580d3a2), and
 the compiler has no warning for the source. The file has the mode 755,
-says OSDI 0.5, with six descriptors of 416 bytes, and objdump finds no
-VEX- or EVEX-encoded instruction in it. Each of its six modules is a
+says OSDI 0.5, with ten descriptors of 416 bytes, and objdump finds no
+VEX- or EVEX-encoded instruction in it. Each of its ten modules has a
 resistance that is 0 in the deck, written as a current through it and
 as a tie where it is 0, in a way that col_res of coltemp.va is not; the
-head of sensapart.va says what each has.
+head of sensapart.va and the comment ahead of each module say what each
+has.
 
-What sens-apart.cmd needs of the file is what each module says of its
+The file was built again on 2026-12-16, with the same compiler, when
+the last four modules were added behind the six that it had (59592
+bytes then, sha256
+5ce0f8b8fe9fff5c9c40a48bca1d70df00b4932b6472c357fdab536220548a38). The
+text of the first six is not changed, their descriptors say what they
+said, and every part of sens-apart.cmd passes with the new file as it
+did with the old one.
+
+What the tests need of the file is what each module says of its
 pairs, read as the list of collapse_compact.osdi above; R is the
 reference node:
 
-    module   nodes behind a, b  pairs
-    ap_term  none               (a, b)
-    ap_rev   n                  (n, a)
-    ap_ref   t                  (t, R)
-    ap_two   n1 n2              (a, n1) (n1, n2)
-    ap_cap   n                  (a, n)
-    ap_eval  n                  (a, n)
+    module   nodes behind the terminals  pairs
+    ap_term  none                        (a, b)
+    ap_rev   n                           (n, a)
+    ap_ref   t                           (t, R)
+    ap_two   n1 n2                       (a, n1) (n1, n2)
+    ap_cap   n                           (a, n)
+    ap_eval  n                           (a, n)
+    rp_ring  n1 n2                       (a, n1) (n1, n2) (a, n2)
+    rp_one   n1 n2                       (a, n1) (n1, n2) (a, n2)
+    rp_open  n1 n2                       (a, n1) (n1, n2) (a, n2)
+    ap_row   none                        (a, b) (b, c)
 
-No module has a current of its own for a tie. ap_rev has its pair as
+The terminals are a and b, and a, b and c of ap_row. No module has a
+current of its own for a tie. ap_rev has its pair as
 the tie is written, V(n, a) <+ 0, with the inner net first: part A of
 the test holds nothing more than sens-collapse.cmd does with a library
 that has (a, n) there. ap_ref has the pair of its inner net with the
@@ -982,15 +998,64 @@ loader holds the two together with a branch of 0 V of its own,
 tie:a:b#branch of the instance, and two instances between the same two
 nodes have one such branch, that of the instance which is set up
 first. Part G needs that: it holds the 0 of both instances, of which
-one has the branch and the other none.
+one has the branch and the other none. sens-terminal.cmd needs it too:
+the analysis reads the current of that branch for the current through
+the tie of the instance, where no other instance leans on the branch.
+In its part D the branch runs from a to the reference node; in part E,
+with both terminals at one node of the deck, there is none; in part G
+the branch of the first instance holds the current of the second as
+well, and that of the third is its own; in part H three instances over
+three nodes have two branches, and the one that is set up last has
+none; in part J four instances have three branches, a star around the
+node h, and the one that is set up last, across two ends of the star,
+has none: the branch of the third arm is not on the way between those
+two ends. The instances of a model are set up in the reverse order of
+the deck, so the one without a branch stands first there. tie-many.cmd
+needs the same of ap_term: of 40000 instances from one node to the
+reference node one has a branch and 39999 find the two joined, and of
+40000 with a node of its own each every one has a branch.
+
+Part I of sens-terminal.cmd and sens-lean.cmd need tie_res of
+tieres_cur.osdi beside it (the list of that file is below): the
+current of its branch has the pair with the reference node, so where
+an instance of tie_res gets a branch, the branch is the module's own
+and the loads follow what the module says of it. Which of two
+instances between the same two nodes gets the branch is a matter of
+the order of the setup: the modules in the order in which their
+libraries were loaded, and the instances of a model in the reverse
+order of the deck. sens-lean.cmd loads tieres_cur.osdi first, so that
+tie_res has the branch beside an ap_term, and sens-terminal.cmd loads
+it second, so that ap_term has it.
+
+rp_ring, rp_one and rp_open have three pairs in a ring: with the three
+ties on, both inner nets are at a, one node of the circuit, and no
+branch is made. rp_ring has a parameter of its own under each pair, so
+that the module says of the other two that it joins them still when
+the analysis moves one (sens-ring.cmd); rp_one and rp_open have one
+parameter under all three, and say of none that it is joined then
+(sens-unworked.cmd, parts A and D). With r moved, rp_one has 1e6 S in
+the entries between a, n1 and n2. rp_open has no entry between a and
+an inner net at all, its seven are those among b, n1 and n2: the
+analysis reads nothing between the nets of each of its pairs, which is
+what part D needs.
+
+ap_row has two pairs in a row over its three terminals, (a, b) and
+(b, c), and no entry between a and c. With both ties on, the loader
+holds the three together with two branches that both run from the
+first terminal, tie:a:b#branch and tie:a:c#branch of the instance: the
+second is not along the pair (b, c). In the deck of part B of
+sens-unworked.cmd the two have 0.6 mA and 1.2 mA in an operating point,
+where 1.8 mA flow through the tie from a to b. That part needs it. With
+r1 at 0 and r2 at 1 kOhm the instance has the one branch,
+tie:a:b#branch, and the entries of its 1 kOhm at the terminals b and c:
+part K of sens-terminal.cmd needs that, a tie between two terminals of
+a module that has something else at one of them.
 
 Not held by a test, as the analysis has no right value there
 (doc/codex/issues/0118, measured on 2026-12-16 with KLU and with
-Sparse): the r of one ap_term alone between two nodes is 0 at DC and
-in 'sens ... ac' where -0.75 mV per Ohm and (-2.8e-4, 4e-5) are right,
-between 1 kOhm at 3 V and 1 kOhm with 1 uF at 1e3 rad/s; and the r of
-ap_eval is 0 in 'sens ... ac', where nothing is evaluated, in the deck
-of part F.
+Sparse): the r of ap_eval is 0 in 'sens ... ac', where nothing is
+evaluated, in the deck of part F. Held as 0 with a warning, where the
+value is another: the r of rp_one, and r1 and r2 of ap_row.
 
 What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
 is what each says of the pairs of its modules, read as the list of
@@ -1162,6 +1227,60 @@ from them, and is held to 1e-9 of it.
                               terminals; four instances in series on
                               one thread and on three; with KLU and
                               with Sparse
+    sens-terminal.cmd         the sensitivity to r of ap_term, which is
+                              0 in the deck and makes the module a tie
+                              between two terminals: the voltage across
+                              the branch of 0 V that holds the two, to
+                              1e-9 of the value worked out by hand, at
+                              DC and at two frequencies, behind a
+                              resistor of the deck, at a source, behind
+                              a current source, with a terminal at the
+                              reference node, two in series on one
+                              thread and on three; 0 with both
+                              terminals at one node, for each of two
+                              between the same two nodes beside a third
+                              in series, which has its value, for each
+                              of three in a ring, for an ap_term and a
+                              tie_res that leans on its branch, and for
+                              two arms of a star and one across their
+                              ends, beside the third arm, which has its
+                              value; the value of r1 of ap_row with r2
+                              at 1 kOhm; no warning; with KLU and with
+                              Sparse
+    sens-lean.cmd             the same for tie_res, whose branch is the
+                              module's own: 0 for each of two between
+                              the same two nodes and for a tie_res and
+                              an ap_term that leans on its branch; the
+                              value of one alone and of one in series
+                              with two that lean on each other, to 1e-9
+                              of the value worked out by hand; at DC
+                              and at two frequencies; no warning; with
+                              KLU and with Sparse
+    tie-many.cmd              the operating point of 40000 ap_term
+                              between the same two nodes takes no
+                              longer than ten times that of 40000 with
+                              a node of its own each, and two seconds:
+                              what the setup works out of the branches
+                              that other instances lean on is worked
+                              out once for all of them
+    sens-ring.cmd             0 for r1, r2 and r3 of rp_ring, three
+                              ties in a ring inside a module, of which
+                              two hold the nets together when the third
+                              is moved, at DC and at two frequencies,
+                              with no rounding of a load; no warning;
+                              with KLU and with Sparse
+    sens-unworked.cmd         a tie that the moved value takes away and
+                              whose effect is not worked out: one
+                              parameter under the three ties of a ring,
+                              a tie among three terminals in a row, a
+                              tie between two terminals beside a branch
+                              that a sweep of the temperature switches.
+                              0 and one warning for the parameter in an
+                              analysis, also in one of two frequencies,
+                              which names the instance, the module and
+                              the parameter; 0 and no warning where the
+                              module has nothing in the place of the
+                              ties; with KLU and with Sparse
 
 The libraries that are idtref_hs.osdi with bytes overwritten
 ------------------------------------------------------------

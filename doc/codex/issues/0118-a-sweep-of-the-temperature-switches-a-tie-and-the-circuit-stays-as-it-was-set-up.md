@@ -35,6 +35,37 @@ That is older than the test, what commit 69da1e354 cured for the
 other pairs and not for these, and is open as well, measured under
 "Not covered".
 
+In a last step of 2026-12-16 two of these three were done, see "The
+tie between two nodes of the circuit, the ring of ties, and a warning
+where there is no number". The parameter of a tie between two
+terminals has its value, -0.75 mV per Ohm in the measured case, and
+the parameter of each tie of a ring has 0, with no rounding in it.
+What is behind those two and is not worked out, one parameter under
+all the ties of a ring and a tie among three terminals in a row for
+two, has 0 and a warning that names the instance and the parameter,
+where it had a wrong number without a word; the design of each and
+its size stand there. Still open, as it was and without a warning:
+`sens ... ac` of a parameter whose conductance the module works out
+in its evaluation, which is no matter of the tie alone.
+
+The review of that step, of the same day, found four things, and they
+are done, see "The review of this step" at the end of that part. The
+setup looked for the way between two nodes once for each tie that
+found them joined, over all the instances and branches of the
+circuit: an operating point of 20000 such instances took 16 s where
+it had taken 0.4 s. The ways are found once in a setup now, in one
+pass. A module with a current of its own for the tie, `tie_res`, had
+the value of the resistance in series where another instance joins
+the same two nodes and 0 is right, as it had before the step: it has
+0 now. What the analysis had for a tie between two terminals before
+the step is worded as it was measured, not always 0, and so is a
+comment of `OSDIsensLoad()`. Met while that was done and left as it
+is, older than the step: a module with a current of its own for the
+tie has the value of a resistance in series where it is a tie of a
+sweep of the temperature, of another instance, that holds its two
+nodes together, -2.5e-04 in the measured deck where 0 is right. It
+stands under "Not worked out" there.
+
 | | defect | state on branch `ver_55`, 2026-12-14 | 2026-12-15 |
 | --- | --- | --- | --- |
 | 1 | In a sweep of the temperature, a module whose tie the temperature switches is solved with the nodes and the branches of the setup at every point, without a message | A warning names the first such instance of the module, the two nodes, which way the tie changed and both temperatures, once in a setup, and the values and the course of the analysis are what they were. A branch of the module that comes on behind the setup is followed from there on, without a warning, and the loads look at its equation | Solved for `dc temp`. The modules are asked ahead of the sweep what they join at each of its temperatures, and the circuit is set up with a branch of the loader for each pair that is not the same throughout: a wire at the points at which the module joins the two nodes, nothing at the others. No warning in a sweep. A change of the temperature or of a parameter in an analysis that is stopped, which nothing announces, ends the analysis with an error where the module then joins two nodes otherwise than the circuit was set up for; the warning of 2026-12-14 is gone |
@@ -316,6 +347,64 @@ Of 2026-12-16, for the sensitivity analysis:
     circuit, the analysis has 0 for the resistance of each: the one
     that is not moved holds the two nodes together still.
 
+Of 2026-12-16, for a tie between two nodes of the circuit, for a ring
+of ties and for what is not worked out:
+
+29. `sens` has, for a parameter of a Verilog-A instance whose value in
+    the deck makes a tie between two terminals of the module that are
+    two nodes of the circuit, or a terminal and the reference node,
+    and that this instance alone holds together, what the circuit
+    with that resistance in series has: -0.75 mV per Ohm for
+    `ap_term` with r = 0 between 3 V behind 1 kOhm and 1 kOhm, to
+    1e-9 of the value worked out by hand. At DC and in `sens ... ac`,
+    with KLU and with Sparse, behind a resistor of the deck, at a
+    source, behind a current source, with a terminal at the reference
+    node, for two instances in series, one with a multiplier, and on
+    one thread and on three.
+30. Where something else holds the two nets together with the value
+    moved, the analysis has 0 for the parameter, which is its value,
+    with no rounding of a load in it and no message: another instance
+    between the same two nodes (criterion 28) or around them in a
+    ring, both terminals at one node of the deck, and a ring of ties
+    inside a module with a parameter of its own under each. An
+    instance in series with two that lean on each other has its
+    value.
+31. Where a parameter takes a tie away and the analysis does not work
+    out what that does, it gives 0, with no rounding of a load in it,
+    and one warning for the parameter of the instance in the
+    analysis, to stderr, which names the instance, the module and the
+    parameter and says that 0 is given: one parameter under all the
+    ties of a ring, a tie among three terminals in a row, a tie
+    between two nodes, with a branch of the loader, in a setup with a
+    branch that a sweep of the temperature switches. A `sens ... ac`
+    of several frequencies has one warning for the parameter, not one
+    at each.
+32. No warning where 0 is the value (criterion 30), where the module
+    has nothing between the two nets with the moved value, for a
+    parameter that had its value before this step, and for any other
+    device.
+33. The circuit is set up as before, but for one flag at a branch of
+    0 V, the loader's or the module's, which no load reads: no
+    unknown, no branch and no entry of the matrix more. `op`, `dc`,
+    `ac`, `tran` and `noise` print what they printed, and criteria 21
+    to 24 hold on.
+34. Criteria 28 and 30 hold for a module that has a current of its
+    own for the tie as well, whose branch of 0 V is the module's
+    equation and is followed by the loads: where another instance
+    leans on that branch, the analysis has 0 for the parameter, with
+    no message. Two `tie_res` between the same two nodes, and a
+    `tie_res` beside an `ap_term` whichever of the two has the
+    branch, at DC and in `sens ... ac`, with KLU and with Sparse. One
+    `tie_res` alone has its value as before, and so has one in series
+    with two that lean on each other.
+35. What the setup works out for that flag takes the time of one pass
+    over the instances, the branches of 0 V and the unknowns of the
+    circuit, once for a module in a setup, whatever the number of the
+    ties that find their two nodes joined: the operating point of
+    40000 instances that are a tie between the same two nodes takes no
+    longer than ten times that of 40000 with a node of its own each,
+    and two seconds.
+
 ## Resolution
 
 The sections up to "Tests" are the step of 2026-12-14, the warning.
@@ -323,7 +412,11 @@ The sections up to "Tests" are the step of 2026-12-14, the warning.
 "A change that nothing announces ends the analysis, 2026-12-15" the
 third, which takes the warning away: what the first two say of it is
 how it was. "The sensitivity to a parameter that takes two nets apart,
-2026-12-16" is the fourth, for the sensitivity analysis alone.
+2026-12-16" is the fourth, for the sensitivity analysis alone. Its
+last part, "The tie between two nodes of the circuit, the ring of
+ties, and a warning where there is no number", is a fifth step of
+that day: what the parts ahead of it say is open of those three is
+how it was before that step.
 
 ### What is compared
 
@@ -1057,7 +1150,12 @@ of issue 0108 asks the parameters of the instance once more
   and the reference node, which a branch of 0 V of the loader holds
   (issue 0105). Neither side floats, the analysis loads the instance
   as before, and what it has for the parameter is 0, without a
-  message. **Open.** It was measured on 2026-12-16 with the module
+  message. **Cured on 2026-12-16**, in the step that stands last in
+  this section, "The tie between two nodes of the circuit, the ring
+  of ties, and a warning where there is no number". The design that
+  follows here was held against the code there and is built with four
+  changes. What stands in this point is how it was before that step.
+  It was measured on 2026-12-16 with the module
   that was missing, `ap_term` of `tests/osdi/sensapart.va`:
 
   ```
@@ -1162,10 +1260,17 @@ of issue 0108 asks the parameters of the instance once more
   before.
 - Whatever else the new value changes in the instance is not in the
   result: beside 1e6 S it cannot be told from rounding in a load.
+  From the last step of 2026-12-16 on that is so for every pair which
+  the moved value takes apart, also one of two nodes of the circuit
+  and one of a ring, for which the analysis made its two loads until
+  then.
 - In an ac analysis nothing is evaluated. The module of the test has
   what stands between the two nets from its setup code, which
   `setup_instance` runs. A module that has it from its evaluation
-  alone has 0 for the parameter there, as before. **Open.** Measured
+  alone has 0 for the parameter there, as before. **Open still.** It
+  was sized in the last step of 2026-12-16 and left as it is, without
+  a warning: the size and the reason stand in the last part of this
+  section. Measured
   on 2026-12-16 with `ap_eval` of `sensapart.va`, whose conductance
   between the two nets is (1 + 2 V(a, n)) / r, in the deck of
   `sens-collapse.cir`, with KLU and with Sparse alike: at DC
@@ -1185,7 +1290,13 @@ of issue 0108 asks the parameters of the instance once more
   reached by no test, from reading the code: a y that is no number,
   which `load_apart()` leaves out as it leaves out a y of 0.
 - A pair whose two nets other pairs of the setup join still, a ring
-  of ties. **Open.** The review of `sens-apart.cmd` measured it on
+  of ties. **Cured on 2026-12-16 for a ring with a parameter of its
+  own under each tie**, which has 0 now; **one parameter under all
+  the ties of a ring has 0 and a warning** in the place of its wrong
+  number, and its value is not worked out. Both in the step that
+  stands last in this section. What stands in this point is how it
+  was before that step; the module is in `tests/osdi/sensapart.va`
+  now. The review of `sens-apart.cmd` measured it on
   2026-12-16, and it was measured again behind the review with the
   same numbers. `floating_side()` says that nothing floats where the
   two ends of the pair are in one part without it, `note_apart()` does
@@ -1547,6 +1658,630 @@ lost at the end, 1222 bytes in 113 blocks of 2 to 32 bytes each; none
 is of the 64, 112 or 192 bytes that the analysis keeps for an
 instance of these modules.
 
+**The tie between two nodes of the circuit, the ring of ties, and a
+warning where there is no number, 2026-12-16.** The three points that
+"Not covered" had as open were taken up in a last step of that day.
+Two are cured: the tie between two terminals, and the ring of ties
+with a parameter of its own under each. What stands behind those two
+and is not worked out has 0 and a warning, where it had a wrong
+number and no word. `sens ... ac` of a conductance that the module
+has from its evaluation alone is as it was; why, stands at the end.
+
+What was measured first, on the build of commit 6c5f93fe4, with KLU
+and with Sparse: 0 for r in each row of the table of `ap_term` above,
+at DC and in `sens ... ac`; the three numbers of `rp_ring` above, to
+the last digit, with the module in the library; for the r of `rp_one`,
+the ring with one parameter as `tests/osdi/sensapart.va` has it,
+6.91507012783899866e-02 at DC and (0, 0) in `sens ... ac` (the
+4.61e-02 above was of a module with one `if` around the three ties);
+and 0 for r1 and r2 of `ap_row`, three terminals tied in a row, where
+-0.72 mV per Ohm is right for each. In batch mode, `ngspice -b` with
+a `.sens` card, a deck with `rp_one` and behind it an `ap_term` from
+a node to the reference node has -9.64167e-02 and -0 for the two, and
+nothing on stderr.
+
+The cause, in the code. `note_apart()` of `osdisetup.c` put a pair
+down, and set `sens_moved` of the instance, only where
+`floating_side()` found a part of the module that floats without the
+pair. For every other pair that the moved value takes apart,
+`OSDIsensApart()` said no, and `sens_sens()` made its two loads. The
+second of them has 1e6 S between two nets that the circuit holds at
+one voltage. Between two nodes that a branch of 0 V holds that is
+nothing, and the analysis had 0 where the module has nothing else at
+the two nodes. Where it has, it had the rounding of that load, as
+for a net inside the module: with r1 at 0 and r2 at 1 kOhm, `ap_row`
+has the 1 mS of r2 beside the 1e6 S in its entry of the middle
+terminal, and the analysis had 3.25962900334791916e-03 for r1 where
+-0.375 mV per Ohm is right, nine times the size and the other sign,
+with both solvers (the review of this step measured it; the deck is
+that of part K of `sens-terminal.cmd`). Between two nets of one node
+the four entries of the 1e6 S are one element of the matrix, and what
+is left is the rounding of that load, 0.056.
+
+*The design, held against the code.* The design under "Not covered"
+holds in its main line: a flag at the branch, which `make_ties()`
+sets where it makes no branch, and the voltage i / y in the row of
+the branch. Four things of it do not hold as they are written there
+and are built otherwise, and one thing is added.
+
+- Which branches are flagged. The design has the branches of the
+  whole part of the two nodes flagged, "on the safe side". That side
+  is not safe. A branch of the part that is not on the way between
+  the two nodes carries the current of its own tie alone, and with
+  the flag its instance has 0 where it has a value. Two instances
+  from a to m and a third from m to b are that case: with the whole
+  part flagged the third has 0, where -0.75 mV per Ohm is right
+  (seen, row 12 of the table under "Tests" below). So the branches on
+  the way between the two nodes are flagged and no other. The
+  branches of 0 V that join nodes are a forest, as none is made
+  between two nodes that are joined, so there is one way.
+- Whose branches are flagged. Those of other instances alone. A
+  second tie of the same instance that finds its two nodes joined by
+  the instance's own branches is no holder that stays when the
+  parameter moves, if it hangs on the same parameter. What the ties
+  of one instance do to each other is asked of what the module says
+  with the moved value, as the design of the ring has it, and not of
+  the setup.
+- "A pair with a flagged branch stays as it is." As it was, that is
+  the two loads, which have 0 for as long as the solution has the two
+  nodes at one voltage to the last bit. Such a pair now sets
+  `sens_moved` as any other does and has nothing put down, so that
+  `OSDIsensLoad()` stands in the place of the load and loads nothing:
+  0, with no load in it. So does an instance that has no branch of
+  its own between the two nodes, and one whose two terminals the deck
+  has at one node.
+- "Each of the two parts is one node of the circuit." What is asked
+  is that every other pair which the module joined in the setup is
+  within one node of the circuit. For the two sides of the pair that
+  is the same thing, and it also keeps out an instance whose own
+  second tie hangs on the branch.
+- Added: a branch that a sweep of the temperature switches ("The
+  sweep made right"). It stays open where its two nodes are joined
+  without it (`close_switches()`), and at the points of the sweep at
+  which its module has the tie its instance leans on what joins them,
+  as an instance without a branch does. No flag of the setup can say
+  that: it changes from point to point. So in a setup that has such a
+  branch (`live_switches`), a tie between two nodes is not worked
+  out.
+
+*What is built.* In the setup, one flag and nothing else.
+
+- `OsdiTie` has `leant` (`osdidefs.h`): another instance joins two
+  nodes of the circuit through this branch and has no branch of its
+  own. `make_ties()` puts a tie down, in a list of `OSDIsetup()`, at
+  its two places where it makes no branch because the two nodes are
+  joined, where they are two nodes. Behind the last instance of the
+  module `lean_on()` finds, for each tie of the list, the way from
+  the one node to the other over the branches of the instances that
+  are set up, and flags those on it that are another instance's. (As
+  the step was first built, `make_ties()` called `lean_on()` there
+  and then, for each such tie by itself; see "The review of this
+  step" for what that cost.) A branch that is made behind a tie of
+  the list joins two trees and is on no way that was there, so the
+  flags are those of that moment. No load reads the flag. It is in
+  the list of the ties of the instance, which is the loader's memory
+  and not the module's, starts as false with each tie (`add_tie()`)
+  and goes with the list (`free_setup_data()`): `reset`, a second
+  circuit and each setup of a `sens ... ac`, which sets the circuit
+  up at every frequency, begin without it.
+- `note_apart()` sets `sens_moved` for every pair that the module
+  joined in the setup, does not join with the moved value and that
+  the loads do not follow, so `OSDIsensLoad()` stands in the place of
+  the second load for all of them. Then, for each: `still_joined()`
+  says whether the two nets are held together without the pair, over
+  the other pairs that the module joined in the setup and joins with
+  the moved value, and over terminals that the deck has at one node
+  or at the reference node; if they are, nothing is put down. A part
+  that floats is put down as before. Else `apart_nodes()` says which
+  of three it is. The one tie of the instance between two nodes of
+  the circuit, with a branch of the loader that is its own and that
+  nothing leans on: put down. A tie between two nodes that another
+  instance holds still, as this one has no branch between them or a
+  flagged one: nothing is put down. Anything else: put down as a pair
+  without a number, in a second row of flags behind the first in
+  `sens_apart`. A pair that the loads follow, of a branch of the
+  module's own, sets `sens_moved` as well where that branch is
+  flagged, with nothing put down: 0, where the load of the instance
+  would be the current of both instances through the resistance of
+  the one (added behind the review).
+- `OSDIsensLoad()`. For a pair with a branch, `load_branch()` adds
+  i / y to the row of the branch in the right-hand side: i is the
+  current of the branch in the solution, with its imaginary part in
+  an ac analysis, and y what the moved value has put between the two
+  nodes. `pair_conductance()` reads y; it is the lines of
+  `load_apart()` that did, taken out for both. For an instance with a
+  pair without a number between whose two nets the moved value has
+  put something, nothing is loaded, its other pairs neither, and 1 is
+  returned. A pair without a number that has nothing between its nets
+  does nothing, as a pair with a number does not.
+- `sens_sens()` prints the warning where `OSDIsensLoad()` returns 1,
+  at the first frequency of the analysis. It comes by there once for
+  a parameter at each frequency, so no flag is kept for the warning,
+  and it has the name of the parameter there, which the loader has
+  not.
+
+*The warning.* To stderr, as the warnings of `src/osdi`, for the r of
+`nq` of `rp_one`:
+
+```
+Warning: nq: module rp_one: the sensitivity to r is not worked out, and 0 is given for it.
+    With its value in the deck the module has a tie that it does not have with
+    the value moved. The analysis works out what that does where the tie alone
+    holds a net inside the module, or alone joins two nodes of the circuit,
+    and this one does neither. With a value at which the module has no tie,
+    the parameter is worked out as any other.
+```
+
+One for a parameter of an instance in an analysis. A deck with a
+`.sens` card whose control section runs a second `sens` has it twice,
+once in each.
+
+*What the analysis has for a parameter that takes a tie away*, with
+both solvers, at DC and in `sens ... ac`:
+
+| the tie | before | now |
+| --- | --- | --- |
+| holds a net inside the module, behind which a part of the module floats | its value (commit 69da1e354) | the same, to the last digit |
+| alone joins two nodes of the circuit, or a node and the reference node: `ap_term` | 0, or the rounding of a load where the module has something else at one of the two nodes: 3.3e-03 for r1 of `ap_row` with r2 at 1 kOhm, where -3.75e-04 is right | its value |
+| between two nodes that another instance joins as well, or that others join around it in a ring, with a branch of the loader or none | 0, of two loads | 0, with nothing loaded; no warning |
+| the same with a branch of the module's own, which the loads follow: `tie_res` | the value of the resistance in series for the instance that has the branch, -0.75 mV per Ohm where 0 is right, and 0 for the other | 0, with nothing loaded; no warning |
+| alone between two nodes, with a branch of the module's own: `tie_res` | its value, of two loads | the same, to the last digit |
+| between two terminals that the deck has at one node | 0 | 0; no warning |
+| one of a ring inside the module, with a parameter of its own: `rp_ring` | the rounding of a load, 0.056, and 0 in `sens ... ac` but for r1 | 0; no warning |
+| all of a ring under one parameter: `rp_one` | the rounding of a load, 0.069, and 0 in `sens ... ac` | 0 and the warning; -7/32 mV per Ohm is right |
+| one of two among three terminals in a row: `ap_row` | 0 | 0 and the warning; -0.72 mV per Ohm is right |
+| between two nodes, with a branch of the loader, in a setup with a branch that a sweep switches | 0 | 0 and the warning |
+| between two nodes, with a branch of the module's own, in such a setup | its value of two loads, also where the tie of the sweep holds the same two nodes and 0 is right (-2.5e-04 in the deck under "Not worked out") | the same |
+| any of these, where the module has nothing between the two nets with the moved value: `rp_open` | 0 | 0; no warning |
+
+*Not worked out, and the design of each.* None of the three is built;
+the first two were not to be in this step.
+
+- One parameter under all the ties of a ring, and any other set of
+  pairs within one node of the circuit that the moved value takes
+  apart together and that hold each other. The value is no 0, see
+  above. The design: the nets that these pairs joined are a group,
+  of which one net is the one that stays, a terminal or the net that
+  the unknown is named after. With the moved value the module has
+  1e6 S between the nets of the group, a matrix G of the size of the
+  group less one, read entry by entry as `pair_conductance()` reads
+  one. The currents into the nets from the rest of the module are
+  what `load_apart()` sums for a part, here one for each net. G v = i
+  has the voltage of each net against the one that stays, and each
+  row of the circuit is given the v of each net times its entry in
+  the column of that net. `load_apart()` is this for a group of two.
+  A dense matrix of two or three unknowns for an instance, solved
+  with a pivot, as G has no inverse where the moved value leaves the
+  group in pieces. About 150 lines in `osdisetup.c`, by estimate,
+  none elsewhere and nothing in the setup. Its test is part A of
+  `sens-unworked.cmd` with -7/32 mV per Ohm in the place of the 0,
+  and (-7.0109e-05, 2.41552e-05) at 1e3 rad/s.
+- A tie among three or more terminals tied in a row. The branches of
+  such a group all run from its first terminal: `ap_row` between a, m
+  and b has `tie:a:b#branch` from a to m and `tie:a:c#branch` from a
+  to b, with 0.6 mA and 1.2 mA in the deck of the test, where 1.8 mA
+  flow through the tie from a to m and 1.2 mA through the one from m
+  to b. The design: the pair that is moved cuts the terminals of the
+  group in two sides, by the other pairs that the module joins still.
+  The current through the pair is the sum of the currents of the
+  branches of the instance that run from the one side to the other,
+  each with its sign, and i / y belongs in the row of each of those
+  branches, with the same sign. For the tie from m to b that is the
+  one branch from a to b, for the tie from a to m it is both. It
+  holds where the pairs of the group are no ring, each has a branch
+  of this instance, no branch that crosses is flagged, and the setup
+  has no branch that a sweep switches. About 80 lines in
+  `osdisetup.c`, by estimate, nothing in the setup. Its test is part
+  B of `sens-unworked.cmd` with -0.72 mV per Ohm for r1 and for r2.
+- A tie between two nodes in a setup with a branch that a sweep of
+  the temperature switches. That is a run with a `.dc temp` card and
+  a `.sens` card and a module whose tie the sweep switches, whether
+  the two modules have a node in common or not: in part C of
+  `sens-unworked.cmd` they have none, and -0.75 mV per Ohm would be
+  right. To give it, `close_switches()` would have to say at each
+  point which open branch leans on which, which is code of the sweep
+  and not of this analysis. Not sized.
+- From reading the code, reached by no test: a tie between two nodes
+  whose branch is the module's own (`branch == 0`) while another of
+  its pairs is the one that is moved, which `apart_nodes()` has
+  without a number. A pair of such a branch itself is followed by the
+  loads and does not come here.
+- A branch of the module's own that a tie of a sweep leans on. A pair
+  that a sweep of the temperature switches gets a branch which stays
+  open where its two nodes are joined without it
+  (`close_switches()`), and no flag says which branch it leans on
+  then. For a branch of the loader the analysis gives 0 and the
+  warning in such a setup, see above. A branch of the module is
+  followed by the loads there as anywhere, with no warning: right
+  where the two modules have no node in common (-0.75 mV per Ohm for
+  a `tie_res` in the deck of part C of `sens-unworked.cmd`), and the
+  value of a resistance in series where the tie of the sweep is
+  between the same two nodes and holds them still. Measured: `tie_res`
+  and `tie_hot` both from a to b, 3 V behind 1 kOhm at a and 1 kOhm at
+  b, `.dc temp 27 127 100` and `.sens v(b)`: -2.5e-04 for the r of
+  the `tie_res`, where 0 is right, with both solvers, on the program
+  before this step and on this one alike. Not cured: a warning for
+  every branch of a module in a setup with such a sweep would take
+  the right value from the first case, and which of the two it is
+  cannot be seen from the instance.
+- From reading the code, with no module in the tree for it: one
+  parameter under two branches of a module's own, of which another
+  instance leans on one and not on the other. The analysis loads such
+  an instance as before the step, and has the current of each branch
+  through its resistance: right for the one, and the value of a
+  resistance in series for the other, where 0 is right.
+
+A warning where the value is 0 after all is possible in these cases,
+since what else holds the two nets is not looked for there: a ring
+under one parameter between two nodes that another instance joins as
+well, for one. No such deck was run.
+
+*`sens ... ac` of a conductance that the module has from its
+evaluation alone*, `ap_eval`: (0, 0) as before, and no warning. It
+was sized and is not built. To have y there, the instance has to be
+evaluated with the moved value at the operating point before
+`load_apart()` reads it. In an ac pass that point is not at hand
+inside `OSDIsensLoad()`: `CKTrhsOld` holds the ac solution there, and
+the solution of the operating point is in a vector of `sens_sens()`.
+So the cure is one argument more for the function, in
+`src/include/ngspice/osdiitf.h` and at its call, about 45 lines in
+`osdisetup.c` for the evaluation with everything that it changes put
+back, and it does not stay inside `OSDIsensLoad()` and
+`load_apart()`. And it would be right for the tie alone. The same
+module with r = 1 kOhm, where it has no tie, has (0, 0) for r in
+`sens v(b) ac` as well, with both solvers, on the build of commit
+6c5f93fe4 and on this one: in an ac pass the analysis loads the
+instance twice with what its last evaluation left, with the value of
+the deck, and a parameter whose effect is in the evaluation has
+nothing there. That is how `sens ... ac` is for any such parameter of
+a Verilog-A instance, with a tie or without, and no matter of this
+issue. A value for r = 0 beside (0, 0) for every other r would be no
+cure.
+
+*What it costs.* In the setup: for a tie that finds its two nodes
+joined, where they are two nodes, 16 bytes in a list. Once for a
+module whose setup has such a tie: one pass over the instances of the
+circuit that are set up and over their branches of 0 V, and six
+arrays of the size of the unknowns or of the branches, which are let
+go at once. Each branch on a way is flagged once, and what a tie
+climbs beside those that it flags are branches of its own instance,
+so the whole is one pass whatever the number of the ties. A circuit
+without two ties between the same nodes has none of it. In the
+analysis, for each pair that the moved value takes apart: one pass
+over the pairs and the terminals of the instance in `still_joined()`
+and one over its pairs and ties in `apart_nodes()`; for a pair that
+the loads follow, one pass more over the ties of the instance.
+Nothing for a device that is no Verilog-A module and nothing for a
+parameter that takes no tie away, beyond what "What it costs" above
+has.
+
+Measured, N instances of `ap_term` from one node to the reference
+node, 1 mA and 1 kOhm at that node, one operating point with KLU on
+one thread: the whole run of `ngspice -p`, on the program of commit
+6c5f93fe4, on this step as it was first built, and on this step now.
+The machine had a load of 10 to 24 on 20 processors.
+
+| N | before the step | as first built | now |
+| --- | --- | --- | --- |
+| 5000 | 0.05 s | 0.30 s (0.41 s in the review) | 0.05 s to 0.06 s |
+| 10000 | 0.08 s to 0.09 s | 1.95 s (the review) | 0.09 s to 0.10 s |
+| 20000 | 0.14 s to 0.16 s | 12.4 s (15.9 s in the review) | 0.14 s |
+
+The operating point alone, of 40000 such instances in subcircuits
+(`tie-many-same.cir`): 0.05 s to 0.07 s before the step, 45 s, 62 s
+and 75 s as first built, 0.11 s now; the same 40000 with a node of its
+own each, which have 80002 unknowns, take 0.21 s to 0.25 s on all
+three. And 20000 instances in a row with 20000 more across the whole
+row, each of which has the longest way that the circuit has: 0.233 s
+for the operating point before the step and 0.238 s now.
+
+*The build.* `osdidefs.h`, `osdisetup.c` and the branch of
+`cktsens.c` that commit 69da1e354 added. No warning of the compiler
+in these. `osdiitf.h`, `osdi.h` and `dctran.c` are not touched;
+`OSDIsensLoad()` returns 1 now where it has no number, which its
+declaration there, an `int`, has room for. The comment of that
+declaration in `osdiitf.h` is behind what the function does: it
+speaks of two nets that are one node alone, and neither of the value
+that is returned nor of the solution that is read at DC. The file was
+outside the limits of this step and is left to be worded.
+
+*Tests.* Five new ones in `tests/osdi`, each part with KLU and with
+Sparse but for the last, and four modules more in
+`tests/osdi/sensapart.va`: `rp_ring` as it stands above, `rp_one`,
+`rp_open` and `ap_row`. Three of the tests are of the step as it was
+first built; `sens-lean.cmd`, `tie-many.cmd` and parts I to K of
+`sens-terminal.cmd` came with the review.
+`sensapart_compact.osdi` is built again with OpenVAF-Reloaded at its
+commit ab1a0664, which has no warning for the source: 90616 bytes,
+sha256
+ed7ee9dfe9e2ea941c820286caa434b3a5d9a1f9542c9f253c79cf1e6580d3a2, the
+same from two builds in two directories; it was 59592 bytes, sha256
+5ce0f8b8fe9fff5c9c40a48bca1d70df00b4932b6472c357fdab536220548a38. The
+first six descriptors say what they said (`tests/osdi/README`), and
+`sens-apart.cmd` passes with it on the build before this step and on
+this one.
+
+- `sens-terminal.cmd`, `ap_term`, each value to 1e-9 of the one by
+  hand, at DC and at 1e3 and 1e4 rad/s. A: behind the 1 kOhm of the
+  deck, -0.75 mV per Ohm and -zb / (zb + 1k)^2, and to 1e-4 of what
+  the analysis has for that resistor. B: at the source, -3 mV per Ohm
+  and -1 / zb. C: 1 mA into a, 1 mV per Ohm of v(a). D: the terminal b
+  at the reference node, 1 mV per Ohm. E: both terminals at one node
+  of the deck, 0. F: two in series, the second with m=2, -0.75 and
+  -0.375 mV per Ohm, on one thread and on three
+  (`osdi_threads_from = 1`) with the same numbers. G: two between the
+  same two nodes and a third in series with them, 0, 0 and -0.75 mV
+  per Ohm. H: three in a ring over three nodes, 0 for each. I: an
+  `ap_term` and a `tie_res` between the same two nodes, with
+  `tieres_cur.osdi` loaded behind the library, so that `ap_term` has
+  the branch and `tie_res` leans on it: 0 for each. J: three in a
+  star around a node h and a fourth across two ends of the star,
+  which is set up last and has no branch: 0 for the three of the
+  ring, and -0.75 mV per Ohm for the third arm, whose branch is not
+  on the way between the two ends. K: `ap_row` with r1 at 0 and r2 at
+  1 kOhm, a tie between two terminals of a module that has something
+  else at one of them: -0.375 mV per Ohm for r1, and
+  -zm / (zm + 1k)^2 * zb / (zb + 1k) at the two frequencies, zm being
+  what the node of the tie has to the reference node.
+- `sens-lean.cmd`, `tie_res` of `tieres_cur.osdi`, which is loaded
+  ahead of `sensapart_compact.osdi` there, so that `tie_res` is set
+  up first. A: two `tie_res` between the same two nodes, 0 for each.
+  B: a `tie_res` and an `ap_term` between the same two nodes, where
+  `tie_res` has the branch, 0 for each. C: one `tie_res` alone, -0.75
+  mV per Ohm and -zb / (zb + 1k)^2 to 1e-9. D: two between the same
+  two nodes and a third in series, 0, 0 and -0.75 mV per Ohm. At DC
+  and at the two frequencies.
+- `tie-many.cmd`: the operating point of 40000 `ap_term` from one
+  node to the reference node, written as subcircuits of ten
+  (`tie-many-same.cir`), against that of the same 40000 with a node
+  of its own each (`tie-many-own.cir`), with KLU: the first is to
+  take no longer than ten times the second and two seconds. Both
+  times are read from `rusage totalcputime` in the one run, so a
+  machine that is slow or busy is so for both; the bound is 4 s to
+  4.5 s here, where the first takes 0.11 s now and took 45 s to 75 s.
+  It also holds 0 V and 1 V at the node of the source.
+- `sens-ring.cmd`, `rp_ring` in the deck of `sens-apart-two.cir`: r1,
+  r2 and r3 below 1e-12 of what the 1 kOhm of the deck has, at DC and
+  at the two frequencies, and that resistor at -27/64 mV per Ohm.
+- `sens-unworked.cmd`: 0, held in the same way, and the warning. A:
+  `rp_one`. B: `ap_row`, r1 and r2. C: `ap_term` in a run with a
+  `.dc temp` card that switches the tie of a `tie_hot`, and a `.sens`
+  card. D: `rp_open`, 0 and no warning. Each analysis has a circuit of
+  its own, written with `circbyline`, so that the instance has the
+  name of its analysis. `sens-unworked.once` has the 14 lines, each to
+  be printed once: an ac analysis of two frequencies has one for a
+  parameter. `sens-unworked.absent` has that no other parameter, no
+  device of the deck, the `tie_hot` and the `rp_open` have one.
+- `sens-terminal.absent`, `sens-ring.absent`, `sens-lean.absent`, and
+  new for the two tests that were there, `sens-apart.absent` and
+  `sens-collapse.absent`: no line says of a parameter that it is not
+  worked out.
+
+RED. On the program of commit 6c5f93fe4, with the tests and the
+library as they are now, through `tests/bin/check_osdi.sh`:
+`sens-terminal.cmd` ends with "ERROR: A, klu: expected a sensitivity
+of v(b) to r of -0.75m to 1e-9 of it (off by 1 of it)";
+`sens-ring.cmd` with "ERROR: klu: expected a sensitivity of v(b) of 0
+to r1, r2 and r3 of a ring of three ties, as the other two hold the
+nets together still (their magnitudes are 342.417 of that of rs
+together)"; `sens-unworked.cmd` with "ERROR: A, klu: expected 0 for
+the sensitivity of v(b) to r, one parameter under the three ties of a
+ring, which is not worked out (its magnitude is 163.913 of that of
+rs)", and a copy of it that goes on has "FAILED: 0 lines printed
+match, not one" for each of the 14 lines. A copy of
+`sens-terminal.cmd` that goes on fails there in A, B, C, D, F and for
+the third instance of G, with both solvers; E, H and the two 0 of G
+pass there. `sens-apart.cmd` and `sens-collapse.cmd` pass on that
+program with their new `.absent` files.
+
+RED of the tests that came with the review, on the program of this
+step as it was first built (its ngspice had the sha256 e4ab71da...),
+through `tests/bin/check_osdi.sh`. `sens-lean.cmd` ends with "ERROR:
+A, klu: expected a sensitivity of v(b) of 0 to the r of each of two
+instances of tie_res between the same two nodes, as the other one is
+a tie still (their magnitudes are 0.00075 together)". `tie-many.cmd`
+ends with "ERROR: the operating point of 40000 ties between the same
+two nodes took 44.538 s, where that of 40000 ties between nodes of
+their own took 0.191 s: expected no more than ten times that and two
+seconds, 3.91 s" (62.022 s and 0.248 s in a run sixteen minutes
+before, with the machine busier and the bound at four times and a
+second, as the test first had it); on the program of commit
+6c5f93fe4, which has no flag, it passes with 0.068 s and 0.213 s.
+Parts I, J and K of `sens-terminal.cmd` pass on the program as first
+built: I and J hold what that program had right, and what they fail
+on stands in the table below. K holds what the step cured and no test
+had: on the program of commit 6c5f93fe4 the r1 of its deck is
+3.25962900334791916e-03, and that program fails the test in part A
+ahead of it.
+
+What the analysis has now, 17 digits, for r of `ap_term`:
+
+| deck | by hand | KLU | Sparse |
+| --- | --- | --- | --- |
+| behind 1 kOhm, `sens v(b)` | -7.5e-04 | -7.5000000000000002e-04 | -7.5000000000000002e-04 |
+| the same, 1e3 rad/s | (-2.8e-04, 4e-05) | (-2.8000000000000008e-04, 4.00000000000000304e-05) | (-2.7999999999999998e-04, 3.99999999999999897e-05) |
+| the same, 1e4 rad/s | -zb / (zb + 1k)^2 | (-2.8106508875739640e-05, 9.24556213017751593e-05) | (-2.8106508875739444e-05, 9.24556213017751729e-05) |
+| at the source, `sens v(b)` | -3e-03 | -3.0000000000000001e-03 | -3.0000000000000001e-03 |
+| the same, 1e3 and 1e4 rad/s | (-1e-03, -1e-03), (-1e-03, -1e-02) | (-1.0000000000000000e-03, -1.0000000000000000e-03), (-1.0000000000000000e-03, -1.0000000000000002e-02) | (-1.0000000000000005e-03, -1.0000000000000005e-03), (-1.0000000000000005e-03, -1.0000000000000005e-02) |
+| 1 mA into a, `sens v(a)`, DC and both frequencies | 1e-03 | 1.00000000000000002e-03 | 1.00000000000000024e-03 |
+| b at the reference node, `sens v(a)`, DC and both frequencies | 1e-03 | 1.00000000000000002e-03 | 1.00000000000000002e-03 |
+
+r1, r2 and r3 of `rp_ring` are 0.00000000000000000e+00 at DC and at
+both frequencies with both solvers, and the 1 kOhm of that deck has
+-4.2187457814865941e-04 as before. The 0 of a parameter that is not
+worked out is printed as 0 or as -0, as the 0 of `ap_term` was. Three
+resistors of the deck of 1 mOhm in the place of `ap_row` have
+-7.19998e-04 each, which is the -0.72 mV per Ohm by hand.
+
+What the tests fail on, seen. A ngspice in which one line of this
+step at a time is changed by a variable of the environment was built
+in the build tree, the four tests were run on it through `make check`
+with each change in turn, and the program was built back; it has the
+checksum that it had. With no change the four pass.
+
+| | the change | what fails |
+| --- | --- | --- |
+| 1 | `lean_on()` flags nothing | `sens-terminal.cmd` and `sens-apart.cmd`, both in G: "expected a sensitivity of v(b) of 0 to the r of each of two instances between the same two nodes, as the other one is a tie still (their magnitudes are 0.00075 together)" |
+| 2 | `apart_nodes()` does not read the flag | the same two, in the same way |
+| 3 | `still_joined()` says no | `sens-terminal.cmd` and `sens-ring.cmd`: a warning is printed, "FAILED: something printed matches" |
+| 4 | `apart_nodes()` does not look at the other pairs of the instance | `sens-unworked.cmd`, B: "(their magnitudes are 0.166667 of that of rs together)" |
+| 5 | no look at the branches that a sweep switches | `sens-unworked.cmd`, C: "(its magnitude is 1 of that of rs)" |
+| 6 | `OSDIsensLoad()` never returns 1 | `sens-unworked.cmd`: each of the 14 lines is missing |
+| 7 | the warning at every frequency | `sens-unworked.cmd`: "FAILED: 2 lines printed match, not one" for the six lines of its ac analyses |
+| 8 | `sens_moved` only for a pair that has a number | `sens-ring.cmd`, 342.417 of rs, and `sens-unworked.cmd`, A, 163.913 of rs: the instance is loaded |
+| 9 | `load_branch()` without the imaginary part | `sens-terminal.cmd`, A: "to 1e-9 of it at each of two frequencies (off by 0.316228 of it)" |
+| 10 | a pair within one node of the circuit is taken for one that does nothing | `sens-unworked.cmd`: the four lines of `rp_one` are missing |
+| 11 | an instance without a branch of its own is taken for one without a number | `sens-terminal.cmd` and `sens-apart.cmd`: a warning is printed |
+| 12 | the branches of the whole part flagged, as the design had it | `sens-terminal.cmd`, G: "expected a sensitivity of v(b) of -0.75m to the r of the instance in series with the two, which has a branch of its own, to 1e-9 of it (off by 1 of it)" |
+| 13 | a pair without a number counts whatever is between its nets | `sens-unworked.cmd`: `^Warning: no[a-z]*: module` matches, the line of D |
+| 14 | an instance with a pair without a number is loaded all the same | `sens-unworked.cmd`: the lines are missing |
+| 15 | `lean_on()` climbs the way from one of its two ends alone | `sens-terminal.cmd` and `sens-apart.cmd` in G, `sens-lean.cmd` in A: "(their magnitudes are 0.00075 together)" |
+| 16 | `lean_on()` flags every branch between each of the two nodes and the root of their tree | `sens-terminal.cmd`, J: "expected a sensitivity of v(b) of -0.75m to the r of the third arm of the star, which is not on the way between the two ends of the others, to 1e-9 of it (off by 1 of it)" |
+| 17 | `note_apart()` takes every branch of a module's own for one that is leant on | `sens-lean.cmd`, C: "expected a sensitivity of v(b) to the r of one tie_res alone of -0.75m to 1e-9 of it (off by 1 of it)", and `tie-source.cmd`: "expected a sensitivity of v(b) to r of -3m (off by 1 of it)" |
+
+Rows 15 to 17 are of the review: one ngspice with the three changes
+behind a variable of the environment, built in the build tree and
+built back to the checksum that it had; with none of the three,
+`sens-terminal.cmd`, `sens-lean.cmd`, `sens-apart.cmd` and
+`tie-source.cmd` pass on it. A `note_apart()` that does not read the
+flag of a branch of the module is the program as it was first built:
+the RED of `sens-lean.cmd` above.
+
+Not seen to fail on a changed ngspice: parts E and H of
+`sens-terminal.cmd` by themselves, whose 0 the program before this
+step has as well.
+
+What else was run, on this build against the program of commit
+6c5f93fe4, with both solvers and 17 digits. `op`, `dc`, `ac` and
+`tran` of seven decks with `ap_term`, those of parts A and D to H of
+`sens-terminal.cmd` and of part G of `sens-apart.cmd`, print the same,
+2889 lines with numbers; so does `noise` of three of them. `sens`
+twice, `sens ... ac`, `op` and `ac` behind them, and `sens` and `op`
+behind `reset`, of the decks of A and G and of `sens-ring.cir`: the
+second analysis prints what the first printed; the two programs
+differ in the rows of the parameters of this step and in no other
+line; `op` and `ac` behind the analyses are the same on both. Behind
+`reset` with KLU the sign of 54 zeros and the last three digits of
+the row of the source differ from the first analysis, on both
+programs alike. In batch mode, `ngspice -b` with a `.sens` card and
+a `sens ... ac` in its control section, the deck that was measured
+first has 0 for the r of `rp_one` with one warning in each of the two
+analyses, on stderr, and 2.662722e-04 for the r of the `ap_term` to
+the reference node, which is the value by hand,
+(1/4) * 3 * (5k/3) / (5k/3 + 500)^2.
+
+Under valgrind 3.26 with `--leak-check=full`, copies of the three
+tests with KLU alone that go on to their end have no invalid read or
+write and no use of a value that is not set. The records of memory
+that is lost at the end are the same on this program and on the one
+before the step, in number and in size: 687 bytes in 66 blocks for
+`sens-terminal.cmd`, 53 bytes in 7 for `sens-ring.cmd`, 216 bytes in
+21 for `sens-unworked.cmd`.
+
+`make check` in `tests/osdi`, as the step was first built: 134 PASS,
+the 131 of before and the three new ones. `tests/regression/sens` 4
+PASS, `tests/regression/model` 14 PASS, `tests/lint` 2 PASS,
+`tests/regression/pipe` 101 PASS and the 1 FAIL of before,
+`resource-keyword-case.cmd`. Behind the review: `tests/osdi` 136
+PASS, with the two tests that came with it, `tests/regression/sens`
+4 PASS and `tests/lint` 2 PASS; the other two directories were not
+run again. The whole suite was not run in this step. Not built or
+run: the shared library, and more than three threads.
+
+*The review of this step, 2026-12-16.* It found four things. Each was
+seen again before anything was changed, and each is done.
+
+- The time of the setup. As the step was first built, `make_ties()`
+  called `lean_on()` for each tie that found its two nodes joined,
+  and each call went twice over all the instances of all the modules,
+  filled an array of the size of the unknowns and passed over all the
+  branches, as often as the way was long. N instances between the
+  same two nodes are N such calls: the table under "What it costs"
+  above, 12 s to 16 s for an operating point of 20000 where the
+  program before the step takes 0.15 s. Every setup paid it, that of
+  `op`, `ac` and `tran` as that of `sens`, and `sens ... ac` at each
+  frequency, though the sensitivity analysis alone reads the flag.
+  What was printed was right. Now `make_ties()` puts such a tie down
+  in a list of `OSDIsetup()` (`note_leaning()`), and `lean_on()` runs
+  once behind the last instance of the module, if the list has
+  anything: it lists the branches of the instances that are set up,
+  gives each tree of them a root, and climbs the way of each tie from
+  both of its nodes to where the two meet, the deeper one first. A
+  branch that is flagged is passed over from then on. The flags are
+  those of before. A branch that is made behind a tie joins two trees
+  and is on no way that was there. And it was held against the
+  program as first built: `sens-terminal.cmd` G and H and
+  `sens-apart.cmd` G pass as they did, and 30 decks made at random, 4
+  to 10 instances of `ap_term`, of two models, and of `ap_row`
+  between 4 to 7 nodes and the reference node, some between the same
+  two nodes and some with a resistance of 1 kOhm, with an operating
+  point and two sensitivity analyses each, print the same 12888 lines
+  on both programs, 17 digits, 514 of them the sensitivity to an r of
+  an instance, of which 66 are not 0, and 60 warnings. With change 15 or
+  16 of the table above the same decks differ in 41 and in 25 lines.
+  `tie-many.cmd` holds the time, and part J of `sens-terminal.cmd` a
+  way of two branches that meets a third.
+- A module with a current of its own for the tie, beside another
+  instance. Measured by the review and again, with both solvers. Two
+  `tie_res` from a to b in the deck of part A of `sens-terminal.cmd`:
+  0 for the one that has no branch and -7.5000000000000002e-04 for
+  the one that is set up first and has it, where 0 is right for
+  both. A `tie_res` beside an `ap_term`, with `tieres_cur.osdi`
+  loaded first: 0 for the `ap_term` and -7.5000000000000002e-04 for
+  the `tie_res`, (-2.7999999999999998e-04, 3.99999999999999829e-05)
+  at 1e3 rad/s; with the libraries loaded the other way round, where
+  `ap_term` has the branch, 0 for both. The same on the program of
+  commit 6c5f93fe4: it is older than the step and was not made worse
+  by it, but criteria 28 and 30, the table above and NEWS said 0 for
+  "another instance" without that limit. `lean_on()` did flag the
+  branch of the module. Nothing read the flag there: the pair of such
+  a branch is followed by the loads (`pair_followed()`), and
+  `note_apart()` passed it by, so the analysis made its two loads,
+  which have the current of the branch, that of both instances,
+  through the r of the one. Now `note_apart()` asks of a pair that
+  the loads follow whether its branch is flagged (`module_branch()`,
+  the lines of `pair_followed()` that find it). If it is, the
+  instance is moved (`sens_moved`) with nothing put down, and
+  `OSDIsensLoad()` stands in the place of the load: 0, with no
+  warning. Not so where the moved value takes another pair apart
+  that the loads are to follow: such an instance is loaded as it was
+  (the last point under "Not worked out" above). Each of the three
+  decks has 0 for both instances now, at DC and at both frequencies;
+  one `tie_res` alone has -7.5000000000000002e-04 as before, and
+  `tie-source.cmd` its -3 mV per Ohm. `sens-lean.cmd` holds it, and
+  part I of `sens-terminal.cmd` the other order of the libraries.
+- What the analysis had before the step for a tie between two
+  terminals was said to be 0, in the cause above, in the table and
+  in NEWS. It was 0 only where the module has nothing else at the two
+  nodes: 3.25962900334791916e-03 for r1 of `ap_row` with r2 at
+  1 kOhm, between 3 V behind 1 kOhm, 2 kOhm at the node of the tie
+  and 1 kOhm with 1 uF at b, where -3.7500000000000001e-04 is right
+  and is what the step has; in `sens v(b) ac` at 1e3 rad/s it had
+  (0, 0) and has (-9.9987375331397530e-05, 5.12561545259436886e-05)
+  now, where a resistor of the deck of 1 uOhm in the place of the tie
+  has (-9.9987264511375412e-05, 5.12560971516092792e-05) by the
+  review's run. The three places say so now, and part K of
+  `sens-terminal.cmd` holds the value. No code.
+- The comment of `OSDIsensLoad()` said that the solution is read in
+  an ac analysis only. `load_branch()` reads its real part at DC,
+  where it is the operating point: the comment says so now.
+
+What else was run behind the review, on the program as first built
+against this one. `op`, `sens` of v(b) and of v(a), `sens ... ac`,
+`ac`, `tran`, `dc` and `noise` of the 26 decks of
+`sens-collapse.cmd`, `sens-apart.cmd`, `sens-terminal.cmd`,
+`sens-ring.cmd` and `sens-lean.cmd`, with both solvers, 17 digits,
+with `tieres_cur.osdi` loaded ahead of `sensapart_compact.osdi` and
+behind it: 52679 lines, of which 24 differ in the first order of the
+libraries and 16 in the second, all of them the r of a `tie_res`
+whose branch another instance leans on, which is 0 now. Under
+valgrind 3.26 with `--leak-check=full`, the decks of part A, B and D
+of `sens-lean.cmd` and of parts H, J and K of `sens-terminal.cmd`
+with `sens`, `sens ... ac`, `op` and `sens` behind `reset`, and the
+30 decks made at random: no invalid read or write and no use of a
+value that is not set; the memory that is lost at the end of the
+first of these runs is 712 bytes in 65 blocks on both programs.
+
 ## Also Met, Not Changed
 
 - **With the release library, a source beside a tie whose two ends the
@@ -1572,11 +2307,13 @@ instance of these modules.
   the source and for the resistor of the deck, 0.5 and 0.75 mV per Ohm,
   is right. `tie_res`, whose branch is the module's, has -3 mV per Ohm,
   which is right. Nothing is compared and no error is said where that
-  analysis moves a parameter, then as now. Still as it was: a parameter
-  that takes two nodes of the circuit apart, two terminals of a module
-  that has no current of its own for the branch. `ap_term` of
-  `tests/osdi/sensapart.va` is such a module: 0 where -0.75 mV per Ohm
-  is right, measured on 2026-12-16, see "Not covered" there.
+  analysis moves a parameter, then as now. Done on that day as well,
+  in a later step: a parameter that takes two nodes of the circuit
+  apart, two terminals of a module that has no current of its own for
+  the branch. `ap_term` of `tests/osdi/sensapart.va` is such a module:
+  it had 0 where -0.75 mV per Ohm is right, and has that value now,
+  see "The tie between two nodes of the circuit, the ring of ties,
+  and a warning where there is no number" there.
 - **The instance parameter for a difference of temperature is `dt`.**
   `dtemp=10` on the line of an instance of a module that has no
   parameter of that name is "unknown parameter (dtemp)".

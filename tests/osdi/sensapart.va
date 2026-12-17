@@ -119,3 +119,100 @@ module ap_eval(a, b);
         I(n, b) <+ V(n, b) / 1k;
     end
 endmodule
+
+// ap_two with a third tie, from a to n2, so that the three ties are a
+// ring: r1 Ohm from a to n1, r2 Ohm from n1 to n2 and r3 Ohm from a to
+// n2, each a tie where it is 0. 2 kOhm from n1 to b, and 1 kOhm from n2
+// to b. With the three at 0 and one of them moved, the other two hold
+// the nets together still, and no current flows through the one that is
+// moved.
+module rp_ring(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    (* type = "instance" *) parameter real r1 = 0 from [0:inf);
+    (* type = "instance" *) parameter real r2 = 0 from [0:inf);
+    (* type = "instance" *) parameter real r3 = 0 from [0:inf);
+    analog begin
+        if (r1 > 0)
+            I(a, n1) <+ V(a, n1) / r1;
+        else
+            V(a, n1) <+ 0;
+        if (r2 > 0)
+            I(n1, n2) <+ V(n1, n2) / r2;
+        else
+            V(n1, n2) <+ 0;
+        if (r3 > 0)
+            I(a, n2) <+ V(a, n2) / r3;
+        else
+            V(a, n2) <+ 0;
+        I(n1, b) <+ V(n1, b) / 2k;
+        I(n2, b) <+ V(n2, b) / 1k;
+    end
+endmodule
+
+// rp_ring with one parameter under its three ties: r Ohm in each of the
+// three places, and the three ties where r is 0. With r moved nothing
+// holds the nets together.
+module rp_one(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    (* type = "instance" *) parameter real r = 0 from [0:inf);
+    analog begin
+        if (r > 0)
+            I(a, n1) <+ V(a, n1) / r;
+        else
+            V(a, n1) <+ 0;
+        if (r > 0)
+            I(n1, n2) <+ V(n1, n2) / r;
+        else
+            V(n1, n2) <+ 0;
+        if (r > 0)
+            I(a, n2) <+ V(a, n2) / r;
+        else
+            V(a, n2) <+ 0;
+        I(n1, b) <+ V(n1, b) / 2k;
+        I(n2, b) <+ V(n2, b) / 1k;
+    end
+endmodule
+
+// rp_one with nothing in the place of its ties: the three ties where r
+// is 0, and with any other r the two inner nets hang on b alone. With r
+// moved the module has no current between the nets that were tied.
+module rp_open(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    (* type = "instance" *) parameter real r = 0 from [0:inf);
+    analog begin
+        if (!(r > 0)) begin
+            V(a, n1) <+ 0;
+            V(n1, n2) <+ 0;
+            V(a, n2) <+ 0;
+        end
+        I(n1, b) <+ V(n1, b) / 2k;
+        I(n2, b) <+ V(n2, b) / 1k;
+    end
+endmodule
+
+// Three terminals tied in a row: r1 Ohm from a to b and r2 Ohm from b
+// to c, each a tie where it is 0. With both at 0 the three are held
+// together by two branches of 0 V that both run from a, so the current
+// through a tie is not that of one branch.
+module ap_row(a, b, c);
+    inout a, b, c;
+    electrical a, b, c;
+    (* type = "instance" *) parameter real r1 = 0 from [0:inf);
+    (* type = "instance" *) parameter real r2 = 0 from [0:inf);
+    analog begin
+        if (r1 > 0)
+            I(a, b) <+ V(a, b) / r1;
+        else
+            V(a, b) <+ 0;
+        if (r2 > 0)
+            I(b, c) <+ V(b, c) / r2;
+        else
+            V(b, c) <+ 0;
+    end
+endmodule

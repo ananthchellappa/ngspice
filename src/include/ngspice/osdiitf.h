@@ -90,12 +90,16 @@ extern void osdi_forget_object_files(void);
  * entries of its Jacobian then, for the caller to free, or NULL where
  * no parameter can take two of its nets apart. The other two: the
  * analysis has moved a parameter and has had it told. Whether that takes
- * two nets of a Verilog-A module apart which are one node of the
- * circuit, a resistance that is 0 in the deck; and then, in the place of
- * a load of the instance, what the new value does to the circuit: into
- * the right-hand side of the analysis, which has cleared it and its
- * matrix. `jac` is what OSDIsensKeep() gave, `sol` and `isol` are the
- * solution that the analysis works on. */
+ * two nets of a Verilog-A module apart which the circuit holds together,
+ * as one node or with a branch of 0 V, a resistance that is 0 in the
+ * deck; and then, in the place of a load of the instance, what the new
+ * value does to the circuit: into the right-hand side of the analysis,
+ * which has cleared it and its matrix. `jac` is what OSDIsensKeep() gave,
+ * `sol` and `isol` are the solution that the analysis works on, its real
+ * and its imaginary part: `sol` is read at DC as well, where it is the
+ * operating point. OSDIsensLoad() returns 1 where it has no number for
+ * the parameter and has loaded nothing, so that the parameter has 0 and
+ * the analysis can say so, and 0 otherwise. */
 extern void OSDIopBegin(CKTcircuit *ckt);
 extern int OSDIopEvents(CKTcircuit *ckt);
 extern int OSDIsweepStart(CKTcircuit *ckt);

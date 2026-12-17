@@ -269,8 +269,8 @@ Ngspice-47, June ??, 2026
       a parameter where a source holds that node, and the rounding of
       a load with 1e6 S in it where none does; in sens ... ac it had
       0. All of it without a message. The circuit is set up as
-      before, with no unknown more. Not changed: a parameter that
-      takes two terminals of a module apart.
+      before, with no unknown more. A parameter that takes two
+      terminals of a module apart has an entry of its own below.
       doc/codex/issues/0118-a-sweep-of-the-temperature-switches-a-tie-and-the-circuit-stays-as-it-was-set-up.md
     + The variable curaccuracy is the preset of .option accuracy that
       is in force for the current circuit, in small letters, as the
@@ -298,6 +298,37 @@ Ngspice-47, June ??, 2026
       numbers are not changed: the magnitude of the power is used, as
       before, since models in use may rely on that.
       doc/codex/issues/0121-a-negative-noise-power-of-a-verilog-a-model-is-used-as-a-positive-one-without-a-word.md
+    + sens has the sensitivity to a parameter of a Verilog-A instance
+      whose value in the deck makes a tie between two terminals of the
+      module, a resistance of 0 between two nodes of the circuit: the
+      effect of that resistance in series, at DC and in sens ... ac,
+      with KLU and with Sparse. It had 0 for such a parameter, or
+      the rounding of a load where the module has something else at
+      one of the two nodes, 0.0033 V per Ohm where -0.000375 is
+      right. Where something else holds the two together when the
+      parameter is moved, another instance or other ties of the
+      module, a ring of ties with a parameter of its own under each,
+      it has 0, which is the value; for the ring it had the rounding
+      of a load with 1e6 S in it, 0.056 V per Ohm in a deck whose
+      resistor of 1 kOhm has -0.0004, and beside another instance,
+      for a module that has a current of its own for the tie, the
+      value of the resistance in series, -0.00075 V per Ohm where 0
+      is right. Where the analysis does not work out what such a
+      parameter does (one parameter under all the ties of a ring, a
+      tie among three terminals in a row, a tie between two terminals
+      of a module that has no current of its own for it, in a circuit
+      with a branch that a sweep of the temperature switches), it
+      gives 0 and says so, once for the parameter in an analysis:
+      "Warning: <instance>: module <module>: the sensitivity to
+      <parameter> is not worked out, and 0 is given for it." It had a
+      number of the size of 0.07 there, or 0. All of that was without
+      a message. The circuit is set up as before, with no unknown
+      more. Not changed: in sens ... ac such a parameter has 0 where
+      the module works its conductance out in its evaluation; and a
+      module with a current of its own for the tie has the value of a
+      resistance in series where a tie that a sweep of the
+      temperature switches joins the same two nodes.
+      doc/codex/issues/0118-a-sweep-of-the-temperature-switches-a-tie-and-the-circuit-stays-as-it-was-set-up.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

@@ -1,0 +1,17 @@
+* tests/osdi: three ties between terminals in a ring, each under a real parameter
+* nq1, nq2 and nq3 are ap_term of sensapart.va with r = 0: from a to m,
+* from m to b and from a to b. Two branches of 0 V hold the three nodes
+* together, and the instance that is set up last has none. With the r of
+* one moved the other two are ties still: 0 for each. rs is the 1 kOhm of
+* the deck from the source to a, -0.75 mV per Ohm; m has 2 kOhm and b has
+* 2 kOhm and 1 uF to the reference node.
+va s 0 dc 3 ac 1
+rs s a 1k
+rm m 0 2k
+rb b 0 2k
+cb b 0 1u
+.model mq ap_term
+nq1 a m mq r=0
+nq2 m b mq r=0
+nq3 a b mq r=0
+.end

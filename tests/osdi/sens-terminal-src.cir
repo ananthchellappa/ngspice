@@ -1,0 +1,11 @@
+* tests/osdi: a tie between two terminals under a real parameter, at a source
+* nq is ap_term of sensapart.va with r = 0 and its terminal a at the
+* source: v(b) = 3 * 1k / (1k + r), which changes by -3 mV per Ohm of r,
+* and zb / (zb + r) of the source in an ac analysis, which changes by
+* -1 / zb, zb being the 1 kOhm and the 1 uF at b.
+va a 0 dc 3 ac 1
+rb b 0 1k
+cb b 0 1u
+.model mq ap_term
+nq a b mq r=0
+.end

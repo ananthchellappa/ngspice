@@ -161,6 +161,16 @@ typedef struct OsdiTie {
    * loop: close_switches() in osdisetup.c. */
   bool sw;
   bool closed;
+  /* Another instance joins two nodes of the circuit through this branch
+   * and has no branch of its own: its tie was found made when it was set
+   * up, and this branch stands on the way between its two nodes. The
+   * current of the branch is then not that of the tie of this instance
+   * alone, and the two nodes stay joined where this instance takes its
+   * tie away. lean_on() in osdisetup.c sets it, behind the last instance
+   * of a module in its setup, and the sensitivity analysis reads it, of
+   * a branch of the loader and of one of the module: note_apart() and
+   * apart_nodes() there. */
+  bool leant;
 } OsdiTie;
 
 typedef struct OsdiExtraInstData {
@@ -259,12 +269,17 @@ typedef struct OsdiExtraInstData {
   /* For the sensitivity analysis, which moves a parameter of the instance
    * and has the module told (setup_again() in osdisetup.c). sens_moved
    * says that the module, with the new value, does not join a pair that
-   * the setup made one node of the circuit, and sens_apart which pairs:
-   * one flag for each pair of the descriptor, NULL until there is one.
-   * The analysis then takes the effect of the parameter from
-   * OSDIsensLoad() there and not from a load of the instance. Both hold
-   * from the update with the new value to the next update, which the
-   * analysis makes with the value of the deck. */
+   * it joined in the setup, and that a load of the instance does not
+   * tell what that does: note_apart() there. The analysis then takes
+   * the effect of the parameter from OSDIsensLoad() and not from a load
+   * of the instance. sens_apart says which of these pairs do something, two
+   * flags for each pair of the descriptor, NULL until there is one: the
+   * first for a pair whose effect is worked out, and behind those of
+   * all the pairs the second, for a pair whose effect is not. With one
+   * of the second kind that has something between its two nets, the
+   * parameter has 0 and the analysis says so. Both hold from the update
+   * with the new value to the next update, which the analysis makes
+   * with the value of the deck. */
   bool *sens_apart;
   bool sens_moved;
 

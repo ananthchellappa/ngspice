@@ -1,0 +1,16 @@
+* tests/osdi: a tie between two terminals of a module that has a resistor at one of them, under a real parameter
+* nr is ap_row of sensapart.va with r1 = 0 and r2 = 1 kOhm: a tie from a
+* to m, with a branch of 0 V of the simulator, and 1 kOhm from m to b
+* inside the module. r1 is in series with rs, the 1 kOhm of the deck from
+* the source to a. m has 2 kOhm to the reference node beside the 1 kOhm
+* of the module and the 1 kOhm with 1 uF at b, zb: zm = 2k (1k + zb) /
+* (3k + zb) in all, and v(b) = 3 * zm / (zm + 1k + r1) * zb / (zb + 1k).
+* At DC zm is 1 kOhm: -3 * 1k / 2k^2 / 2 = -0.375 mV per Ohm of r1.
+va s 0 dc 3 ac 1
+rs s a 1k
+rm m 0 2k
+rb b 0 1k
+cb b 0 1u
+.model mq ap_row
+nr a m b mq r1=0 r2=1k
+.end
