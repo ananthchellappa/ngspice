@@ -5,8 +5,9 @@
  * One fact on a line of the standard output, key=value. The first line is
  * format=<n>. A value runs to the end of its line and is plain ASCII; a
  * key stands once. The order is fixed: the version, the build, what was
- * compiled in, what the fork adds, the options that .options takes in the
- * order of their table, the analyses, the device families.
+ * compiled in, what the fork adds, the bounds on a command line, the
+ * options that .options takes in the order of their table, the analyses,
+ * the device families.
  *
  * Nothing is written here a second time. The default of an option is read
  * from a task as CKTnewTask() makes it and from a circuit as CKTinit()
@@ -215,6 +216,31 @@ fact_int(FILE *fp, const char *group, const char *name, int value)
 }
 
 
+/* ---- the bounds on a command line */
+
+/* The words that a command takes behind its name. The command reader
+   counts them and does not run a line that has more (docommand()). LOTS
+   is the bound of most commands that take a list. 'tran' has its own
+   line, read from the command table: its line is as long as the schedule
+   of the temperature on it, and a program that writes one asks here how
+   long it may be. "none": the table has no bound for it. */
+static void
+limits(FILE *fp)
+{
+    const struct comm *c;
+
+    fact_int(fp, "limit", "command-words", LOTS);
+    for (c = cp_coms; c->co_comname; c++)
+        if (eq(c->co_comname, "tran")) {
+            if (c->co_maxargs == NOLIMIT)
+                fact(fp, "limit", "tran-words", NULL, "none");
+            else
+                fact_int(fp, "limit", "tran-words", c->co_maxargs);
+            break;
+        }
+}
+
+
 /* ---- the options */
 
 /* Every option that .options takes: the entries of the option table,
@@ -319,6 +345,8 @@ features_print(FILE *fp)
     for (k = 0; k < NUMELEMS(capabilities); k++)
         fact_int(fp, "capability", capabilities[k].name,
                  capabilities[k].version);
+
+    limits(fp);
 
     whole = options(fp, which);
 

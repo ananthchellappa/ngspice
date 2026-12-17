@@ -1,0 +1,22 @@
+* a value of a schedule of the temperature that is no number, on the .tran card: 0x55 is not 0
+*
+* A transient analysis can be given a schedule of the temperature, pairs
+* of a time and a temperature (tests/regression/temper/tran-temp-card.cir,
+* doc/claude/specs/tran-temperature.md, section 4.1). The card and the
+* 'tran' line are read by the same code. 0x55 was read as 0, the number
+* at its front, without a message: the run had 0 degrees behind 1 ms
+* where 85 was meant, and ended with status 0.
+*
+* Asserted: status 1; on the standard error the reason, with the value
+* and its place (tran-temp-number-card.files reads the capture of the
+* driver); and no rawfile, which a transient that ran would have written
+* (tran-temp-number-card.invoke asks for one with -r).
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+.tran 10u 2m param=temp param_vec=[0 27 1m 0x55]
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

@@ -128,6 +128,11 @@ command that is not in the list above.
 
 `sim_status` is as it was: 1 after an analysis that was aborted or not
 started, 0 otherwise. `endreply` counts an interrupted analysis too.
+Since issue `0124` it is also 1 behind a line of an analysis command, or
+of `run`, that has too many words and is not run: the line was counted
+here before, and `sim_status` stayed what the analysis before had left.
+The message of such a line begins with `Error:` and names the command,
+the number of words and the bound.
 
 ## 3. A load that fails changes nothing
 

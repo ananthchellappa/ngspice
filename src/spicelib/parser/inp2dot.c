@@ -572,21 +572,108 @@ dot_tf(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
 }
 
 
+/* The next value of a schedule of the temperature, as it is written: the
+ * word behind the blanks at *line, in a copy, and *line behind it. The
+ * words are taken apart as the values of every card are (INPgetUTok()):
+ * at a blank, a comma, '=' and a parenthesis, and a sign behind a number
+ * begins the next one, but for the sign of an exponent, which that
+ * function knows behind the letter e alone: 5u-40 is 5u and -40, 1e-3 is
+ * one word, and 1d-3 is 1d and -3. NULL where no value stands, and *line
+ * there: at a comma, at the end of the card, and at the next word of the
+ * card, which ends a list. */
+static char *
+sched_value(char **line)
+{
+    char *s = *line, *value;
+
+    while (*s && strchr(" \t\r=()", *s))
+        s++;
+    *line = s;
+    if (!*s || *s == ',' || INPgetUTok(&s, &value, 0) != OK)
+        return NULL;
+    if (!*value || cieq(value, "uic") || cieq(value, "param") ||
+            cieq(value, "param_vec") || cieq(value, "param_step")) {
+        tfree(value);
+        return NULL;
+    }
+    *line = s;
+    return value;
+}
+
+
+/* A number of a schedule of the temperature is what a card of the deck
+ * has for one: an optional sign; digits, with at most one point among
+ * them; an optional exponent, the letter e or d and digits, with an
+ * optional sign between them; and then letters or other characters, of
+ * which INPevaluate() reads the scale factor (1m, 2.5k, 1meg) and passes
+ * over the rest as a unit (1ms, 27degC). Of the exponents with a sign
+ * only the one with e comes here in one word: behind d the sign has begun
+ * the next word (sched_value()), so 1d-3 comes as 1d, which is none, as
+ * 1e is. INPevaluate() takes the number at the front of any word that
+ * begins with a digit and passes over whatever follows, so 0x55 was 0 and
+ * 1e+ and 1..2 were 1, without a message. Here the word has to be a
+ * number as a whole: behind the number no digit, no point and no sign,
+ * which a unit does not have, and the letter of an exponent has something
+ * behind it, digits or the letters of a unit. TRUE and the value, or
+ * FALSE. doc/claude/specs/tran-temperature.md, section 4.1 */
+static bool
+sched_number(char *word, double *value)
+{
+    char *s = word;
+    int digits = 0;
+    int error;
+
+    if (*s == '+' || *s == '-')
+        s++;
+    for (; isdigit_c(*s); s++)
+        digits++;
+    if (*s == '.')
+        for (s++; isdigit_c(*s); s++)
+            digits++;
+    if (!digits)
+        return FALSE;
+
+    if (*s == 'e' || *s == 'E' || *s == 'd' || *s == 'D') {
+        char *x = s + 1;
+
+        if (*x == '+' || *x == '-')
+            x++;
+        if (isdigit_c(*x)) {
+            while (isdigit_c(*x))
+                x++;
+            s = x;
+        } else if (x != s + 1 || !*x) {
+            return FALSE;       /* a sign and no digit, or nothing at all */
+        }
+    }
+
+    for (; *s; s++)
+        if (isdigit_c(*s) || *s == '.' || *s == '+' || *s == '-')
+            return FALSE;
+
+    *value = INPevaluate(&word, &error, 0);
+    return !error;
+}
+
+
 /* What stands behind the positional values of .tran: uic, and a schedule
  * of the temperature,
  *     param=temp param_vec=[t1 v1 t2 v2 ...] param_step=h
  * pairs of a time in seconds and a temperature in degrees C, the words in
  * any order (doc/claude/specs/tran-temperature.md). The square brackets
  * are accepted and not required, so they are read as blanks, and the list
- * ends at the first word that is no number. If a word is given twice, the
- * last one counts. A schedule that cannot be read is an error of the card
- * that names what is wrong: the analysis is not run without it. */
+ * ends at the next word of the card or at its end: whatever else stands
+ * in it has to be a number (sched_number()). A comma separates two values
+ * as a blank does, and two commas with no value between them are a value
+ * that is missing. If a word is given twice, the last one counts. A
+ * schedule that cannot be read is an error of the card that names what is
+ * wrong: the analysis is not run without it. */
 static void
 tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
            struct card *current)
 {
     char *tail = copy(line);    /* the brackets are taken out of a copy */
-    char *t, *word;
+    char *t, *word, *val;
     char *param = NULL;         /* the word behind param= */
     double *vec = NULL;         /* the values behind param_vec= */
     int nvec = -1;              /* how many; -1: no param_vec */
@@ -611,19 +698,46 @@ tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
             tfree(param);
             INPgetTok(&t, &param, 1);
         } else if (cieq(word, "param_vec")) {
+            int comma = 0;      /* a comma, and no value behind it yet */
             nvec = 0;
             for (;;) {
-                double value = INPevaluate(&t, &error, 1);
-                if (error)
+                double value;
+                val = sched_value(&t);
+                if (!val) {
+                    if (*t != ',' || comma)
+                        break;
+                    comma = 1;
+                    t++;
+                    continue;
+                }
+                if (!sched_number(val, &value)) {
+                    msg = tprintf("param_vec has a value that is no number: "
+                                  "%s, value %d, the %s of pair %d\n",
+                                  val, nvec + 1,
+                                  nvec % 2 ? "temperature" : "time",
+                                  nvec / 2 + 1);
+                    tfree(val);
                     break;
+                }
+                tfree(val);
+                comma = 0;
                 vec = TREALLOC(double, vec, nvec + 1);
                 vec[nvec++] = value;
             }
+            if (!msg && *t == ',')
+                msg = tprintf("param_vec has an empty value between two "
+                              "commas: value %d, the %s of pair %d\n",
+                              nvec + 1, nvec % 2 ? "temperature" : "time",
+                              nvec / 2 + 1);
         } else if (cieq(word, "param_step")) {
-            step = INPevaluate(&t, &error, 1);
             step_given = 1;
-            if (error)
+            val = sched_value(&t);
+            if (!val)
                 msg = copy("param_step has no value\n");
+            else if (!sched_number(val, &step))
+                msg = tprintf("param_step has a value that is no number: "
+                              "%s\n", val);
+            tfree(val);
         } else if (*word) {
             msg = copy(" Error: unknown parameter on .tran - ignored\n");
         }

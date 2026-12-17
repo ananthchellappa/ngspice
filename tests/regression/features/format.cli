@@ -8,19 +8,20 @@ args --features
 
 out first ^format=1$
 out once ^format=
-out all ^(format=1|version=[1-9][0-9]*|build\.date=.*|feature\.[a-z]+=[01]|capability\.[a-z-]+=[1-9][0-9]*|option\.[a-z0-9_]+\.(type=(real|integer|flag|word)|words=[a-z]+(,[a-z]+)*|default=.*|unit=[A-Za-z^0-9]+|description=.+|rule=.+)|analysis\.[a-z0-9]+=1|device\.[A-Za-z0-9]+=.+)$
+out all ^(format=1|version=[1-9][0-9]*|build\.date=.*|feature\.[a-z]+=[01]|capability\.[a-z-]+=[1-9][0-9]*|limit\.[a-z-]+=([1-9][0-9]*|none)|option\.[a-z0-9_]+\.(type=(real|integer|flag|word)|words=[a-z]+(,[a-z]+)*|default=.*|unit=[A-Za-z^0-9]+|description=.+|rule=.+)|analysis\.[a-z0-9]+=1|device\.[A-Za-z0-9]+=.+)$
 out lacks [^ -~]
 out distinct ^[^=]*=
 err lacks ^
 
-# The order: version, build, features, capabilities, the options in the
-# order of the option table (cktsopt.c) and the lines of one option in
-# theirs, analyses, devices.
+# The order: version, build, features, capabilities, limits, the options
+# in the order of the option table (cktsopt.c) and the lines of one option
+# in theirs, analyses, devices.
 out seq ^format=1$
 out seq ^version=[1-9][0-9]*$
 out seq ^build\.date=
 out seq ^feature\.[a-z]+=[01]$
 out seq ^capability\.[a-z-]+=[1-9][0-9]*$
+out seq ^limit\.[a-z-]+=
 out seq ^option\.cshunt\.type=
 out seq ^option\.gmin\.type=
 out seq ^option\.reltol\.type=
@@ -70,6 +71,11 @@ out once ^capability\.rebin=
 out once ^capability\.defas=
 out once ^capability\.tran-temp=
 out count 13 13 ^capability\.
+
+# the limits by name, two: a number, or none where there is no bound
+out once ^limit\.command-words=[1-9][0-9]*$
+out once ^limit\.tran-words=([1-9][0-9]*|none)$
+out count 2 2 ^limit\.
 
 # the analyses as they are typed, the option table not among them; pss
 # where the executable has it

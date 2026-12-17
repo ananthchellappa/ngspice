@@ -1,0 +1,36 @@
+* a line of an analysis command with more words than the command takes is an error, and the batch run fails as with an analysis that failed
+*
+* The command reader counts the words behind the name of a command and
+* does not run a line that has more than the command takes, or fewer
+* (docommand(), src/frontend/control.c). It said so in a line without
+* 'Error:', '<command>: too many args.', and left $sim_status as the
+* analysis before had set it: a batch run whose control section had such
+* a line of an analysis behind an analysis that ran ended with status 0,
+* as if every analysis had run (doc/codex/issues/0124).
+*
+* 'ac' takes 1000 words (limit.command-words of 'ngspice --features').
+* The line below has 1028: the four of the analysis and twice a list of
+* 512, which the loop makes by doubling one word nine times.
+*
+* Asserted: status 1, as for an analysis that failed (the control
+* section ends with $sim_status at 1 and the batch run reads it there);
+* $sim_status is 1 behind the line; and the standard error has the line
+* that names the command, the number of words and the bound
+* (control-refused-analysis.files reads the captures of the driver).
+v1 in 0 dc 1 ac 1
+r1 in out 1k
+c1 out 0 1n
+.control
+set num_threads=1
+op
+echo "STATUS-BEHIND-OP=$sim_status"
+set w = ( x )
+let k = 0
+while k < 9
+  set w = ( $w $w )
+  let k = k + 1
+end
+ac dec 1 1 10 $w $w
+echo "STATUS-BEHIND-AC=$sim_status"
+.endc
+.end

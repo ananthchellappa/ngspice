@@ -1,0 +1,3 @@
+# Neither line is run, and neither is an analysis: the operating point
+# before them ran, and the run ends as it does without them.
+0

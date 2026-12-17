@@ -192,6 +192,26 @@
 ## numerical device: the line is refused with an error that names the
 ## device, and 'option temp' in a transient of that circuit that is
 ## stopped leaves the run at its temperature and says so.
+##
+## The two tran-temp-number-* decks are the values of such a schedule
+## (section 4.1 of that specification, doc/codex/issues/0124): a value is
+## a number as a card has one, with a scale factor and letters behind it,
+## and a word that only begins like a number is none. tran-temp-number-
+## line.cir has the rows of the table of the specification on 'tran'
+## lines, each as a time and as a temperature: the lines with a number run
+## with its value, the others are refused with the value and its place.
+## tran-temp-number-card.cir has 0x55 on the .tran card: status 1, the
+## reason, and no rawfile.
+##
+## The two control-refused-* decks are a line of a control section that
+## the command reader does not run, because it has more words than its
+## command takes, or fewer (doc/codex/issues/0124). It is an error that
+## names the command, the number of words and the bound.
+## control-refused-analysis.cir has such a line of 'ac' behind an operating
+## point that ran: $sim_status is 1 behind it and the run ends with status
+## 1, as with an analysis that failed. control-refused-command.cir has two
+## of 'strcmp', which is no analysis: status 0, as a command that fails
+## and is no analysis leaves it.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -209,7 +229,9 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	accuracy-bad-word.cir \
 	tran-temp-refused-card.cir tran-temp-refused-uic.cir \
 	tran-temp-refused-line.cir tran-temp-refused-more.cir \
-	tran-temp-refused-empty.cir tran-temp-refused-empty-vec.cir
+	tran-temp-refused-empty.cir tran-temp-refused-empty-vec.cir \
+	tran-temp-number-line.cir tran-temp-number-card.cir \
+	control-refused-analysis.cir control-refused-command.cir
 
 # A numerical device, which a build has with --enable-cider.
 if CIDER_WANTED
@@ -313,7 +335,16 @@ EXTRA_DIST = \
 	tran-temp-refused-empty-vec.files \
 	tran-temp-refused-cider.cir \
 	tran-temp-refused-cider.status \
-	tran-temp-refused-cider.files
+	tran-temp-refused-cider.files \
+	tran-temp-number-line.status \
+	tran-temp-number-line.files \
+	tran-temp-number-card.status \
+	tran-temp-number-card.invoke \
+	tran-temp-number-card.files \
+	control-refused-analysis.status \
+	control-refused-analysis.files \
+	control-refused-command.status \
+	control-refused-command.files
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -421,6 +452,11 @@ CLEANFILES = \
 	tran-temp-refused-empty-vec.stdout tran-temp-refused-empty-vec.stderr \
 	tran-temp-refused-empty-vec.raw \
 	tran-temp-refused-cider.stdout tran-temp-refused-cider.stderr \
+	tran-temp-number-line.stdout tran-temp-number-line.stderr \
+	tran-temp-number-card.stdout tran-temp-number-card.stderr \
+	tran-temp-number-card.raw \
+	control-refused-analysis.stdout control-refused-analysis.stderr \
+	control-refused-command.stdout control-refused-command.stderr \
 	mtai_if.cir mtai_bad.cir \
 	op-empty-raw.raw \
 	rawspice.raw core core.*

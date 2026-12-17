@@ -1,0 +1,4 @@
+# Every line whose value is a number runs with it, every line whose value
+# is none is refused, and the control section goes on behind each: the
+# deck ends with 'quit 0'. It ends with 'quit 1' otherwise.
+0

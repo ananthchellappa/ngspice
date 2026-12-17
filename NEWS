@@ -367,6 +367,30 @@ Ngspice-47, June ??, 2026
       resistance of a diode model, has 0, before and now, in the dc
       form as well.
       doc/codex/issues/0123-sens-ac-has-every-non-linear-device-as-it-is-with-no-voltage-across-it.md
+    + A tran command takes a schedule of the temperature of any
+      length. The command reader took 1000 words behind the name of a
+      command: a tran line with 499 pairs, 1001 words, was answered
+      with "tran: too many args." and dropped, no transient ran, and a
+      batch run still ended with status 0. tran has no bound now, as
+      the .tran card never had (200000 pairs, 2.3 MB, run in the pipe
+      server in 2 s; the prompt of ngspice -p with readline reads a
+      long line slowly, as before). A line of any command that has
+      more words than the command takes, or fewer, is an error now,
+      "Error: ac: too many args, 1001: the command takes at most
+      1000.", and where the command starts an analysis sim_status is 1
+      behind it, so a batch run whose control section ends there ends
+      with status 1, as with an analysis that failed. A value of
+      param_vec, and of param_step, has to be a number as a whole: a
+      number as a card has one, with a scale factor and letters behind
+      it as a unit (1ms, 27degC). 0x55 was read as 0, and 1e, 1e+ and
+      1..2 as 1, without a message; each is an error that names the
+      value and its place, "param_vec has a value that is no number:
+      0x55, value 4, the temperature of pair 2", and the analysis is
+      not run. Two commas with no value between them are an error too.
+      ngspice --features has two new lines, limit.command-words=1000
+      and limit.tran-words=none, for a program that writes such a
+      line.
+      doc/codex/issues/0124-a-tran-line-of-more-than-1000-words-is-dropped-and-a-schedule-takes-words-that-only-begin-like-a-number.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

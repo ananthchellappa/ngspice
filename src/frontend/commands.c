@@ -318,8 +318,11 @@ struct comm spcp_coms[] = {
       { 0, 0, 0, 0 }, E_DEFHMASK, 0, LOTS,
       NULL,
       "[.tran line args] : Do a transient analysis." } ,
+    /* no bound: the line is as long as the schedule of the temperature on
+       it has pairs, and is read as the .tran card of a deck, which has
+       none (limit.tran-words of 'ngspice --features') */
     { "tran", com_tran, TRUE, TRUE,
-      { 0, 0, 0, 0 }, E_DEFHMASK, 0, LOTS,
+      { 0, 0, 0, 0 }, E_DEFHMASK, 0, NOLIMIT,
       NULL,
       "[.tran line args] : Do a transient analysis." } ,
 #ifdef WITH_PSS

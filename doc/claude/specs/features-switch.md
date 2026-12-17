@@ -22,6 +22,7 @@ Files:
 | `src/spicelib/analysis/cktsopt.c` | `CKTgetOpt()`, which reads an option back from a task and a circuit, and `CKToptWords()`, the words of `method` and `accuracy` |
 | `src/frontend/runlog.c` | the `features` item of the run log, from the same table |
 | `src/frontend/cpitf.c` | the variables `probe_version`, `server_version`, `savedeck_version`, from the same numbers |
+| `src/include/ngspice/cpdefs.h`, `src/frontend/commands.c` | the bounds on the words of a command line that the two `limit` lines print: `LOTS`, and the entry of `tran` in the command table |
 | `tests/regression/features/`, `tests/bin/check_cli.sh` | the tests and their driver |
 
 ## 1. What it is
@@ -34,7 +35,7 @@ answers at once and without a deck:
     ngspice --features
 
 prints one fact on a line of the standard output, `key=value`, and returns 0.
-299 lines in the build named above, in 10 to 15 ms (section 8).
+301 lines in the build named above, in 10 to 15 ms (section 8).
 
 ## 2. What the run does and does not do
 
@@ -72,9 +73,9 @@ and takes a first line that is not `format=<n>` for "no switch".
   would be printed as a blank; the tables have none today.
 - No key stands twice.
 - The order is fixed: `format`, `version`, `build.date`, the features, the
-  capabilities, the options in the order of the option table and the lines
-  of one option in the order of section 4, the analyses, the devices. A
-  reader should go by the key and not by the place.
+  capabilities, the limits, the options in the order of the option table
+  and the lines of one option in the order of section 4, the analyses, the
+  devices. A reader should go by the key and not by the place.
 
 ## 4. The keys
 
@@ -85,6 +86,7 @@ and takes a first line that is not `format=<n>` for "no switch".
 | `build.date` | the date of the build, as the banner has it behind `Creation Date:`; empty in a build that has none |
 | `feature.<name>` | `1` when it is compiled in, `0` when not. The names, always all seven, in this order: `klu`, `osdi`, `xspice`, `cider`, `openmp`, `predictor`, `pss` |
 | `capability.<name>` | a number, for something the fork adds; it goes up when what a program relies on changes. The names: `pipe-server`, `savedeck`, `probe`, `casemode`, `accuracy`, `runlog`, `features`, `stb`, `safereset`, `opvmax`, `rebin`, `defas`, `tran-temp` |
+| `limit.<name>` | a bound that a program which writes for this executable has to keep: a number, or `none` where there is no bound. The names: `command-words`, `tran-words` (section 4.5) |
 | `option.<name>.type` | `real`, `integer`, `flag` or `word` |
 | `option.<name>.words` | for the type `word` only: the words the option takes, with commas between them |
 | `option.<name>.default` | the default of this executable, as it is typed in `.options`; empty when the option has none |
@@ -219,6 +221,62 @@ has no line; there is no `analysis.<name>=0`.
 model is loaded, 57 families in the build named above. The name is spelled
 as the table has it (`Resistor`, `BSIM4`, `hicum2`).
 
+### 4.5 Limits
+
+A command line is a command and the words behind it. The command reader
+counts those words, as they are when the variables of the line have been
+put in, and does not run a line that has more than its command takes
+(`docommand()`, `control.c`): the line is an error,
+
+    Error: ac: too many args, 1001: the command takes at most 1000.
+
+and where the command starts an analysis `$sim_status` is 1 behind it, as
+behind an analysis that failed, so that a batch run whose control section
+ends there ends with status 1 (issue `0124`). Before that issue the line
+was `ac: too many args.`, and `$sim_status` stayed what the analysis
+before had left.
+
+| line | what it says |
+| --- | --- |
+| `limit.command-words=1000` | the words that a command with a list of any length takes behind its name: the analyses but `tran`, `let`, `set`, `print`, `alter`, `save` and the others. It is `LOTS` of `cpdefs.h`. Many commands take fewer, and say how many in that error (`run` one, `strcmp` three); `echo` and `wrdata` take 10000 and have no line |
+| `limit.tran-words=none` | the words that `tran` takes behind its name: `none`, no bound. The line of that command is as long as the schedule of the temperature on it has pairs (`doc/claude/specs/tran-temperature.md`), two words for a pair where blanks separate the values. Read from the entry of `tran` in the command table, so a bound that is put there is the number of this line |
+
+An executable without the two lines takes 1000 words behind `tran` as
+behind the others, and answers a longer line with `tran: too many args.`
+and nothing more: no transient runs, a batch run still ends with status
+0, and `$sim_status` is what the analysis before left. A program that
+writes a schedule on the `tran` line keeps to 1000 words for such an
+executable, 498 pairs where the line is written `tran <tstep> <tstop>
+param=temp param_vec=[...]` with blanks between the values, or writes
+the `.tran` card of a deck, which never had a bound (20000 pairs on one
+card run).
+
+What is counted are words, not characters: a line of 498 pairs runs on
+such an executable whatever its length. There is no bound on the
+characters of a line: the readers of a line make their buffers as long
+as the line. Measured 2026-12-17 with a `tran` line of 200000 pairs,
+400003 words behind `tran` and 2.3 MB: it runs in
+`ngspice --pipe-server` in 2.0 s and in the control section of a batch
+run in 2.7 s, the transient of a million rows included; 20000 pairs
+take 0.27 s and 0.45 s.
+
+One place takes long, and did before: the prompt of `ngspice -p` in an
+executable built with readline. There a line is read by that library
+(`app_rl_readlines()`, `main.c`), which echoes it, and the time goes
+with the square of the length: 2.5 s for a line of 19 kB, 16 s for
+49 kB, and a line of 209 kB was not read in 300 s. It is the same for
+every command and is not changed here (an `echo` line of 49 kB takes
+16 s on the executable before this change too; where in the reading
+the time goes was not looked for). A program that sends long lines
+uses the pipe server or a deck.
+
+No capability number goes up with the two lines. A schedule that was
+right runs as it ran, and what a program has to know about the length of
+the line has these lines of its own. With them came the rule that a
+value of a schedule which is no number is an error (section 4.1 of
+`tran-temperature.md`): an executable that has the line
+`limit.tran-words` has that rule too.
+
 ## 5. The option listing and the switch
 
 The command `option` without arguments lists what the circuit was last
@@ -261,6 +319,8 @@ capability.opvmax=1
 capability.rebin=1
 capability.defas=1
 capability.tran-temp=1
+limit.command-words=1000
+limit.tran-words=none
 option.maxopalter.type=integer
 option.maxopalter.default=
 option.maxopalter.description=Maximum analog/event alternations in DCOP
@@ -317,9 +377,11 @@ speed.
 
 ## 10. Tests
 
-`tests/regression/features/`, 18 tests, with `tests/bin/check_cli.sh`. The
-driver was written for the run log; the statements and checks below were
-added for this directory, and its header describes them.
+`tests/regression/features/`, 19 tests of the switch, with
+`tests/bin/check_cli.sh` (two more tests of that directory are about a
+transient with a schedule and are there for the driver). The driver was
+written for the run log; the statements and checks below were added for
+this directory, and its header describes them.
 
 | statement or check | what it does |
 | --- | --- |
@@ -335,7 +397,7 @@ added for this directory, and its header describes them.
 
 | test | what it holds |
 | --- | --- |
-| `format` | the first line; every line by one expression that is the grammar of sections 3 and 4; plain ASCII; no key twice; nothing on the standard error; the order of the groups and of the lines of an option; the seven features and the thirteen capabilities by name; the analyses; four devices |
+| `format` | the first line; every line by one expression that is the grammar of sections 3 and 4; plain ASCII; no key twice; nothing on the standard error; the order of the groups and of the lines of an option; the seven features, the thirteen capabilities and the two limits by name; the analyses; four devices |
 | `twelve` | type, unit or its absence, default and description of `reltol`, `abstol`, `vntol`, `chgtol`, `trtol`, `gmin`, `method`, `maxord`, `itl1`, `itl4`, `gminsteps`, `srcsteps`; the words of `method` |
 | `other-options` | `accuracy` with its words and `moderate`; the empty default of `cshunt` and `rshunt`; the rules of `itl1`, `itl2`, `itl4`, `trtol`, `maxord`, `reltol`, `method` and `accuracy`; no rule for the options that run as set; no line for `itl3`, `itl5`, `acct`; the options of KLU; at least 47 options |
 | `agree-option` | section 5: every value of the option listing after an operating point against `option.<name>.default`, and the number of lines of the listing, so that a line that is added there has to be added to the test |
@@ -349,6 +411,7 @@ added for this directory, and its header describes them.
 | `help` | `-h` names the switch |
 | `time` | the answer within 10 seconds |
 | `selftest-checks` | the checks `distinct`, `all`, `first` and `as` of the driver fail when they should |
+| `limit-words` | section 4.5: `ac` with `limit.command-words` words is taken and with one more is refused, with that number in the error; `tran` with 1003 words runs, and `limit.tran-words` is `none` |
 
 On the source before the switch 11 of the first 17 fail; the six that
 pass are the three decks with a word of `method`, which ran before, and

@@ -1,0 +1,29 @@
+* a line with fewer words, or more, than its command takes is an error; where the command is no analysis the batch run goes on and ends as it would have
+*
+* The command reader counts the words behind the name of a command and
+* does not run a line that has fewer than the command takes, or more
+* (docommand(), src/frontend/control.c). It said so in a line without
+* 'Error:', '<command>: too few args.' (doc/codex/issues/0124).
+*
+* 'strcmp' takes three words, a variable and two strings. The first
+* line below has two and the second four. A command that fails and is no
+* analysis does not fail a batch run: $sim_status stays what the last
+* analysis left, and the status of the run is read from it.
+*
+* Asserted: status 0; the variable that the two lines name is as it was;
+* $sim_status is 0 behind them; and the standard error has, for each, the
+* line that names the command, the number of words and the bound
+* (control-refused-command.files reads the captures of the driver).
+v1 in 0 dc 1
+r1 in out 1k
+r2 out 0 1k
+.control
+set num_threads=1
+op
+set same = 7
+strcmp same one
+strcmp same one two three
+echo "SAME-BEHIND=$same"
+echo "STATUS-BEHIND=$sim_status"
+.endc
+.end

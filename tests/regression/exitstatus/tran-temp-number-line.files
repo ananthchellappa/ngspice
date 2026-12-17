@@ -1,0 +1,24 @@
+# The driver deletes the path before the run: it is its own capture of the
+# standard error of the run, which the run writes anew.
+#
+# The reason of each line that is refused, in the words of
+# doc/claude/specs/tran-temperature.md, section 4.1: the value, its number
+# in the list, and whether it is a time or a temperature and of which pair.
+grep tran-temp-number-line.stderr no number: 1e, value 4, the temperature of pair 2
+grep tran-temp-number-line.stderr no number: 1e, value 1, the time of pair 1
+grep tran-temp-number-line.stderr no number: 0x55, value 4, the temperature of pair 2
+grep tran-temp-number-line.stderr no number: 0x55, value 1, the time of pair 1
+grep tran-temp-number-line.stderr no number: 1e+, value 4, the temperature of pair 2
+grep tran-temp-number-line.stderr no number: 1e+, value 1, the time of pair 1
+grep tran-temp-number-line.stderr no number: 1\.\.2, value 4, the temperature of pair 2
+grep tran-temp-number-line.stderr no number: 1\.\.2, value 1, the time of pair 1
+grep tran-temp-number-line.stderr no number: abc, value 4, the temperature of pair 2
+grep tran-temp-number-line.stderr no number: abc, value 1, the time of pair 1
+# 1d-3: the sign begins the next value, so the value that is no number is
+# 1d, at the place where 1d-3 is written
+grep tran-temp-number-line.stderr no number: 1d, value 4, the temperature of pair 2
+grep tran-temp-number-line.stderr no number: 1d, value 1, the time of pair 1
+# -40 is a number, and no time
+grep tran-temp-number-line.stderr param_vec has a time below 0, -40 s
+grep tran-temp-number-line.stderr param_vec has an empty value between two commas: value 3, the time of pair 2
+grep tran-temp-number-line.stderr param_step has a value that is no number: 0x10u

@@ -1,0 +1,179 @@
+* the values of a schedule of the temperature on the tran line: what is a number runs with its value, what is none is refused with the value and its place
+*
+* A transient analysis can be given a schedule of the temperature, pairs
+* of a time and a temperature (tests/regression/temper/tran-temp-step.cir,
+* doc/claude/specs/tran-temperature.md, section 4.1). A value is a number
+* as a card of the deck has one, with a scale factor and with letters
+* behind it as a unit. The reader took the number at the front of any word
+* that began with a digit and passed over the rest: 0x55 was 0, 1e, 1e+
+* and 1..2 were 1, without a message, as a time and as a temperature.
+*
+* The rows of the table of the specification, each as a temperature
+* (the second pair, at 1000 s) and as a time (the first pair, with 50
+* degrees):
+*   a number      -40, 1x 1, 1ms 0.001, 1e3 1000, +85 85, 2.5k 2500,
+*                 27degC 27, 1e-3 0.001, 1d3 1000
+*   no number     1e, 0x55, 1e+, 1..2, abc, 1d-3
+* -40 is a number and no time: it has the reason of a time below 0.
+* 1d-3 is none because a sign stands in an exponent only behind e. Behind
+* d it begins the next value, as on every card: the word is 1d, an
+* exponent with nothing behind it, and 1d is what the reason names.
+* Then: two commas with no value between them are an empty value; a
+* list with commas between its values, and one behind the last, runs; and
+* param_step=0x10u is no number either.
+*
+* v = temper is at t. The lines run 5000 s with a largest step of 100 s.
+*
+* Asserted: a line whose value is a number leaves a plot in which t has
+* 27 degrees up to and at the time of the change and the value of the
+* schedule behind it, and where the string is the time, a row at that
+* time; a line whose value is none leaves no plot; the status is 0 when
+* all of that holds; and the
+* standard error has the reason of each line that is refused, with the
+* value and its place (tran-temp-number-line.files reads the capture of
+* the driver). The reader repeats the line behind its reason, so each
+* reason is looked for with the words that the line does not have.
+v1 in 0 dc 2
+r1 in a 1k
+c1 a 0 1n
+b1 t 0 v = temper
+.options noinit
+.control
+set num_threads=1
+let good = 0
+let refused = 0
+let i = 0
+let dist = 1
+let off = 1
+* what the strings of the two lists below are worth
+compose vwant values -40 1 0.001 1000 85 2500 27 0.001 1000
+compose twant values 1 0.001 1000 85 2500 0.001 1000
+
+* --- a number, as a temperature: the second pair, at 1000 s
+foreach s -40 1x 1ms 1e3 +85 2.5k 27degC 1e-3 1d3
+  set before = "$curplot"
+  tran 100 5k param=temp param_vec=[0 27 1k $s]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $s as a temperature: the line left no plot"
+  else
+    let hi = time gt 1000.000001
+    let const.off = 1
+    let const.off = vecmax(abs(v(t) - (27 + (const.vwant[const.i] - 27)*hi)))
+    if not (const.off < 1e-9)
+      echo "ERROR: $s as a temperature: t is off by $&const.off from 27 degrees up to 1000 s and its value behind it"
+    else
+      let const.good = const.good + 1
+    end
+  end
+  let const.i = const.i + 1
+end
+
+* --- a number, as a time: the first pair, with 50 degrees
+let const.i = 0
+foreach s 1x 1ms 1e3 +85 2.5k 1e-3 1d3
+  set before = "$curplot"
+  tran 100 5k param=temp param_vec=[$s 50]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $s as a time: the line left no plot"
+  else
+    let tw = const.twant[const.i]
+    let hi = time gt tw*(1 + 1e-9)
+    let const.dist = 1
+    let const.dist = vecmin(abs(time - tw))/tw
+    let const.off = 1
+    let const.off = vecmax(abs(v(t) - (27 + 23*hi)))
+    if not (const.dist < 1e-9 and const.off < 1e-9)
+      echo "ERROR: $s as a time: the row next to $&tw s is $&const.dist of it away and t is off by $&const.off from 27 degrees up to it and 50 behind it"
+    else
+      let const.good = const.good + 1
+    end
+  end
+  let const.i = const.i + 1
+end
+
+* --- a list with commas between its values
+set before = "$curplot"
+tran 100 5k param=temp param_vec=[0, 27, 1k, 85,]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: the list with commas left no plot"
+else
+  let hi = time gt 1000.000001
+  let const.off = 1
+  let const.off = vecmax(abs(v(t) - (27 + 58*hi)))
+  if not (const.off < 1e-9)
+    echo "ERROR: the list with commas: t is off by $&const.off from 27 degrees up to 1000 s and 85 behind it"
+  else
+    let const.good = const.good + 1
+  end
+end
+
+* --- no number, as a temperature and as a time
+foreach s 1e 0x55 1e+ 1..2 abc 1d-3
+  set before = "$curplot"
+  tran 100 5k param=temp param_vec=[0 27 1k $s]
+  set same = 1
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    let const.refused = const.refused + 1
+  else
+    echo "ERROR: $s as a temperature was not refused"
+  end
+  set before = "$curplot"
+  tran 100 5k param=temp param_vec=[$s 50]
+  set same = 1
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    let const.refused = const.refused + 1
+  else
+    echo "ERROR: $s as a time was not refused"
+  end
+end
+
+* --- a number that is no time
+set before = "$curplot"
+tran 100 5k param=temp param_vec=[-40 50]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: -40 as a time was not refused"
+end
+
+* --- an empty value: the time of the second pair
+set before = "$curplot"
+tran 100 5k param=temp param_vec=[0, 27, , 85]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: a list with an empty value was not refused"
+end
+
+* --- a step that is no number
+set before = "$curplot"
+tran 100 5k param=temp param_vec=[0 27 1k 85] param_step=0x10u
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: param_step=0x10u was not refused"
+end
+
+echo "NUMBERS=$&const.good REFUSED=$&const.refused"
+if const.good eq 17 and const.refused eq 15
+  quit 0
+else
+  echo "ERROR: $&const.good of the 17 lines with a number ran with its value and $&const.refused of the 15 lines without one were refused"
+  quit 1
+end
+.endc
+.end

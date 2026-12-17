@@ -1,0 +1,12 @@
+srvchk sim_status 0
+A status=ok errors=0
+B status=ok errors=0
+srvchk sim_status 0
+v(t)[length(v(t))-1] = 3.600000e+01
+C status=ok errors=0
+D status=fail errors=1
+srvchk sim_status 1
+E status=ok errors=0
+srvchk sim_status 0
+F status=ok errors=0
+ngspice done

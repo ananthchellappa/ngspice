@@ -13,8 +13,14 @@ has such a module. Whether an executable takes a schedule is one line of
 `capability.tran-temp=1`. An executable without the line must not be
 given the words: ngspice 45.2 ends a batch run of a deck whose `.tran`
 card has them with `Undefined parameter [temp]`, status 1 and no rawfile
-(measured 2026-12-15). Decks to copy from are
-`tests/regression/temper/tran-temp-*.cir`.
+(measured 2026-12-15). How long a `tran` line may be is another line of
+that list, `limit.tran-words=none`: no bound. An executable that has a
+schedule and not that line takes 1000 words behind `tran`, 498 pairs,
+and drops a longer line (section 1.1); its `.tran` card has no bound.
+Decks to copy from are `tests/regression/temper/tran-temp-*.cir`.
+
+Changed on 2026-12-17 (issue `0124`): what a value of a schedule may be,
+section 4.1, and the length of a `tran` line, the last point of 1.1.
 
 ## 1. What the user gets
 
@@ -43,12 +49,32 @@ tran 1u 2m uic param=temp param_vec=[1m 85]
 - `param_vec` is a list of pairs *time value*: a time in seconds, 0 or
   later, the times rising, and a temperature in degrees C above -273.15,
   both finite. The square brackets are accepted and not required: they
-  are read as blanks, and the list ends at the first word that is no
-  number. The numbers take the scale factors of the card (`1m`, `20u`).
-  On the card a value may be an `{expression}` of `.param`, as anywhere
-  on it. A `tran` line is as long as its pairs make it (tested with 80
-  pairs on a line of 836 characters; `if_run()` had a buffer of 512, and
-  a longer line of any analysis ended ngspice).
+  are read as blanks, and the list ends at the next word of the card
+  (`uic`, `param`, `param_vec`, `param_step`) or at its end. Whatever
+  else stands in it has to be a number, section 4.1: a number as a card
+  has one, with the scale factors of the card (`1m`, `20u`) and with
+  letters behind it as a unit (`1ms`). Blanks or commas separate the
+  values. On the card a value may be an `{expression}` of `.param`, as
+  anywhere on it.
+- A `tran` line is as long as its pairs make it, and so is the card:
+  neither has a bound on its words or its characters. Tested with 2000
+  pairs on a `tran` line of 18909 characters, 4003 words behind `tran`,
+  at the prompt of `ngspice -p`, and with 600 pairs, 1203 words, in
+  `ngspice --pipe-server`; measured with 20000 and with 200000 pairs on
+  the line and with 20000 on the card (section 5, which also says what
+  the prompt of `ngspice -p` costs). The words of a line are those
+  behind the name of its command, here and in `limit.tran-words`: the
+  command reader counts them so. Two bounds were in the way of the
+  line. `if_run()` had a buffer of 512 characters, and a longer line of
+  any analysis ended ngspice. And the command reader took 1000 words
+  behind the name of a command: a `tran` line with 499 pairs, 1001
+  words, was answered with `tran: too many args.` and dropped, no
+  transient ran, `$sim_status` stayed what the analysis before had left
+  and a batch run ended with status 0 (issue `0124`). `tran` has no such
+  bound now, which `ngspice --features` says in the line
+  `limit.tran-words=none`; the other analyses keep 1000 words, and a
+  line of theirs that has more is an error that fails a batch run
+  (`features-switch.md`, section 4.5).
 - `param_step` is optional. Without it, or with 0, the temperature
   **steps** to the value of each pair at its time and holds it. With a
   step *h* > 0 the temperature **follows the straight line** between the
@@ -213,6 +239,9 @@ pair:
 | `param_vec` and no `param` | `param_vec without param: param=temp names what the values are for` |
 | `param=temp` or `param_step` and no `param_vec` | `param=temp needs param_vec, the pairs of a time and a temperature`, `param_step needs param_vec, ...` |
 | `param_vec` with no number | `param_vec has no values: it takes pairs of a time and a temperature` |
+| a value of `param_vec` that is no number (section 4.1) | `param_vec has a value that is no number: <value>, value <n>, the time of pair <k>`, or `the temperature of pair <k>`: the value as it is written, its place in the list counted from 1, and its pair (of `1d-3` the value is `1d`, section 4.1) |
+| two commas of `param_vec` with no value between them | `param_vec has an empty value between two commas: value <n>, the time of pair <k>`, or `the temperature of pair <k>` |
+| a value of `param_step` that is no number | `param_step has a value that is no number: <value>` |
 | an odd number of values | `param_vec has an odd number of values, <n>: it takes pairs of a time and a temperature` |
 | a time or a temperature that is not finite (`1e999` is read as infinity) | `param_vec has a value that is not finite: <t> s, <v> degrees C` |
 | a first time below 0 | `param_vec has a time below 0, <t> s` |
@@ -238,6 +267,86 @@ the answer.
 A schedule that can be read and that the circuit cannot take, in a
 circuit with a numerical device of CIDER, is section 5.
 
+### 4.1 What a number is
+
+A value of `param_vec`, a time or a temperature alike, and the value of
+`param_step` are numbers as a card of the deck has them:
+
+- an optional sign;
+- digits, with at most one point among them, before, between or behind
+  them;
+- an optional exponent: `e`, an optional sign, digits; or `d` and
+  digits. A sign belongs to an exponent only behind `e`. Behind `d` it
+  begins the next value, as on every card (below), so `1d-3` is not
+  0.001: it is `1d` and `-3`, and is refused as `1d`. Write `1e-3`;
+- then a scale factor and a unit: any characters but a digit, a point
+  and a sign. Of these the scale factor is read as on every card (`t`,
+  `g`, `meg`, `k`, `mil`, `m`, `u`, `n`, `p`, `f`, `a`, in any case), and
+  the rest is passed over: `1ms` is 0.001 and `27degC` is 27.
+
+The word has to be a number as a whole. What cannot stand in a unit
+makes it none: a digit, a point or a sign behind the number. So does the
+letter of an exponent with a sign and no digit behind it, and with
+nothing behind it. An `e` or `d` with letters behind it begins a unit.
+
+| written | read as | |
+| --- | --- | --- |
+| `-40`, `+85` | -40, 85 | a sign |
+| `1e3` | 1000 | an exponent |
+| `1e-3` | 0.001 | an exponent with a sign, behind `e` |
+| `1d3` | 1000 | an exponent written with `d` |
+| `2.5k` | 2500 | a scale factor |
+| `1ms` | 0.001 | a scale factor and a unit |
+| `1x` | 1 | `x` is no scale factor of ngspice: a unit |
+| `27degC` | 27 | a unit that begins with the letter of an exponent |
+| `1e` | error | an exponent with nothing behind it; was 1 |
+| `1e+` | error | an exponent with a sign and no digit; was 1 |
+| `1d-3` | error | a sign behind `d` begins the next value: the list has `1d` there, an exponent with nothing behind it, and `1d` is the value that the error names, at the place where `1d-3` is written; was two values, 1 and -3 |
+| `0x55` | error | digits behind the letter; was 0, where 85 was meant |
+| `1..2` | error | two points; was 1 |
+| `abc` | error | a word; was the error `unknown parameter on .tran`, which named neither the word nor its place |
+
+Also errors, and read before as the number at their front: `4k7`
+(4000), `1e5.2` (100000), a point alone (0).
+
+The value of a word that is a number is the one that `INPevaluate()`
+reads from it, as from a value of any card. Before issue `0124` the
+list was read by that function alone, which takes the number at the
+front of any word that begins with a digit, a sign or a point and
+passes over whatever follows: the words of the table that are errors
+now ran with the values named there, without a message, on the line
+and on the card. The other lists of numbers of a deck are still read
+so (measured 2026-12-17: the value of a source and the list of a `pwl`
+source take `0x55` as 0 and `1e+`, `1..2` as 1). A schedule is stricter
+because nothing in the plot shows a temperature that was misread.
+
+The list is taken apart into its values as every card is
+(`INPgetUTok()`), before and now: at a blank, a comma, an `=` and a
+parenthesis, and a sign behind a number begins the next value, so
+`5u-40` is `5u` and `-40`. In one place a sign behind a number stays
+in its word: behind the `e` of an exponent, so `1e-3` is one value.
+Behind `d` it begins the next value like any other sign, on every card:
+a source with `dc 1d-3` is refused with `unknown parameter (-3)`, a
+`pwl` list takes `1d-3` as two values, 1 and -3, and so did this list
+(measured 2026-12-17 on the build of `098f048a1`). Here `1d` is no
+number now, as `1e` is none, so the error names `1d`, with the place
+of `1d-3`.
+
+A comma before the first value or behind the last is passed over. Two
+commas with no value between them are a value that is missing, and an
+error: read as blanks they moved every value behind them to the place
+before, and an even number of them left a schedule of other pairs.
+
+On the card a word in the list is an error of the deck reader before
+this one is reached: `Undefined parameter [abc]` and the end of the run
+with status 1 (measured 2026-12-17, as before). The other rows of the
+table reach the card as they are written and have the reason of this
+section.
+
+A number that has the form and not the size is the row of section 4
+for its size: `-40` as a time is `param_vec has a time below 0, -40 s`,
+`1e999` is not finite.
+
 ## 5. Limits
 
 - Only the temperature, and only the transient analysis (`.tran`, `tran`).
@@ -257,6 +366,22 @@ circuit with a numerical device of CIDER, is section 5.
 - A value that an expression of `temper` gives a device or a model passes
   through six digits (`%g` in `inp_evaluate_temper()`), as in every
   analysis.
+- The length of a schedule, measured 2026-12-17 with pair *k* at *k*
+  us, a step at each: 20000 pairs on the `.tran` card, 40003 words
+  behind `.tran` and 208726 characters, run in 0.27 s; on the `tran`
+  line, which has the same words behind `tran`, they run in 0.45
+  s in the control section of a batch run and in 0.27 s in
+  `ngspice --pipe-server`; 200000 pairs, 2.3 MB, in 2.7 s and 2.0 s,
+  with the million rows of that transient and 150 MB at the most. At
+  the prompt of `ngspice -p` in an executable built with readline a
+  line is read by that library, which echoes it, in a time that goes
+  with the square of the length: 2000 pairs take 2.5 s, 5000 take 17 s,
+  and 20000 were not read in 300 s. That is the prompt's, for any
+  command, and as it was.
+- The value of a word that is a number is the one of `INPevaluate()`
+  (section 4.1), which reads a scale factor behind the letter of an
+  exponent that has no digits: `1em` is 0.001 and `27dk` is 27000, on
+  every card and here.
 - A snapshot (`snsave`) does not hold the schedule. A run that `snload`
   brings back goes on without one, at the temperature of the circuit, and
   the line of section 3 says so (probe, not a test).
@@ -303,7 +428,9 @@ circuit with a numerical device of CIDER, is section 5.
 | --- | --- |
 | `src/include/ngspice/trandefs.h` | `TRANan`: the pairs (`TRANtempPairs`, `TRANtempVec`), `TRANtempStep`, and the state of the run, `TRANtemp` (the temperature it has, in K), `TRANtempSeg`, `TRANtempNext` (the update that is next); `TRAN_PARAM_VEC`, `TRAN_PARAM_STEP` |
 | `src/spicelib/analysis/transetp.c` | `TRANsetParm()` takes `param_vec` (the job keeps the vector) and `param_step`; `TRANparms[]` |
-| `src/spicelib/parser/inp2dot.c` | `tran_words()`, called by `dot_tran()` for what stands behind the positional values: the words, the checks of section 4 |
+| `src/spicelib/parser/inp2dot.c` | `tran_words()`, called by `dot_tran()` for what stands behind the positional values: the words, the checks of section 4; `sched_value()`, the next value of a list as it is written, and `sched_number()`, the rule of section 4.1 |
+| `src/frontend/commands.c`, `src/include/ngspice/cpdefs.h` | the entry of `tran` in the command table takes `NOLIMIT` words |
+| `src/frontend/control.c`, `src/frontend/runcoms.c` | `refuse()`: a line with more or fewer words than its command takes is an error; `sim_refused()` sets `sim_status` to 1 where the command starts an analysis |
 | `src/frontend/inpcom.c` | `inp_fix_param_values()` leaves the word behind `param=` of a `.tran` card as it is; it put braces around it, and numparam looked for a parameter `temp`. It also leaves an `=` of that card alone that has no value behind it |
 | `src/spicelib/analysis/dctran.c` | `sched_temp()`, `sched_advance()`: the value and the time of the next update; `sched_update()`: the updates that are due at a timepoint and the breakpoint of the next; `tran_temp()`: the change of section 2; `sched_note()`. In `DCtran()`: the start of the schedule ahead of the operating point; `sched_update()` behind the output of an accepted timepoint and ahead of the checks that stop the run; at the top, the step of a run without a schedule that is resumed at another temperature |
 | `src/spicelib/analysis/cktdojob.c` | `CKTdoJob()`: a run with a schedule that is resumed gets the temperature of the run, not of the task, ahead of `inp_evaluate_temper()`; `tran_temp_take_off()` gives the circuit the temperature of the task again when a transient has returned and is not stopped; `numerical_device()` and the two refusals of section 5 |
@@ -311,7 +438,7 @@ circuit with a numerical device of CIDER, is section 5.
 | `src/spicelib/analysis/cktdelt.c` | `job_free()`: `CKTdelTask()` frees the pairs with the job |
 | `src/frontend/spiceif.c` | `if_run()`, `resume`: the task of a transient takes the temperature of the default task, where `option temp` puts it; `if_run()` makes the card of a command line as long as the line; `com_snload()` clears the schedule of the job it reads |
 | `src/frontend/runlog.c` | `runlog_begin()`: the third line |
-| `src/include/ngspice/features.h`, `src/frontend/features.c` | `capability.tran-temp=1` |
+| `src/include/ngspice/features.h`, `src/frontend/features.c` | `capability.tran-temp=1`; `limits()`: `limit.command-words`, `limit.tran-words` |
 
 The state of a run is in its job, because a run that is stopped goes on
 with it and two `.tran` cards of one deck each have their own.
@@ -642,6 +769,7 @@ every test of `tests/regression/temper/` and `pipe/`:
 | 8. Behind the analysis an operating point has the values of the deck's temperature, and `temper` reads it; also behind a run that ended in an error, where a device that is read with no analysis in between has them; and for the second `.tran` card of one `run`, also behind a card that ended in an error, with a model parameter from `temper` | `temper/tran-temp-step.cir`, `tran-temp-card.cir`, `tran-temp-diode.cir`, `tran-temp-fails.cir` |
 | 9. `option temp = T` in a stopped run without a schedule, then `resume`: old values before the stop, values of *T* behind it, one line said, also in a circuit that has no expression of `temper` in a model; with a schedule the schedule decides | `features/tran-temp-option.cli` |
 | 10. Each unreadable schedule is refused with its reason, the analysis does not run, and a batch run ends with a status that is not 0 and writes no rawfile; a word with `=` and no value on the card; a value that is not finite | `exitstatus/tran-temp-refused-card.cir`, `-uic.cir`, `-line.cir`, `-more.cir`, `-empty.cir`, `-empty-vec.cir` |
+| 10a. Section 4.1, every row of its table as a time and as a temperature on the `tran` line: a value that is a number runs with it, a value that is none is refused with the value and its place; an empty value between two commas; a list with commas; a `param_step` that is no number. `0x55` on the card: status 1, the reason, no rawfile | `exitstatus/tran-temp-number-line.cir`, `tran-temp-number-card.cir` |
 | 11. Sparse and KLU alike; the `tran` line and the `.tran` card alike; a run with `uic` and one with a start time | the tests of `temper/`; `tran-temp-card.cir`; `tran-temp-charge.cir`; `tran-temp-step.cir` |
 | 12. The `features` query names the capability | `features/format.cli` |
 | One line for a schedule and none for an update | `features/tran-temp-said.cli` |
@@ -650,6 +778,7 @@ every test of `tests/regression/temper/` and `pipe/`:
 | A change within `CKTminBreak` of a breakpoint is made at the timepoint of the breakpoint | `temper/tran-temp-step.cir` |
 | A lossy line keeps its history across a schedule, `option temp` and `altermod` in a stopped run | `pipe/tran-temp-ltra.cmd` |
 | A `tran` line of more than 512 characters, 80 pairs | `pipe/tran-temp-longline.cmd` |
+| A `tran` line of more than 1000 words: 2000 pairs, with the temperature worked out by hand behind eight of them, among them the pairs 499 and 500, and every row at the value of the pair before it; 600 pairs in the pipe server; `tran` with 1003 words against the line of `--features` | `pipe/tran-temp-2000.cmd`, `pipeserver/serve-longline.srv`, `features/limit-words.cli` |
 | A circuit with a numerical device of CIDER: the schedule is refused, `option temp` in the stopped run changes nothing in it, the two messages | `exitstatus/tran-temp-refused-cider.cir` (a build with CIDER) |
 
 `run` makes the analyses of the cards of one kind from the last card to

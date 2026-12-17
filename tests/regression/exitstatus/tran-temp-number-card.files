@@ -1,0 +1,6 @@
+# The driver deletes each path before the run. The second is its own
+# capture of the standard error of the run, which the run writes anew.
+absent tran-temp-number-card.raw
+
+# The reason, in the words of doc/claude/specs/tran-temperature.md.
+grep tran-temp-number-card.stderr no number: 0x55, value 4, the temperature of pair 2

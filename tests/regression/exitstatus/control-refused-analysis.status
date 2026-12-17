@@ -1,0 +1,3 @@
+# The line of the analysis is not run: the run fails as it does when an
+# analysis of the control section has failed.
+1

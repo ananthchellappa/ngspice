@@ -12,6 +12,7 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #include "com_cdump.h"
 #include "com_endreply.h"
 #include "variable.h"
+#include "runcoms.h"
 #include "ngspice/fteext.h"
 
 
@@ -182,6 +183,27 @@ com_endreply(wordlist *wl)
 }
 
 
+/* A line that has fewer words behind the name of its command than the
+ * command takes, or more, is not run. That is an error: it is said as one,
+ * with the command, the number of words and the bound, and counted as one.
+ * Where the command starts an analysis the line leaves $sim_status as an
+ * analysis that failed does (sim_refused()), so what reads it, the end of
+ * a batch run among them, does not take the analysis before for this
+ * one. */
+static void
+refuse(const struct comm *command, const char *name, int nargs)
+{
+    if (nargs < command->co_minargs)
+        fprintf(cp_err, "Error: %s: too few args, %d: the command takes "
+                "at least %d.\n", name, nargs, command->co_minargs);
+    else
+        fprintf(cp_err, "Error: %s: too many args, %d: the command takes "
+                "at most %d.\n", name, nargs, command->co_maxargs);
+    cmd_errors++;
+    sim_refused(command->co_func);
+}
+
+
 /* Note that we only do io redirection when we get to here - we also
  * postpone some other things until now.  */
 static void
@@ -292,12 +314,10 @@ docommand(wordlist *wlist)
                     cp_getvar("interactive", CP_BOOL, NULL, 0)) {
                     command->co_argfn (wlist->wl_next, command);
                 } else {
-                    fprintf(cp_err, "%s: too few args.\n", s);
-                    cmd_errors++;
+                    refuse(command, s, nargs);
                 }
             } else if (nargs > command->co_maxargs) {
-                fprintf(cp_err, "%s: too many args.\n", s);
-                cmd_errors++;
+                refuse(command, s, nargs);
             } else {
                 /* the flag of a command that runs this one is put aside */
                 bool outer_failed = cmd_failed;

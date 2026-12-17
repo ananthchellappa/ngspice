@@ -1,0 +1,6 @@
+# The driver deletes each path before the run: they are its own captures
+# of the standard output and the standard error, which the run writes
+# anew.
+grep control-refused-analysis.stdout ^STATUS-BEHIND-OP=0$
+grep control-refused-analysis.stdout ^STATUS-BEHIND-AC=1$
+grep control-refused-analysis.stderr ^Error: ac: too many args, 1028: the command takes at most 1000\.$

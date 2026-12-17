@@ -31,6 +31,11 @@
 ## for an update, tran-temp-option.cli that 'option temp' in a run that is
 ## stopped steps the temperature and says so once. The values of a
 ## schedule are in tests/regression/temper, tran-temp-*.cir.
+##
+## limit-words.cli holds the two lines limit.command-words and
+## limit.tran-words against a run: 'ac' with as many words as the first
+## says is taken and with one more is refused, with that number in the
+## error, and 'tran' with more runs (doc/codex/issues/0124).
 
 TESTS = format.cli twelve.cli other-options.cli \
 	agree-option.cli agree-build.cli \
@@ -39,7 +44,8 @@ TESTS = format.cli twelve.cli other-options.cli \
 	reads-nothing.cli reads-nothing-env.cli ignored.cli \
 	init-spinit.cli init-spiceinit.cli env-none.cli \
 	help.cli time.cli selftest-checks.cli \
-	tran-temp-said.cli tran-temp-option.cli
+	tran-temp-said.cli tran-temp-option.cli \
+	limit-words.cli
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_cli.sh $(top_builddir)/src/ngspice
 
@@ -50,7 +56,8 @@ EXTRA_DIST = \
 	method-euler.cir \
 	quit3.init \
 	tran-temp-run.cir tran-temp-tc.cir \
-	tran-temp-said.cmd tran-temp-option.cmd
+	tran-temp-said.cmd tran-temp-option.cmd \
+	limit-words.cmd
 
 # what a failing run leaves behind
 CLEANFILES = *.stdout *.stderr *.both *.out2 *.err2 *.seq *.status

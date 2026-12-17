@@ -1,0 +1,34 @@
+# ngspice --features: the bound on the words of a command line is that of
+# a run.
+#
+# The command reader counts the words behind the name of a command and
+# does not run a line that has more than the command takes. Most commands
+# that take a list take limit.command-words of them; 'tran', whose line is
+# as long as the schedule of the temperature on it has pairs, takes
+# limit.tran-words, which is 'none': it has no bound, as the .tran card
+# of a deck has none.
+#
+# The second run is ngspice --features. The first is given, on its
+# standard input, three lines whose words are the word 'uic' as often as
+# it takes, from lists of 1, 8, 32, 64, 128, 256 and 512 of it:
+#   ac     with 1000 words   the reader takes the line (the analysis then
+#                            fails on its first word, which is no part
+#                            of the test)
+#   ac     with 1001 words   refused: the error names the command, the
+#                            1001 and the bound, which is the number of
+#                            the switch
+#   tran   with 1003 words   'tran 1u 20u' and 1001 times 'uic': it runs
+#                            and leaves the plot tran1
+# doc/claude/specs/features-switch.md, section 4.5
+args -p
+stdin limit-words.cmd
+args2 --features
+
+out2 once ^limit\.command-words=1000$
+out2 once ^limit\.tran-words=none$
+out2 count 2 2 ^limit\.
+
+err once ^Error: ac: too many args, 1001: the command takes at most @out2:limit.command-words@\.$
+err once too many args
+out once ^limwords plot behind tran: tran1$
+out once ^limwords status behind tran: 0$

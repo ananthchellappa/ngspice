@@ -1,0 +1,7 @@
+# The driver deletes each path before the run: they are its own captures
+# of the standard output and the standard error, which the run writes
+# anew.
+grep control-refused-command.stdout ^SAME-BEHIND=7$
+grep control-refused-command.stdout ^STATUS-BEHIND=0$
+grep control-refused-command.stderr ^Error: strcmp: too few args, 2: the command takes at least 3\.$
+grep control-refused-command.stderr ^Error: strcmp: too many args, 4: the command takes at most 3\.$

@@ -78,7 +78,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	klu-near-singular.cmd \
 	tran-temp-resume.cmd \
 	tran-temp-ltra.cmd \
-	tran-temp-longline.cmd
+	tran-temp-longline.cmd \
+	tran-temp-2000.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac

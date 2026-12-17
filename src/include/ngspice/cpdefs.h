@@ -11,6 +11,8 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #ifndef ngspice_CPDEFS_H
 #define ngspice_CPDEFS_H
 
+#include <limits.h>
+
 #include "ngspice/cpstd.h"
 
 /* Information about spice commands. */
@@ -47,8 +49,12 @@ struct comm {
     char *co_help;
 };
 
+/* co_maxargs of a command that takes a list: LOTS, the bound of most of
+ * them (limit.command-words of 'ngspice --features'), NLOTS, and NOLIMIT
+ * for a command whose list has no bound. */
 #define LOTS        1000
 #define NLOTS       10000
+#define NOLIMIT     INT_MAX
 
 /* The history list. Things get put here after the first (basic) parse.
  * The word list will change later, so be sure to copy it.

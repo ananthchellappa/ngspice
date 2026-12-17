@@ -209,6 +209,34 @@ com_sp(wordlist* wl)
 }
 #endif
 
+/* The command reader has not run a line of the command func, because the
+ * line had more words than the command takes, or fewer (docommand()).
+ * Where func starts an analysis, one of the commands above or 'run', the
+ * line leaves sim_status as an analysis that was not started leaves it:
+ * the variable is what a deck and the end of a batch run read to learn
+ * whether the last analysis ran, and the value of the analysis before
+ * would say that this one did. A line of another command changes
+ * nothing. */
+void
+sim_refused(void (*func)(wordlist *wl))
+{
+    int err = 1;
+
+    if (func == com_op || func == com_dc || func == com_ac ||
+            func == com_tran || func == com_pz || func == com_tf ||
+            func == com_sens || func == com_disto || func == com_noise ||
+            func == com_stb ||
+#ifdef WITH_PSS
+            func == com_pss ||
+#endif
+#ifdef RFSPICE
+            func == com_sp ||
+#endif
+            func == com_run)
+        cp_vset("sim_status", CP_NUM, &err);
+}
+
+
 static int dosim(
         char *what, /* in: command
                      * (pz,op,dc,ac,tf,tran,sens,disto,noise,run) */
