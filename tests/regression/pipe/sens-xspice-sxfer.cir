@@ -1,0 +1,16 @@
+* tests/regression/pipe: sens with a code model of XSPICE that integrates
+* A transfer function in s, 1 / (1 + 1e-4 s), with 2 V at its input. At
+* an operating point the output of the model is what its integrator
+* starts from, the 2 V of int_ic, and 2 V at the input keep it there:
+* v(m) = 2 V in every analysis. Behind it the high-pass and the divider
+* of sens-xspice-mult.cir: v(out) = h rl / (rs + rl + 1 / (j w co)) with
+* h = 1 / (1 + 1e-4 j w), and v(d) = 2 re / (rd + re) = 1.5 V.
+v1 a 0 dc 2 ac 1
+a1 a m axfer
+.model axfer s_xfer(num_coeff=[1] den_coeff=[1e-4 1] int_ic=[2])
+rs m x 1k
+co x out 1u
+rl out 0 1k
+rd m d 1k
+re d 0 3k
+.end

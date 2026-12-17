@@ -91,6 +91,14 @@ TESTS += rawfile-ac-device-cider.cmd sens-klu-cider.cmd \
 	sens-ac-bias-cider.cmd
 endif
 
+# The sensitivity analysis of a circuit with code models, which a build
+# without XSPICE (--disable-xspice) does not have. The tests load analog.cm
+# and digital.cm from the build tree.
+if XSPICE_WANTED
+TESTS += sens-xspice-order.cmd sens-xspice-params.cmd \
+	sens-xspice-event.cmd
+endif
+
 # The periodic steady state analysis, which a build has with --enable-pss:
 # it keeps the node it is given and does not use it, so it runs with a name
 # that is no node of the circuit.
@@ -149,6 +157,14 @@ EXTRA_DIST = \
     sens-ac-bias-bjt.cir \
     sens-ac-bias-mos.cir \
     sens-ac-bias-bsim4.cir \
+    sens-xspice-order.cmd \
+    sens-xspice-params.cmd \
+    sens-xspice-event.cmd \
+    sens-xspice-mult.cir \
+    sens-xspice-gain.cir \
+    sens-xspice-states.cir \
+    sens-xspice-sxfer.cir \
+    sens-xspice-event.cir \
     accuracy-rc.inc \
     accuracy-ran.sp \
     accuracy-equal.sp \
@@ -255,7 +271,8 @@ CLEANFILES = \
 	kcp_*.txt \
 	kcq_*.txt \
 	ots_*.txt \
-	kns_*.txt
+	kns_*.txt \
+	sxs_*.txt
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

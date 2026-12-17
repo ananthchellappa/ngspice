@@ -1,0 +1,29 @@
+* tests/regression/pipe: sens of a circuit with an event-driven part
+* v(b) = 3 V is below the 3.5 V of the bridge aadc: the node bd is 0, the
+* inverter makes nbd 1, and the bridge adac has 5 V at q. Behind q a
+* divider, v(q3) = 2.5 V, and, through the ac source vq, 1 kOhm to the
+* diode d1 with 1 uF beside it: the diode carries 4.3 mA and has 0.17 S.
+* With the event-driven part not solved, q is at 0 V and the diode has
+* no current. Beside all that the multiplier and the high-pass of
+* sens-xspice-mult.cir.
+v1 a 0 dc 2 ac 1
+v2 b 0 dc 3
+a1 [a b] m amult
+.model amult mult
+rs m x 1k
+co x out 1u
+rl out 0 1k
+aadc [b] [bd] adc
+.model adc adc_bridge(in_low=3.5 in_high=4)
+ainv bd nbd inv
+.model inv d_inverter(rise_delay=1n fall_delay=1n)
+adac [nbd] [q] dac
+.model dac dac_bridge(out_low=0 out_high=5)
+rq3 q q3 1k
+rq4 q3 0 1k
+vq q qq dc 0 ac 1
+rq1 qq q2 1k
+d1 q2 0 dq
+.model dq d(is=1e-14)
+cq q2 0 1u
+.end

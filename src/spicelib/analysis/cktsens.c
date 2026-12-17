@@ -19,6 +19,12 @@ Modified: 2000 AlanFixes
 #include "ngspice/osdiitf.h"
 #endif
 
+#ifdef XSPICE
+#include "ngspice/evt.h"
+#include "ngspice/mif.h"
+#include "ngspice/evtproto.h"
+#endif
+
 /* #define ASDEBUG */
 #ifdef ASDEBUG
 #define DEBUG(X)	if ((X) < Sens_Debug)
@@ -33,6 +39,7 @@ static int sens_load(sgen* sg, CKTcircuit* ckt, int is_dc);
 static int sens_temp(sgen* sg, CKTcircuit* ckt);
 static int sens_eval(sgen* sg, CKTcircuit* ckt, double* op, double* scratch);
 static int sens_evaluates(int dev);
+static int sens_perturbs(int dev);
 static int count_steps(int type, double low, double high, int steps, double* stepsize);
 static double inc_freq(double freq, int type, double step_size);
 
@@ -161,7 +168,8 @@ static int check_filter(char *name)
 /*
  *	Procedure:
  *
- *		Determine operating point (call CKTop)
+ *		Determine operating point (call CKTop, or EVTop where the
+ *			circuit has event-driven instances)
  *
  *		For each frequency point:
  *			(for AC) load the devices at the operating point, in
@@ -225,6 +233,7 @@ int sens_sens(CKTcircuit* ckt, int restart)
     long mode;
     int ac_pass, evaluated;
     int eval_dev = -1, eval_it = 0;
+    int left_out = 0;
 
 #ifdef KLU
     int size_CSC;
@@ -299,6 +308,34 @@ int sens_sens(CKTcircuit* ckt, int restart)
         }
 #endif
 
+#ifdef XSPICE
+        /* Tell the code models what mode we're in. One routine loads a
+         * code model in every analysis and reads here what it is to
+         * load: for the operating point what a DC analysis loads,
+         * whatever the analysis ahead of this one has left (ACan()
+         * leaves the ac analysis, in which a code model loads its ac
+         * gains and no output; DCtran() the transient analysis, in
+         * which a model that integrates does so). */
+        g_mif_info.circuit.anal_type = MIF_DC;
+        g_mif_info.circuit.anal_init = MIF_TRUE;
+
+        /* With event-driven instances the operating point is the one
+         * that the analog and the event-driven solution reach in turn,
+         * as in DCop() and ACan(). CKTop() alone leaves every
+         * event-driven node as the setup of the analysis has made it,
+         * and a bridge with the output of a 0. The nodes are saved as
+         * there: who prints them behind the analysis (eprint) reads
+         * what is saved. */
+        if (ckt->evt->counts.num_insts != 0) {
+            error = EVTop(ckt,
+                (ckt->CKTmode & MODEUIC) | MODEDCOP | MODEINITJCT,
+                (ckt->CKTmode & MODEUIC) | MODEDCOP | MODEINITFLOAT,
+                ckt->CKTdcMaxIter,
+                MIF_TRUE);
+            EVTop_save(ckt, MIF_TRUE, 0.0);
+        }
+        else
+#endif
         error = CKTop(ckt,
             (ckt->CKTmode & MODEUIC) | MODEDCOP | MODEINITJCT,
             (ckt->CKTmode & MODEUIC) | MODEDCOP | MODEINITFLOAT,
@@ -369,12 +406,18 @@ int sens_sens(CKTcircuit* ckt, int restart)
                          sg->ptable[sg->param].keyword);
             }
 
-            /* Check against the filter list. */
+            /* Check against the filter list. A parameter of a code
+             * model is left out as one that the list does not name
+             * (sens_perturbs()), and the analysis says so, once. */
 
             if (!Sens_filter || check_filter(namebuf)) {
-                num_vars++;
-                SPfrontEnd->IFnewUid(ckt, output_names + k, NULL,
-                                     namebuf, UID_OTHER, NULL);
+                if (sens_perturbs(sg->dev)) {
+                    num_vars++;
+                    SPfrontEnd->IFnewUid(ckt, output_names + k, NULL,
+                                         namebuf, UID_OTHER, NULL);
+                }
+                else if (!left_out++)
+                    SPfrontEnd->IFerrorf(ERR_WARNING, "sens: no sensitivity is worked out for the parameters of XSPICE code models; they are left out of the result (the first of them is %s).", namebuf);
             }
             k += 1;
         }
@@ -600,7 +643,36 @@ int sens_sens(CKTcircuit* ckt, int restart)
             }
 #endif
 
+#ifdef XSPICE
+            /* For a code model the load above was one of a DC
+             * analysis, as the load of ACan() behind its operating
+             * point is: the model has read its inputs from the
+             * solution of that point. The loads of the ac matrix are
+             * told to be those of an ac analysis, in which a code
+             * model gives its ac gains from the inputs that it has.
+             * Told a DC analysis there, it puts the constant part of
+             * its linearised model into the right-hand side, a source
+             * of the small-signal circuit.
+             *
+             * Behind the solution the variable says a DC analysis
+             * again, as the load of the next frequency is one. So
+             * that is what the analysis leaves by every way out from
+             * its operating point on, as 'source' and an operating
+             * point leave it: an analysis behind this one that does
+             * not set the variable (tf, pz, disto) solves its
+             * operating point first. (An analysis that is refused
+             * ahead of its operating point, as for an output that is
+             * no node of the circuit, leaves the variable as it finds
+             * it.) No code model is loaded for a parameter in between
+             * (sens_perturbs()). */
+            g_mif_info.circuit.anal_init = MIF_TRUE;
+            g_mif_info.circuit.anal_type = MIF_AC;
+#endif
+
             error = NIacIter(ckt);
+#ifdef XSPICE
+            g_mif_info.circuit.anal_type = MIF_DC;
+#endif
             if (error)
                 goto err;
 
@@ -1531,6 +1603,31 @@ sens_evaluates(int dev)
     for (k = 0; k < (int) NUMELEMS(numerical); k++)
         if (dev == CKTtypelook(numerical[k]))
             return 0;
+#else
+    NG_IGNORE(dev);
+#endif
+    return 1;
+}
+
+/* Is a parameter of a device of this type perturbed? Not one of a code
+ * model of XSPICE. For each parameter the one device is set up a second
+ * time, into the matrix of the parameter, and a code model cannot be set
+ * up twice (MIFsetup()). Its setup makes a branch equation for each
+ * voltage output and each current input, where the setup of every other
+ * device keeps the one it has: the analysis takes a new equation for an
+ * internal error and ends the program. It forgets the states that the
+ * model has allocated, and the model then gets no pointer to them. And
+ * it numbers the states of the inputs from the state of the instance,
+ * which a code model does not keep: from 0, where another device has its
+ * own, and the load of the model writes its inputs there. Such a
+ * parameter is left out of the analysis and of its plot, as one that
+ * the words of the command do not name. */
+static int
+sens_perturbs(int dev)
+{
+#ifdef XSPICE
+    if (DEVices[dev]->DEVpublic.cm_func)
+        return 0;
 #else
     NG_IGNORE(dev);
 #endif

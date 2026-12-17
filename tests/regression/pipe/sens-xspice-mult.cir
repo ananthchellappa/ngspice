@@ -1,0 +1,15 @@
+* tests/regression/pipe: sens with a code model of XSPICE that is not linear
+* A multiplier with 2 V and 3 V at its inputs: v(m) = v(a) v(b) = 6 V, and
+* 3 v(a) in the small-signal circuit. Behind it a high-pass, rs, co and
+* rl: v(out) = 3 rl / (rs + rl + 1 / (j w co)). Beside that a divider:
+* v(d) = 6 re / (rd + re) = 4.5 V.
+v1 a 0 dc 2 ac 1
+v2 b 0 dc 3
+a1 [a b] m amult
+.model amult mult
+rs m x 1k
+co x out 1u
+rl out 0 1k
+rd m d 1k
+re d 0 3k
+.end

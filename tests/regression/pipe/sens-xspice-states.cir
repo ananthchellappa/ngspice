@@ -1,0 +1,17 @@
+* tests/regression/pipe: sens with a code model of XSPICE and a diode that
+* keeps the first states of the circuit
+* A gain block with a current output, 1 mA/V and an offset of 1 mA, that
+* feeds 3 mA into x: 5 kOhm from x to the reference node, and the diode d1
+* from x to y with 500 Ohm behind it. The diode carries 2.6 mA at 0.68 V.
+* Its voltage is the first number that a device of the circuit keeps
+* (state 0), and the code model a1 keeps the voltage at its input, 2 V,
+* in a state of its own. Without the offset, which an ac analysis leaves
+* out, the diode carries 1.7 mA.
+v1 in 0 dc 2 ac 1
+a1 in %id(0 x) again
+.model again gain(gain=1m out_offset=1m)
+r2 x 0 5k
+d1 x y dmod
+.model dmod d
+r1 y 0 500
+.end

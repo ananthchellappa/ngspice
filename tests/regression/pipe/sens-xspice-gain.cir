@@ -1,0 +1,13 @@
+* tests/regression/pipe: sens with a code model of XSPICE that is linear
+* A gain block with a current output, 1 mA/V, that feeds 2 mA into x:
+* 5 kOhm from x to the reference node, and the diode d1 from x to y with
+* 500 Ohm and 100 nF behind it. The diode carries 1.7 mA.
+v1 in 0 dc 2 ac 1
+a1 in %id(0 x) again
+.model again gain(gain=1m)
+r2 x 0 5k
+d1 x y dmod
+.model dmod d
+r1 y 0 500
+c1 y 0 100n
+.end

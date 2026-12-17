@@ -359,13 +359,13 @@ Ngspice-47, June ??, 2026
       a statement under @(initial_step("ac")) runs, where it ran in
       no load of sens ... ac, and the module is evaluated twice more
       for each of its parameters at each frequency, with what it
-      prints. Not cured, and found with it: with an XSPICE code model
-      that is not linear (mult) a first sens ... ac has the wrong
-      sign, where it had the wrong size, and is right behind an ac
-      analysis; and a parameter of a model whose effect is in the
-      setup of the device, the junction capacitance and the series
-      resistance of a diode model, has 0, before and now, in the dc
-      form as well.
+      prints. Found with it: with an XSPICE code model that is not
+      linear (mult) a first sens ... ac had the wrong sign, where it
+      had the wrong size, and was right behind an ac analysis, which
+      the entry on sens and code models below cures. Not cured: a
+      parameter of a model whose effect is in the setup of the
+      device, the junction capacitance and the series resistance of a
+      diode model, has 0, before and now, in the dc form as well.
       doc/codex/issues/0123-sens-ac-has-every-non-linear-device-as-it-is-with-no-voltage-across-it.md
     + A tran command takes a schedule of the temperature of any
       length. The command reader took 1000 words behind the name of a
@@ -391,6 +391,47 @@ Ngspice-47, June ??, 2026
       and limit.tran-words=none, for a program that writes such a
       line.
       doc/codex/issues/0124-a-tran-line-of-more-than-1000-words-is-dropped-and-a-schedule-takes-words-that-only-begin-like-a-number.md
+    + sens, the sensitivity analysis, tells the XSPICE code models
+      which analysis runs. It ran with what the analysis before it had
+      left. In a first sens ... ac, and behind an op or a tran, a code
+      model was loaded as in a DC analysis in the frequency pass, with
+      the constant part of its linearised model as a source of the
+      small-signal circuit: a multiplier with 2 V and 3 V at its
+      inputs gave every value with the wrong sign, with 5 V four times
+      the value, a gain block with an output offset the wrong size, an
+      integrator the wrong size and phase, all without a message, and
+      all right behind an ac analysis. Behind an ac or a noise
+      analysis the operating point of sens was solved with the code
+      models as in an ac analysis, and sens v(d), the dc form, had
+      twice the value with that multiplier and the value without the
+      offset with that gain block. Behind a tran it was solved with
+      them as in a transient analysis: with a transfer function in s
+      (s_xfer), which integrates there, no operating point was found,
+      and sens, in either form, ended with "Timestep too small" and
+      no plot. With event-driven instances the operating point is
+      found as in every other analysis: a node behind a dac_bridge
+      had the voltage of a 0, and eprint behind sens ended in a
+      segmentation fault. The parameters of code models are left out
+      of the analysis, which says so in one warning: for the
+      sensitivity to one of them take two analyses.
+      sens without words that name parameters ended with "Internal
+      Error: node allocation in DEVsetup() during sensitivity
+      analysis" and status 1 on a circuit with a code model that has a
+      voltage output, or in a segmentation fault; and where it ran,
+      with a gain block that has a current output, it had a value for
+      the gain and the offsets of the block, which was right against
+      two operating points and is no longer given, and the diode
+      beside it read the input voltage of the code model for its own
+      behind the analysis. From its operating point on sens leaves
+      the code models told a DC analysis, however it ends, for a tf
+      behind it; a sens that is refused before that, for an output
+      that is no node, leaves them as they were. Upstream ngspice
+      45.2 has each of these, but that behind a tran it finds an
+      operating point, with the transfer function integrated in it.
+      With KLU and with Sparse. Not changed: a tf behind an ac
+      analysis has the operating point of a circuit whose code models
+      have no output offset, since tf does not tell them either.
+      doc/codex/issues/0125-sens-never-tells-the-code-models-of-xspice-which-analysis-runs.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

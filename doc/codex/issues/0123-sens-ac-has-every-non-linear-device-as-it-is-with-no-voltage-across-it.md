@@ -25,8 +25,9 @@ each with a cause of its own; they stand at the end, under "Found on
 the way":
 
 - a first `sens ... ac` of a circuit with an XSPICE code model that is
-  not linear has the wrong sign, where it had the wrong size, and is
-  right behind an `ac` analysis;
+  not linear had the wrong sign, where it had the wrong size, and was
+  right behind an `ac` analysis. Cured on 2026-12-17, issue `0125`:
+  the analysis did not tell the code models which analysis runs;
 - a parameter of a model whose effect is in the setup of the device,
   the junction capacitance and the series resistance of a diode model,
   has 0, in the DC form as well;
@@ -533,6 +534,34 @@ Run, on the program as it is behind the review: `make -k check` in
   during sensitivity analysis" and exit status 1: the code model makes
   a branch in its setup. No test holds any of it. It is a defect of
   its own, older than this change, with a cause of its own.
+
+  *Cured on 2026-12-17*, on top of `dd5e1c9cf`: issue `0125`
+  (`doc/codex/issues/0125-sens-never-tells-the-code-models-of-xspice-which-analysis-runs.md`),
+  which has the numbers of every order of the analyses. What this
+  bullet says is as it was measured then; three things in it read
+  otherwise now.
+  - The multiplier has (8.1529624504745e-04, 2.8336875674682e-04) for
+    rl in a first `sens ... ac` too, the digits that it had behind an
+    `ac` analysis. The wrong sign was that of this one deck: the
+    constant part of the linearised multiplier, -6 V, stood beside the
+    3 V of the ac source. With 5 V at the first input the value was -4
+    times the right one, and a linear `gain` with an offset at its
+    output was wrong as well. And behind an `ac` analysis the DC form
+    of the analysis was wrong, by a factor of 2 on that deck.
+  - On the `gain` deck the 500 Ohm have (6.47165251000e-04,
+    -4.0262083158e-04) in a first analysis, as then, and the same
+    digits behind an `ac` analysis, where they had (6.47165522953e-04,
+    -4.0262097982e-04). The gain of the model is no longer in the
+    plot: the parameters of code models are left out of the analysis,
+    which says so in a warning. Its value was got by a second setup of
+    the code model that wrote the input of the model over a state of
+    another device.
+  - Without the words that name parameters the analysis runs to its
+    end, with that warning, in the DC and in the ac form.
+
+  Three tests hold it: `sens-xspice-order.cmd`,
+  `sens-xspice-params.cmd` and `sens-xspice-event.cmd` in
+  `tests/regression/pipe`.
 - *A parameter of a model whose effect is in the setup of the device
   has 0.* For each parameter the analysis calls `DEVsetup` once, ahead
   of the first of its two loads; behind the moved value it calls
