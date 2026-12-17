@@ -106,6 +106,21 @@ builds a new one from the deck.
   by hand in the pipe server on the second case of section 1: the reply to
   the interrupted `op` arrives at once with `status=fail`, and the next `op`
   of the same circuit is solved.
+- A branch current is not looked at (section 4), and the transient that is
+  tried last can make one of the size of 1/gmin. Source stepping leaves
+  gmin on the diagonal of the matrix once its first solution, with the
+  sources at zero, has converged (`gillespie_src()`), whether it then
+  completes or fails, and the transient runs with it. An equation that
+  reads `0 = 5` at the solution, with an element on its diagonal that
+  holds 0, is solved there as `gmin * x = 5`. Measured on 2026-12-17 with
+  Sparse, on ngspice 45.2 as well: `b1 0 n i = v(c) > 0.5 ? 5 : -v(n)*1m`
+  with `v(c)` at 0.75 V ends with `Note: Transient op finished
+  successfully` and `v(n) = 5e12`, and with `5e10` for `gmin = 1e-10`,
+  behind nine warnings of a singular matrix and of the steppings that
+  failed. `opvmax = 1000` makes that deck fail, and with KLU it fails by
+  itself ("timestep too small"). A Verilog-A branch whose equation reads
+  the same was reported with 5e12 A as its current, with Sparse and with
+  KLU (not measured here), and no `opvmax` stops that.
 
 ## 6. Tests
 
