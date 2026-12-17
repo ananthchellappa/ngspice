@@ -2,10 +2,13 @@
 *
 * c1 goes to the reference node and c2 lies between two nodes. The diode
 * has a series resistance, so it has a node of its own. Its saturation
-* current is large: the ac sensitivity analysis takes a diode at 0 V and
-* without its capacitance, where one with a small saturation current is
-* an open circuit and leaves the sensitivities of its branch at 1e-20,
-* which is rounding, and not the same with the two solvers.
+* current is large, so that it conducts with no voltage across it: the
+* deck is from the time when the ac sensitivity analysis took a diode at
+* 0 V and without its capacitance, where one with a small saturation
+* current was an open circuit and left the sensitivities of its branch at
+* 1e-20, which is rounding, and not the same with the two solvers. The
+* analysis has the diode of the operating point now
+* (doc/codex/issues/0123), 0.12 V here, where the diode conducts as well.
 v1 1 0 dc 5 ac 1
 r1 1 2 1k
 c1 2 0 100n

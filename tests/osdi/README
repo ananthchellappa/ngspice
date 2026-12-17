@@ -319,7 +319,9 @@ evaluation left it. They are assigned in every evaluation before they are
 read, and the 5 of ilist says that the compiler found no hidden state in
 them. With hidden state in ilist the test would hold nothing for a module
 without it, and pass: the flags have to be read again when the file is
-built again.
+built again. Part D of sens-ac-bias.cmd needs the same of the file, and
+the output of each module whose gain the statement under
+@(initial_step("ac")) doubles.
 
 anavals.va, at the same commit and with the same compiler binary (sha256
 a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba), with
@@ -921,9 +923,9 @@ refused with "Error: no such parameter w.", which the .expect file of
 the test holds, and changes nothing.
 
 sensapart_compact.osdi is the library of sens-apart.cmd,
-sens-terminal.cmd, sens-ring.cmd, sens-unworked.cmd, sens-lean.cmd and
-tie-many.cmd, built of sensapart.va with the compiler of the fork,
-without '-s':
+sens-terminal.cmd, sens-ring.cmd, sens-unworked.cmd, sens-lean.cmd,
+tie-many.cmd and sens-ac-bias.cmd, built of sensapart.va with the
+compiler of the fork, without '-s':
 
     openvaf-r --target_cpu generic -o sensapart_compact.osdi sensapart.va
 
@@ -985,10 +987,13 @@ analysis reads the first of the two there. ap_eval has four entries
 without JACOBIAN_ENTRY_RESIST_CONST, those of a and n in the rows of a
 and n: the module writes them in its evaluation, where every other
 entry of the library has that flag and is left by the setup code. In
-'sens ... ac', which evaluates nothing, the analysis reads 1e6 S
-between the two nets of the other modules and 0 between those of
-ap_eval. Part F needs that: with the conductance from the setup code
-it holds what part A holds. All of it was read from the descriptors
+'sens ... ac' the analysis reads 1e6 S between the two nets of the
+other modules, and read 0 between those of ap_eval as long as it
+evaluated nothing there. It evaluates the instance with the moved
+value now (doc/codex/issues/0123), and reads 1e6 S there as well:
+part B of sens-ac-bias.cmd needs that. Part F needs that the module
+writes the four in its evaluation: with the conductance from the setup
+code it holds what part A holds. All of it was read from the descriptors
 with a few lines of C, as the list of collapse_compact.osdi, and from
 a ngspice that printed what the analysis reads, which is not kept. The
 list has to be read again when the file is built again.
@@ -1051,11 +1056,22 @@ tie:a:b#branch, and the entries of its 1 kOhm at the terminals b and c:
 part K of sens-terminal.cmd needs that, a tie between two terminals of
 a module that has something else at one of them.
 
-Not held by a test, as the analysis has no right value there
-(doc/codex/issues/0118, measured on 2026-12-16 with KLU and with
-Sparse): the r of ap_eval is 0 in 'sens ... ac', where nothing is
-evaluated, in the deck of part F. Held as 0 with a warning, where the
-value is another: the r of rp_one, and r1 and r2 of ap_row.
+The r of ap_eval in 'sens ... ac', in the deck of part F, was 0 as
+long as the analysis evaluated nothing there (doc/codex/issues/0118,
+measured on 2026-12-16 with KLU and with Sparse). It has its value from
+doc/codex/issues/0123 on, and part B of sens-ac-bias.cmd holds it. Held
+as 0 with a warning, where the value is another: the r of rp_one, and
+r1 and r2 of ap_row.
+
+sens-ac-bias.cmd needs ap_eval for what is said above, a conductance
+that the module works out in its evaluation, and for what that
+conductance is: (1 + 2 V(a, n)) / r, which hangs on the voltage across
+it. With r = 1k and 0.535 V there it is 2.07 mS, and 1 mS in a module
+that is evaluated with no voltage at its terminals. The inner net n is
+an unknown of its own then, and the voltage is that of a less twice
+that of b in the deck of the test, which has 1 kOhm from n to b in the
+module and 1 kOhm from b to the reference node. Its part D loads
+isteplist_hs.osdi beside this library, see there.
 
 What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
 is what each says of the pairs of its modules, read as the list of
@@ -1122,10 +1138,12 @@ written by the setup code, of the temperature.
 sens-collapse.cmd needs that pair of col_res too, with no current of
 its own for it, and that the module has r Ohm between a and n as a
 current, I(a, n) <+ V(a, n) / r, whose entries the setup code leaves in
-the instance: an ac sensitivity analysis evaluates nothing. It also
-needs that with r = 0 the entries of the module have nothing between a
-and n, and at n the 1 mS to b alone: the value for r is worked out
-from them, and is held to 1e-9 of it.
+the instance: an ac sensitivity analysis evaluated nothing when the test
+was written (it evaluates the instance with the moved value from
+doc/codex/issues/0123 on). It also needs that with r = 0 the entries
+of the module have nothing between a and n, and at n the 1 mS to b
+alone: the value for r is worked out from them, and is held to 1e-9 of
+it.
 
     sched-switch-step.cmd     a schedule that steps across 350 K, up,
                               down and with its first pair at time 0:
@@ -1263,6 +1281,25 @@ from them, and is held to 1e-9 of it.
                               what the setup works out of the branches
                               that other instances lean on is worked
                               out once for all of them
+    sens-ac-bias.cmd          'sens ... ac' has a module as it is at
+                              the operating point: ap_eval with r = 1k,
+                              whose conductance hangs on the voltage
+                              across it, with the value for the
+                              resistor ahead of it, for its own r, for
+                              its multiplier and for the capacitor at b
+                              to 1e-8 of the values worked out by hand,
+                              at three frequencies; the capacitor also
+                              against two ac analyses; the r and the
+                              multiplier of the same module where r is
+                              0 and a tie, to 1e-9; the
+                              direct sensitivities and an ac analysis
+                              behind it as they were; on one thread and
+                              on three; and the modules of
+                              initstep-list.cir are told the
+                              small-signal analysis in an ac pass, 2
+                              for the output of @(initial_step("ac"))
+                              as in an ac analysis; with KLU and with
+                              Sparse
     sens-ring.cmd             0 for r1, r2 and r3 of rp_ring, three
                               ties in a ring inside a module, of which
                               two hold the nets together when the third

@@ -1,0 +1,18 @@
+* tests/regression/pipe: sens ... ac of a common-emitter stage with its load behind a capacitor
+* The transistor has resistances at its three terminals, so three nodes of
+* its own. cin, cout and rl carry no direct current: none of them moves
+* the operating point.
+vcc cc 0 dc 5
+vin in 0 dc 0 ac 1
+rsig in g 1k
+cin g b 1u
+r1 cc b 47k
+r2 b 0 10k
+rc cc c 2.2k
+re e 0 470
+ce e 0 100u
+q1 c b e qn
+cout c out 1u
+rl out 0 10k
+.model qn npn is=1e-14 bf=100 rb=50 rc=5 re=1 cje=1p cjc=0.5p tf=0.1n vaf=50
+.end

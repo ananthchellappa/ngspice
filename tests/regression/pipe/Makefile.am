@@ -62,6 +62,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	sens-phase.cmd \
 	sens-rows-oct.cmd \
 	sens-keep-sources.cmd \
+	sens-ac-bias-diode.cmd \
+	sens-ac-bias-amp.cmd \
 	tf-nodeset.cmd \
 	tf-op-failed.cmd \
 	nodeset-klu-refused.cmd \
@@ -80,9 +82,12 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
-# sensitivity analysis of such a device with KLU, which is refused.
+# sensitivity analysis of such a device with KLU, which is refused, and
+# with Sparse, which leaves the device as its operating point left it at
+# every frequency.
 if CIDER_WANTED
-TESTS += rawfile-ac-device-cider.cmd sens-klu-cider.cmd
+TESTS += rawfile-ac-device-cider.cmd sens-klu-cider.cmd \
+	sens-ac-bias-cider.cmd
 endif
 
 # The periodic steady state analysis, which a build has with --enable-pss:
@@ -124,6 +129,7 @@ EXTRA_DIST = \
     rawfile-ac-device-cider.cmd \
     rawfile-ac-device-cider.cir \
     sens-klu-cider.cmd \
+    sens-ac-bias-cider.cmd \
     emptyrow-middle.cir \
     emptyrow-last.cir \
     emptyrow-zero.cir \
@@ -138,6 +144,10 @@ EXTRA_DIST = \
     sens-keep-dtemp.cir \
     sens-note.cir \
     sens-keep-sources.cir \
+    sens-ac-bias-diode.cir \
+    sens-ac-bias-bjt.cir \
+    sens-ac-bias-mos.cir \
+    sens-ac-bias-bsim4.cir \
     accuracy-rc.inc \
     accuracy-ran.sp \
     accuracy-equal.sp \

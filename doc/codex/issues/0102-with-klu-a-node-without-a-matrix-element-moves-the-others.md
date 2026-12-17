@@ -290,14 +290,18 @@ checker.
   `option sparse`; no plot is made and ngspice goes on:
   `tests/regression/pipe/sens-klu-cider.cmd`, in a build with CIDER.
   The dc analysis of such a circuit runs with KLU and is as it was.
-- `sens ... ac` takes a diode at 0 V and without its capacitance, not
-  at the operating point, with Sparse and with KLU alike. A diode
-  behind 1 kOhm at 5 V: `ac` has 5.97 mV across it, and `sens ... ac`
-  has 1 for the sensitivity of that voltage to the amplitude of the
-  source, also with a junction capacitance of 100 nF at 1 kHz. Read,
-  not traced: the analysis takes the setup down and makes it again at
-  every frequency, which clears the solution and the states, and loads
-  the circuit once.
+- `sens ... ac` and a diode: fixed since, see `0123`. The analysis
+  took a diode at 0 V and without its capacitance, not at the
+  operating point, with Sparse and with KLU alike. A diode behind
+  1 kOhm at 5 V: `ac` has 5.97 mV across it, and `sens ... ac` had 1
+  for the sensitivity of that voltage to the amplitude of the source,
+  also with a junction capacitance of 100 nF at 1 kHz. Read, not
+  traced, when this was written: the analysis takes the setup down
+  and makes it again at every frequency, which clears the solution and
+  the states, and loads the circuit once. Issue `0123` traced it, for
+  every device that is not linear, and the analysis now has the
+  devices of the operating point at every frequency:
+  `tests/regression/pipe/sens-ac-bias-diode.cmd`.
 - `sens ... ac` and the parameter `ac` of a resistor: fixed since, see
   `0108`. The analysis perturbed the `ac` of every resistor and set
   the old value again, and `RESparam()` notes a parameter that is set

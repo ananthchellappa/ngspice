@@ -1,0 +1,12 @@
+* tests/regression/pipe: sens ... ac of a common-source stage that is fed through an inductor
+* The gate is at its source of 1.2 V and the drain at the supply of 3 V,
+* through the inductor, whatever the parameters of the transistor are:
+* none of them moves a voltage of the operating point.
+vdd dd 0 dc 3
+vg g 0 dc 1.2 ac 1
+lch dd d 10m
+m1 d g 0 0 mn w=200u l=10u
+cout d out 1u
+rl out 0 2k
+.model mn nmos level=1 vto=0.7 kp=100u lambda=0.05 cgso=3n cgdo=3n cbd=2p
+.end

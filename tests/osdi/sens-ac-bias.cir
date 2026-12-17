@@ -1,0 +1,13 @@
+* tests/osdi: sens ... ac of a module whose conductance hangs on the voltage across it
+* nq is ap_eval of sensapart.va with r = 1k: V(a, n) (1 + V(a, n)) / r
+* flows from a to its inner net n, which is a conductance of
+* (1 + 2 V(a, n)) / r there, and 1 kOhm stands from n to b. 3 V, rs, the
+* module, and rb with cb at b: 0.535 V across the conductance, which is
+* 2.07 mS there and 1 mS without a voltage.
+va s 0 dc 3 ac 1
+rs s a 1k
+rb b 0 1k
+cb b 0 1u
+.model mq ap_eval
+nq a b mq r=1k
+.end

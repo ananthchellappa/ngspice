@@ -46,7 +46,9 @@ two, has 0 and a warning that names the instance and the parameter,
 where it had a wrong number without a word; the design of each and
 its size stand there. Still open, as it was and without a warning:
 `sens ... ac` of a parameter whose conductance the module works out
-in its evaluation, which is no matter of the tie alone.
+in its evaluation, which is no matter of the tie alone. That one is
+issue `0123`, `sens ... ac` of any device at its operating point, and
+is cured there, on the same day.
 
 The review of that step, of the same day, found four things, and they
 are done, see "The review of this step" at the end of that part. The
@@ -1281,7 +1283,11 @@ of issue 0108 asks the parameters of the instance once more
   is what `ap_rev` has in the same deck. `load_apart()` reads 0
   between the two nets there, which is what the evaluation of the
   operating point left with the value of the deck, and returns. Not
-  cured in this step, and no test holds the 0.
+  cured in this step, and no test holds the 0. Cured on 2026-12-16 by
+  the change of issue `0123`, which evaluates the instance with the
+  moved value ahead of that call: the analysis has those two values,
+  to the last digit, and part B of `tests/osdi/sens-ac-bias.cmd`
+  holds them.
 - With nothing between the two nets with the new value, the result is
   0.
 - The lines that no number of a test held, as no module of
@@ -1936,7 +1942,11 @@ the deck, and a parameter whose effect is in the evaluation has
 nothing there. That is how `sens ... ac` is for any such parameter of
 a Verilog-A instance, with a tie or without, and no matter of this
 issue. A value for r = 0 beside (0, 0) for every other r would be no
-cure.
+cure. It is issue `0123`, and is cured there on the same day, in
+`sens_sens()` and for every kind of device: the one device is
+evaluated with the moved value at the operating point between the two
+loads of the analysis, and `ap_eval` has its value with r = 0 and with
+r = 1 kOhm. Nothing of what is sized above was needed for it.
 
 *What it costs.* In the setup: for a tie that finds its two nodes
 joined, where they are two nodes, 16 bytes in a list. Once for a

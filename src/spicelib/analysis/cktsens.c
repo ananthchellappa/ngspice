@@ -31,8 +31,15 @@ static double Sens_Abs_Delta = 0.000001;
 static int sens_setp(sgen* sg, CKTcircuit* ckt, IFvalue* val);
 static int sens_load(sgen* sg, CKTcircuit* ckt, int is_dc);
 static int sens_temp(sgen* sg, CKTcircuit* ckt);
+static int sens_eval(sgen* sg, CKTcircuit* ckt, double* op, double* scratch);
+static int sens_evaluates(int dev);
 static int count_steps(int type, double low, double high, int steps, double* stepsize);
 static double inc_freq(double freq, int type, double step_size);
+
+#ifdef CIDER
+/* The numerical devices of CIDER, by the names of their types. */
+static char *numerical[] = { "NUMD", "NBJT", "NUMD2", "NBJT2", "NUMOS" };
+#endif
 
 /* What an instance, or its model, holds while one parameter is perturbed.
  *
@@ -157,9 +164,14 @@ static int check_filter(char *name)
  *		Determine operating point (call CKTop)
  *
  *		For each frequency point:
+ *			(for AC) load the devices at the operating point, in
+ *				the small-signal mode, as ACan() does
  *			(for AC) call NIacIter to get base node voltages
  *			For each element/parameter in the test list:
  *				construct the perturbation matrix
+ *				(for AC: the device is evaluated with the
+ *				 perturbed value at the voltages of the
+ *				 operating point, which stays where it is)
  *				Solve for the sensitivities:
  *					delta_E = Y^-1 (delta_Y E - delta_I)
  *				save results
@@ -206,6 +218,13 @@ int sens_sens(CKTcircuit* ckt, int restart)
     SMPmatrix* saved_matrix = NULL;
     struct kept kept_inst, kept_mod;
     struct answers asked = { NULL, 0, 0, NULL, NULL, NULL };
+    double* op_sol = NULL,
+          * op_state0 = NULL,
+          * op_rhs = NULL;
+    int op_states = 0;
+    long mode;
+    int ac_pass, evaluated;
+    int eval_dev = -1, eval_it = 0;
 
 #ifdef KLU
     int size_CSC;
@@ -263,8 +282,6 @@ int sens_sens(CKTcircuit* ckt, int restart)
          * a numerical device went on into the factorization of the matrix
          * of the device and ended with a segmentation fault there. */
         if (!is_dc && ckt->CKTkluMODE) {
-            static char *numerical[] =
-                { "NUMD", "NBJT", "NUMD2", "NBJT2", "NUMOS" };
             GENmodel *model;
 
             for (k = 0; k < (int) NUMELEMS(numerical); k++) {
@@ -399,6 +416,9 @@ int sens_sens(CKTcircuit* ckt, int restart)
         err:
             FREE(output_names);
             ask_forget(&asked);
+            FREE(op_sol);
+            FREE(op_state0);
+            FREE(op_rhs);
             return error;
         }
         if (is_dc) {
@@ -469,10 +489,30 @@ int sens_sens(CKTcircuit* ckt, int restart)
     }
 #endif
 
+    /* What the devices are evaluated from at the operating point, as
+     * CKTop() has left it: the solution that its last load read, and
+     * what the devices keep of that load. An ac pass needs both again:
+     * it sets the circuit up anew for each frequency, which gives the
+     * circuit new vectors, all 0, and solves into them. And a vector
+     * for what a device loads into the right-hand side where it is
+     * evaluated only (sens_eval()). */
+    if (!is_dc) {
+        op_rhs = TMALLOC(double, size);
+        op_sol = TMALLOC(double, size);
+        memcpy(op_sol, ckt->CKTrhsOld, (size_t) size * sizeof(double));
+        op_states = ckt->CKTnumStates;
+        if (op_states > 0 && ckt->CKTstate0) {
+            op_state0 = TMALLOC(double, op_states);
+            memcpy(op_state0, ckt->CKTstate0,
+                   (size_t) op_states * sizeof(double));
+        }
+    }
+
     for (i = 0; i < nfreqs; i++) {
         /* XXX handle restart */
 
         n = 0;
+        ac_pass = !is_dc && freq != 0.0;
 
         if (SPfrontEnd->IFpauseTest()) {
             /* XXX Save State */
@@ -516,7 +556,24 @@ int sens_sens(CKTcircuit* ckt, int restart)
             ckt->CKTsensTemp = 0;
             if (error)
                 goto err;
-            error = CKTload(ckt); /* INITSMSIGS */
+
+            /* The devices are loaded as the ac analysis loads them
+             * behind its operating point (ACan()): from the solution
+             * and the states of that point, and in the small-signal
+             * mode, in which a device works out its capacitances as
+             * well. From the vectors of the new setup, in the mode that
+             * CKTop() leaves, every device was the one that has no
+             * voltage at its terminals, without the capacitance of a
+             * junction. What follows finds the mode as it was. */
+            memcpy(ckt->CKTrhsOld, op_sol, (size_t) size * sizeof(double));
+            if (op_state0 && ckt->CKTstate0)
+                memcpy(ckt->CKTstate0, op_state0,
+                       (size_t) MIN(op_states, ckt->CKTnumStates)
+                           * sizeof(double));
+            mode = ckt->CKTmode;
+            ckt->CKTmode = (mode & MODEUIC) | MODEDCOP | MODEINITSMSIG;
+            error = CKTload(ckt);
+            ckt->CKTmode = mode;
             if (error)
                 goto err;
 
@@ -763,6 +820,50 @@ int sens_sens(CKTcircuit* ckt, int restart)
             }
 #endif
 
+            /* In an ac pass the two loads are of the ac matrix, which a
+             * device fills from what its last evaluation left: in its
+             * states, in the instance, in the entries of a Verilog-A
+             * module. So the device is evaluated with the moved value
+             * ahead of the second load, as CKTload() above has
+             * evaluated it with the value of the deck: at the operating
+             * point, in the small-signal mode. Without that a parameter
+             * whose effect is in the evaluation has 0, the saturation
+             * current of a diode or the r of a module that works its
+             * conductance out there, or it has the part of its effect
+             * that the ac load computes, the width of a transistor.
+             * What the moved value does to the operating point is not
+             * in the result: the voltages are those of the deck's.
+             *
+             * Many devices load the matrix in that evaluation, and the
+             * matrix holds the first load, which has to stay as it is
+             * to the last bit: the two loads differ by a millionth. So
+             * the values in it are scaled out of reach of what is added
+             * to them, by 2^700, and back, which changes no number
+             * that is not 0. One that is 0 has what was added over
+             * 2^700 then: scaled by 2^-600, that is less than the
+             * smallest number, and the others come back from there as
+             * they were. That holds for values in the matrix from
+             * 2^-422 to 2^324, 1e-127 to 1e97, and for less than 2^225
+             * added to one. What the evaluation loads into the
+             * right-hand side goes into a vector of its own.
+             *
+             * A numerical device of CIDER is not evaluated, and its
+             * matrix is left alone: see sens_evaluates(), which is
+             * asked once for each type of device. */
+            evaluated = 0;
+            if (ac_pass && sg->dev != eval_dev) {
+                eval_dev = sg->dev;
+                eval_it = sens_evaluates(eval_dev);
+            }
+            if (ac_pass && eval_it) {
+                SMPconstMult(delta_Y, ldexp(1.0, 700));
+                (void) sens_eval(sg, ckt, op_sol, op_rhs);
+                SMPconstMult(delta_Y, ldexp(1.0, -700));
+                SMPconstMult(delta_Y, ldexp(1.0, -600));
+                SMPconstMult(delta_Y, ldexp(1.0, 600));
+                evaluated = 1;
+            }
+
 #ifdef OSDI
             /* A Verilog-A module can have two of its nets as one node of
              * the circuit while a parameter is what the deck gives, a
@@ -970,6 +1071,13 @@ int sens_sens(CKTcircuit* ckt, int restart)
                 output_cvalues[n].imag /= delta_var;
             }
             n += 1;
+
+            /* The device is evaluated with the value of the deck again:
+             * its next parameter, and whoever asks it behind the
+             * analysis, finds it as CKTload() has left it. Nothing is
+             * read from the matrix of this parameter any more. */
+            if (evaluated)
+                (void) sens_eval(sg, ckt, op_sol, op_rhs);
         }
 
         release_context(ckt->CKTrhs, saved_rhs);
@@ -990,6 +1098,9 @@ int sens_sens(CKTcircuit* ckt, int restart)
     }
     FREE(output_names);
     ask_forget(&asked);
+    FREE(op_sol);
+    FREE(op_state0);
+    FREE(op_rhs);
 
     SPfrontEnd->OUTendPlot(sen_data);
 
@@ -1348,6 +1459,82 @@ sens_temp(sgen* sg, CKTcircuit* ckt)
         return 1;
 
     return error;
+}
+
+/* Evaluate the one instance that is in the lists of the model at the
+ * operating point, from `op`, the solution that the last load of the
+ * operating point analysis read, as that analysis and CKTload() of an
+ * ac pass have evaluated it between them: with the load of an
+ * iteration, which leaves the conductances of a device where its ac
+ * load reads them, and with the load in the small-signal mode, which
+ * leaves the capacitances there (a diode or a bipolar transistor has
+ * nothing but those from the second). The voltages are the ones that
+ * the device keeps from that point, so nothing is limited in the first.
+ * A Verilog-A module works all of it out in the second, where it loads
+ * nothing, and gets that one alone.
+ *
+ * CKTrhsOld holds the ac solution here and CKTrhs the right-hand side
+ * of the parameter: the device reads `op` and writes what it loads into
+ * `scratch`. What it loads into the matrix is the caller's to take care
+ * of. */
+static int
+sens_eval(sgen* sg, CKTcircuit* ckt, double* op, double* scratch)
+{
+    int	(*fn) (GENmodel*, CKTcircuit*) = DEVices[sg->dev]->DEVload;
+    double* rhs = ckt->CKTrhs;
+    double* rhsOld = ckt->CKTrhsOld;
+    long mode = ckt->CKTmode;
+    int result = OK;
+
+    if (!fn)
+        return 1;
+
+    ckt->CKTrhs = scratch;
+    ckt->CKTrhsOld = op;
+#ifdef OSDI
+    if (!DEVices[sg->dev]->DEVpublic.registry_entry)
+#endif
+    {
+        ckt->CKTmode = (mode & MODEUIC) | MODEDCOP | MODEINITFLOAT;
+        result = fn(sg->model, ckt);
+    }
+    if (!result) {
+        ckt->CKTmode = (mode & MODEUIC) | MODEDCOP | MODEINITSMSIG;
+        result = fn(sg->model, ckt);
+    }
+    ckt->CKTrhsOld = rhsOld;
+    ckt->CKTrhs = rhs;
+    ckt->CKTmode = mode;
+
+    return result;
+}
+
+/* Is a device of this type evaluated with the moved value in an ac
+ * pass (sens_eval())? Not a numerical device of CIDER. Its load does not
+ * work the device out from the voltages that it is given: it solves the
+ * equations of the device anew, to a tolerance, from the solution that
+ * the device keeps inside itself and in the matrix that the device has
+ * for it, which is the matrix of its ac load as well. Solved between
+ * the two ac loads of a parameter of its own, the device has another ac
+ * matrix from its next ac load on: its next parameter gets a number of
+ * no meaning, and every parameter of the circuit a wrong one at the
+ * frequencies behind (doc/codex/issues/0123). Such a device is left as
+ * the load of the pass has solved it: a parameter of
+ * it has what its ac load makes of the moved value, which is the value
+ * for its area and not the one for its temperature. */
+static int
+sens_evaluates(int dev)
+{
+#ifdef CIDER
+    int k;
+
+    for (k = 0; k < (int) NUMELEMS(numerical); k++)
+        if (dev == CKTtypelook(numerical[k]))
+            return 0;
+#else
+    NG_IGNORE(dev);
+#endif
+    return 1;
 }
 
 /* Get parameter value */

@@ -1,0 +1,13 @@
+* tests/regression/pipe: sens ... ac of two BSIM4 transistors that are fed through an inductor
+* Gate at 0.7 V and drain at the supply of 1.2 V, through the inductor,
+* whatever the transistors are: the w of one moves no voltage of the
+* operating point. Two instances of one model, which the threads share.
+vdd dd 0 dc 1.2
+vg g 0 dc 0.7 ac 1
+lch dd d 10m
+m1 d g 0 0 nb w=2u l=0.2u
+m2 d g 0 0 nb w=1u l=0.2u
+cout d out 1u
+rl out 0 2k
+.model nb nmos level=14 version=4.8.2
+.end

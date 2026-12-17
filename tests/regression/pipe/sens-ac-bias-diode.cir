@@ -1,0 +1,11 @@
+* tests/regression/pipe: sens ... ac with a diode that conducts at the operating point
+* 3 V, 1 kOhm, the diode from a to b, and 1 kOhm with 1 uF at b. The diode
+* carries 1.17 mA and has 45 mS and 33 nF there; without a voltage across
+* it, it has 1.4 pS and 20 nF.
+va s 0 dc 3 ac 1
+rs s a 1k
+d1 a b dm
+rb b 0 1k
+cb b 0 1u
+.model dm d is=1e-14 cjo=20n
+.end

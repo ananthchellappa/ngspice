@@ -2872,9 +2872,11 @@ static void load_branch(const OsdiDescriptor *descr, uint32_t pair,
  * pair 0 is returned.
  *
  * At the operating point the instance is evaluated with the new value,
- * as a load would. In an ac analysis nothing is evaluated, as in the
- * load of that analysis: what the module has between the two nets is
- * read as the setup code left it, which is where a resistance stands. */
+ * as a load would. In an ac analysis nothing is evaluated here, as in
+ * the load of that analysis: sens_sens() has evaluated the instance
+ * with the new value ahead of this call, at the operating point, and
+ * what the module has between the two nets is read as that evaluation
+ * or the setup code left it. */
 int OSDIsensLoad(GENmodel *inModel, CKTcircuit *ckt, const double *jac,
                  const double *sol, const double *isol, int is_dc) {
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);

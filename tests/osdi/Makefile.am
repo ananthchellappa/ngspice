@@ -443,10 +443,27 @@
 ## of ap_term, a tie between two terminals, between the same two nodes:
 ## the one that is not moved is a tie still. Every part passed on the
 ## ngspice that it was written on; the head of the file says which
-## ngspice each would fail on. It does not hold the r of ap_eval in
-## 'sens ... ac', for which the analysis has 0: that is open,
-## doc/codex/issues/0118. sens-apart.absent and sens-collapse.absent
+## ngspice each would fail on. The r of ap_eval in 'sens ... ac' is
+## held by sens-ac-bias.cmd. sens-apart.absent and sens-collapse.absent
 ## hold that none of their parameters is said to be not worked out.
+##
+## sens-ac-bias.cmd is for 'sens ... ac' of a module that is not linear:
+## ap_eval with r = 1k, whose conductance hangs on the voltage across it.
+## The analysis has the module as it is at the operating point, and the
+## value for a parameter whose effect is in the evaluation: rs, the r
+## and the multiplier of the module and cb to 1e-8 of the values worked
+## out by hand, at three frequencies, with KLU and with Sparse, on one
+## thread and on three; and the r and the multiplier of the same module
+## where r is 0 and a tie. And the modules of initstep-list.cir are told
+## the small-signal analysis in an ac pass, as an ac analysis tells them:
+## the output whose gain is 2 where the statement under
+## @(initial_step("ac")) ran has the value 2 for the amplitude of the
+## source. It fails on a
+## ngspice that loads the devices of an ac pass from the vectors of a
+## new setup, which has the module with no voltage across it, and on
+## one that loads the ac matrix of a module twice from one evaluation,
+## which has 0 for r (doc/codex/issues/0123; the tests of the same for
+## a diode and for transistors are in tests/regression/pipe/).
 ##
 ## sens-terminal.cmd is for a parameter whose value in the deck makes a
 ## module a tie between two terminals, two nodes of the circuit that a
@@ -741,7 +758,7 @@ TESTS = \
 	tie-source.cmd tie-source-cur.cmd \
 	collapse-temp.cmd collapse-temp-up.cmd sens-collapse.cmd \
 	sens-apart.cmd sens-terminal.cmd sens-ring.cmd sens-unworked.cmd \
-	sens-lean.cmd tie-many.cmd \
+	sens-lean.cmd tie-many.cmd sens-ac-bias.cmd \
 	sweep-switch.cmd sweep-switch-file.cmd \
 	sched-switch-step.cmd sched-switch-ramp.cmd sched-switch-charge.cmd \
 	sched-switch-resume.cmd sched-switch-none.cmd sched-switch-hand.cmd \
@@ -887,6 +904,7 @@ EXTRA_DIST = \
 	sens-apart-rev.cir sens-apart-ref.cir sens-apart-two.cir \
 	sens-apart-inner.cir sens-apart-cap.cir sens-apart-eval.cir \
 	sens-apart-pair.cir sens-apart-chain.cir sens-apart.absent \
+	sens-ac-bias.cir \
 	sens-terminal.cir sens-terminal-src.cir sens-terminal-cur.cir \
 	sens-terminal-ref.cir sens-terminal-same.cir sens-terminal-two.cir \
 	sens-terminal-lean.cir sens-terminal-ring.cir sens-terminal.absent \

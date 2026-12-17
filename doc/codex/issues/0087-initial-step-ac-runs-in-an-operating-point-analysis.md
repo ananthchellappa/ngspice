@@ -260,7 +260,11 @@ The record of what `analysis()` returns is `tests/osdi/analysis-values.cmd`.
   `@(initial_step("ac"))` still runs once, in the load that linearizes
   the operating point, and `("dc")` runs in the four loads that solve it
   and in that one; in `tf` and `sens` `("dc")` runs in every load, and
-  `("ac")` in none, also in `sens ... ac`. The checker of the change ran
+  `("ac")` in none. In `sens ... ac` `("ac")` ran in none either when
+  this was measured; since issue `0123` that analysis loads the
+  devices in the small-signal mode at each frequency, and `("ac")`
+  runs in those loads, beside `("dc")`, which runs there as before
+  (`tests/osdi/sens-ac-bias.cmd`, part D). The checker of the change ran
   `sp` and `stb`: they are as `pz`, before and after. `pss` was not run.
   `disto` was not measured: the one command that was tried,
   `disto lin 1 1k 1k`, ends ngspice (see "Also met").

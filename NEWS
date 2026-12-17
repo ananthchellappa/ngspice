@@ -323,12 +323,50 @@ Ngspice-47, June ??, 2026
       <parameter> is not worked out, and 0 is given for it." It had a
       number of the size of 0.07 there, or 0. All of that was without
       a message. The circuit is set up as before, with no unknown
-      more. Not changed: in sens ... ac such a parameter has 0 where
-      the module works its conductance out in its evaluation; and a
-      module with a current of its own for the tie has the value of a
-      resistance in series where a tie that a sweep of the
-      temperature switches joins the same two nodes.
+      more. Not changed here: in sens ... ac such a parameter had 0
+      where the module works its conductance out in its evaluation,
+      which the next entry cures; and a module with a current of its
+      own for the tie has the value of a resistance in series where a
+      tie that a sweep of the temperature switches joins the same two
+      nodes.
       doc/codex/issues/0118-a-sweep-of-the-temperature-switches-a-tie-and-the-circuit-stays-as-it-was-set-up.md
+    + sens ... ac, the ac sensitivity analysis, works on the circuit
+      of the operating point. It had every diode, transistor and
+      Verilog-A module as the device is with no voltage at its
+      terminals, at every frequency, and without the capacitance of a
+      junction: every number of the plot was that of another circuit,
+      without a message (-9.6e-22 for a resistor ahead of a diode
+      that carries 1 mA, where -2.7e-4 is right). And it had 0 for a
+      parameter of a device whose effect is in the evaluation of the
+      device, the saturation current of a diode, kp or vto of a
+      MOSFET, the resistance of a Verilog-A module: the device is now
+      evaluated with the moved value, at the voltages of the
+      operating point. Upstream ngspice 45.2 prints the same wrong
+      numbers. With KLU and with Sparse. A circuit of linear elements
+      and the dc form of sens print what they printed. Not in the
+      result, by the design of the analysis, before and now: what a
+      parameter does to the operating point. The value for a load, a
+      coupling capacitor or a source resistor is what two ac analyses
+      a small step apart give. The value for a resistor that sets the
+      bias of a transistor, or for the saturation current of a diode,
+      is the part at the voltages of the operating point alone, and
+      two ac analyses can give many times as much, or as little: take
+      those for such a parameter. A numerical device of CIDER is not
+      evaluated with the moved value: it is left as its operating
+      point solved it, as it was, and the value for its temperature
+      is wrong, before and now. A Verilog-A module is loaded in the
+      small-signal mode in an ac pass: analysis("ac") is 1 there and
+      a statement under @(initial_step("ac")) runs, where it ran in
+      no load of sens ... ac, and the module is evaluated twice more
+      for each of its parameters at each frequency, with what it
+      prints. Not cured, and found with it: with an XSPICE code model
+      that is not linear (mult) a first sens ... ac has the wrong
+      sign, where it had the wrong size, and is right behind an ac
+      analysis; and a parameter of a model whose effect is in the
+      setup of the device, the junction capacitance and the series
+      resistance of a diode model, has 0, before and now, in the dc
+      form as well.
+      doc/codex/issues/0123-sens-ac-has-every-non-linear-device-as-it-is-with-no-voltage-across-it.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models
@@ -419,8 +457,9 @@ Ngspice-47, June ??, 2026
       and "dc" and "ac" are 0 through that of a noise analysis; and
       analysis("ac") is 0 throughout an op, where it was 1 in the last
       evaluation. A pz, tf or sens analysis is as before: there ("dc")
-      runs, and in a pz ("ac") runs once. A compact model ignores the
-      list and is told what it was told.
+      runs, and in a pz ("ac") runs once (in sens ... ac it runs too
+      since the entry on that analysis, under New features). A compact
+      model ignores the list and is told what it was told.
     + OSDI: the warning that @(final_step) never runs names every model
       whose statement waits for the simulator: a model that
       OpenVAF-Reloaded compiles with hidden state (-s) is named also

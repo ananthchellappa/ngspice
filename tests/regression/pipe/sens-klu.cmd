@@ -30,10 +30,13 @@
 * perturbs every other parameter of the devices too, with both solvers;
 * those vectors are not compared.
 *
-* One thing that the ac analysis does with both solvers shapes the diode
-* deck (doc/codex/issues/0102, "Also Met, Not Changed"): it takes a diode
-* at 0 V and without its capacitance, so the diode here has a saturation
-* current that lets it conduct there. The sweeps are by decades. That a
+* The diode of the deck has a saturation current that lets it conduct
+* with no voltage across it. That is from the ac analysis as it was, with
+* both solvers (doc/codex/issues/0102, "Also Met, Not Changed"): it took
+* a diode at 0 V and without its capacitance. It has the diode of the
+* operating point now (doc/codex/issues/0123), which sens-ac-bias-diode.cmd
+* holds, and what is compared here is as before, what the two solvers
+* answer. The sweeps are by decades. That a
 * row behind the first has the values of its frequency, the resistors
 * too, and that a linear sweep has its frequencies, is held by
 * sens-rows-dec.cmd and sens-rows-lin.cmd.

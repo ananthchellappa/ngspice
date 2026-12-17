@@ -88,10 +88,11 @@
 * loader alone: it fails on a ngspice that takes the current of the
 * branch of 0 V for the current through the instance that has the
 * branch, which has -0.75 mV per Ohm for that one, and none was built
-* that does. Not held: the r of ap_eval in 'sens ... ac',
-* which is 0 as nothing is evaluated there, and the r of one ap_term
-* alone between two nodes, for which the analysis has 0 where the value
-* of a resistor in series is right (doc/codex/issues/0118).
+* that does. Not held here: the r of ap_eval in 'sens ... ac',
+* which was 0 as long as nothing was evaluated there and which part B
+* of sens-ac-bias.cmd holds (doc/codex/issues/0123), and the r of one
+* ap_term alone between two nodes, for which the analysis has 0 where
+* the value of a resistor in series is right (doc/codex/issues/0118).
 *
 * See transition-ramp.cmd for how this directory asserts, and
 * collapse-ref.cmd for the checks.
