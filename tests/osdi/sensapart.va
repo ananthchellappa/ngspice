@@ -1,0 +1,121 @@
+// A resistance that is 0 in the deck, for the sensitivity analysis: the
+// module has it as a current through it, and as a tie where it is 0. The
+// simulator carries a tie out by making the two nets one node of the
+// circuit, or with a branch of 0 V where both are nodes of the circuit
+// already. The analysis moves the resistance a little, and the two nets
+// are then apart. col_res of coltemp.va is the plain case of it, an inner
+// net at the terminal a that is written first in the tie. The modules
+// here are the other cases. Not devices.
+
+`include "disciplines.vams"
+
+// r Ohm from a to b, and a tie with r = 0. Both nets are terminals: the
+// simulator holds them together with a branch of 0 V.
+module ap_term(a, b);
+    inout a, b;
+    electrical a, b;
+    (* type = "instance" *) parameter real r = 0 from [0:inf);
+    analog begin
+        if (r > 0)
+            I(a, b) <+ V(a, b) / r;
+        else
+            V(a, b) <+ 0;
+    end
+endmodule
+
+// col_res with the tie written the other way round, V(n, a) <+ 0: the
+// inner net n is the first net of the pair. r Ohm from n to a, and
+// 1 kOhm from n to b.
+module ap_rev(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n;
+    (* type = "instance" *) parameter real r = 0 from [0:inf);
+    analog begin
+        if (r > 0)
+            I(n, a) <+ V(n, a) / r;
+        else
+            V(n, a) <+ 0;
+        I(n, b) <+ V(n, b) / 1k;
+    end
+endmodule
+
+// An inner net t that is at the reference node with rth = 0 and has
+// rth Ohm to it otherwise, as the thermal node of a transistor model has
+// with its thermal resistance. 1 kOhm from a to t, and 2 kOhm from t to
+// b.
+module ap_ref(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical t;
+    (* type = "instance" *) parameter real rth = 0 from [0:inf);
+    analog begin
+        if (rth > 0)
+            I(t) <+ V(t) / rth;
+        else
+            V(t) <+ 0;
+        I(a, t) <+ V(a, t) / 1k;
+        I(t, b) <+ V(t, b) / 2k;
+    end
+endmodule
+
+// Two inner nets in series behind the terminal a: r1 Ohm from a to n1
+// and r2 Ohm from n1 to n2, each a tie where it is 0. 2 kOhm from n1 to
+// b, and 1 kOhm from n2 to b. With both at 0, what stands behind r1 is
+// the two nets n1 and n2.
+module ap_two(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n1, n2;
+    (* type = "instance" *) parameter real r1 = 0 from [0:inf);
+    (* type = "instance" *) parameter real r2 = 0 from [0:inf);
+    analog begin
+        if (r1 > 0)
+            I(a, n1) <+ V(a, n1) / r1;
+        else
+            V(a, n1) <+ 0;
+        if (r2 > 0)
+            I(n1, n2) <+ V(n1, n2) / r2;
+        else
+            V(n1, n2) <+ 0;
+        I(n1, b) <+ V(n1, b) / 2k;
+        I(n2, b) <+ V(n2, b) / 1k;
+    end
+endmodule
+
+// col_res with charges: cp Farad beside the r Ohm from a to n, 1 F
+// where the deck gives none, 0.5 uF beside the 1 kOhm from n to b, and
+// 0.25 uF from n to the reference node.
+module ap_cap(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n;
+    (* type = "instance" *) parameter real r = 0 from [0:inf);
+    (* type = "instance" *) parameter real cp = 1 from [0:inf);
+    analog begin
+        if (r > 0)
+            I(a, n) <+ V(a, n) / r + ddt(cp * V(a, n));
+        else
+            V(a, n) <+ 0;
+        I(n, b) <+ V(n, b) / 1k + ddt(0.5u * V(n, b));
+        I(n) <+ ddt(0.25u * V(n));
+    end
+endmodule
+
+// col_res with a conductance from a to n that follows the voltage across
+// it, (1 + 2 V(a, n)) / r, which is 1 / r where that voltage is 0. The
+// module works such a conductance out in each evaluation, where it has
+// that of col_res from its setup code.
+module ap_eval(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n;
+    (* type = "instance" *) parameter real r = 0 from [0:inf);
+    analog begin
+        if (r > 0)
+            I(a, n) <+ V(a, n) * (1 + V(a, n)) / r;
+        else
+            V(a, n) <+ 0;
+        I(n, b) <+ V(n, b) / 1k;
+    end
+endmodule

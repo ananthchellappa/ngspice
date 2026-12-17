@@ -18,7 +18,22 @@ and left was done: the sensitivity analysis has the right value for a
 parameter whose value in the deck makes a net inside the module one
 node with another, see "The sensitivity to a parameter that takes two
 nets apart". What is still open of it stands there under "Not covered",
-and the other thing in "Also Met, Not Changed".
+and the other thing in "Also Met, Not Changed". Later that day the
+lines of that step which no test reached were given modules of their
+own and a test, `tests/osdi/sens-apart.cmd`: every value was right, and
+no code changed. The case of two terminals was measured with its module
+and is wrong, 0 where -0.75 mV per Ohm is right. It is open: its cause
+and the cure that it needs stand under "Not covered". Open as well,
+and measured there: in `sens ... ac` the analysis has 0 for such a
+parameter where the module works out what stands between the two nets
+in its evaluation. The review of that test, of the same day, found two
+things more. Part D of the test did not hold the line that it was said
+to hold: it does now, with the voltage of the inner net. And where the
+ties of a module make a ring, the analysis prints a number that is
+large and wrong for the parameter of each, 0.056 where 0 is right.
+That is older than the test, what commit 69da1e354 cured for the
+other pairs and not for these, and is open as well, measured under
+"Not covered".
 
 | | defect | state on branch `ver_55`, 2026-12-14 | 2026-12-15 |
 | --- | --- | --- | --- |
@@ -284,6 +299,22 @@ Of 2026-12-16, for the sensitivity analysis:
     rounding of a number of the size of 1e6 S in it: it is the value
     worked out by hand to 1e-9 of it, also where no source holds the
     node of the two nets.
+26. Criteria 20 and 25 hold in each way in which a module can have such
+    a net: the tie written with the inner net first, the inner net at
+    the reference node, more than one inner net behind the pair, the
+    pair at an inner net that is a node of the circuit, and charges at
+    the inner net. A charge beside the resistance is not in the value.
+    At DC and in `sens ... ac`, with KLU and with Sparse, on one thread
+    and on three. Where the pair is at an inner net that is a node of
+    the circuit, the voltage of that node has its value too: the net
+    that the node is named after stays, and the other one comes off.
+27. At DC the analysis reads what the module has between the two nets
+    behind an evaluation with the moved value: a conductance that the
+    module works out in its evaluation counts as one that its setup
+    code leaves.
+28. Where two instances are a tie between the same two nodes of the
+    circuit, the analysis has 0 for the resistance of each: the one
+    that is not moved holds the two nodes together still.
 
 ## Resolution
 
@@ -1025,12 +1056,12 @@ of issue 0108 asks the parameters of the instance once more
 - A pair of two nodes of the circuit: two terminals, or a terminal
   and the reference node, which a branch of 0 V of the loader holds
   (issue 0105). Neither side floats, the analysis loads the instance
-  as before, and what it has for the parameter is as before. It was
-  not measured: no library of `tests/osdi` has such a module with a
-  real parameter, and none could be built here. It would be
+  as before, and what it has for the parameter is 0, without a
+  message. **Open.** It was measured on 2026-12-16 with the module
+  that was missing, `ap_term` of `tests/osdi/sensapart.va`:
 
   ```
-  module res0(a, b);
+  module ap_term(a, b);
       inout a, b;
       electrical a, b;
       (* type = "instance" *) parameter real r = 0 from [0:inf);
@@ -1043,12 +1074,89 @@ of issue 0108 asks the parameters of the instance once more
   endmodule
   ```
 
-  The cure for it would be the same voltage, in the equation of the
-  branch of 0 V: one entry of `delta_Y`. It is not built, as nothing
-  here could have shown it wrong. `tie_res`, which has the current of
-  its branch as a node and r in the equation of that branch, has
-  -3 mV per Ohm as before (`tie-source.cmd`, part D of
-  `collapse-temp.cmd`).
+  On the build of commit d6e364bb9, with KLU and with Sparse alike.
+  The last column is the same deck with a resistor of the deck of
+  1 mOhm in the place of the instance, and what the analysis has for
+  that resistor:
+
+  | deck | `sens` for r | right | a resistor there |
+  | --- | --- | --- | --- |
+  | 3 V behind 1 kOhm at a, 1 kOhm and 1 uF from b to the reference node, `sens v(b)` | 0 | -3 * 1k / 2k^2 = -0.75 mV per Ohm | -7.49998e-04 |
+  | the same in `sens v(b) ac` at 1e3 rad/s, zb the two at b | (0, 0) | -zb / (1k + zb)^2 = (-2.8e-4, 4e-5) | (-2.79999e-04, 4.000002e-05) |
+  | 3 V at a, 1 kOhm and 1 uF from b, `sens v(b)` | 0 | -3 / 1k = -3 mV per Ohm | -2.99999e-03 |
+  | 1 mA into a, 1 kOhm from b, `sens v(a)` | 0 | 1 mV per Ohm | 9.999990e-04 |
+  | 1 mA into a and 1 kOhm from a, b at the reference node, `sens v(a)` | 0 | 1 mV per Ohm | 9.999970e-04 |
+  | the first deck with two instances between a and b | 0 and 0 | 0 and 0 | |
+
+  The 0 is printed as 0.000000e+00 or as -0.000000e+00, and so it is
+  in `sens ... ac` of each of these decks.
+
+  The cause. The two terminals are two nodes of the circuit, and the
+  setup holds them together with a branch of 0 V of the loader,
+  `nt#tie:a:b#branch`, which every load loads whatever the module says
+  behind the setup. With r moved the module has 1e6 S between the two
+  beside that branch. So the second load of `sens_sens()` has 1e6 S
+  more in four entries of `delta_Y`, between two nodes that the
+  solution has at one voltage, and nothing more in the right-hand
+  side: `delta_I - delta_Y E` is 0. `note_apart()` does not put the
+  pair down, as each of its two parts has a terminal
+  (`floating_side()`), and `OSDIsensLoad()` is not asked.
+
+  The cure is the same voltage, in the equation of the branch:
+  V(pos) - V(neg) = i / y, with i the current of the branch, which the
+  solution has, and y what the module has between the two nodes with
+  the new value, as `load_apart()` reads it. That is one number in the
+  right-hand side, in the row of the branch, and it is within what is
+  built: `note_apart()` puts the pair down where a branch of the
+  loader of this instance stands between its two nodes of the circuit
+  and each of the two parts is one node of the circuit, and
+  `OSDIsensLoad()` writes the number. About 60 lines, by estimate.
+
+  It is not built, because by itself it is wrong for a circuit that
+  has the right value today: the last row of the table. Two instances
+  between the same two nodes have one branch, that of the instance
+  which is set up first (criterion 11), `nt2#tie:a:b#branch` in the
+  deck that was run, and the other has none. 0 is right for both: the
+  one that is not moved holds the two nodes together still. With the
+  number above, the instance that has the branch would have -0.75 mV
+  per Ohm, the current of both through its r. Nothing in that
+  instance says that another one leans on its branch, and the
+  analysis cannot look for one: it comes to the loader with the lists
+  of the devices cut down to the instance whose parameter it moves
+  (`sgen_next()`), in `setup_again()`, `OSDIsensKeep()`,
+  `OSDIsensApart()` and `OSDIsensLoad()` alike, so the other instances
+  of the module are out of reach there. The setup knows it:
+  `make_ties()` is where the second instance finds the two nodes tied
+  and makes no branch.
+
+  So the cure needs the setup to keep one thing more, which was
+  outside this step. The design: a flag in `OsdiTie` (`osdidefs.h`),
+  "another instance joins two nodes through this branch and has none
+  of its own". `make_ties()` sets it wherever it makes no branch
+  between two nodes that are two nodes of the circuit, in its loop for
+  the branches of the module and in the one for those of the loader,
+  on the branches of 0 V of the circuit that are in the part of those
+  two nodes (`tied_nodes()` has the parts; the branches on the way
+  between the two would be enough, and those of the whole part are on
+  the safe side). `note_apart()` puts a pair down only where the
+  branch is not flagged; a pair with a flagged branch stays as it is,
+  0, which is right for a branch on the way between two such nodes
+  and is what the analysis has today for any other. A part with more
+  than one node of the circuit, three terminals tied in a row, stays
+  as it is too: the branches of such a group run from its first
+  terminal and not along the pairs, so the current through a pair is
+  a sum of them. Together about 130 lines in `osdisetup.c`, by
+  estimate, and one member in `osdidefs.h`: no unknown, no branch and
+  no entry of the matrix more, and nothing in
+  `src/spicelib/analysis`. Its test is the table above, each row to
+  1e-9 of the value, with the last row at 0 for both instances. That
+  last row is held from now on, part G of `sens-apart.cmd`, so that a
+  cure which takes the current of the branch for the current of its
+  instance fails there.
+
+  `tie_res`, which has the current of its branch as a node and r in
+  the equation of that branch, has -3 mV per Ohm as before
+  (`tie-source.cmd`, part D of `collapse-temp.cmd`).
 - A pair that a sweep of the temperature has switched in the same
   setup (`sw_pairs`): the loads follow it, and the analysis is as
   before.
@@ -1057,36 +1165,121 @@ of issue 0108 asks the parameters of the instance once more
 - In an ac analysis nothing is evaluated. The module of the test has
   what stands between the two nets from its setup code, which
   `setup_instance` runs. A module that has it from its evaluation
-  alone has 0 for the parameter there, as before.
+  alone has 0 for the parameter there, as before. **Open.** Measured
+  on 2026-12-16 with `ap_eval` of `sensapart.va`, whose conductance
+  between the two nets is (1 + 2 V(a, n)) / r, in the deck of
+  `sens-collapse.cir`, with KLU and with Sparse alike: at DC
+  -3.3333333333333338e-04, which is right and is held (part F of
+  `sens-apart.cmd`); in `sens v(b) ac` (0, 0) at 1e3 and at 1e4 rad/s,
+  where (-1.0059171597633136e-04, 4.1420118343195269e-05) and
+  (-4.8361738631404619e-06, 2.4091199837399335e-05) are right, which
+  is what `ap_rev` has in the same deck. `load_apart()` reads 0
+  between the two nets there, which is what the evaluation of the
+  operating point left with the value of the deck, and returns. Not
+  cured in this step, and no test holds the 0.
 - With nothing between the two nets with the new value, the result is
   0.
-- Lines that no number of a test holds, as no module of `tests/osdi`
-  has what they are for under a real parameter. The one pair of
-  `col_res` is (a, n): the net that floats is its second node, the
-  part behind it is that one net, and the module has no charge. A
-  test would need, each built like `col_res`:
-  - for a pair whose first node is the one that floats
-    (`load_apart()`, where it takes the two nodes of the pair as the
-    descriptor has them): the tie written `V(n, a) <+ 0`;
-  - for a pair of a net with the reference node, whose y is the
-    entry of the net in its own row (`load_apart()`): an inner net
-    that is at the reference node while a real parameter is 0, as a
-    thermal node is with a thermal resistance of 0,
-    `if (rth > 0) I(t) <+ V(t) / rth; else V(t) <+ 0;`
-  - for a part of more than one net (`floating_side()`, and the sums
-    of `load_apart()` over the nets of the part): two inner nets in
-    series behind one terminal, `V(a, n1) <+ 0` under one real
-    parameter and `V(n1, n2) <+ 0` under a second, both 0 in the
-    deck;
-  - for the reactive entries of the deck's value in an ac analysis,
-    and for what stands in parallel to the resistance: a charge
-    inside the module at the net that floats, and one between the
-    two nets beside `V(a, n) / r`.
+- The lines that no number of a test held, as no module of
+  `tests/osdi` had what they are for under a real parameter, are held
+  from 2026-12-16 on, see "The lines that no test reached" below. Still
+  reached by no test, from reading the code: a y that is no number,
+  which `load_apart()` leaves out as it leaves out a y of 0.
+- A pair whose two nets other pairs of the setup join still, a ring
+  of ties. **Open.** The review of `sens-apart.cmd` measured it on
+  2026-12-16, and it was measured again behind the review with the
+  same numbers. `floating_side()` says that nothing floats where the
+  two ends of the pair are in one part without it, `note_apart()` does
+  not put the pair down, and the analysis makes its two loads, as it
+  did for every such pair before commit 69da1e354. The second load has
+  1e6 S between two nets of one node, and what is printed is the
+  rounding of that load. The module is in no library of the tree. It
+  is `ap_two` with a third tie from a to n2:
 
-  None of these could be built here, and the lines are left in: taken
-  out, such a parameter would have what it had before this step, and
-  the lines that keep it out would be held by no test either. No
-  library of a transistor model was at hand.
+  ```
+  module rp_ring(a, b);
+      inout a, b;
+      electrical a, b;
+      electrical n1, n2;
+      (* type = "instance" *) parameter real r1 = 0 from [0:inf);
+      (* type = "instance" *) parameter real r2 = 0 from [0:inf);
+      (* type = "instance" *) parameter real r3 = 0 from [0:inf);
+      analog begin
+          if (r1 > 0)
+              I(a, n1) <+ V(a, n1) / r1;
+          else
+              V(a, n1) <+ 0;
+          if (r2 > 0)
+              I(n1, n2) <+ V(n1, n2) / r2;
+          else
+              V(n1, n2) <+ 0;
+          if (r3 > 0)
+              I(a, n2) <+ V(a, n2) / r3;
+          else
+              V(a, n2) <+ 0;
+          I(n1, b) <+ V(n1, b) / 2k;
+          I(n2, b) <+ V(n2, b) / 1k;
+      end
+  endmodule
+  ```
+
+  In the deck of `sens-apart-two.cir`, 3 V behind 1 kOhm at a and
+  1 kOhm with 1 uF from b to the reference node, with the three at 0,
+  on the build of commit d6e364bb9, with KLU and with Sparse alike:
+
+  | `sens v(b)` | printed | right |
+  | --- | --- | --- |
+  | r1 | 5.64468791939285e-02 | 0 |
+  | r2 | 4.19095158967278e-02 | 0 |
+  | r3 | 4.61004675189267e-02 | 0 |
+  | the 1 kOhm of the deck, for comparison | -4.2187457814865941e-04 | -27/64 mV per Ohm |
+
+  0 is right for each of the three: with one of them moved the other
+  two hold the nets together still, and no current goes through the
+  one that is moved. In `sens v(b) ac` r1 has (6.386e-03, -5.793e-03)
+  at 1e3 rad/s and (8.28e-05, -1.143e-03) at 1e4, and r2 and r3 have
+  (0, 0), which is right. It was not measured on a build before commit
+  69da1e354: by the code the two loads are those of that time.
+
+  The same ring with one parameter under its three ties, r for r1, r2
+  and r3, is another case, and its right value is no 0: with r moved
+  nothing holds the nets together. n1 and n2 are lower than a by
+  r (2 i1 + i2) / 3 and r (i1 + 2 i2) / 3, with i1 and i2 the currents
+  that leave the module's two nets through the 2 kOhm and the 1 kOhm,
+  which makes 14/27 Ohm in series for each Ohm of r:
+  -(14/27) * 27/64 = -7/32 mV per Ohm = -2.1875e-04. Three resistors of
+  the deck of 1 mOhm in the place of the ties have -2.1874969e-04
+  together. The analysis prints 4.61004674376115e-02 for r, and (0, 0)
+  in `sens v(b) ac`, where (-7.0109e-05, 2.41552e-05) is right at
+  1e3 rad/s. The same build, both solvers.
+
+  Not cured in this step, and no test holds a number of it: the cure
+  is a decision that was not taken here. For the ring with a parameter
+  of its own under each tie it is small. A pair that the module takes
+  apart and whose two nets it joins still through other pairs has
+  nothing, and its instance is to be loaded by `OSDIsensLoad()` all the
+  same, in the place of the second load, so that the rounding is not
+  in the result: `note_apart()` would say that the instance is moved
+  (`sens_moved`) and put no pair down for it. Whether the other pairs
+  join the two nets still has to be asked of what the module says with
+  the moved value (`collapsed`), not of the setup: by the setup, one
+  parameter under all three would have 0 as well, which is wrong.
+  About 30 lines in `osdisetup.c`, by estimate, with a module and a
+  test of their own. One parameter under all the ties of a ring needs
+  more than `load_apart()` has: not one voltage i / y, but the voltages
+  of the nets of the node against each other, from the entries of
+  1e6 S among them, a small set of equations for each instance. That
+  was not sized.
+- One parameter that takes two pairs of an instance apart at once, in
+  a row and not in a ring: `OSDIsensLoad()` works each out by itself,
+  with the other one a tie, and the two are added. It is right, and
+  no test holds it, as no library of the tree has such a module. It
+  was measured with the ring above, in the review and behind it:
+  `ap_two` with one parameter r for r1 and r2 has
+  -6.0937500000000022e-04 with KLU and -6.0937500000000000e-04 with
+  Sparse, where 13/9 of the -27/64 mV per Ohm of r1 alone, -39/64 mV
+  per Ohm = -6.09375e-04, is right; and in `sens v(b) ac` the value
+  is 13/9 of -zb / (zb + 1k + 2k/3)^2 to 1e-15 of it at 1e3 and at
+  1e4 rad/s.
 - The current of a branch that the setup has at the reference node
   counts as a part that floats: `floating_side()` asks which nodes of
   the module the circuit knows, and the node of such a current is
@@ -1107,7 +1300,8 @@ of issue 0108 asks the parameters of the instance once more
   there. No test holds it: a check on 0 could not fail on these
   lines.
 - The shared library was not built or run, and more than three
-  threads were not run.
+  threads were not run. Three threads were, for `sens-collapse.cmd` in
+  a copy and in part H of `sens-apart.cmd`.
 
 **The build.** `osdidefs.h`, `osdiitf.h`, `osdisetup.c` and
 `cktsens.c`; `cktdojob.c` is not changed. No warning in these.
@@ -1182,6 +1376,177 @@ either build, 1 of 1 and 8 of 8, against references of another time;
 what their nine decks print is the same with both builds, behind the
 filter of `check.sh`.
 
+**The lines that no test reached, 2026-12-16.** "Not covered" named
+four kinds of module that the lines of this step are for and that no
+library had. `tests/osdi/sensapart.va` has one for each, and `ap_term`
+and `ap_eval` for the two open points there;
+`sensapart_compact.osdi` is built of it with OpenVAF-Reloaded at its
+commit ab1a0664 (`tests/osdi/README`). No value was wrong and no code
+changed. On the build of commit d6e364bb9, in decks that are
+`sens-collapse.cir` with the module, 3 V behind 1 kOhm at a and 1 kOhm
+with 1 uF from b to the reference node, but for `ap_ref`, which has
+1 mA into b and 6 kOhm there:
+
+| deck | parameter | what it is for | by hand | `sens v(b)` with KLU |
+| --- | --- | --- | --- | --- |
+| `sens-apart-rev.cir` | r of `ap_rev` | the tie written `V(n, a) <+ 0`: the first node of the pair floats, and `load_apart()` takes the two as the descriptor has them | -3 * 1k / 3k^2 = -1/3 mV per Ohm | -3.3333333333333338e-04 |
+| `sens-apart-ref.cir` | rth of `ap_ref` | an inner net at the reference node: y is the entry of the net in its own row | (1.5 / 1k + 1.5 / 2k) * 1.5k / 2k = 1.6875 mV per Ohm | 1.6875000000000002e-03 |
+| `sens-apart-two.cir` | r1 of `ap_two` | a part of two nets: `floating_side()`, and the sums of `load_apart()` over its nets | -3 * 1k / (8k/3)^2 = -27/64 mV per Ohm | -4.2187500000000005e-04 |
+| the same | r2 of `ap_two` | the second net alone, behind the first | 4/9 of that, -3/16 mV per Ohm | -1.8750000000000000e-04 |
+| `sens-apart-inner.cir` | r2 of `ap_two` with r1 = 1 kOhm | a pair of two inner nets, of which one is known by an unknown that is named after it, `names_unknown()`: this value is reached through that line and does not hold it, see "The inner net that is a node of the circuit" below | -(4/9) * 3 * 1k / (11k/3)^2 = -12/121 mV per Ohm | -9.9173553719008220e-05 |
+| `sens-apart-cap.cir` | r of `ap_cap` | charges at the inner net and 1 F beside r, at DC | -1/3 mV per Ohm | -3.3333333333333338e-04 |
+| `sens-apart-eval.cir` | r of `ap_eval` | the evaluation with the moved value in `OSDIsensLoad()` | -1/3 mV per Ohm | -3.3333333333333338e-04 |
+
+In `sens v(b) ac` at 1e3 rad/s, with zb the 1 kOhm and the 1 uF at b:
+
+| deck | parameter | by hand | `sens v(b) ac` with KLU |
+| --- | --- | --- | --- |
+| `sens-apart-rev.cir` | r | -zb / (zb + 2k)^2 = (-1.0059171597633136e-04, 4.1420118343195256e-05) | (-1.0059171597633136e-04, 4.1420118343195269e-05) |
+| `sens-apart-ref.cir` | rth | (0.5 / 1k + 1m zt / 2k) zt / 2k, zt the 6 kOhm, the 2 kOhm of the module and the 1 uF at b = (4.881656804733725e-05, -3.328402366863906e-04) | (4.8816568047337258e-05, -3.3284023668639058e-04) |
+| `sens-apart-two.cir` | r1 | -zb / (zb + 1k + 2k/3)^2 = (-1.3521020073223078e-04, 4.65850271430375e-05) | (-1.3521020073223083e-04, 4.6585027143037521e-05) |
+| the same | r2 | 4/9 of that = (-6.009342254765813e-05, 2.0704456508016668e-05) | (-6.0093422547658120e-05, 2.0704456508016658e-05) |
+| `sens-apart-inner.cir` | r2 | (4/9) * -zb / (zb + 2k + 2k/3)^2 = (-2.723155588020454e-05, 1.3907962016070125e-05) | (-2.7231555880204535e-05, 1.3907962016070122e-05) |
+| `sens-apart-cap.cir` | r | -zn / (1k + zn)^2 * zb / zs = (-1.332234313562848e-04, 1.0447057270337156e-05), zs the way from n over the 1 kOhm and the 0.5 uF to b and on over zb, zn that beside the 0.25 uF | (-1.3322343135628483e-04, 1.0447057270337136e-05) |
+
+With Sparse the same, and the same at 1e4 rad/s: of the 50 values of
+parts A to F and H of the test, with both solvers, the one that is
+furthest from the value by hand is off by 2.4e-15 of it.
+
+The inner net that is a node of the circuit. The row of
+`sens-apart-inner.cir` in the two tables does not hold
+`names_unknown()`, though its lines are reached there. In that deck
+the line decides one thing, which of n1 and n2 is the net that comes
+off the node of the two, and with either of them b, a and every node
+outside the instance have the same values. The node of the two itself
+has not: it is named after n1, `nq#n1`, and it is n2 that r2 takes
+off it. So what holds the line is the voltage of that node. It is
+lower than the source by the current through the 2 kOhm ahead of it,
+the 1 kOhm of the deck and r1:
+
+| analysis | r2 by hand | with KLU | on a ngspice whose `names_unknown()` says no for every net |
+| --- | --- | --- | --- |
+| `sens v(nq#n1)` | (4/9) * 3 * 2k / (11k/3)^2 = 24/121 mV per Ohm = 1.98347107438016522e-04 | 1.98347107438016468e-04 | -3.4710743801652912e-04, which is -42/121 mV per Ohm: the node lower by the 6/11 mA through r2 |
+| `sens v(nq#n1) ac` at 1e3 rad/s | (4/9) * 2k / (zb + 2k + 2k/3)^2 = (8.22790357925493607e-05, 2.66471877282688338e-05) | (8.22790357925493065e-05, 2.66471877282688270e-05) | (-1.2312636961285620e-04, -5.7852447041636057e-06) |
+| `sens v(b)` | -12/121 mV per Ohm = -9.9173553719008264e-05 | -9.9173553719008220e-05 | -9.9173553719008329e-05 |
+
+With Sparse the same to 15 digits in each column. The three values of
+the first two rows are off by 3.3e-16 of the value at DC and by
+6.6e-16 at most at the two frequencies, with both solvers.
+
+The charge beside the resistance. `load_apart()` takes y for a real
+number, on the argument that stands under "What is built". It is a
+measurement now. `ap_cap` has cp beside the r Ohm, 1 F in the deck.
+With r moved, the entry of the module in the row of a and the column
+of n has -1e6 S and -1 F, and the analysis has the value of the table,
+which has no cp in it: r Ohm with cp beside it are
+r / (1 + jw r cp), and the derivative of that at r = 0 is 1. With
+cp = 1k in the deck, as much at 1e3 rad/s as the 1e6 S, it has the
+same value to the last digit. With the reactive part in y it would
+have the quotient of the step of 1e-6 in the place of the derivative,
+the value over 1 + jw 1e-6 cp: off by 1e-3 of it at 1e3 rad/s and by
+1e-2 at 1e4, and the test fails by just that when its expectation is
+changed so. A circuit of devices of the deck with 1 nOhm and 1 F
+beside it in the place of the instance has
+(-1.33226e-04, 1.04504e-05) for that resistor with KLU and
+(-1.33213e-04, 1.04316e-05) with Sparse: the value to 1e-4, and no
+closer with 1e9 S in the matrix.
+
+How each was shown to be reached. Not by a build with the arm changed,
+of which there was to be none, but by a ngspice with lines in
+`floating_side()` and `load_apart()` that print which arm runs, built
+in the build tree, run once and built back; the program has the
+checksum that it had before. The four decks of `sens-collapse.cmd`
+print the same in every analysis: the second end of the pair floats, a
+part of 1 net, the two nodes swapped, y from the entry (in, out), and
+no reactive entry that is not 0. The new decks print: `ap_rev` "the
+first node floats, the two as the descriptor has them"; `ap_ref` "a
+net with the reference node" and y "from the entry (out, out)";
+`ap_two` "a part of 2 nets" for its first pair; `ap_two` with r1 =
+1 kOhm "known by the unknown of the inner net n1" for the first end of
+its second pair; `ap_cap`, in `sens ... ac`, the reactive entries
+(n, b) and (n, n) in the current into the part and (b, n) and (n, n)
+in the voltage out of it, -0.5 uF and 0.75 uF; and `ap_eval` y =
+1000000 at DC and y = 0 in `sens ... ac`.
+
+`tests/osdi/sens-apart.cmd` holds each value of the two tables to
+1e-9 of the one by hand, at DC and at 1e3 and 1e4 rad/s, with KLU and
+with Sparse; where the parameter is in series with the 1 kOhm of the
+deck, also to 1e-4 of what the analysis has for that resistor; in
+part D the voltage of the inner net `nq#n1` as well, to 1e-9 of
+24/121 mV per Ohm and of (4/9) * 2k / (zb + 2k + 2k/3)^2 at the two
+frequencies; and,
+part H, four instances in series, two of `ap_rev` and two of
+`ap_two`, on one thread and on three (`osdi_threads_from = 1`), with
+the same numbers, -27/256 mV per Ohm of each r and r1 and -3/64 mV
+per Ohm of each r2. Part G holds what is right today of `ap_term`:
+two instances between the same two nodes have 0 each, at DC and at
+the two frequencies, beside -0.75 mV per Ohm for the 1 kOhm of the
+deck. The r of `ap_eval` is held at DC alone, and the r of one
+`ap_term` alone is not held.
+
+What RED is here. Every part passed on the build that it was written
+on, so none could be seen to fail there. Each check of the file was
+seen to fail in a copy of the test with its expectation changed, run
+through `tests/bin/check_osdi.sh`: 48 copies, one line changed in
+each. The value by hand moved by about 1e-6 of it, in each part, at
+DC and at the two frequencies; the 0.25 uF at the inner net moved by
+1e-6 of it; the 1 F taken into y; -0.75 mV per Ohm expected of the
+one and of the other instance of part G; the values of three threads
+held against those of one moved by 1e-6; what is expected of the
+resistor in series moved by 1e-3; and each of the 15 analyses made
+one that does not run. Each ended with exit status 1 at the check
+that was changed, with the message of its part: "ERROR: A, klu:
+expected a sensitivity of v(b) to r of -1/3 m to 1e-9 of it (off by
+1E-06 of it)" for the first, and "(off by 0.01 of it)" for the 1 F in
+y.
+
+What the test fails on, seen. The review of the test went further
+than its expectations: it built a ngspice in which one line of the
+loader at a time is switched off by a variable of the environment,
+in the build tree, ran `sens-apart.cmd` and `sens-collapse.cmd` on it
+through `make check` with each line off in turn, and built the
+program back. `sens-collapse.cmd` passed with every one of them, so
+none of these lines was held before. `sens-apart.cmd`:
+
+| line switched off | `sens-apart.cmd` |
+| --- | --- |
+| `floating_side()` looks at the second end of a pair alone | FAIL, "ERROR: A, klu: expected a sensitivity of v(b) to r of -1/3 m to 1e-9 of it (off by 164.913 of it)" |
+| `load_apart()` without its arm for a pair with the reference node | FAIL, "ERROR: B, klu: ... rth of 1.6875m to 1e-9 of it (off by 1 of it)" |
+| `load_apart()` takes the current into the net of the pair alone | FAIL, "ERROR: C, klu: ... (off by 0.666667 of them)" |
+| `load_apart()` gives the voltage to the column of the net of the pair alone | FAIL in C, off by 0.666667 |
+| `load_apart()` leaves the reactive entries out of the current | FAIL, "ERROR: E, klu: ... (off by 0.991975 of it)" |
+| `load_apart()` takes the reactive part into y | FAIL in E, off by 0.0099995, the 1e-2 at 1e4 rad/s of above |
+| `OSDIsensLoad()` without the evaluation at DC | FAIL, "ERROR: F, klu: ... (off by 1 of it)" |
+| `names_unknown()` says no for every net | PASS |
+
+The last row is the test as it then stood: its part D asked for v(b)
+alone. With the voltage of the inner net in part D, the same ngspice
+was built once more behind the review, `names_unknown()` alone
+switched off: the test as it stood passed on it again, and the test
+as it stands fails, "ERROR: D, klu: expected a sensitivity of
+v(nq#n1), the inner net that r2 leaves where it is, to r2 of 24/121 m
+to 1e-9 of it (off by 2.75 of it)". A copy without that check fails on
+it at the check of `sens v(nq#n1) ac`, off by 2.40442 of the value.
+`sens-collapse.cmd` passes on it. The program was built back and has
+the checksum that it had. The two new checks were also seen to fail
+in four copies with one line changed, on the program as it is: the
+value by hand moved by 1e-6 of it at DC and at the two frequencies,
+and each of the two analyses made one that does not run. Not seen to
+fail on a changed ngspice: part G, for which the ngspice would be one
+with the cure of the two terminals built the plain way, and part H.
+
+`make check` in `tests/osdi`: 131 PASS, the 130 of before and the new
+one, with the test as it stands, the two checks of the inner net in
+part D among its checks. No other directory was run: no source file
+changed, and `build-ver_55/src/ngspice` is what it was. Under valgrind
+3.26 with `--leak-check=full` the test as it stood before those two
+checks, which are two analyses more of the deck of part D, has no
+invalid read or write and no use
+of a value that is not set. It has five records of memory that is
+lost at the end, 1222 bytes in 113 blocks of 2 to 32 bytes each; none
+is of the 64, 112 or 192 bytes that the analysis keeps for an
+instance of these modules.
+
 ## Also Met, Not Changed
 
 - **With the release library, a source beside a tie whose two ends the
@@ -1209,8 +1574,9 @@ filter of `check.sh`.
   which is right. Nothing is compared and no error is said where that
   analysis moves a parameter, then as now. Still as it was: a parameter
   that takes two nodes of the circuit apart, two terminals of a module
-  that has no current of its own for the branch, which no library of
-  the tests has.
+  that has no current of its own for the branch. `ap_term` of
+  `tests/osdi/sensapart.va` is such a module: 0 where -0.75 mV per Ohm
+  is right, measured on 2026-12-16, see "Not covered" there.
 - **The instance parameter for a difference of temperature is `dt`.**
   `dtemp=10` on the line of an instance of a module that has no
   parameter of that name is "unknown parameter (dtemp)".

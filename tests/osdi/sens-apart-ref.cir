@@ -1,0 +1,18 @@
+* tests/osdi: an inner net at the reference node under a real parameter
+* nq is ap_ref of sensapart.va with rth = 0: t at the reference node, and
+* rth Ohm from t to it with any other rth, with 1 kOhm from a to t and
+* 2 kOhm from t to b in both. a is behind 1 kOhm of the deck at 3 V, and
+* b has 1 mA into it and 6 kOhm and 1 uF to the reference node: 1.5 V at
+* a and 1.5 V at b, of which t takes 1.5 mA and 0.75 mA. With rth Ohm t
+* is at 2.25 mA times rth, and b follows it by zt / 2k, zt being what b
+* has to the reference node, the 6 kOhm, the 2 kOhm of the module and the
+* 1 uF: 0.75 at DC. In an ac analysis a is at 0.5 V and b at 1 mA times
+* zt.
+va s 0 dc 3 ac 1
+rs s a 1k
+ib 0 b dc 1m ac 1m
+rb b 0 6k
+cb b 0 1u
+.model mq ap_ref
+nq a b mq rth=0
+.end

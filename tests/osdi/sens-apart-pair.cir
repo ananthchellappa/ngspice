@@ -1,0 +1,15 @@
+* tests/osdi: two ties between the same two terminals under a real parameter each
+* nq1 and nq2 are ap_term of sensapart.va with r = 0, both from a to b:
+* a tie each, and r Ohm with any other r. The two terminals are two
+* nodes of the circuit, and one branch of 0 V holds them together for
+* both instances. a is behind 1 kOhm of the deck at 3 V, and b has
+* 1 kOhm and 1 uF to the reference node: 1.5 V at b. With the r of one
+* instance moved the other is a tie still, and nothing changes.
+va s 0 dc 3 ac 1
+rs s a 1k
+rb b 0 1k
+cb b 0 1u
+.model mq ap_term
+nq1 a b mq r=0
+nq2 a b mq r=0
+.end

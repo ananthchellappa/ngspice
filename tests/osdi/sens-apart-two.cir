@@ -1,0 +1,16 @@
+* tests/osdi: two inner nets at one terminal under two real parameters
+* nq is ap_two of sensapart.va with r1 = 0 and r2 = 0: n1 and n2 at a.
+* r1 Ohm from a to n1 and r2 Ohm from n1 to n2 otherwise, with 2 kOhm
+* from n1 to b and 1 kOhm from n2 to b in both: 2k (1k + r2) / (3k + r2)
+* behind r1, which is 2/3 kOhm and changes by 4/9 Ohm per Ohm of r2. It
+* is the deck of sens-collapse.cir with that module: r1 is in series with
+* rs, the 1 kOhm of the deck from the source to a, and b has 1 kOhm and
+* 1 uF to the reference node. 1.125 V at b, and zb / (zb + 1k + 2k/3) of
+* the source in an ac analysis, zb being the two at b.
+va s 0 dc 3 ac 1
+rs s a 1k
+rb b 0 1k
+cb b 0 1u
+.model mq ap_two
+nq a b mq r1=0 r2=0
+.end

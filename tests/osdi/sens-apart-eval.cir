@@ -1,0 +1,12 @@
+* tests/osdi: an inner net at its terminal under a real parameter, with a conductance that the evaluation works out
+* nq is ap_eval of sensapart.va with r = 0: n at a, and a conductance of
+* (1 + 2 V(a, n)) / r from a to n with any other r, which is r Ohm where
+* a and n are at one voltage, with 1 kOhm from n to b in both. It is the
+* deck of sens-collapse.cir with that module: 1 V at b.
+va s 0 dc 3 ac 1
+rs s a 1k
+rb b 0 1k
+cb b 0 1u
+.model mq ap_eval
+nq a b mq r=0
+.end

@@ -1,0 +1,12 @@
+* tests/osdi: an inner net at another inner net under a real parameter
+* nq is ap_two of sensapart.va with r1 = 1k and r2 = 0: n1 is a node of
+* the circuit, 1 kOhm from a, and n2 is at n1. The deck is that of
+* sens-apart-two.cir: 1 kOhm more in series, 9/11 V at b, and
+* zb / (zb + 2k + 2k/3) of the source in an ac analysis.
+va s 0 dc 3 ac 1
+rs s a 1k
+rb b 0 1k
+cb b 0 1u
+.model mq ap_two
+nq a b mq r1=1k r2=0
+.end

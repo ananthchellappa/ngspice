@@ -430,6 +430,24 @@
 ## fails on a ngspice that reads what the module has at its inner net
 ## with r moved, in one number with 1e6 S: off by 4.7e-8 of the value.
 ##
+## sens-apart.cmd is the same for the modules of sensapart.va, which have
+## what col_res has not: the tie written with the inner net first, an
+## inner net at the reference node, two inner nets behind one terminal,
+## an inner net at another inner net that is a node of the circuit, where
+## the voltage of that node is asked for beside that of the output,
+## charges at the inner net and beside the resistance, and a conductance
+## that the module works out in each evaluation. Each value is held to
+## 1e-9 of the one worked out by hand, at DC and at two frequencies, with
+## KLU and with Sparse, and those of four instances in series on one
+## thread and on three. It also holds the 0 for each of two instances
+## of ap_term, a tie between two terminals, between the same two nodes:
+## the one that is not moved is a tie still. Every part passed on the
+## ngspice that it was written on; the head of the file says which
+## ngspice each would fail on. It does not hold the r of one ap_term
+## alone, for which the analysis has 0, nor the r of ap_eval in
+## 'sens ... ac', for which it has 0 as well: both are open,
+## doc/codex/issues/0118.
+##
 ## sweep-switch.cmd is for a sweep of the temperature across the point at
 ## which a module switches a tie. The modules are asked ahead of the
 ## sweep what they join at each of its temperatures, and the circuit is
@@ -648,6 +666,7 @@ TESTS = \
 	collapse-branch-name.cmd collapse-branch-loop.cmd \
 	tie-source.cmd tie-source-cur.cmd \
 	collapse-temp.cmd collapse-temp-up.cmd sens-collapse.cmd \
+	sens-apart.cmd \
 	sweep-switch.cmd sweep-switch-file.cmd \
 	sched-switch-step.cmd sched-switch-ramp.cmd sched-switch-charge.cmd \
 	sched-switch-resume.cmd sched-switch-none.cmd sched-switch-hand.cmd \
@@ -788,6 +807,10 @@ EXTRA_DIST = \
 	collapse-temp-stop-two.cir collapse-temp-stop-res.cir \
 	collapse-temp-stop-same.cir \
 	sens-collapse.cir sens-collapse-two.cir sens-collapse-ref.cir \
+	sensapart.va sensapart_compact.osdi \
+	sens-apart-rev.cir sens-apart-ref.cir sens-apart-two.cir \
+	sens-apart-inner.cir sens-apart-cap.cir sens-apart-eval.cir \
+	sens-apart-pair.cir sens-apart-chain.cir \
 	sweep-switch-par.cir sweep-switch-fix.cir sweep-switch-ref.cir \
 	sweep-switch-ns.cir sweep-switch-twice.cir \
 	sweep-switch-run.cir sweep-switch-noise.cir sweep-switch.absent \
