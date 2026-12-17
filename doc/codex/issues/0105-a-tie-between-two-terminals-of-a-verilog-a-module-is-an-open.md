@@ -288,6 +288,18 @@ again for eight modules more (README):
 - The warning looks for the current in the row of a node outside the
   tied group. A module that uses the current of its tie only in the
   equations of the tied nodes themselves is not named.
+- The warning goes by the rows the library lists for the module, and
+  those are the same for every instance. A module that reads the
+  current only in the part that runs while the branch is no tie, as in
+  `if (p) V(b) <+ 0; else begin V(b) <+ r*I(b) + e; I(c) <+ 3*I(b); end`,
+  is named too where the current is not made an unknown: with a second
+  branch of 0 V between the same two nodes in the instance, and with a
+  second instance across the same two nodes (both measured at an
+  operating point, 2026-12-17). The instance makes nothing of the
+  current and its values are right, so the warning is not needed
+  there. Telling the two apart needs word from the compiler on what an
+  instance reads. A look at the values the instance loads would not
+  do: it would miss a module that squares the current.
 - In a group of three terminals or more the loader's branches run from
   the head: `tie:a:b` and `tie:a:c` for `V(a, b) <+ 0; V(b, c) <+ 0;`.
   Their sum at the head is right; none of them is the current of the
