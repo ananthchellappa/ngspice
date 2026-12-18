@@ -3,7 +3,7 @@ Copyright 1992 Regents of the University of California.  All rights
 reserved.
 **********/
 
-/* extern int CPLaccept(CKTcircuit*, GENmodel*); */
+extern int CPLaccept(CKTcircuit*, GENmodel*);
 extern int CPLask(CKTcircuit*, GENinstance*, int, IFvalue*, IFvalue*);
 extern int CPLload(GENmodel*, CKTcircuit*);
 extern int CPLmAsk(CKTcircuit*, GENmodel*, int, IFvalue*);

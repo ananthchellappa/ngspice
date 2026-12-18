@@ -1,0 +1,55 @@
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+INFO: cards: tran1 has the pulse at the far end
+INFO: cards: tran2 has the rows of tran1, bit for bit
+INFO: cards: tran3 has the rows of tran1, bit for bit
+INFO: cards: tran4 has the rows of tran1, bit for bit
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+INFO: again: tran1 has the pulse at the far end
+INFO: again: tran2 has the rows of tran1, bit for bit
+INFO: again: tran3 has the rows of tran1, bit for bit
+INFO: again: tran4 has the rows of tran1, bit for bit
+INFO: again: tran1 has the rows that it has in 'cards', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+INFO: reset: tran1 has the pulse at the far end
+INFO: reset: tran2 has the rows of tran1, bit for bit
+INFO: reset: tran3 has the rows of tran1, bit for bit
+INFO: reset: tran4 has the rows of tran1, bit for bit
+INFO: reset: tran1 has the rows that it has in 'cards', bit for bit
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+INFO: alter: tran1 has the pulse at the far end
+INFO: alter: tran2 has the rows of tran1, bit for bit
+INFO: alter: tran3 has the rows of tran1, bit for bit
+INFO: alter: tran4 has the rows of tran1, bit for bit
+INFO: alter: the peak of tran1 is 0.669575 V with 100 Ohm at the far end
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+INFO: klu: tran1 has the pulse at the far end
+INFO: klu: tran2 has the rows of tran1, bit for bit
+INFO: klu: tran3 has the rows of tran1, bit for bit
+INFO: klu: tran4 has the rows of tran1, bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+INFO: values: the line behind the cards has 2419 rows and a peak of 0.804166 V at the far end
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+INFO: values: op has 0.40012 V at the near end and 0.399521 V at the far end
+CPL GC size of hash table to be freed: 104 entries.
+CPL GC number of addresses freed: 104 entries.
+INFO: values: dc has 0, 0.399521 and 0.799041 V at the far end for 0, 10 and 20 mA
+INFO: success
+CPL GC size of hash table to be freed: 134 entries.
+CPL GC number of addresses freed: 134 entries.

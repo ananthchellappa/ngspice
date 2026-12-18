@@ -21,10 +21,14 @@ not cured here; each is under "Not Changed" with its deck:
 
 | | what | state |
 | --- | --- | --- |
-| 3 | The lines `txl` and `cpl` have an output of 0 in the second and every later card (upstream 45.2 too) | open |
+| 3 | The lines `txl` and `cpl` have an output of 0 in the second and every later card (upstream 45.2 too) | resolved later, by issue 0128 |
 | 4 | The code models `square` and `triangle` go on with the phase of the card before; `pwlts` has the breakpoints of its corners in the first card only | open |
 | 5 | A `.pss` card behind a `.tran` card has another result than the `.pss` card alone, and the cure of this issue does not reach it (`dcpss.c` was not to be changed) | open |
-| 6 | A lossless line and a second `tran` line: one invalid read under valgrind | open |
+| 6 | A lossless line and a second `tran` line: one invalid read under valgrind | resolved later, by issue 0128 |
+
+Points 3 and 6 are resolved by
+`doc/codex/issues/0128-txl-and-cpl-give-0-in-a-later-tran-card.md`.
+What this file says of them below is as it was written, before that.
 
 Nothing was sent upstream.
 
@@ -435,6 +439,10 @@ known (`resource-keyword-case.cmd`). The whole suite was not run here.
    1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3` and 50 Ohm at `a`
    and `b`: 2419 rows, 0.804166, 0, 0 and 0.804166.
 
+   Resolved since, by issue 0128
+   (`doc/codex/issues/0128-txl-and-cpl-give-0-in-a-later-tran-card.md`),
+   which has the proof of what is read here.
+
 4. **`square`, `triangle` and `pwlts`.** An analog code model is
    initialised once in a run: `MIFload()` calls it with `INIT` while
    the instance is not `initialized`, and that is put back by
@@ -495,6 +503,10 @@ known (`resource-keyword-case.cmd`). The whole suite was not run here.
    `TRAaccept()` reads the last row by that count at time 0, before the
    first load of the analysis puts the count back. The two plots are
    equal, 239 rows each.
+
+   Resolved since, by issue 0128
+   (`doc/codex/issues/0128-txl-and-cpl-give-0-in-a-later-tran-card.md`),
+   which has the proof of what is read here.
 
 Also seen and left as they are:
 

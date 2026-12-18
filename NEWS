@@ -661,6 +661,39 @@ Ngspice-47, June ??, 2026
       A stop and resume with nothing destroyed are as they were.
       Upstream ngspice 45.2 has the fault.
       doc/codex/issues/0127-resume-behind-a-destroyed-plot-writes-into-freed-memory.md
+    + The lines txl (letter y) and cpl (letter p) are right in every
+      .tran card of a deck. A deck with several .tran cards runs them
+      one behind the other with one setup of the circuit, and a line
+      went on with what it had kept of the card before: the far end
+      was read from the end of that run until the new one had come
+      to that time. Of three equal cards the second and the third
+      had an output of 0 where the first has 0.8 V, with no message,
+      and in the decks of examples/TransmissionLines written as
+      three cards they had other rows and values up to 24.7 V for
+      5.2 V. Now a line begins every transient analysis anew, from
+      the operating point of that analysis, and uses the points of
+      the run before again: the second and third card are the first,
+      bit for bit, in a linear circuit, with KLU and with Sparse,
+      and in nine of the twelve examples (in a tenth 2.5e-29 V
+      off). They are not where the operating point of a later card
+      comes out elsewhere because its iteration starts from the end
+      of the card before: with the ECL drivers of cpl_ibm1.sp a
+      later card has 393 rows for 391 and is 10 mV off (369 rows
+      and 2.45 V before), and those drivers without the lines have
+      380 rows for 379 and 8 mV. A tran command line was right and
+      is as it was, and so is a deck with one .tran card: output
+      and rawfile are the same byte for byte. The lossless line
+      (letter t) no longer reads behind its table of delayed values
+      at the first point of a second tran line (one invalid read
+      under valgrind, the rows were right), and @t1[delays] behind a
+      new setup has no numbers where it had those of the run before.
+      Not cured, and in the issue with their decks: an .ac card in
+      front of a .tran card on a txl line whose source has a DC
+      value that is not its value at time 0 (the first card is
+      0.17 V off a tran line, as before), and the lines where the
+      operating point is found by the transient of optran. Upstream
+      ngspice 45.2 has the 0 of txl and cpl.
+      doc/codex/issues/0128-txl-and-cpl-give-0-in-a-later-tran-card.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

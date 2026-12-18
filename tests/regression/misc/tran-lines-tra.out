@@ -1,0 +1,8 @@
+INFO: rows: tran1 has the pulse at the far end
+INFO: rows: tran2 has the rows of tran1, bit for bit
+INFO: rows: tran3 has the rows of tran1, bit for bit
+INFO: rows: tran4 has the rows of tran1, bit for bit
+INFO: rows: tran5 has the rows of tran1, bit for bit
+INFO: kept: behind the 'tran' line the table of the line is in use
+INFO: setup: behind 'op' the table of the line is empty
+INFO: success

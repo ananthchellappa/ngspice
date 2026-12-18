@@ -61,6 +61,11 @@ TRAsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt, int *state)
             /* allocate the delay table */
             here->TRAdelays = TMALLOC(double, 15);
             here->TRAallocDelay = 4;
+            /* No row of it is in use. The count of the table that this
+             * one replaces would send TRAaccept(), at the first point of
+             * the next transient analysis, to a row that this table
+             * does not have. */
+            here->TRAsizeDelay = 0;
 
 /* macro to make elements with built in test for out of memory */
 #define TSTALLOC(ptr,first,second) \

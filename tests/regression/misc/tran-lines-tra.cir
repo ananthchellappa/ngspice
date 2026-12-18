@@ -1,0 +1,117 @@
+regression test tran-lines-tra.cir, a lossless line behind a new setup of the circuit: its table of delayed values is empty
+
+* A lossless line (the letter t) keeps the values that are under way in
+* a table, with a count of its rows. A setup of the circuit gives the
+* line a new table of five rows, and each analysis that is asked for by
+* a line of its own ('tran', 'op') has such a setup. The count has to
+* go back with the table: with the count of the run before, the first
+* point of the next 'tran' line read row 22 of the five, and the
+* parameter 'delays' gave 22 numbers of a table of 15.
+* doc/codex/issues/0128-txl-and-cpl-give-0-in-a-later-tran-card.md
+*
+* A pulse of 20 mA into 50 Ohm at the near end, 200 Ohm at the far end.
+* The deck has three cards '.tran 0.1n 20n'. 'run' makes the plots
+* tran1, tran2 and tran3 of them, and two lines 'tran 0.1n 20n' behind
+* it make tran4 and tran5. What is held:
+*   rows   tran2 to tran5 have as many rows as tran1, at the same
+*          instants and with the same voltages at both ends, nothing
+*          allowed for rounding. They had before the change: it is the
+*          read outside the table that is cured, and the rows must stay.
+*   kept   behind the last 'tran' line the parameter 'delays' has more
+*          than two numbers: the line has a table that is in use
+*   setup  behind 'op', which has a setup of its own, it has none: no
+*          vector, so the count that is read keeps the -1 it had
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. On the way of 'setup' that is right, the run says
+* on its error output that the vector has zero length.
+
+.options noinit
+
+i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+r1 in 0 50
+t1 in 0 out 0 z0=50 td=2n
+r2 out 0 200
+
+.tran 0.1n 20n
+.tran 0.1n 20n
+.tran 0.1n 20n
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let n1 = -1
+let pk1 = -1
+let n = -2
+let dt = 1
+let dv = 1
+let kept = -1
+let left = -1
+
+run
+tran 0.1n 20n
+tran 0.1n 20n
+
+* --- rows
+let const.n1 = -1
+let const.n1 = length(tran1.time)
+let const.pk1 = -1
+let const.pk1 = vecmax(tran1.v(out))
+if not (const.n1 > 100 and const.pk1 > 0.5)
+  echo "ERROR: rows: tran1 has $&const.n1 rows and a peak of $&const.pk1 V at the far end, expected more than 100 rows and more than 0.5 V"
+  let const.fails = const.fails + 4
+else
+  echo "INFO: rows: tran1 has the pulse at the far end"
+  foreach p tran2 tran3 tran4 tran5
+    let const.n = -2
+    let const.n = length({$p}.time)
+    let const.dt = 1
+    let const.dv = 1
+    if const.n eq const.n1
+      let const.dt = vecmax(abs({$p}.time - tran1.time))
+      let const.dv = vecmax(abs({$p}.v(in) - tran1.v(in))) + vecmax(abs({$p}.v(out) - tran1.v(out)))
+    end
+    if not (const.n eq const.n1 and const.dt eq 0 and const.dv eq 0)
+      echo "ERROR: rows: $p has $&const.n rows and tran1 has $&const.n1, or the rows differ by $&const.dt s in where they stand and by $&const.dv V at the two ends together, expected the rows of tran1, bit for bit"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: rows: $p has the rows of tran1, bit for bit"
+    end
+  end
+end
+
+* --- kept
+let const.kept = -1
+let const.kept = length(@t1[delays])
+if not (const.kept > 2)
+  echo "ERROR: kept: behind the 'tran' line the parameter 'delays' of the line has $&const.kept numbers (-1: no vector), expected more than 2"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: kept: behind the 'tran' line the table of the line is in use"
+end
+
+* --- setup
+op
+let const.left = -1
+let const.left = length(@t1[delays])
+if not (const.left eq -1)
+  echo "ERROR: setup: behind 'op' the parameter 'delays' of the line has $&const.left numbers, and it had $&const.kept behind the 'tran' line; expected no vector: the setup has made a new table, which has 15 numbers and no row in use"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: setup: behind 'op' the table of the line is empty"
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

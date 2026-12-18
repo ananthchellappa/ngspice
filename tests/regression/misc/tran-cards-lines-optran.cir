@@ -1,0 +1,118 @@
+regression test tran-cards-lines-optran.cir, a .tran card on txl and cpl lines behind an .op card whose operating point is found by optran: it has the rows of a tran line
+
+* The lines txl and cpl begin the list of what stood at their ends in
+* the first load that is not one of an operating point. That is a load
+* of the transient analysis as a rule, and it is one of 'optran' where
+* an operating point is found by that method: the transient with the
+* sources held, which the search tries last (here it is the only
+* method, so that the deck comes to it). Behind an .op card that needed
+* it, the list is begun, at time 0, when the .tran card starts, and the
+* card has always gone on from it: it has the rows of a 'tran' line.
+*
+* A line starts anew where a transient analysis begins behind another
+* one that has moved its list on (tran-cards-txl.cir, tran-cards-cpl.cir).
+* A list that stands at its first point is left alone, and this deck
+* holds that: with a new start here as well, the card was 0.2 V away
+* from the line at the two ends of the txl line together.
+* doc/codex/issues/0128-txl-and-cpl-give-0-in-a-later-tran-card.md
+*
+* Two circuits of their own, a txl line and two coupled lines, each with
+* a source that stands at 5 mA when the run begins, so that the lines
+* have an operating point that is not 0. The deck has an .op card and a
+* card '.tran 0.1n 20n'. 'run' makes the plot tran1 of the card, behind
+* the one of the .op card, and a line 'tran 0.1n 20n' makes tran2.
+* What is held:
+*   card   tran1 has more than 1000 rows, and a peak of more than 0.5 V
+*          at the far end of each line
+*   line   tran2 has as many rows as tran1, at the same instants, and
+*          the voltages at the four ends are within 1 nV. Not bit for
+*          bit: optran goes on from where the circuit stands, which is
+*          the operating point of the .op card for the card and 0 for
+*          the line, and the two come to the same point but for the
+*          last bit (5.6e-17 V here).
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines, and the two lines of the coupled lines for every
+* setup that ends ('CPL GC ...'), which the driver does not drop.
+
+.options noinit
+
+i1 0 in pulse(5m 20m 1n 0.1n 0.1n 3n 10n)
+r1 in 0 50
+y1 in 0 out 0 ymod len=0.2
+.model ymod txl r=12.45 l=8.972e-9 g=0 c=0.468e-12 length=16
+r2 out 0 200
+
+i2 0 pin pulse(5m 20m 1n 0.1n 0.1n 3n 10n)
+r3 pin 0 50
+ra a 0 50
+rb b 0 50
+p1 pin a 0 pout b 0 pline
+.model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+r4 pout 0 200
+
+.op
+.tran 0.1n 20n
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let n1 = -1
+let n2 = -2
+let pky = -1
+let pkp = -1
+let dt = 1
+let dvy = 1
+let dvp = 1
+
+* no iteration, no stepping of gmin or of the sources: optran alone
+optran 0 0 0 0.1n 20n 0
+run
+tran 0.1n 20n
+
+* --- card
+let const.n1 = -1
+let const.n1 = length(tran1.time)
+let const.pky = -1
+let const.pky = vecmax(tran1.v(out))
+let const.pkp = -1
+let const.pkp = vecmax(tran1.v(pout))
+if not (const.n1 > 1000 and const.pky > 0.5 and const.pkp > 0.5)
+  echo "ERROR: card: tran1 has $&const.n1 rows and peaks of $&const.pky and $&const.pkp V at the far ends of the txl and of the cpl line, expected more than 1000 rows and more than 0.5 V"
+  let const.fails = const.fails + 2
+else
+  echo "INFO: card: tran1 has the pulse at the far end of both lines"
+
+* --- line
+  let const.n2 = -2
+  let const.n2 = length(tran2.time)
+  let const.dt = 1
+  let const.dvy = 1
+  let const.dvp = 1
+  if const.n2 eq const.n1
+    let const.dt = vecmax(abs(tran2.time - tran1.time))
+    let const.dvy = vecmax(abs(tran2.v(in) - tran1.v(in))) + vecmax(abs(tran2.v(out) - tran1.v(out)))
+    let const.dvp = vecmax(abs(tran2.v(pin) - tran1.v(pin))) + vecmax(abs(tran2.v(pout) - tran1.v(pout)))
+  end
+  if not (const.n2 eq const.n1 and const.dt eq 0 and const.dvy < 1e-9 and const.dvp < 1e-9)
+    echo "ERROR: line: tran2 has $&const.n2 rows and tran1 has $&const.n1, or the rows differ by $&const.dt s in where they stand, by $&const.dvy V at the two ends of the txl line together and by $&const.dvp V at those of the cpl line, expected the rows of tran1 to 1 nV"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: line: tran2 has the rows of tran1, to 1 nV"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

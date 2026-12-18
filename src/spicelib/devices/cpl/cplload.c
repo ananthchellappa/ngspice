@@ -340,6 +340,71 @@ CPLload(GENmodel *inModel, CKTcircuit *ckt)
     return(OK);
 }
 
+/* The first accept of a transient analysis: it stands on the breakpoint
+ * at time 0 of the table that the analysis has made (see VSRCaccept()
+ * for the three parts of the condition).
+ * The lines keep what stood at their ends as a list from the start of
+ * the analysis to the point it has come to, and CPLload() begins that
+ * list, from the operating point, where it finds none. What the
+ * analysis before has left, where no setup lies between the two (a deck
+ * with several .tran cards), is not the history of this one: its last
+ * time stands at the end of that analysis, and with it the load would
+ * add no point and read the far ends from the old ones until this
+ * analysis comes to that time. */
+int
+CPLaccept(CKTcircuit *ckt, GENmodel *inModel)
+{
+	CPLmodel *model	= (CPLmodel *)inModel;
+	CPLinstance *here;
+	CPLine *cp, *cp2;
+	VI_list	*vi, *next;
+	int m;
+
+	if (!((ckt->CKTmode & MODEINITTRAN) && ckt->CKTbreak &&
+			ckt->CKTtime == 0.0))
+		return(OK);
+
+	for( ; model !=	NULL; model = CPLnextModel(model)) {
+		for (here = CPLinstances(model); here != NULL ;
+			here=CPLnextInstance(here)) {
+
+			cp = here->cplines;
+			cp2 = here->cplines2;
+
+			/* Only a list that has gone past its first point is
+			 * that of a transient analysis before this one. One
+			 * that stands at time 0 may be the work of the
+			 * transient that has looked for the operating point
+			 * of another analysis: the transient analysis behind
+			 * it has always gone on from it, and does. */
+			if (!cp->vi_tail || cp->vi_tail->time <= 0)
+				continue;
+
+			/* The two hold one list, each from the point it has
+			 * come to: the one that is further back has all of
+			 * it. It goes to the pool that the load takes its
+			 * points from. */
+			vi = cp->vi_head;
+			if (cp2->vi_head && (!vi || cp2->vi_head->time < vi->time))
+				vi = cp2->vi_head;
+			for ( ; vi; vi = next) {
+				next = vi->next;
+				free_vi(vi);
+			}
+			cp->vi_head = cp->vi_tail = NULL;
+			cp2->vi_head = cp2->vi_tail = NULL;
+
+			/* as the setup leaves them */
+			cp->ext = 0;
+			for (m = 0; m <	here->dimension; m++)
+				cp->ratio[m] = 0.0;
+			here->CPLdcGiven = 0;
+		}
+	}
+
+	return(OK);
+}
+
 static void
 copy_cp(CPLine *new, CPLine *old)
 {

@@ -1,0 +1,198 @@
+regression test tran-cards-txl.cir, several .tran cards in one deck on a txl line: the run of each has the rows of the first
+
+* A deck may have several .tran cards, and 'run' makes a plot of each,
+* one behind the other with one setup of the circuit. A txl line (the
+* letter y) keeps what stood at its two ends, from the start of the run
+* to the point it is at, and reads the far end from that. It has to
+* begin that anew with every run: of three equal cards the second and
+* the third have the rows of the first, and so has a 'tran' line with
+* the same values behind them. With what the first run had kept, the
+* line had an output of 0 for the whole of the second and third card.
+* doc/codex/issues/0128-txl-and-cpl-give-0-in-a-later-tran-card.md
+*
+* A pulse of 20 mA into 50 Ohm at the near end, 200 Ohm at the far end.
+* The deck has three cards '.tran 0.1n 20n'. In each part 'run' makes
+* the plots tran1, tran2 and tran3 of them, and a line 'tran 0.1n 20n'
+* behind it makes tran4:
+*   cards  the deck as it stands
+*   again  a second 'run'
+*   reset  behind 'reset'
+*   alter  behind 'alter' of the resistor at the far end to 100 Ohm
+*   klu    behind 'reset' and 'option klu'
+* What is held in each part:
+*   - tran1 has more than 1000 rows, and a peak of more than 0.5 V at
+*     the far end
+*   - tran2, tran3 and tran4 have as many rows as tran1, at the same
+*     instants and with the same voltages at both ends, nothing allowed
+*     for rounding, and so a peak of more than 0.5 V too
+*   - again and reset: tran1 has the rows that it has in 'cards'
+*   - alter: the peak of tran1 is the one of 100 Ohm
+* And behind them, with the numbers that the build before the change
+* gave (they are not what the change is about, and must stay):
+*   values the rows and the peak of a 'tran' line behind the cards, and
+*          what 'op', 'dc' and 'ac' give behind it with the source at 10 mA
+*          DC
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the name of a solver
+* in capitals, or one of the words that the filter of the driver drops.
+
+.options noinit
+
+i1 0 in ac 1 pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+r1 in 0 50
+y1 in 0 out 0 ymod len=0.2
+.model ymod txl r=12.45 l=8.972e-9 g=0 c=0.468e-12 length=16
+r2 out 0 200
+
+.tran 0.1n 20n
+.tran 0.1n 20n
+.tran 0.1n 20n
+
+.control
+set num_threads=1
+
+let fails = 0
+let part = 0
+* what the checks read, with values that fail
+let n1 = -1
+let pk1 = -1
+let n = -2
+let pk = -1
+let dt = 1
+let dv = 1
+let nref = -3
+let reft = 0
+let refi = 0
+let refo = 0
+let va = -1
+let vb = -1
+let vc = -1
+
+foreach what cards again reset alter klu
+  let const.part = const.part + 1
+  if const.part eq 3
+    reset
+  end
+  if const.part eq 4
+    alter r2 = 100
+  end
+  if const.part eq 5
+    reset
+    option klu
+  end
+* the plots of the three cards are tran1, tran2 and tran3, the one of
+* the line is tran4
+  destroy all
+  run
+  tran 0.1n 20n
+
+  let const.n1 = -1
+  let const.n1 = length(tran1.time)
+  let const.pk1 = -1
+  let const.pk1 = vecmax(tran1.v(out))
+  if not (const.n1 > 1000 and const.pk1 > 0.5)
+    echo "ERROR: $what: tran1 has $&const.n1 rows and a peak of $&const.pk1 V at the far end, expected more than 1000 rows and more than 0.5 V"
+    let const.fails = const.fails + 4
+  else
+    echo "INFO: $what: tran1 has the pulse at the far end"
+
+* --- the two other cards and the line
+    foreach p tran2 tran3 tran4
+      let const.n = -2
+      let const.n = length({$p}.time)
+      let const.pk = -1
+      let const.pk = vecmax({$p}.v(out))
+      let const.dt = 1
+      let const.dv = 1
+      if const.n eq const.n1
+        let const.dt = vecmax(abs({$p}.time - tran1.time))
+        let const.dv = vecmax(abs({$p}.v(in) - tran1.v(in))) + vecmax(abs({$p}.v(out) - tran1.v(out)))
+      end
+      if not (const.n eq const.n1 and const.dt eq 0 and const.dv eq 0 and const.pk > 0.5)
+        echo "ERROR: $what: $p has $&const.n rows and a peak of $&const.pk V at the far end, and tran1 has $&const.n1 rows and $&const.pk1 V; where both have as many, the rows differ by $&const.dt s in where they stand and by $&const.dv V at the two ends together, expected the rows of tran1, bit for bit"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $what: $p has the rows of tran1, bit for bit"
+      end
+    end
+
+* --- again and reset: the rows of 'cards'
+    if const.part eq 1
+      let const.nref = const.n1
+      let const.reft = tran1.time
+      let const.refi = tran1.v(in)
+      let const.refo = tran1.v(out)
+    end
+    if const.part eq 2 or const.part eq 3
+      let const.dt = 1
+      let const.dv = 1
+      if const.nref eq const.n1
+        let const.dt = vecmax(abs(tran1.time - const.reft))
+        let const.dv = vecmax(abs(tran1.v(in) - const.refi)) + vecmax(abs(tran1.v(out) - const.refo))
+      end
+      if not (const.nref eq const.n1 and const.dt eq 0 and const.dv eq 0)
+        echo "ERROR: $what: tran1 has $&const.n1 rows and had $&const.nref in 'cards', or the rows differ by $&const.dt s in where they stand and by $&const.dv V at the two ends together, expected the rows of 'cards', bit for bit"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $what: tran1 has the rows that it has in 'cards', bit for bit"
+      end
+    end
+
+* --- alter: the peak of 100 Ohm
+    if const.part eq 4
+      echo "INFO: alter: the peak of tran1 is $&const.pk1 V with 100 Ohm at the far end"
+    end
+  end
+end
+
+* --- values: a line, op, dc and ac behind the cards
+reset
+option sparse
+destroy all
+run
+tran 0.1n 20n
+let const.n = -2
+let const.n = length(tran4.time)
+let const.pk = -1
+let const.pk = vecmax(tran4.v(out))
+echo "INFO: values: the line behind the cards has $&const.n rows and a peak of $&const.pk V at the far end"
+
+alter i1 dc = 10m
+op
+let const.va = -1
+let const.va = v(in)
+let const.vb = -1
+let const.vb = v(out)
+echo "INFO: values: op has $&const.va V at the near end and $&const.vb V at the far end"
+
+dc i1 0 20m 10m
+let const.va = -1
+let const.va = v(out)[0]
+let const.vb = -1
+let const.vb = v(out)[1]
+let const.vc = -1
+let const.vc = v(out)[2]
+echo "INFO: values: dc has $&const.va, $&const.vb and $&const.vc V at the far end for 0, 10 and 20 mA"
+
+ac dec 1 10meg 1g
+let const.va = -1
+let const.va = vm(out)[0]
+let const.vb = -1
+let const.vb = vm(out)[1]
+let const.vc = -1
+let const.vc = vm(out)[2]
+echo "INFO: values: ac has $&const.va, $&const.vb and $&const.vc V at the far end for 10 MHz, 100 MHz and 1 GHz"
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end
