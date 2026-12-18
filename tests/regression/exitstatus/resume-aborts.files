@@ -1,0 +1,18 @@
+# The driver deletes each path before the run: they are its own captures
+# of the standard output and the standard error, which the run writes
+# anew.
+#
+# The tran is stopped: not aborted, so 0, and counted, since it did not
+# complete.
+grep resume-aborts.stdout ^STATUS-BEHIND-TRAN=0$
+grep resume-aborts.stdout ^TRAN status=fail errors=1$
+# The resume aborts: 1, and counted. Both lines read 0 while resume said
+# nothing of how it ended.
+grep resume-aborts.stdout ^STATUS-BEHIND-RESUME=1$
+grep resume-aborts.stdout ^RESUME status=fail errors=1$
+# What the two commands say is as it was.
+grep resume-aborts.stderr ^tran simulation interrupted$
+grep resume-aborts.stderr ^doAnalyses: TRAN:  Timestep too small; time =
+grep resume-aborts.stderr ^simulation aborted$
+# The end of the batch run, which reads $sim_status.
+grep resume-aborts.stderr ^no simulations run!$

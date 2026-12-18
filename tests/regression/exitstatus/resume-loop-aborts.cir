@@ -1,0 +1,57 @@
+* a transient that is run in parts, 'stop after' and 'resume' in a loop: a part that aborts fires the guard on $sim_status behind the loop
+*
+* The deck of resume-loop.cir, with a part that aborts: before the third
+* part 'altermod dm n = 0' gives the diode an emission coefficient with
+* which no time step converges, and the 'resume' ends with 'simulation
+* aborted'. $sim_status is 1 behind that 'resume', as behind a 'tran' that
+* aborted (doc/codex/issues/0129). It was the 0 of the 'tran' that had
+* been stopped: the guard passed, and the run was taken for one that had
+* reached its end.
+*
+* The loop reads no status. It is left because the part that aborted has
+* fewer rows than its target, 80 of 120, and the guard is the next
+* command that reads the variable: nothing in between writes it.
+*
+* Asserted: status 1, from the 'quit 1' of the guard; the line of the
+* guard, with $sim_status 1 and the 80 rows; and the message of the part
+* that aborted. While 'resume' left the variable alone the guard passed,
+* the operating point behind it was looked for, and the deck ended with
+* its 'quit 0'.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+d1 a k dm
+rk k 0 1k
+.model dm d
+.control
+set num_threads=1
+set cktgt = 40
+let ckdone = 0
+stop after $cktgt
+tran 1n 100n
+while ckdone = 0
+  if length(v(a)) >= $cktgt
+    echo "CHECKPOINT rows=$cktgt"
+    let const.cknext = $cktgt + 40
+    set cktgt = "$&const.cknext"
+    stop after $cktgt
+    if $cktgt eq 120
+      altermod dm n = 0
+    end
+    resume
+  else
+    let ckdone = 1
+  end
+end
+write resume-loop-aborts.raw
+let const.n = length(time)
+if $sim_status ne 0
+  echo "RUN-FAILED sim_status=$sim_status rows=$&const.n"
+  quit 1
+end
+echo "LOOP-ENDED sim_status=$sim_status rows=$&const.n"
+op
+echo "RUN-COMPLETE sim_status=$sim_status"
+quit 0
+.endc
+.end

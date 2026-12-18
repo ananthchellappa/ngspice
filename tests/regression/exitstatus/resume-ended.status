@@ -1,0 +1,4 @@
+# The control section ends with $sim_status at 0, behind a resume that
+# found the transient at its end, and the batch run ends normally. It
+# would end with 1 if that resume left the variable at 1.
+0

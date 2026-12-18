@@ -258,6 +258,28 @@
 ## 1, as with an analysis that failed. control-refused-command.cir has two
 ## of 'strcmp', which is no analysis: status 0, as a command that fails
 ## and is no analysis leaves it.
+##
+## The five resume-* decks are 'resume', which goes on with a run that was
+## stopped and says how it ended as the command that began the run does
+## (doc/codex/issues/0129). resume-aborts.cir has a resumed part that is
+## aborted: $sim_status is 1 behind it, 'endreply' counts the command, and
+## the batch run, which reads the variable at its end, ends with status 1.
+## resume-loop.cir is the deck of a program that runs a long transient in
+## parts, 'stop after' and 'resume' in a loop that goes on while the run
+## has the rows of its target, and the guard on $sim_status behind the
+## loop, with no part that fails: status 0, the lines of the deck, the
+## rows in the file that it writes, and the whole of the standard error in
+## its .err. resume-loop-aborts.cir is that deck with a part that aborts:
+## the loop is left, the guard fires, status 1. resume-ended.cir is a
+## 'resume' behind a transient that has reached its end, which that loop
+## gives when the run ends on a target: it starts the run of the deck,
+## which has none, and $sim_status is 0 behind it as it was. resume-loop.cir
+## and resume-ended.cir are the controls: they passed before the change as
+## they do now. resume-refused.cir has the three ways in which 'resume'
+## does not begin, the file of the run that cannot be opened, a circuit
+## that is not parsed and no circuit: each is counted and leaves
+## $sim_status alone, as 'tran' and 'run' do. What 'endreply' says to a
+## program on a pipe is in tests/regression/pipeserver, serve-resume.srv.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -287,7 +309,9 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	tran-infodevices-refused-empty-uic.cir \
 	tran-infodevices-nomatch.cir tran-infodevices-nomatch-card.cir \
 	tran-temp-refused-vec-uic.cir tran-temp-refused-step-uic.cir \
-	control-refused-analysis.cir control-refused-command.cir
+	control-refused-analysis.cir control-refused-command.cir \
+	resume-aborts.cir resume-loop.cir resume-loop-aborts.cir \
+	resume-ended.cir resume-refused.cir
 
 # A numerical device, which a build has with --enable-cider.
 if CIDER_WANTED
@@ -448,7 +472,19 @@ EXTRA_DIST = \
 	control-refused-analysis.status \
 	control-refused-analysis.files \
 	control-refused-command.status \
-	control-refused-command.files
+	control-refused-command.files \
+	resume-aborts.status \
+	resume-aborts.files \
+	resume-loop.status \
+	resume-loop.err \
+	resume-loop.files \
+	resume-loop-aborts.status \
+	resume-loop-aborts.files \
+	resume-ended.status \
+	resume-ended.err \
+	resume-ended.files \
+	resume-refused.status \
+	resume-refused.files
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -463,7 +499,9 @@ EXTRA_DIST = \
 # leaves one for the same reason -- op-empty-raw.raw, which its own 'flags -r'
 # line causes and which its .files asserts on.  model-typeless-after-if.cir
 # leaves the two decks its .control block writes, mtai_if.cir and
-# mtai_bad.cir.
+# mtai_bad.cir, and resume-refused.cir the one that its block writes,
+# resume-refused-bad.cir.  resume-loop.cir and resume-loop-aborts.cir each
+# leave the rawfile that the deck writes behind its loop.
 #
 # 'core' and 'core.*' are here for five of the six op-empty-* decks -- every
 # one but op-empty-raw.cir, whose whole subject is that its route never
@@ -609,8 +647,24 @@ CLEANFILES = \
 	tran-temp-refused-step-uic.raw \
 	control-refused-analysis.stdout control-refused-analysis.stderr \
 	control-refused-command.stdout control-refused-command.stderr \
+	resume-aborts.stdout resume-aborts.stderr \
+	resume-loop.stdout resume-loop.stderr \
+	resume-loop.stderr.filtered resume-loop.stderr.expected \
+	resume-loop.raw \
+	resume-loop-aborts.stdout resume-loop-aborts.stderr \
+	resume-loop-aborts.raw \
+	resume-ended.stdout resume-ended.stderr \
+	resume-ended.stderr.filtered resume-ended.stderr.expected \
+	resume-refused.stdout resume-refused.stderr \
+	resume-refused-bad.cir \
 	mtai_if.cir mtai_bad.cir \
 	op-empty-raw.raw \
 	rawspice.raw core core.*
+
+# resume-refused.cir makes a directory for the rawfile of its run, gives it
+# another name and the first one back, and removes it. A run that ends in
+# between leaves it under one of the two names.
+clean-local:
+	rm -rf resume-refused.d resume-refused.gone
 
 MAINTAINERCLEANFILES = Makefile.in

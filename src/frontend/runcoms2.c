@@ -51,6 +51,19 @@ extern void exec_controls(wordlist *newcontrols);
 
 /* Continue a simulation. If there is non in progress, this is the
  * equivalent of "run".
+ *
+ * The command says how it ended as the command that began the run does
+ * (dosim(), runcoms.c). sim_status is 0 while the run goes on and behind a
+ * part that was stopped again or reached the end, and 1 behind a part that
+ * was aborted: a deck reads the variable behind the command, and a batch
+ * run at its end. A resume that leaves the run short of its end, or does
+ * not begin, is a command that failed ('endreply'). Where it does not
+ * begin sim_status is left as it is, as 'tran' and 'run' leave it there.
+ * 'step' is this command for a number of time points. Where no run is in
+ * progress the 'run' that is started says all of this for itself. A line
+ * of either command that has a word too many is not run and leaves 1, as
+ * such a line of 'tran' or 'run' (sim_refused(), runcoms.c).
+ * doc/codex/issues/0129
  */
 
 /* This is a hack to tell iplot routine to redraw the grid and initialize
@@ -65,6 +78,7 @@ com_resume(wordlist *wl)
 {
     struct dbcomm *db;
     int err;
+    int status = 0;
 
     /*rawfile output saj*/
     bool dofile = FALSE;
@@ -77,9 +91,11 @@ com_resume(wordlist *wl)
     /*saj fix segment*/
     if (!ft_curckt) {
         fprintf(cp_err, "Error: there aren't any circuits loaded.\n");
+        cp_cmd_failed();
         return;
     } else if (ft_curckt->ci_ckt == NULL) { /* Set noparse? */
         fprintf(cp_err, "Error: circuit not parsed.\n");
+        cp_cmd_failed();
         return;
     }
     /*saj*/
@@ -120,12 +136,14 @@ com_resume(wordlist *wl)
             if ((rawfileFp = fopen(last_used_rawfile, "a")) == NULL) {
                 perror(last_used_rawfile);
                 ft_setflag = FALSE;
+                cp_cmd_failed();
                 return;
             }
         } else if (!ascii) {
             if ((rawfileFp = fopen(last_used_rawfile, "ab")) == NULL) {
                 perror(last_used_rawfile);
                 ft_setflag = FALSE;
+                cp_cmd_failed();
                 return;
             }
         }
@@ -134,6 +152,7 @@ com_resume(wordlist *wl)
         else if (!(rawfileFp = fopen(last_used_rawfile, "a"))) {
             perror(last_used_rawfile);
             ft_setflag = FALSE;
+            cp_cmd_failed();
             return;
         }
 #endif
@@ -143,6 +162,8 @@ com_resume(wordlist *wl)
     } /* if dofile */
 
     /*end saj*/
+
+    cp_vset("sim_status", CP_NUM, &status);
 
     err = if_run(ft_curckt->ci_ckt, "resume", NULL,
                  ft_curckt->ci_symtab);
@@ -163,9 +184,13 @@ com_resume(wordlist *wl)
         /* The circuit was interrupted somewhere. */
 
         fprintf(cp_err, "simulation interrupted\n");
+        cp_cmd_failed();
     } else if (err == 2) {
         fprintf(cp_err, "simulation aborted\n");
         ft_curckt->ci_inprogress = FALSE;
+        status = 1;
+        cp_vset("sim_status", CP_NUM, &status);
+        cp_cmd_failed();
     } else {
         ft_curckt->ci_inprogress = FALSE;
     }

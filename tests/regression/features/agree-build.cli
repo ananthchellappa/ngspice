@@ -8,7 +8,8 @@
 # them to a deck. capability.accuracy has no such variable: it is 2, and
 # from 2 on a deck reads the preset that is in force in the variable
 # curaccuracy, which for a deck without the option is the default that the
-# switch names.
+# switch names. capability.pipe-server is 2: from 2 on resume and step say
+# how they ended, to endreply and in $sim_status (doc/codex/issues/0129).
 # doc/claude/specs/features-switch.md
 args -b
 deck build.cir
@@ -40,4 +41,5 @@ out once ^featchk opvmax_version @out2:capability.opvmax@$
 out once ^featchk rebin_version @out2:capability.rebin@$
 
 out2 once ^capability\.accuracy=2$
+out2 once ^capability\.pipe-server=2$
 out once ^featchk curaccuracy @out2:option.accuracy.default@$

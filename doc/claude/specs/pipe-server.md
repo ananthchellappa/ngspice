@@ -20,7 +20,8 @@ Files:
 | `src/frontend/error.c` | `controlled_exit()`: a fatal error of a command is not one of the process |
 | `src/frontend/signal_handler.c` | `ft_sigintr_cleanup()` for the server, `ft_server_watch()` |
 | `src/frontend/inp.c` | the guard of a load (`load_guard`, `inp_dodeck_failed()`, `inp_load_recover()`), `inp_reset()`, the option line of a sourced file |
-| `src/frontend/runcoms2.c` | `com_rset()` |
+| `src/frontend/runcoms2.c` | `com_rset()`, `com_resume()` |
+| `src/frontend/runcoms.c` | `sim_refused()`: the commands whose line, when it is not run, leaves `sim_status` at 1 |
 | `src/frontend/inpcom.c` | `circbyline_names_file()`; `endreply` keeps its case |
 | `src/frontend/cpitf.c` (`ft_cpinit`) | `server_version`, `safereset_version` |
 | `tests/bin/check_server.sh`, `tests/regression/pipeserver/` | the tests of the process |
@@ -116,6 +117,11 @@ What counts, one for each command:
   that built no circuit; `savedeck` that wrote no file;
 - an analysis that did not complete: not started, aborted, interrupted, or
   no circuit;
+- `resume`, and `step`, that left the run short of its end or did not
+  begin: stopped again, aborted, no circuit, a circuit that is not parsed,
+  the file of the run cannot be opened (since issue `0129`; before it
+  neither was counted, whatever the end, unless no run was in progress and
+  the `run` that they then start was);
 - `print`, `let` and any other command whose expression has no value (the
   count is in `ft_evaluate()`);
 - a command that an interrupt or a fatal error has ended.
@@ -128,11 +134,23 @@ command that is not in the list above.
 
 `sim_status` is as it was: 1 after an analysis that was aborted or not
 started, 0 otherwise. `endreply` counts an interrupted analysis too.
+Since issue `0129` `resume` and `step` write it as the command that began
+the run does: 0 while the run goes on and behind a part that was stopped
+again or reached the end, 1 behind a part that was aborted. Before, it
+stayed what the `tran` that was stopped had left, 0. Where one of the two
+does not begin it is left as it is, as by `tran` without a circuit. It is
+the value of the last command that wrote it: a `resume` with no run in
+progress, behind a run that was aborted or one that reached its end, is
+`run`, as it always was, and writes it anew. For a deck without an
+analysis card that is `run simulation not started`, 1 and counted here,
+and 0 and not counted in a batch run, which says nothing there.
 Since issue `0124` it is also 1 behind a line of an analysis command, or
 of `run`, that has too many words and is not run: the line was counted
 here before, and `sim_status` stayed what the analysis before had left.
 The message of such a line begins with `Error:` and names the command,
-the number of words and the bound.
+the number of words and the bound. Since issue `0129` such a line of
+`resume` or of `step` leaves 1 as well: the run that was stopped is
+still stopped behind it.
 
 ## 3. A load that fails changes nothing
 
@@ -199,11 +217,18 @@ feature:
 
 | variable | value | goes up when |
 | --- | --- | --- |
-| `server_version` | 1 | the line of `endreply`, or what it counts, changes |
+| `server_version` | 2 | the line of `endreply`, or what it counts, changes |
 | `safereset_version` | 1 | what a failed `reset` leaves changes |
 | `savedeck_version` | 1 | see `saved-deck.md` |
 | `rebin_version` | 1 | see `alter-rebin.md` |
 | `opvmax_version` | 1 | see `opvmax.md` |
+
+`server_version` is 2 since issue `0129`: `resume` and `step` are
+counted where they were not, and write `sim_status`. It was 1 from
+`ver_54` on. A program that reads the line of `endreply` or `sim_status`
+behind a `resume` asks for 2 or more; one that needs the server and
+`endreply` alone asks whether the variable is there. `ngspice
+--features` has the same number as `capability.pipe-server`.
 
 ## 6. Limits
 
@@ -242,6 +267,7 @@ compared line for line):
 | `serve-fatal-binmodel.srv` | under hsa, a subcircuit without parameters whose first card is a binned `.model` that is dropped: counted, and the circuit before is still solved; it used to end the server |
 | `serve-watch.srv` | the reader gone, the input still open: ends within 5 s |
 | `serve-savedeck.srv` | `savedeck` and `loaddeck` print nothing |
+| `serve-resume.srv` | `resume` and `step`: the line of `endreply` and `sim_status` behind each way in which they end, and behind a line of either that is not run |
 | `pipe-noterm.srv` | `ngspice -p` in the same surroundings |
 
 `tests/regression/opserver` (driver `tests/bin/check.sh`):

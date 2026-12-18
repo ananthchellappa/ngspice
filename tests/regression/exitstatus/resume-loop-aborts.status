@@ -1,0 +1,4 @@
+# 'quit 1' from inside the guard behind the loop: the third part aborted
+# and left $sim_status at 1. The deck ended with its 'quit 0' while resume
+# left the variable alone.
+1

@@ -1,0 +1,29 @@
+NOCIRCUIT status=fail errors=1
+srvchk no circuit: variable 0
+STOPPED status=fail errors=1
+srvchk tran stopped: sim_status 0
+RESUMEWORDS status=fail errors=1
+srvchk a line of resume that is not run: sim_status 1
+REFUSED status=fail errors=1
+srvchk a line that is not run: sim_status 1
+AGAIN status=fail errors=1
+srvchk resume stopped again: sim_status 0
+STEPWORDS status=fail errors=1
+srvchk a line of step that is not run: sim_status 1
+STEP status=fail errors=1
+srvchk step: sim_status 0
+END status=ok errors=0
+srvchk resume to the end: sim_status 0
+time[length(time)-1] = 1.000000e-07
+STOPPED2 status=fail errors=1
+ABORTED status=fail errors=1
+srvchk resume aborted: sim_status 1
+TRAN status=ok errors=0
+srvchk tran to the end: sim_status 0
+NOTHING status=fail errors=1
+srvchk resume with no run to go on with: sim_status 1
+STOPPED3 status=fail errors=1
+srvchk tran stopped: sim_status 0
+STEPABORTED status=fail errors=1
+srvchk step aborted: sim_status 1
+ngspice done

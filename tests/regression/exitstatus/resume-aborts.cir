@@ -1,0 +1,39 @@
+* a resume that aborts leaves $sim_status at 1 and the batch run fails, as with a tran that aborts
+*
+* A transient that 'stop' has stopped goes on with 'resume'. The command
+* that began the run, 'tran' or 'run', says how it ended: $sim_status is 1
+* behind one that was aborted, and the command is counted as one that
+* failed ('endreply'). 'resume' said nothing: behind a resumed part that
+* ended with 'simulation aborted' $sim_status was still the 0 of the 'tran'
+* that had been stopped, the command was not counted, and a batch run whose
+* control section ended there ended with status 0, as if the transient had
+* run to its end (doc/codex/issues/0129).
+*
+* The run is stopped behind 30 ns. 'altermod dm n = 0' gives the diode an
+* emission coefficient with which no time step converges, so the part that
+* 'resume' starts ends at once with 'Timestep too small'.
+*
+* Asserted: status 1, which the end of a batch run takes from $sim_status
+* where the deck has no analysis card (src/main.c), with its three lines on
+* the standard error; $sim_status is 0 behind the 'tran' that was stopped
+* and 1 behind the 'resume'; 'endreply' counts each of the two; and the
+* standard error has the lines of the resume that aborted
+* (resume-aborts.files reads the captures of the driver).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+d1 a k dm
+rk k 0 1k
+.model dm d
+.control
+set num_threads=1
+stop when time > 30n
+tran 1n 100n
+echo "STATUS-BEHIND-TRAN=$sim_status"
+endreply TRAN
+altermod dm n = 0
+resume
+echo "STATUS-BEHIND-RESUME=$sim_status"
+endreply RESUME
+.endc
+.end

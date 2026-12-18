@@ -109,7 +109,7 @@ OSDI XSPICE CIDER OpenMP`) and are printed from the same table,
 
 | name | what it stands for | the number is also |
 | --- | --- | --- |
-| `pipe-server` | `ngspice --pipe-server` and the command `endreply` | the variable `server_version` |
+| `pipe-server` | `ngspice --pipe-server` and the command `endreply`; from 2 on `resume` and `step` say how they ended: `endreply` counts one that left the run short of its end or did not begin, and both write `$sim_status` (`doc/claude/specs/pipe-server.md`, section 2; `doc/codex/issues/0129`) | the variable `server_version` |
 | `savedeck` | the commands `savedeck` and `loaddeck` | the variable `savedeck_version` |
 | `probe` | `.probe I(...)` of a terminal of any instance | the variable `probe_version` |
 | `casemode` | the variable `casemode`: fold, preserve, distinguish | |
@@ -141,7 +141,14 @@ and has to put back the one that was in force. Such a program reads the
 variable where the number is 2 or more. With 1 the executable has the
 option and no way to read what is in force. No variable of a deck carries
 this number: in a run, `$?curaccuracy` is 1 with a circuit loaded only
-where the variable is there.
+where the variable is there. `pipe-server` is 2: it was 1 for the server
+and `endreply`, and went up when `resume` and `step` began to say how
+they ended, for a program that runs a transient in parts and reads
+`$sim_status`, or the line of `endreply`, behind a `resume`. Such a
+program relies on either where the number is 2 or more. With 1 a
+`resume` whose part was aborted leaves the 0 of the `tran` that was
+stopped and is not counted. The variable `server_version` carries the
+same number in a run.
 
 ### 4.3 Options
 
@@ -311,7 +318,7 @@ feature.cider=1
 feature.openmp=1
 feature.predictor=0
 feature.pss=1
-capability.pipe-server=1
+capability.pipe-server=2
 capability.savedeck=1
 capability.probe=1
 capability.casemode=1
@@ -408,7 +415,7 @@ this directory, and its header describes them.
 | `twelve` | type, unit or its absence, default and description of `reltol`, `abstol`, `vntol`, `chgtol`, `trtol`, `gmin`, `method`, `maxord`, `itl1`, `itl4`, `gminsteps`, `srcsteps`; the words of `method` |
 | `other-options` | `accuracy` with its words and `moderate`; the empty default of `cshunt` and `rshunt`; the rules of `itl1`, `itl2`, `itl4`, `trtol`, `maxord`, `reltol`, `method` and `accuracy`; no rule for the options that run as set; no line for `itl3`, `itl5`, `acct`; the options of KLU; at least 47 options |
 | `agree-option` | section 5: every value of the option listing after an operating point against `option.<name>.default`, and the number of lines of the listing, so that a line that is added there has to be added to the test |
-| `agree-build` | `version`, `build.date`; each feature against the line of `version -f`, the variable or the command that only an executable with it has; the words of the run log against the features; the seven variables against their capabilities; `capability.accuracy` is 2, and the variable `curaccuracy` of a deck without the option is `option.accuracy.default` |
+| `agree-build` | `version`, `build.date`; each feature against the line of `version -f`, the variable or the command that only an executable with it has; the words of the run log against the features; the seven variables against their capabilities; `capability.accuracy` is 2, and the variable `curaccuracy` of a deck without the option is `option.accuracy.default`; `capability.pipe-server` is 2 |
 | `method-trap`, `method-trapezoidal`, `method-gear` | a deck with each word of `option.method.words` runs, and nothing is said on the standard error |
 | `method-euler` | a word that is not among them is refused on the standard error |
 | `reads-nothing` | with a `spinit` and a `.spiceinit` that print a line and end the run with status 3, and without `-n`: byte for byte the same output, status 0 |

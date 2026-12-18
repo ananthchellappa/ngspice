@@ -25,6 +25,7 @@ Modified: 2000 AlansFixes
 #include "variable.h"
 #include "spiceif.h"
 #include "runcoms2.h"
+#include "breakp.h"
 
 #ifdef XSPICE
 /* gtri - add - 12/12/90 - wbk - include ipc stuff */
@@ -211,12 +212,13 @@ com_sp(wordlist* wl)
 
 /* The command reader has not run a line of the command func, because the
  * line had more words than the command takes, or fewer (docommand()).
- * Where func starts an analysis, one of the commands above or 'run', the
- * line leaves sim_status as an analysis that was not started leaves it:
- * the variable is what a deck and the end of a batch run read to learn
- * whether the last analysis ran, and the value of the analysis before
- * would say that this one did. A line of another command changes
- * nothing. */
+ * Where func starts an analysis, one of the commands above or 'run', or
+ * goes on with one that was stopped, 'resume' or 'step', the line leaves
+ * sim_status as an analysis that was not started leaves it: the variable
+ * is what a deck and the end of a batch run read to learn whether the
+ * last analysis ran, and the value of the analysis before would say that
+ * this one did, or that the run which was stopped has gone on. A line of
+ * another command changes nothing. */
 void
 sim_refused(void (*func)(wordlist *wl))
 {
@@ -232,7 +234,7 @@ sim_refused(void (*func)(wordlist *wl))
 #ifdef RFSPICE
             func == com_sp ||
 #endif
-            func == com_run)
+            func == com_run || func == com_resume || func == com_step)
         cp_vset("sim_status", CP_NUM, &err);
 }
 

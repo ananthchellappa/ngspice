@@ -1478,7 +1478,9 @@ By hand, each once on 2026-12-18:
   than it did when the circuit was set up, while the run is stopped:
   `resume` ends with the error of the loader (`Error: nc: module
   col_res: does not join a and n now, and did in the setup.`), the plot
-  keeps the rows that it had and the variable stays set.
+  keeps the rows that it had and the variable stays set. `$sim_status`
+  is 1 behind that `resume` and `endreply` counts it; it was 0 and not
+  counted before issue `0129`.
 - Two `.tran` cards with lists in one deck with a Verilog-A instance: a
   plot each.
 - `ngspice -b -r` of a deck that loads its library with `pre_osdi` in a

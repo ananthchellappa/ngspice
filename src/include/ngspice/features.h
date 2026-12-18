@@ -20,7 +20,10 @@
    capability.<name>= of 'ngspice --features' take it from here, and so do
    the variables <name>_version of a running ngspice (frontend/cpitf.c),
    where a comment says when each goes up. */
-#define CAPABILITY_PIPE_SERVER  1   /* ngspice --pipe-server, endreply */
+#define CAPABILITY_PIPE_SERVER  2   /* ngspice --pipe-server, endreply;
+                                       from 2 resume and step say how
+                                       they ended: endreply counts them
+                                       and they write sim_status */
 #define CAPABILITY_SAVEDECK     1   /* the commands savedeck and loaddeck */
 #define CAPABILITY_PROBE        1   /* .probe I(...) of any terminal */
 #define CAPABILITY_CASEMODE     1   /* the variable casemode */

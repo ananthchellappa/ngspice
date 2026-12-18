@@ -1,0 +1,10 @@
+# The driver deletes each path before the run: its own captures of the
+# standard output and the standard error, which the run writes anew, and
+# the file that the deck writes behind its loop.
+#
+# The guard fires behind the part that aborted, which left the run at the
+# 80 rows of the stop before it.
+grep resume-loop-aborts.stdout ^RUN-FAILED sim_status=1 rows=80$
+grep resume-loop-aborts.stderr ^simulation aborted$
+# The rows up to there are written, before the guard.
+grep resume-loop-aborts.raw ^No. Points: 80

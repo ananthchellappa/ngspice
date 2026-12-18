@@ -1,0 +1,27 @@
+# The driver deletes each path before the run: they are its own captures
+# of the standard output and the standard error, which the run writes
+# anew.
+#
+# 1: the run is stopped, which is counted and leaves 0; a line of run that
+# is not run leaves 1; the resume that cannot open the file is counted and
+# leaves that 1, where one that wrote the variable before it looked for the
+# file would leave 0; the resume that can goes on to the end and leaves 0.
+grep resume-refused.stdout ^STATUS-BEHIND-RUN=0$
+grep resume-refused.stdout ^RUN-STOPPED status=fail errors=1$
+grep resume-refused.stdout ^STATUS-BEHIND-REFUSED=1$
+grep resume-refused.stdout ^RUN-REFUSED status=fail errors=1$
+grep resume-refused.stdout ^STATUS-BEHIND-NO-FILE=1$
+grep resume-refused.stdout ^RESUME-NO-FILE status=fail errors=1$
+grep resume-refused.stdout ^STATUS-BEHIND-FILE=0$
+grep resume-refused.stdout ^RESUME-FILE status=ok errors=0$
+grep resume-refused.stderr ^resume-refused\.d/tran\.raw:
+# 2: the source that built no circuit is counted for itself, the resume
+# behind it for itself, and it makes no variable.
+grep resume-refused.stdout ^SOURCE status=fail errors=1$
+grep resume-refused.stdout ^VARIABLE-BEHIND-NOT-PARSED=0$
+grep resume-refused.stdout ^RESUME-NOT-PARSED status=fail errors=1$
+grep resume-refused.stderr ^Error: circuit not parsed\.$
+# 3: no circuit.
+grep resume-refused.stdout ^VARIABLE-BEHIND-NO-CIRCUIT=0$
+grep resume-refused.stdout ^RESUME-NO-CIRCUIT status=fail errors=1$
+grep resume-refused.stderr ^Error: there aren't any circuits loaded\.$

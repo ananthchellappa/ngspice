@@ -1,0 +1,11 @@
+# The driver deletes the path before the run: it is its own capture of the
+# standard output, which the run writes anew.
+#
+# The transient, and the two resume behind it: $sim_status 0, the same 137
+# rows, and no command that 'endreply' counts.
+grep resume-ended.stdout ^A-TRAN sim_status=0 rows=137$
+grep resume-ended.stdout ^A status=ok errors=0$
+grep resume-ended.stdout ^B-RESUME sim_status=0 rows=137$
+grep resume-ended.stdout ^B status=ok errors=0$
+grep resume-ended.stdout ^C-RESUME sim_status=0 rows=137$
+grep resume-ended.stdout ^C status=ok errors=0$

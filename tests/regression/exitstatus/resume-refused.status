@@ -1,0 +1,3 @@
+# The control section runs to its 'quit 0': a resume that is refused does
+# not end the run.
+0

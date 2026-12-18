@@ -1,0 +1,62 @@
+* resume and step answer as the command that began the run: counted when the run is not at its end, and sim_status is 1 behind a part that aborted
+set num_threads=1
+resume
+endreply NOCIRCUIT
+echo srvchk no circuit: variable $?sim_status
+circbyline * srv resume
+circbyline v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+circbyline r1 in a 1k
+circbyline c1 a 0 10p
+circbyline d1 a k dm
+circbyline rk k 0 1k
+circbyline .model dm d
+circbyline .options noinit
+circbyline .end
+stop when time > 30n
+tran 1n 100n
+endreply STOPPED
+echo srvchk tran stopped: sim_status $sim_status
+resume now
+endreply RESUMEWORDS
+echo srvchk a line of resume that is not run: sim_status $sim_status
+run one two
+endreply REFUSED
+echo srvchk a line that is not run: sim_status $sim_status
+resume
+endreply AGAIN
+echo srvchk resume stopped again: sim_status $sim_status
+step 1 2
+endreply STEPWORDS
+echo srvchk a line of step that is not run: sim_status $sim_status
+delete all
+step 3
+endreply STEP
+echo srvchk step: sim_status $sim_status
+resume
+endreply END
+echo srvchk resume to the end: sim_status $sim_status
+print time[length(time)-1]
+stop after 30
+tran 1n 100n
+endreply STOPPED2
+altermod dm n = 0
+resume
+endreply ABORTED
+echo srvchk resume aborted: sim_status $sim_status
+delete all
+altermod dm n = 1
+tran 1n 100n
+endreply TRAN
+echo srvchk tran to the end: sim_status $sim_status
+resume
+endreply NOTHING
+echo srvchk resume with no run to go on with: sim_status $sim_status
+stop after 30
+tran 1n 100n
+endreply STOPPED3
+echo srvchk tran stopped: sim_status $sim_status
+altermod dm n = 0
+step 3
+endreply STEPABORTED
+echo srvchk step aborted: sim_status $sim_status
+quit

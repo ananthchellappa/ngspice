@@ -1,0 +1,75 @@
+* a resume that is refused is counted as a command that failed, as a tran or a run that is refused
+*
+* 'resume' goes on with a run that was stopped. There are three ways in
+* which it does not begin: the file that the run writes cannot be opened,
+* the circuit is not parsed, and no circuit is loaded. Each has its
+* message. 'tran' and 'run' say in each of the three that they failed
+* ('endreply' counts the command) and leave $sim_status as it is; 'resume'
+* was not counted (doc/codex/issues/0129).
+*
+*   1  'run <file>' into a file of a directory, stopped after 30 rows,
+*      which leaves 0. A line of 'run' with a word too many is not run and
+*      leaves 1, so that a 0 behind the 'resume' would be one that the
+*      'resume' wrote. The directory gets another name, so the file cannot
+*      be opened: the 'resume' is counted, the run is still stopped, and
+*      $sim_status is still that 1. The directory gets its name back, and
+*      the 'resume' goes on to the end, is not counted and leaves 0.
+*   2  A deck with a card that cannot be read, which outside the pipe
+*      server leaves a circuit that is not parsed.
+*   3  Both circuits removed.
+* Before parts 2 and 3 the variable sim_status is removed: a 'resume' that
+* is refused does not make it.
+*
+* Asserted: status 0, from the 'quit 0' at the end; the line of each
+* 'endreply' and the value of $sim_status, or whether it is there, behind
+* each 'resume'; and the message of each refusal on the standard error
+* (resume-refused.files reads the captures of the driver).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+.tran 1n 100n
+.control
+set num_threads=1
+
+* --- 1: the file of the run cannot be opened ---------------------------
+shell rm -rf resume-refused.d resume-refused.gone
+shell mkdir resume-refused.d
+stop after 30
+run resume-refused.d/tran.raw
+echo "STATUS-BEHIND-RUN=$sim_status"
+endreply RUN-STOPPED
+run one two
+echo "STATUS-BEHIND-REFUSED=$sim_status"
+endreply RUN-REFUSED
+shell mv resume-refused.d resume-refused.gone
+resume
+echo "STATUS-BEHIND-NO-FILE=$sim_status"
+endreply RESUME-NO-FILE
+shell mv resume-refused.gone resume-refused.d
+delete all
+resume
+echo "STATUS-BEHIND-FILE=$sim_status"
+endreply RESUME-FILE
+shell rm -rf resume-refused.d
+
+* --- 2: a circuit that is not parsed -----------------------------------
+unset sim_status
+echo "resume-refused-bad" > resume-refused-bad.cir
+echo "d1 a 0 nosuchmodel" >> resume-refused-bad.cir
+echo ".end" >> resume-refused-bad.cir
+source resume-refused-bad.cir
+endreply SOURCE
+resume
+echo "VARIABLE-BEHIND-NOT-PARSED=$?sim_status"
+endreply RESUME-NOT-PARSED
+
+* --- 3: no circuit -----------------------------------------------------
+remcirc
+remcirc
+resume
+echo "VARIABLE-BEHIND-NO-CIRCUIT=$?sim_status"
+endreply RESUME-NO-CIRCUIT
+
+quit 0
+.endc
+.end

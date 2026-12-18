@@ -9,7 +9,10 @@
 *   rebin_version      alter of w or l finds the model bin or changes nothing
 *   opvmax_version     .option opvmax, and an interrupt ends a running op
 *
-* Each is 1. doc/claude/specs/pipe-server.md names when a number goes up.
+* server_version is 2: from 2 on endreply counts a resume or a step that
+* left the run short of its end, and both write $sim_status
+* (doc/codex/issues/0129). The others are 1.
+* doc/claude/specs/pipe-server.md names when a number goes up.
 v1 a 0 1
 r1 a 0 1k
 .control

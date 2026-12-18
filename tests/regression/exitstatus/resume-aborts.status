@@ -1,0 +1,4 @@
+# The control section ends behind a resume that aborted, with $sim_status
+# at 1: the run fails as it does behind a tran that aborted. It ended with
+# 0 while resume left the variable alone.
+1

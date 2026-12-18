@@ -436,6 +436,27 @@ Three properties, each measured:
    failure", not "an analysis produced data" — for the second question you
    still have to ask the rawfile.
 
+**Behind `resume` the guard needs this build.** A transient that `stop` has
+stopped and `resume` continues is one analysis given in several commands.
+From `doc/codex/issues/0129` on, `resume` writes `$sim_status` the way `tran`
+does: 1 behind a part that was aborted, 0 behind one that was stopped again or
+ran to the end. An executable that does so prints `capability.pipe-server=2`
+(or more) under `ngspice --features`, and `$server_version` is 2 in a run; with
+1, or without the line, it does not. On stock `ngspice-45.2`, and on this
+branch before that issue,
+`resume` leaves the variable alone — measured: a run whose resumed part ended
+with `simulation aborted` reads the 0 of the `tran` that was stopped, and the
+batch run exits 0. Property 1 applies to it as well: read the variable after
+the `resume` and before anything else writes it, and never give another
+`resume` after one that left it at 1. A `resume` with nothing to continue —
+after an aborted part, or after a transient that ran to its end — starts the
+deck's own run instead (`Note: run starting`), which writes the variable
+again; in a batch run of a deck with no analysis card that run does nothing
+and writes 0, which is property 3. A loop that continues only while the run
+has reached the row count of its `stop after` is safe as it stands: an aborted
+part never has those rows, so the loop ends there and a guard behind it reads
+the 1 (`tests/regression/exitstatus/resume-loop-aborts.cir`).
+
 And **rc=1 does not mean nothing was written**, which is the trap on the other
 side. A deck whose analysis lives only in a `.control` block exits 1 when the
 run fails and still leaves a 570-byte constants file on disk, because the

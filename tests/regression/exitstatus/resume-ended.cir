@@ -1,0 +1,45 @@
+* a resume behind a transient that has reached its end starts the run of the deck, which has none: the lines and $sim_status are as they were
+*
+* 'resume' with no run in progress is 'run' ('Note: run starting'). The
+* loop of resume-loop.cir gives such a 'resume' whenever the run reaches
+* its end with the rows of the target: it raises the target, sets the stop
+* and gives 'resume' on a transient that is over, and leaves in its next
+* round. In a batch run of a deck without an analysis card that 'run' has
+* nothing to do and leaves $sim_status at 0, and 'endreply' does not count
+* it.
+*
+* 'resume' says how it ended as 'tran' does (doc/codex/issues/0129), and
+* this is the place where that changes nothing: the 'run' in it has always
+* said it for itself. A 'resume' that left 1 here would fire the guard of
+* every deck whose run ends on a target. This deck passed before the
+* change as it passes now.
+*
+* Asserted: status 0, which the end of the batch run takes from
+* $sim_status; behind the 'tran', behind a 'resume' and behind a 'resume'
+* with a stop set that no run reaches, each time $sim_status 0, the 137
+* rows of the transient and a command that is not counted; and the
+* standard error is the note of each of the two 'resume' and nothing else
+* (resume-ended.err).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+d1 a k dm
+rk k 0 1k
+.model dm d
+.control
+set num_threads=1
+tran 1n 100n
+let const.n = length(time)
+echo "A-TRAN sim_status=$sim_status rows=$&const.n"
+endreply A
+resume
+let const.n = length(time)
+echo "B-RESUME sim_status=$sim_status rows=$&const.n"
+endreply B
+stop after 5000
+resume
+let const.n = length(time)
+echo "C-RESUME sim_status=$sim_status rows=$&const.n"
+endreply C
+.endc
+.end

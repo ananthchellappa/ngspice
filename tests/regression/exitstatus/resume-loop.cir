@@ -1,0 +1,61 @@
+* a transient that is run in parts, 'stop after' and 'resume' in a loop, with the guard on $sim_status behind the loop: every part ends well
+*
+* A program that runs a long transient in parts writes this deck. A stop
+* after a number of rows, the 'tran' line, and a loop: while the run has
+* the rows of its target it was stopped there, so the target is raised,
+* the next stop is set and 'resume' is given; when it has fewer, the run
+* is over and the loop is left. Behind the loop the rows are written and
+* the guard that every analysis gets follows, 'if $sim_status ne 0', 'echo
+* RUN-FAILED', 'quit 1'; then a later analysis, a line that says that the
+* deck came to its end, and 'quit 0'. No status is read between the parts.
+*
+* 'resume' says how it ended as 'tran' does (doc/codex/issues/0129). This
+* deck is the one for which that changes nothing: each of its parts is
+* stopped or runs to the end, none aborts. It is the control of
+* resume-loop-aborts.cir and resume-aborts.cir, and it passed before
+* 'resume' wrote $sim_status as it passes now.
+*
+* The run has 137 rows and is stopped after 40, 80 and 120 of them: four
+* parts.
+*
+* Asserted: status 0, from the 'quit 0'; the guard does not fire; the
+* line of each stop, the line behind the guard with $sim_status 0, the
+* rows and the last time of the run, and the line at the end; the file
+* has the 137 rows; and the standard error is the lines of the three
+* stops and nothing else (resume-loop.err).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+d1 a k dm
+rk k 0 1k
+.model dm d
+.control
+set num_threads=1
+set cktgt = 40
+let ckdone = 0
+stop after $cktgt
+tran 1n 100n
+while ckdone = 0
+  if length(v(a)) >= $cktgt
+    echo "CHECKPOINT rows=$cktgt"
+    let const.cknext = $cktgt + 40
+    set cktgt = "$&const.cknext"
+    stop after $cktgt
+    resume
+  else
+    let ckdone = 1
+  end
+end
+write resume-loop.raw
+if $sim_status ne 0
+  echo RUN-FAILED
+  quit 1
+end
+let const.n = length(time)
+let const.tlast = time[length(time) - 1]
+echo "LOOP-ENDED sim_status=$sim_status rows=$&const.n last=$&const.tlast"
+op
+echo "RUN-COMPLETE sim_status=$sim_status"
+quit 0
+.endc
+.end

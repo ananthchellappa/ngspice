@@ -585,6 +585,32 @@ Ngspice-47, June ??, 2026
       the first card only, and a .pss card behind a .tran card has
       another result than the .pss alone.
       doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md
+    + resume says how it ended, as tran and run do. Behind a resume
+      whose part of the run was aborted sim_status was still the 0 of
+      the tran that had been stopped, endreply did not count the
+      command, and a batch run whose control section ended there
+      ended with status 0: a deck that runs a transient in parts,
+      stop after and resume in a loop, with the guard "if $sim_status
+      ne 0" behind the loop took such a run for one that had reached
+      its end. sim_status is now 1 behind a resume that was aborted
+      and 0 behind one that was stopped again or reached the end, and
+      the batch run ends with status 1. endreply counts a resume that
+      was aborted, stopped again or not begun (no circuit, a circuit
+      that is not parsed, the file of the run cannot be opened), as
+      it counts a tran in each of these. step is resume for a number
+      of time points and has the same. A deck whose parts all end
+      well has the output and the status it had, and a resume behind
+      a transient that has reached its end is as it was: it starts
+      the run of the deck, and with no analysis card in a batch run
+      that leaves 0. The variable is to be read before the next
+      resume or analysis writes it: a resume behind a run that was
+      aborted starts the run of the deck as well. A line of resume or
+      of step that has a word too many is not run and leaves
+      sim_status at 1, as such a line of run does. server_version, and
+      capability.pipe-server of ngspice --features, are 2 where they
+      were 1, for a program that has to know whether resume says how
+      it ended. Upstream ngspice 45.2 leaves the 0.
+      doc/codex/issues/0129-a-resume-that-fails-leaves-sim-status-at-0.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

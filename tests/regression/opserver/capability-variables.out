@@ -4,7 +4,7 @@ Note: No compatibility mode selected!
 
 Circuit: * opserver: the variables that say which of the features this ngspice has
 
-opsrvchk server_version is 1
+opsrvchk server_version is 2
 opsrvchk safereset_version is 1
 opsrvchk savedeck_version is 1
 opsrvchk rebin_version is 1

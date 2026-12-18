@@ -1,0 +1,15 @@
+# The driver deletes each path before the run: its own capture of the
+# standard output, which the run writes anew, and the file that the deck
+# writes behind its loop.
+#
+# The three stops, each with the rows of its target.
+grep resume-loop.stdout ^CHECKPOINT rows=40$
+grep resume-loop.stdout ^CHECKPOINT rows=80$
+grep resume-loop.stdout ^CHECKPOINT rows=120$
+# The line behind the guard: $sim_status is 0 and the run has its 137
+# rows, the last at the end of the run.
+grep resume-loop.stdout ^LOOP-ENDED sim_status=0 rows=137 last=1E-07$
+# The analysis behind the guard ran, and the deck came to its end.
+grep resume-loop.stdout ^RUN-COMPLETE sim_status=0$
+# The rows that the deck wrote behind the loop.
+grep resume-loop.raw ^No. Points: 137

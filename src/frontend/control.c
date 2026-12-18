@@ -186,10 +186,10 @@ com_endreply(wordlist *wl)
 /* A line that has fewer words behind the name of its command than the
  * command takes, or more, is not run. That is an error: it is said as one,
  * with the command, the number of words and the bound, and counted as one.
- * Where the command starts an analysis the line leaves $sim_status as an
- * analysis that failed does (sim_refused()), so what reads it, the end of
- * a batch run among them, does not take the analysis before for this
- * one. */
+ * Where the command starts an analysis, or goes on with one that was
+ * stopped, the line leaves $sim_status as an analysis that failed does
+ * (sim_refused()), so what reads it, the end of a batch run among them,
+ * does not take the analysis before for this one. */
 static void
 refuse(const struct comm *command, const char *name, int nargs)
 {

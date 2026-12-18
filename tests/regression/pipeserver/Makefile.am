@@ -34,11 +34,24 @@
 ## the plot of the values at those times is reached with
 ## 'setplot $infotimes_plot'. A line without a list behind it leaves no
 ## such variable. doc/claude/specs/tran-infotimes.md, section 5.
+##
+## serve-resume.srv is 'resume', and 'step', which is 'resume' for a number
+## of time points: the line of 'endreply' and $sim_status behind each way
+## in which the command ends. It is counted where the run is not at its
+## end behind it, as 'tran' is: stopped again, aborted, not begun because
+## no circuit is loaded; and $sim_status is 1 behind a part that aborted
+## and 0 behind one that was stopped or ran to the end, also where a line
+## of an analysis that is not run had left 1 in between. With no run to go
+## on with it starts the run of the deck, which here has no analysis: that
+## was counted, and left 1, before. A line of 'resume' or of 'step' with a
+## word too many is not run and leaves 1, as such a line of 'run'.
+## doc/codex/issues/0129; the exit status of a batch run is in
+## tests/regression/exitstatus, resume-*.cir.
 
 TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-fatal.srv serve-watch.srv serve-savedeck.srv pipe-noterm.srv \
 	serve-fatal-binmodel.srv serve-accuracy.srv serve-longline.srv \
-	serve-infotimes.srv
+	serve-infotimes.srv serve-resume.srv
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_server.sh $(top_builddir)/src/ngspice
 
@@ -47,7 +60,7 @@ EXTRA_DIST = \
 	serve-basic.out serve-eof.out serve-errors.out serve-circuit.out \
 	serve-fatal.out serve-watch.out serve-watch.watch \
 	serve-savedeck.out serve-fatal-binmodel.out serve-longline.out \
-	serve-infotimes.out \
+	serve-infotimes.out serve-resume.out \
 	pipe-noterm.flags pipe-noterm.lines \
 	serve-accuracy.lines
 
