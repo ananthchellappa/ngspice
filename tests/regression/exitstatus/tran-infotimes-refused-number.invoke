@@ -1,0 +1,3 @@
+# A transient that ran would write this file; tran-infotimes-refused-number.files
+# asserts that it is not there.
+flags -r tran-infotimes-refused-number.raw

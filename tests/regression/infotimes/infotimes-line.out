@@ -1,0 +1,12 @@
+INFO: again: two runs of one line have the same rows
+INFO: other: a run with a smaller step has more rows
+INFO: brackets: the run is the one without the word
+INFO: bare: the run is the one without the word
+INFO: commas: the run is the one without the word
+INFO: commas and no blank: the run is the one without the word
+INFO: numbers: the run is the one without the word
+INFO: order: the run is the one without the word
+INFO: capitals: the run is the one without the word
+INFO: one capital: the run is the one without the word
+INFO: twice: the run is the one without the word
+INFO: success

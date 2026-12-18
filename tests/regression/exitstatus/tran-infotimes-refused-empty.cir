@@ -1,0 +1,26 @@
+* the word infotimes with '=' and nothing behind it, at the end of the .tran card
+*
+* A transient analysis can be given a list of times, infotimes=[t1 t2 ...]
+* (tests/regression/infotimes/infotimes-card.cir,
+* doc/claude/specs/tran-infotimes.md). The card and the 'tran' line are
+* read by the same code. A program that writes the card from the fields
+* of a form writes the word with its '=' and no value when the field is
+* empty. That is a list that cannot be read: an error that names what is
+* wrong, and a batch run ends with a status that is not 0. The '=' is
+* left alone by the reader of the deck, which puts braces around what
+* stands behind an '=' elsewhere, so the reason is the one of the card
+* reader and not an error of numparam.
+*
+* Asserted: status 1; on the standard error the reason, "infotimes has no
+* values" (tran-infotimes-refused-empty.files reads the capture of the
+* driver); and no rawfile, which a transient that ran would have written
+* (tran-infotimes-refused-empty.invoke asks for one with -r).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+.tran 1n 100n infotimes=
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

@@ -1784,13 +1784,18 @@ void com_snload(wordlist *wl)
         _foo(lname, TRANan, -1);
         /* The job is as the build that wrote the snapshot had it: it gets
            the size of this build. A schedule of the temperature is not in
-           the snapshot, so the run goes on without one. The temperature
+           the snapshot, so the run goes on without one, and neither are
+           the times of infotimes: the snapshot has the address that
+           their vector had in the run that wrote it, and a snapshot of
+           a build without the word has nothing there. The temperature
            that the run had is kept: where it is not that of the circuit,
            the run steps to the circuit's when it goes on, and says so
            (DCtran()). */
         lname = TREALLOC(TRANan, lname, 1);
         lname->TRANtempPairs = 0;
         lname->TRANtempVec = NULL;
+        lname->TRANinfoCount = 0;
+        lname->TRANinfoTimes = NULL;
         lname->TRANtemp = ckt->CKTtemp;
         ft_curckt->ci_curTask->jobs = (JOB *)lname;
     }

@@ -1,0 +1,323 @@
+regression test infotimes-line.cir, the word infotimes on the tran line: a list that can be read leaves the run as it is
+
+* A transient analysis can be given a list of times,
+*     tran 1n 100n infotimes=[10n 25n 80n]
+* (doc/claude/specs/tran-infotimes.md). The word is read, checked and kept
+* in the job, and the run does not use it yet: a line with a list that
+* can be read gives the run of the line without the word, row by row.
+*
+* The circuit: a pulse of 1 V behind 1 kOhm on 10 pF. It has no device
+* that is not linear, so two runs of one line have the same rows to the
+* last digit.
+*
+* On 'tran' lines of the control section, each against the run of
+* 'tran 1n 100n':
+*   again     the line without the word a second time: the same rows,
+*             which is what the comparison rests on
+*   other     the line with a step of at most 0.5 ns: more rows, so the
+*             comparison can tell two runs apart
+*   brackets  infotimes=[10n 25n 80n]
+*   bare      infotimes=10n 25n 80n: the brackets are not required
+*   commas    infotimes=[10n, 25n, 80n,] and infotimes=10n,25n,80n
+*   numbers   a value is a number as a card has one: an exponent, a scale
+*             factor with a unit behind it, a sign, a point
+*   order     the values need not rise, and one may stand twice
+*   capitals  INFOTIMES and InfoTimes. The reader of a deck makes the
+*             lines of a control section lower case, a 'tran' line among
+*             them and a 'setcs' line not, so the word comes from a
+*             variable that 'setcs' has set: it reaches the reader of the
+*             line as it is typed at the prompt
+*   twice     the word given twice: the last one counts, so a first list
+*             that could not be kept, with a value that is not finite,
+*             does not stop the line
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows0 = -1
+let ref = 0
+let rows = -1
+let diff = 1
+
+* --- the run without the word
+tran 1n 100n
+let const.rows0 = length(time)
+let const.ref = v(out)
+if not (const.rows0 > 100)
+  echo "ERROR: the run without the word has $&const.rows0 rows, expected more than 100"
+  let const.fails = const.fails + 1
+end
+
+* --- again
+set before = "$curplot"
+tran 1n 100n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: again: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: again: $&const.rows rows and a difference of $&const.diff from the first run of the same line, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: again: two runs of one line have the same rows"
+  end
+end
+
+* --- other
+set before = "$curplot"
+tran 1n 100n 0 0.5n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: other: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  if not (const.rows > const.rows0)
+    echo "ERROR: other: a step of at most 0.5 ns gives $&const.rows rows, the run without it $&const.rows0"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: other: a run with a smaller step has more rows"
+  end
+end
+
+* --- brackets
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n 80n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: brackets: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: brackets: $&const.rows rows and a difference of $&const.diff from the run without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: brackets: the run is the one without the word"
+  end
+end
+
+* --- bare
+set before = "$curplot"
+tran 1n 100n infotimes=10n 25n 80n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: bare: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: bare: $&const.rows rows and a difference of $&const.diff from the run without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: bare: the run is the one without the word"
+  end
+end
+
+* --- commas
+set before = "$curplot"
+tran 1n 100n infotimes=[10n, 25n, 80n,]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: commas: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: commas: $&const.rows rows and a difference of $&const.diff from the run without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: commas: the run is the one without the word"
+  end
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=10n,25n,80n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: commas and no blank: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: commas and no blank: $&const.rows rows and a difference of $&const.diff from the run without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: commas and no blank: the run is the one without the word"
+  end
+end
+
+* --- numbers
+set before = "$curplot"
+tran 1n 100n infotimes=[1e-8 25ns 0.08u +5n 4.e-8 .06u]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: numbers: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: numbers: $&const.rows rows and a difference of $&const.diff from the run without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: numbers: the run is the one without the word"
+  end
+end
+
+* --- order
+set before = "$curplot"
+tran 1n 100n infotimes=[80n 10n 25n 10n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: order: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: order: $&const.rows rows and a difference of $&const.diff from the run without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: order: the run is the one without the word"
+  end
+end
+
+* --- capitals
+setcs big = "INFOTIMES"
+set before = "$curplot"
+tran 1n 100n $big=[10n 25n 80n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: capitals: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: capitals: $&const.rows rows and a difference of $&const.diff from the run without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: capitals: the run is the one without the word"
+  end
+end
+
+setcs mixed = "InfoTimes"
+set before = "$curplot"
+tran 1n 100n $mixed=10n 25n 80n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: one capital: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: one capital: $&const.rows rows and a difference of $&const.diff from the run without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: one capital: the run is the one without the word"
+  end
+end
+
+* --- twice
+set before = "$curplot"
+tran 1n 100n infotimes=[1e999] infotimes=[10n 25n 80n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: twice: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: twice: $&const.rows rows and a difference of $&const.diff from the run without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: twice: the run is the one without the word"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

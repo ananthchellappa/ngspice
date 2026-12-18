@@ -1,0 +1,154 @@
+* a list behind infotimes with times that the run does not reach, on the tran line: one warning for the line, and the run goes on
+*
+* A transient analysis can be given a list of times, infotimes=[t1 t2 ...]
+* (tests/regression/infotimes/infotimes-outside.cir,
+* doc/claude/specs/tran-infotimes.md). A program that writes the line for
+* its user may write a time that the run does not reach. That is no
+* error: the time is dropped, the run goes on, and the line gets one
+* warning, whatever the number of such times. It names how many of the
+* times of the list are dropped and the first of them as they are
+* written. A time is outside the run when it is below 0, when it is
+* behind tstop, and when it is 0 on a line with 'uic', which does not
+* solve the instant 0. The lines, each a 'tran' line of the control
+* section, the first eight to 100 ns:
+*   1  one of three times is below 0
+*   2  one of four is behind tstop
+*   3  0 on a line with 'uic' before the list
+*   4  0 on a line with 'uic' behind the list
+*   5  three of five, of two kinds: one warning, with the first of the
+*      three
+*   6  both of two: the line has no list left, and runs
+* and two lines that get no warning:
+*   7  0 on a line without 'uic', tstop itself, and a time before tstart
+*      are in the run
+*   8  the word given twice, the first list with a time below 0: the last
+*      one counts
+* and tstop in another spelling than that of the line. 100n and 1e-7 are
+* one time, but the number that is read from the one differs from that of
+* the other in its last digit, and is the larger one. A time that is
+* tstop to twelve digits is tstop:
+*   9  tstop is 1e-7 and the list has 100n, 0.1u, 1e-7 and a time that is
+*      behind it in its fourteenth digit: each is tstop, which is in the
+*      run, and the line gets no warning
+*  10  tstop is 1u and the list has 1000n and 1.00001u: the first is
+*      tstop, and the second is behind it and is dropped
+*
+* Asserted: each of the ten lines leaves a plot, so the status is 0; and
+* the standard error is the seven warnings, each once and with its
+* numbers, and nothing else (tran-infotimes-outside.err).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p ic=0.3
+.options noinit
+.control
+set num_threads=1
+let ran = 0
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n -5n 25n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 1: the line with a time below 0 left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n 150n 80n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 2: the line with a time behind tstop left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n uic infotimes=[0 10n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 3: the line with uic and then 0 in the list left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 0 25n] uic
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 4: the line with 0 in the list and then uic left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 200n -3n 25n 150n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 5: the line with three times outside the run left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[150n -5n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 6: the line with every time outside the run left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n 40n infotimes=[0 100n 10n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 7: the line with 0, tstop and a time before tstart left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[-5n] infotimes=[10n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 8: the line with the word given twice left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 1e-7 infotimes=[100n 0.1u 1e-7 100.00000000001n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 9: the line with tstop in several spellings left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 10n 1u infotimes=[1000n 1.00001u]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: 10: the line with tstop and a time just behind it left no plot"
+else
+  let const.ran = const.ran + 1
+end
+
+if const.ran eq 10
+  quit 0
+else
+  echo "ERROR: $&const.ran of the ten lines ran, expected all of them"
+  quit 1
+end
+.endc
+.end

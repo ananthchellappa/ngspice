@@ -63,6 +63,14 @@ TRANsetParm(CKTcircuit *ckt, JOB *anal, int which, IFvalue *value)
     case TRAN_PARAM_STEP:
         job->TRANtempStep = value->rValue;
         break;
+    case TRAN_INFOTIMES:
+        /* The times of infotimes=[...], which the reader of the card has
+           checked and from which it has taken those that the run does not
+           reach (dot_tran()). The job keeps the vector. */
+        tfree(job->TRANinfoTimes);
+        job->TRANinfoTimes = value->v.vec.rVec;
+        job->TRANinfoCount = value->v.numValue;
+        break;
 
     default:
         return(E_BADPARM);
@@ -81,6 +89,8 @@ static IFparm TRANparms[] = {
       "schedule of the temperature: pairs of a time and a temperature" },
     { "param_step", TRAN_PARAM_STEP, IF_SET|IF_REAL,
       "step of a schedule that follows the line between its pairs" },
+    { "infotimes",  TRAN_INFOTIMES, IF_SET|IF_REALVEC,
+      "times at which the values of the devices are kept" },
 };
 
 SPICEanalysis TRANinfo  = {

@@ -1,0 +1,23 @@
+# The driver deletes the path before the run: it is its own capture of the
+# standard error of the run, which the run writes anew.
+#
+# The reason of each of the thirteen lines, in the words of
+# doc/claude/specs/tran-infotimes.md. A reason ends its line: the '$' holds
+# that nothing stands behind it. The first three lines have one reason.
+# Which line has which reason, and that it has no second one, is held by
+# tran-infotimes-refused-line.err, the whole of the standard error.
+grep tran-infotimes-refused-line.stderr infotimes has no values: it takes the times at which the values of the devices are kept$
+grep tran-infotimes-refused-line.stderr infotimes has a value that is no number: abc, value 2$
+grep tran-infotimes-refused-line.stderr infotimes has a value that is no number: 0x55, value 1$
+# 1d-3: the sign begins the next value, so the value that is no number is
+# 1d, at the place where 1d-3 is written
+grep tran-infotimes-refused-line.stderr infotimes has a value that is no number: 1d, value 3$
+grep tran-infotimes-refused-line.stderr infotimes has an empty value between two commas: value 2$
+# the first value that is not finite is the one that is named
+grep tran-infotimes-refused-line.stderr infotimes has a time that is not finite: inf s$
+grep tran-infotimes-refused-line.stderr infotimes has a time that is not finite: -inf s$
+# which reason, where several apply
+grep tran-infotimes-refused-line.stderr infotimes has a value that is no number: 4k7, value 2$
+grep tran-infotimes-refused-line.stderr param=temp needs param_vec
+grep tran-infotimes-refused-line.stderr unknown parameter on .tran
+grep tran-infotimes-refused-line.stderr infotimes has a value that is no number: 1\.\.2, value 2$

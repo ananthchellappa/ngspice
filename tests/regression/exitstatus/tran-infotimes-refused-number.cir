@@ -1,0 +1,20 @@
+* a value behind infotimes that is no number, on the .tran card: 0x55 is not 0
+*
+* As tran-infotimes-refused-empty.cir, for a value of the list that is no
+* number as a card has one (doc/claude/specs/tran-temperature.md, section
+* 4.1): 0x55 only begins like one. The reason names the value and its
+* place in the list.
+*
+* Asserted: status 1; on the standard error the reason, with the value
+* and its place (tran-infotimes-refused-number.files reads the capture of
+* the driver); and no rawfile, which a transient that ran would have
+* written (tran-infotimes-refused-number.invoke asks for one with -r).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+.tran 1n 100n infotimes=[10n 0x55]
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

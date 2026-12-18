@@ -1,0 +1,22 @@
+* the word infotimes with '=' and no value before uic, on the .tran card
+*
+* As tran-infotimes-refused-empty.cir, for a card on which 'uic' stands
+* behind the word that has no value. 'uic' is a word of the card, at
+* which a list ends, and no value: the reader of the deck leaves it as it
+* is behind the '=' of infotimes. In braces numparam would look for a
+* parameter of that name and end the run with 'Undefined parameter
+* [uic]', which names no word of the card that the user can mend.
+*
+* Asserted: status 1; on the standard error the reason, "infotimes has no
+* values" (tran-infotimes-refused-empty-uic.files reads the capture of
+* the driver); and no rawfile, which a transient that ran would have
+* written (tran-infotimes-refused-empty-uic.invoke asks for one with -r).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+.tran 1n 100n infotimes= uic
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

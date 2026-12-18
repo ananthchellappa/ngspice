@@ -1,0 +1,428 @@
+regression test infotimes-words.cir, the word infotimes beside the other words of a transient: uic, a schedule of the temperature, tstart
+
+* As infotimes-line.cir, for a line or a card that has other words too
+* (doc/claude/specs/tran-infotimes.md). The word may stand before or
+* behind 'uic' and before, between or behind the words of a schedule of
+* the temperature (doc/claude/specs/tran-temperature.md); a list without
+* brackets ends at the next word of the line, and so does the list of
+* param_vec at this word. Each line gives the run of the same line
+* without the word, row by row.
+*
+* The circuit: a pulse of 1 V behind a resistor of 1 kOhm with tc1 = 1m
+* on 10 pF, which starts near 0.3 V with 'uic' and at 0 V without it;
+* v = temper is at t. Nothing in it is not linear.
+*
+* The deck has four .tran cards, all with 'uic' and a step to 85 degrees
+* at 50 ns. 'run' makes the card that stands last first:
+*   tran1  the card without the word
+*   tran2  the card without the word once more, which the two below are
+*          held against: the first transient of a 'run' has other rows
+*          than those behind it, with the word and without it
+*   tran3  card behind  the word behind a param_vec without brackets
+*   tran4  card before  the word before 'uic' and the schedule
+* Then on 'tran' lines of the control section, each against the line
+* without the word that stands before it:
+*   uic       the word behind 'uic', and before it without brackets
+*   schedule  the word behind, before and between the words of a schedule
+*             with brackets, and without brackets before each of param,
+*             param_vec and param_step and behind param_vec; behind
+*             param_vec in capitals too, which a variable that 'setcs'
+*             has set brings to the line as they are typed at the prompt
+*   both      'uic' and a schedule, the word in the middle
+*   tstart    a line with tstart at 40 ns and a value of the list before
+*             it, which is allowed
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k tc1=1m
+c1 out 0 10p ic=0.3
+b1 t 0 v = temper
+
+.tran 1n 100n infotimes=[10n 25n] uic param=temp param_vec=[0 27 50n 85]
+.tran 1n 100n uic param=temp param_vec=0 27 50n 85 infotimes=10n 25n
+.tran 1n 100n uic param=temp param_vec=[0 27 50n 85]
+.tran 1n 100n uic param=temp param_vec=[0 27 50n 85]
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows0 = -1
+let ref = 0
+let reft = 0
+let rows = -1
+let diff = 1
+
+* --- the cards
+run
+let const.rows0 = length(tran2.time)
+if not (const.rows0 > 100)
+  echo "ERROR: the second card without the word has $&const.rows0 rows, expected more than 100"
+  let const.fails = const.fails + 1
+end
+foreach p tran3 tran4
+  setplot $p
+  set same = 1
+  strcmp same "$curplot" "$p"
+  if $same eq 0
+    let const.rows = -1
+    let const.rows = length(time)
+    let const.diff = 1
+    if const.rows eq const.rows0
+      let const.diff = vecmax(abs(v(out) - tran2.v(out))) + vecmax(abs(v(t) - tran2.v(t)))
+    end
+    if not (const.rows eq const.rows0 and const.diff eq 0)
+      echo "ERROR: card $p: $&const.rows rows and a difference of $&const.diff from the card without the word, which has $&const.rows0 rows"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: card $p: the run is the one of the card without the word"
+    end
+  else
+    echo "ERROR: card $p: 'run' left no such plot"
+    let const.fails = const.fails + 1
+  end
+end
+* the step of the schedule is in the rows that are compared
+setplot tran2
+let const.diff = 1
+let const.diff = abs(v(t)[0] - 27) + abs(v(t)[length(v(t)) - 1] - 85)
+if not (const.diff < 1e-9)
+  echo "ERROR: the second card without the word is off by $&const.diff together from 27 degrees in its first row and 85 in its last"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: the cards step from 27 to 85 degrees"
+end
+
+* --- uic: the line without the word
+let const.rows0 = -1
+tran 1n 100n uic
+let const.rows0 = length(time)
+let const.ref = v(out)
+let const.reft = v(t)
+let const.diff = 1
+let const.diff = abs(v(out)[0] - 0.3)
+if not (const.rows0 > 100 and const.diff < 1e-3)
+  echo "ERROR: uic: the line without the word has $&const.rows0 rows and out is $&const.diff away from 0.3 V in the first, expected less than 1 mV"
+  let const.fails = const.fails + 1
+end
+
+set before = "$curplot"
+tran 1n 100n uic infotimes=[10n 25n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: uic, behind: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: uic, behind: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: uic, behind: the run is the one without the word"
+  end
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=10n 25n uic
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: uic, before: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: uic, before: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: uic, before: the run is the one without the word"
+  end
+end
+
+* --- schedule: the line without the word
+let const.rows0 = -1
+tran 1n 100n param=temp param_vec=[0 27 50n 85] param_step=10n
+let const.rows0 = length(time)
+let const.ref = v(out)
+let const.reft = v(t)
+let const.diff = 1
+let const.diff = abs(v(t)[0] - 27) + abs(v(t)[length(v(t)) - 1] - 85)
+if not (const.rows0 > 100 and const.diff < 1e-9)
+  echo "ERROR: schedule: the line without the word has $&const.rows0 rows and is off by $&const.diff together from 27 degrees in its first row and 85 in its last"
+  let const.fails = const.fails + 1
+end
+
+set before = "$curplot"
+tran 1n 100n param=temp param_vec=[0 27 50n 85] param_step=10n infotimes=[10n 25n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: schedule, behind: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: schedule, behind: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: schedule, behind: the run is the one without the word"
+  end
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n] param=temp param_vec=[0 27 50n 85] param_step=10n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: schedule, before: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: schedule, before: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: schedule, before: the run is the one without the word"
+  end
+end
+
+set before = "$curplot"
+tran 1n 100n param=temp infotimes=[10n 25n] param_vec=[0 27 50n 85] param_step=10n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: schedule, between: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: schedule, between: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: schedule, between: the run is the one without the word"
+  end
+end
+
+* without brackets a list ends at the next word: before param, before
+* param_vec, before param_step, and the list of param_vec at this word
+set before = "$curplot"
+tran 1n 100n infotimes=10n 25n param=temp param_vec=[0 27 50n 85] param_step=10n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: schedule, bare before param: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: schedule, bare before param: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: schedule, bare before param: the run is the one without the word"
+  end
+end
+
+set before = "$curplot"
+tran 1n 100n param=temp infotimes=10n 25n param_vec=[0 27 50n 85] param_step=10n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: schedule, bare before param_vec: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: schedule, bare before param_vec: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: schedule, bare before param_vec: the run is the one without the word"
+  end
+end
+
+set before = "$curplot"
+tran 1n 100n param=temp param_vec=[0 27 50n 85] infotimes=10n 25n param_step=10n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: schedule, bare before param_step: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: schedule, bare before param_step: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: schedule, bare before param_step: the run is the one without the word"
+  end
+end
+
+set before = "$curplot"
+tran 1n 100n param_step=10n param=temp param_vec=0 27 50n 85 infotimes=10n 25n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: schedule, behind a bare param_vec: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: schedule, behind a bare param_vec: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: schedule, behind a bare param_vec: the run is the one without the word"
+  end
+end
+
+setcs big = "INFOTIMES"
+set before = "$curplot"
+tran 1n 100n param_step=10n param=temp param_vec=0 27 50n 85 $big=10n 25n
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: schedule, capitals behind a bare param_vec: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: schedule, capitals behind a bare param_vec: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: schedule, capitals behind a bare param_vec: the run is the one without the word"
+  end
+end
+
+* --- both: the line without the word
+let const.rows0 = -1
+tran 1n 100n uic param=temp param_vec=[0 27 50n 85]
+let const.rows0 = length(time)
+let const.ref = v(out)
+let const.reft = v(t)
+if not (const.rows0 > 100)
+  echo "ERROR: both: the line without the word has $&const.rows0 rows, expected more than 100"
+  let const.fails = const.fails + 1
+end
+
+set before = "$curplot"
+tran 1n 100n param=temp infotimes=10n 25n uic param_vec=[0 27 50n 85]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: both: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: both: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: both: the run is the one without the word"
+  end
+end
+
+* --- tstart: the line without the word
+let const.rows0 = -1
+tran 1n 100n 40n
+let const.rows0 = length(time)
+let const.ref = v(out)
+let const.reft = v(t)
+if not (const.rows0 > 50)
+  echo "ERROR: tstart: the line without the word has $&const.rows0 rows, expected more than 50"
+  let const.fails = const.fails + 1
+end
+
+set before = "$curplot"
+tran 1n 100n 40n infotimes=[10n 60n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: tstart: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.reft))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: tstart: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: tstart: the run is the one without the word"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

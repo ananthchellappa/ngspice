@@ -1,0 +1,21 @@
+* a list behind infotimes with times that the run does not reach, on the .tran card: one warning, and the batch run goes on
+*
+* As tran-infotimes-outside.cir, for the .tran card of a deck in a batch
+* run: two of the three times of the list are outside the run, one below
+* 0 and one behind tstop. A deck that a program has written for its user
+* must not end the run for that.
+*
+* Asserted: status 0; the rawfile of the transient, which
+* tran-infotimes-outside-card.invoke asks for with -r, is written
+* (tran-infotimes-outside-card.files); and the standard error is the one
+* warning, once, with its numbers, and nothing else
+* (tran-infotimes-outside-card.err).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+.tran 1n 100n infotimes=[10n -5n 150n]
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

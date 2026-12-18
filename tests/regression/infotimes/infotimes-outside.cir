@@ -1,0 +1,208 @@
+regression test infotimes-outside.cir, a list behind infotimes with values that the run does not reach: the run goes on
+
+* A program that writes the line of a transient for its user, such as a
+* schematic editor, may write a value into the list that the run does not
+* reach (doc/claude/specs/tran-infotimes.md): one below 0, one behind
+* tstop, or 0 on a line with 'uic', which does not solve the instant 0.
+* That is no error. Such a value is dropped with one warning for the
+* line, and the run goes on: it is the run of the line without the word,
+* row by row. The warning is on the standard error and is held by
+* tests/regression/exitstatus/tran-infotimes-outside.cir.
+*
+* The circuit is the one of infotimes-line.cir, with about 0.3 V on the
+* capacitor under 'uic'.
+*
+* The deck has four .tran cards. 'run' makes the card that stands last
+* first:
+*   tran1  the card without the word
+*   tran2  the card without the word once more, which the two below are
+*          held against: the first transient of a 'run' has other rows
+*          than those behind it, with the word and without it
+*   tran3  card all   every value of the list is outside the run
+*   tran4  card some  two of four values are outside the run
+* Then on 'tran' lines of the control section, each against the line
+* without the word that stands before it:
+*   some      two of four values are outside the run
+*   all       every value is outside the run
+*   uic       0 on a line with 'uic', which stands before the list and
+*             behind it; the second list has nothing else
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p ic=0.3
+
+.tran 1n 100n infotimes=[-5n 10n 150n 25n]
+.tran 1n 100n infotimes=[150n -5n]
+.tran 1n 100n
+.tran 1n 100n
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows0 = -1
+let ref = 0
+let rows = -1
+let diff = 1
+
+* --- the cards
+run
+let const.rows0 = length(tran2.time)
+if not (const.rows0 > 100)
+  echo "ERROR: the second card without the word has $&const.rows0 rows, expected more than 100"
+  let const.fails = const.fails + 1
+end
+foreach p tran3 tran4
+  setplot $p
+  set same = 1
+  strcmp same "$curplot" "$p"
+  if $same eq 0
+    let const.rows = -1
+    let const.rows = length(time)
+    let const.diff = 1
+    if const.rows eq const.rows0
+      let const.diff = vecmax(abs(v(out) - tran2.v(out)))
+    end
+    if not (const.rows eq const.rows0 and const.diff eq 0)
+      echo "ERROR: card $p: $&const.rows rows and a difference of $&const.diff from the card without the word, which has $&const.rows0 rows"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: card $p: the run is the one of the card without the word"
+    end
+  else
+    echo "ERROR: card $p: 'run' left no such plot"
+    let const.fails = const.fails + 1
+  end
+end
+
+* --- the line without the word
+let const.rows0 = -1
+tran 1n 100n
+let const.rows0 = length(time)
+let const.ref = v(out)
+if not (const.rows0 > 100)
+  echo "ERROR: the line without the word has $&const.rows0 rows, expected more than 100"
+  let const.fails = const.fails + 1
+end
+
+* --- some
+set before = "$curplot"
+tran 1n 100n infotimes=[-5n 10n 150n 25n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: some: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: some: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: some: the run is the one without the word"
+  end
+end
+
+* --- all
+set before = "$curplot"
+tran 1n 100n infotimes=[150n -5n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: all: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: all: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: all: the run is the one without the word"
+  end
+end
+
+* --- uic: the line without the word
+let const.rows0 = -1
+tran 1n 100n uic
+let const.rows0 = length(time)
+let const.ref = v(out)
+let const.diff = 1
+let const.diff = abs(v(out)[0] - 0.3)
+if not (const.rows0 > 100 and const.diff < 1e-3)
+  echo "ERROR: uic: the line without the word has $&const.rows0 rows and out is $&const.diff away from 0.3 V in the first, expected less than 1 mV"
+  let const.fails = const.fails + 1
+end
+
+set before = "$curplot"
+tran 1n 100n uic infotimes=[0 10n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: uic, behind: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: uic, behind: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: uic, behind: the run is the one without the word"
+  end
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[0] uic
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: uic, before: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: uic, before: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: uic, before: the run is the one without the word"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

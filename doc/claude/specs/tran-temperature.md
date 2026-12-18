@@ -50,7 +50,8 @@ tran 1u 2m uic param=temp param_vec=[1m 85]
   later, the times rising, and a temperature in degrees C above -273.15,
   both finite. The square brackets are accepted and not required: they
   are read as blanks, and the list ends at the next word of the card
-  (`uic`, `param`, `param_vec`, `param_step`) or at its end. Whatever
+  (`uic`, `param`, `param_vec`, `param_step`, and `infotimes`, the word
+  of `tran-infotimes.md`) or at its end. Whatever
   else stands in it has to be a number, section 4.1: a number as a card
   has one, with the scale factors of the card (`1m`, `20u`) and with
   letters behind it as a unit (`1ms`). Blanks or commas separate the
@@ -428,7 +429,7 @@ for its size: `-40` as a time is `param_vec has a time below 0, -40 s`,
 | --- | --- |
 | `src/include/ngspice/trandefs.h` | `TRANan`: the pairs (`TRANtempPairs`, `TRANtempVec`), `TRANtempStep`, and the state of the run, `TRANtemp` (the temperature it has, in K), `TRANtempSeg`, `TRANtempNext` (the update that is next); `TRAN_PARAM_VEC`, `TRAN_PARAM_STEP` |
 | `src/spicelib/analysis/transetp.c` | `TRANsetParm()` takes `param_vec` (the job keeps the vector) and `param_step`; `TRANparms[]` |
-| `src/spicelib/parser/inp2dot.c` | `tran_words()`, called by `dot_tran()` for what stands behind the positional values: the words, the checks of section 4; `sched_value()`, the next value of a list as it is written, and `sched_number()`, the rule of section 4.1 |
+| `src/spicelib/parser/inp2dot.c` | `tran_words()`, called by `dot_tran()` for what stands behind the positional values: the words, the checks of section 4; `sched_list()`, the values of a list, `sched_value()`, the next value of a list as it is written, and `sched_number()`, the rule of section 4.1 |
 | `src/frontend/commands.c`, `src/include/ngspice/cpdefs.h` | the entry of `tran` in the command table takes `NOLIMIT` words |
 | `src/frontend/control.c`, `src/frontend/runcoms.c` | `refuse()`: a line with more or fewer words than its command takes is an error; `sim_refused()` sets `sim_status` to 1 where the command starts an analysis |
 | `src/frontend/inpcom.c` | `inp_fix_param_values()` leaves the word behind `param=` of a `.tran` card as it is; it put braces around it, and numparam looked for a parameter `temp`. It also leaves an `=` of that card alone that has no value behind it |

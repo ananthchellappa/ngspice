@@ -1,0 +1,52 @@
+Error: infotimes has no values: it takes the times at which the values of the devices are kept
+in   .tran 1n 100n infotimes=
+
+tran simulation(s) aborted
+Error: infotimes has no values: it takes the times at which the values of the devices are kept
+in   .tran 1n 100n infotimes=[]
+
+tran simulation(s) aborted
+Error: infotimes has no values: it takes the times at which the values of the devices are kept
+in   .tran 1n 100n infotimes=uic
+
+tran simulation(s) aborted
+Error: infotimes has a value that is no number: abc, value 2
+in   .tran 1n 100n infotimes=[10n abc 25n]
+
+tran simulation(s) aborted
+Error: infotimes has a value that is no number: 0x55, value 1
+in   .tran 1n 100n infotimes=[0x55 10n]
+
+tran simulation(s) aborted
+Error: infotimes has a value that is no number: 1d, value 3
+in   .tran 1n 100n infotimes=[10n 25n 1d-3]
+
+tran simulation(s) aborted
+Error: infotimes has an empty value between two commas: value 2
+in   .tran 1n 100n infotimes=[10n, , 25n]
+
+tran simulation(s) aborted
+Error: infotimes has a time that is not finite: inf s
+in   .tran 1n 100n infotimes=[10n 1e999 25n -1e999]
+
+tran simulation(s) aborted
+Error: infotimes has a time that is not finite: -inf s
+in   .tran 1n 100n infotimes=[-1e999 1e999]
+
+tran simulation(s) aborted
+Error: infotimes has a value that is no number: 4k7, value 2
+in   .tran 1n 100n infotimes=[1e999 4k7]
+
+tran simulation(s) aborted
+Error: param=temp needs param_vec, the pairs of a time and a temperature
+in   .tran 1n 100n infotimes=[] param=temp
+
+tran simulation(s) aborted
+Error:  Error: unknown parameter on .tran - ignored
+in   .tran 1n 100n infotimes=[1e999] uic sweep
+
+tran simulation(s) aborted
+Error: infotimes has a value that is no number: 1..2, value 2
+in   .tran 1n 100n infotimes=[-5n 1..2]
+
+tran simulation(s) aborted

@@ -1,0 +1,3 @@
+# Each of the ten lines runs: the deck ends with 'quit 0'. It ends with
+# 'quit 1' when one of them left no plot.
+0

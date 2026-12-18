@@ -1,0 +1,7 @@
+# The driver deletes each path before the run. The second is its own
+# capture of the standard error of the run, which the run writes anew.
+absent tran-infotimes-refused-finite.raw
+
+# The reason, in the words of doc/claude/specs/tran-infotimes.md, on a
+# line of its own.
+grep tran-infotimes-refused-finite.stderr ^infotimes has a time that is not finite: inf s$

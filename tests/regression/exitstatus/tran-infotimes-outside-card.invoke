@@ -1,0 +1,3 @@
+# The transient writes this file; tran-infotimes-outside-card.files
+# asserts that it is there.
+flags -r tran-infotimes-outside-card.raw

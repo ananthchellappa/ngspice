@@ -6226,6 +6226,16 @@ static void inp_fix_param_values(struct card *c)
                     line = equal_ptr + 1;
                     continue;
                 }
+                /* So is infotimes= with uic behind it: uic is a word of
+                   the card, at which a list ends, and no value. In braces
+                   numparam would look for a parameter of that name. */
+                if (name_end - name == 9 && ciprefix("infotimes", name) &&
+                        ciprefix("uic", beg_of_str) &&
+                        (beg_of_str[3] == '\0' ||
+                                isspace_c(beg_of_str[3]))) {
+                    line = equal_ptr + 1;
+                    continue;
+                }
             }
             /* all cases where no {} have to be put around selected token */
             if (isdigit_c(*beg_of_str) || *beg_of_str == '{' ||

@@ -203,6 +203,30 @@
 ## tran-temp-number-card.cir has 0x55 on the .tran card: status 1, the
 ## reason, and no rawfile.
 ##
+## The tran-infotimes-* decks are the word infotimes of a transient
+## analysis, a list of times (doc/claude/specs/tran-infotimes.md). What a
+## list that can be read does to the run is in tests/regression/infotimes;
+## here is what is said. tran-infotimes-refused-line.cir has the kinds of a
+## list that cannot be read on 'tran' lines of a control section, which
+## goes on behind each: status 0 when none of them left a plot, and the
+## whole of the standard error in its .err, 'Error:' with the one reason
+## of each line and the line behind it, in the order of the lines; the
+## 'grep' of .files reads the reasons once more, one by one. The
+## five other tran-infotimes-refused-* decks have one kind each on the
+## .tran card: status 1, the reason on a line of its own, and no rawfile.
+## -empty and -empty-uic are the word with its '=' and no value, at the end
+## of the card and before 'uic': the reason is the one of the card reader,
+## not an error of numparam. tran-infotimes-outside.cir has lists with
+## times that the run does not reach, which is no error: every line runs,
+## status 0, and the standard error is one warning for each such line and
+## nothing else. Its .err holds the whole of it, so a second warning for a
+## line that has several such times, and a warning for a line that has
+## none, fail it; one of the latter has tstop in another spelling than
+## that of the line, 100n beside 1e-7, which is read as a number that
+## differs in its last digit. tran-infotimes-outside-card.cir is such a
+## list on the .tran card of a batch run: status 0, the rawfile, and the
+## one warning.
+##
 ## The two control-refused-* decks are a line of a control section that
 ## the command reader does not run, because it has more words than its
 ## command takes, or fewer (doc/codex/issues/0124). It is an error that
@@ -231,6 +255,11 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	tran-temp-refused-line.cir tran-temp-refused-more.cir \
 	tran-temp-refused-empty.cir tran-temp-refused-empty-vec.cir \
 	tran-temp-number-line.cir tran-temp-number-card.cir \
+	tran-infotimes-refused-line.cir tran-infotimes-refused-empty.cir \
+	tran-infotimes-refused-empty-uic.cir \
+	tran-infotimes-refused-number.cir tran-infotimes-refused-comma.cir \
+	tran-infotimes-refused-finite.cir \
+	tran-infotimes-outside.cir tran-infotimes-outside-card.cir \
 	control-refused-analysis.cir control-refused-command.cir
 
 # A numerical device, which a build has with --enable-cider.
@@ -341,6 +370,30 @@ EXTRA_DIST = \
 	tran-temp-number-card.status \
 	tran-temp-number-card.invoke \
 	tran-temp-number-card.files \
+	tran-infotimes-refused-line.status \
+	tran-infotimes-refused-line.err \
+	tran-infotimes-refused-line.files \
+	tran-infotimes-refused-empty.status \
+	tran-infotimes-refused-empty.invoke \
+	tran-infotimes-refused-empty.files \
+	tran-infotimes-refused-empty-uic.status \
+	tran-infotimes-refused-empty-uic.invoke \
+	tran-infotimes-refused-empty-uic.files \
+	tran-infotimes-refused-number.status \
+	tran-infotimes-refused-number.invoke \
+	tran-infotimes-refused-number.files \
+	tran-infotimes-refused-comma.status \
+	tran-infotimes-refused-comma.invoke \
+	tran-infotimes-refused-comma.files \
+	tran-infotimes-refused-finite.status \
+	tran-infotimes-refused-finite.invoke \
+	tran-infotimes-refused-finite.files \
+	tran-infotimes-outside.status \
+	tran-infotimes-outside.err \
+	tran-infotimes-outside-card.status \
+	tran-infotimes-outside-card.invoke \
+	tran-infotimes-outside-card.err \
+	tran-infotimes-outside-card.files \
 	control-refused-analysis.status \
 	control-refused-analysis.files \
 	control-refused-command.status \
@@ -455,6 +508,29 @@ CLEANFILES = \
 	tran-temp-number-line.stdout tran-temp-number-line.stderr \
 	tran-temp-number-card.stdout tran-temp-number-card.stderr \
 	tran-temp-number-card.raw \
+	tran-infotimes-refused-line.stdout tran-infotimes-refused-line.stderr \
+	tran-infotimes-refused-line.stderr.filtered \
+	tran-infotimes-refused-line.stderr.expected \
+	tran-infotimes-refused-empty.stdout tran-infotimes-refused-empty.stderr \
+	tran-infotimes-refused-empty.raw \
+	tran-infotimes-refused-empty-uic.stdout \
+	tran-infotimes-refused-empty-uic.stderr \
+	tran-infotimes-refused-empty-uic.raw \
+	tran-infotimes-refused-number.stdout \
+	tran-infotimes-refused-number.stderr \
+	tran-infotimes-refused-number.raw \
+	tran-infotimes-refused-comma.stdout tran-infotimes-refused-comma.stderr \
+	tran-infotimes-refused-comma.raw \
+	tran-infotimes-refused-finite.stdout \
+	tran-infotimes-refused-finite.stderr \
+	tran-infotimes-refused-finite.raw \
+	tran-infotimes-outside.stdout tran-infotimes-outside.stderr \
+	tran-infotimes-outside.stderr.filtered \
+	tran-infotimes-outside.stderr.expected \
+	tran-infotimes-outside-card.stdout tran-infotimes-outside-card.stderr \
+	tran-infotimes-outside-card.stderr.filtered \
+	tran-infotimes-outside-card.stderr.expected \
+	tran-infotimes-outside-card.raw \
 	control-refused-analysis.stdout control-refused-analysis.stderr \
 	control-refused-command.stdout control-refused-command.stderr \
 	mtai_if.cir mtai_bad.cir \

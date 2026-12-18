@@ -1484,6 +1484,7 @@ AC_CONFIG_FILES([Makefile
                  tests/regression/misc/Makefile
                  tests/regression/sens/Makefile
                  tests/regression/temper/Makefile
+                 tests/regression/infotimes/Makefile
                  tests/regression/pipe/Makefile
                  tests/regression/pz/Makefile
                  tests/regression/case/Makefile

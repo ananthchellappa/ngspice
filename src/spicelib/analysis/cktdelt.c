@@ -16,12 +16,14 @@ Author: 1985 Thomas L. Quarles
 extern SPICEanalysis *analInfo[];
 
 /* A job, with what it holds beside itself: a transient analysis has the
- * pairs of its schedule of the temperature. */
+ * pairs of its schedule of the temperature and the times of infotimes. */
 static void
 job_free(JOB *job)
 {
-    if (analInfo[job->JOBtype]->an_func == DCtran)
+    if (analInfo[job->JOBtype]->an_func == DCtran) {
         tfree(((TRANan *) job)->TRANtempVec);
+        tfree(((TRANan *) job)->TRANinfoTimes);
+    }
     FREE(job);
 }
 

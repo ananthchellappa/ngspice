@@ -1,0 +1,103 @@
+regression test infotimes-card.cir, the word infotimes on the .tran card: a list that can be read leaves the run as it is
+
+* As infotimes-line.cir, for the .tran card of a deck, which the same
+* code reads (doc/claude/specs/tran-infotimes.md): a card with a list
+* that can be read gives the run of the card without the word, row by
+* row.
+*
+* The deck has nine .tran cards. 'run' makes the card that stands last
+* first, so its plots are, by the card:
+*   tran1  the card without the word
+*   tran2  the card without the word once more
+*   tran3  twice     the word given twice: the last one counts, so a first
+*                    list with a value that is not finite does not stop
+*                    the card; and the values of the last do not rise,
+*                    and one stands twice
+*   tran4  capitals  .TRAN and INFOTIMES
+*   tran5  numbers   an exponent, a scale factor with a unit behind it, a
+*                    sign, a point
+*   tran6  param     values that are expressions of .param, in braces and
+*                    as a bare name
+*   tran7  commas    infotimes=[10n, 25n, 80n,]
+*   tran8  bare      infotimes=10n 25n 80n: the brackets are not required
+*   tran9  brackets  infotimes=[10n 25n 80n]
+* The card without the word stands twice because the first transient of a
+* 'run' has other rows than those behind it, 137 and 108 here, with the
+* word and without it: a card with the word is held against the second,
+* which runs behind another transient as it does itself.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+.param t1=10n
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+
+.tran 1n 100n infotimes=[10n 25n 80n]
+.tran 1n 100n infotimes=10n 25n 80n
+.tran 1n 100n infotimes=[10n, 25n, 80n,]
+.tran 1n 100n infotimes=[{t1} {2.5*t1} t1 80n]
+.tran 1n 100n infotimes=[1e-8 25ns 0.08u +5n 4.e-8 .06u]
+.TRAN 1n 100n INFOTIMES=[10n 25n 80n]
+.tran 1n 100n infotimes=[1e999] infotimes=[80n 10n 25n 10n]
+.tran 1n 100n
+.tran 1n 100n
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows0 = -1
+let rows = -1
+let diff = 1
+
+run
+
+* --- the card without the word, as it runs behind another transient
+let const.rows0 = length(tran2.time)
+if not (const.rows0 > 100)
+  echo "ERROR: the second card without the word has $&const.rows0 rows, expected more than 100"
+  let const.fails = const.fails + 1
+end
+
+* --- the seven cards with the word
+foreach p tran3 tran4 tran5 tran6 tran7 tran8 tran9
+  setplot $p
+  set same = 1
+  strcmp same "$curplot" "$p"
+  if $same eq 0
+    let const.rows = -1
+    let const.rows = length(time)
+    let const.diff = 1
+    if const.rows eq const.rows0
+      let const.diff = vecmax(abs(v(out) - tran2.v(out)))
+    end
+    if not (const.rows eq const.rows0 and const.diff eq 0)
+      echo "ERROR: $p: $&const.rows rows and a difference of $&const.diff from the card without the word, which has $&const.rows0 rows"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $p: the run is the one of the card without the word"
+    end
+  else
+    echo "ERROR: $p: 'run' left no such plot"
+    let const.fails = const.fails + 1
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

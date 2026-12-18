@@ -1,0 +1,195 @@
+* a list behind infotimes that cannot be read, on the tran line: each kind is refused with its reason
+*
+* A transient analysis can be given a list of times, infotimes=[t1 t2 ...]
+* (tests/regression/infotimes/infotimes-line.cir,
+* doc/claude/specs/tran-infotimes.md). A list that cannot be read is an
+* error that names what is wrong, and the analysis is not run without it.
+* The kinds, each on a 'tran' line of the control section:
+*   1  the word with its '=' and nothing behind it
+*   2  brackets with nothing in them
+*   3  the word with its '=' and the next word of the line behind it
+*   4  a word in the list
+*   5  0x55, which only begins like a number
+*   6  1d-3: a sign behind d begins the next value, so the value is 1d
+*   7  two commas with no value between them
+*   8  a value that is not finite: 1e999 is read as infinity
+*   9  the same below 0
+* and which reason is given where several apply:
+*  10  a value that is not finite and, behind it, one that is no number:
+*      the word that cannot be read comes first
+*  11  a list with no value beside param=temp without param_vec: the
+*      reasons of a schedule of the temperature come first
+*  12  a value that is not finite and, behind 'uic', a word that the line
+*      does not know: the word comes first
+*  13  a value below 0, which would only be dropped, and one that is no
+*      number: the line is refused
+*
+* Asserted: none of the thirteen lines leaves a plot, and a 'tran' line
+* with a list that can be read behind them does, so the status is 0; and
+* the standard error is, for each of the thirteen in their order, 'Error:'
+* with its one reason in the words of the specification, the line behind
+* it, and that the analysis was not run, and nothing else
+* (tran-infotimes-refused-line.err). So a second reason beside the first,
+* a reason on another line than its own, and a warning where an error
+* belongs fail it. tran-infotimes-refused-line.files reads the capture of
+* the driver for the reasons once more, one by one. The values of the
+* lines are chosen so that no reason is part of the line itself, which
+* the message of an error repeats.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+.options noinit
+.control
+set num_threads=1
+let refused = 0
+let ran = 0
+
+set before = "$curplot"
+tran 1n 100n infotimes=
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 1: the word with no value was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 2: brackets with nothing in them were not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes= uic
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 3: the word with no value before uic was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n abc 25n]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 4: a list with the word abc was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[0x55 10n]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 5: a list with 0x55 was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n 1d-3]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 6: a list with 1d-3 was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n, , 25n]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 7: a list with an empty value was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 1e999 25n -1e999]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 8: a list with 1e999 was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[-1e999 1e999]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 9: a list with -1e999 was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[1e999 4k7]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 10: a list with 1e999 and 4k7 was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[] param=temp
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 11: a list with no value beside param=temp was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[1e999] uic sweep
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 12: a list with 1e999 before uic and an unknown word was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[-5n 1..2]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 13: a list with -5n and 1..2 was not refused"
+end
+
+* a line with a list that can be read runs behind the thirteen
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n 80n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: a tran line with a list that can be read left no plot behind the thirteen that were refused"
+else
+  let const.ran = 1
+end
+
+if const.refused eq 13 and const.ran eq 1
+  quit 0
+else
+  echo "ERROR: $&const.refused of the thirteen lines were refused, expected all of them"
+  quit 1
+end
+.endc
+.end

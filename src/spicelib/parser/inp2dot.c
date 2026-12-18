@@ -572,7 +572,8 @@ dot_tf(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
 }
 
 
-/* The next value of a schedule of the temperature, as it is written: the
+/* The next value of a list of the card, of a schedule of the temperature
+ * or of infotimes, as it is written: the
  * word behind the blanks at *line, in a copy, and *line behind it. The
  * words are taken apart as the values of every card are (INPgetUTok()):
  * at a blank, a comma, '=' and a parenthesis, and a sign behind a number
@@ -592,7 +593,8 @@ sched_value(char **line)
     if (!*s || *s == ',' || INPgetUTok(&s, &value, 0) != OK)
         return NULL;
     if (!*value || cieq(value, "uic") || cieq(value, "param") ||
-            cieq(value, "param_vec") || cieq(value, "param_step")) {
+            cieq(value, "param_vec") || cieq(value, "param_step") ||
+            cieq(value, "infotimes")) {
         tfree(value);
         return NULL;
     }
@@ -601,7 +603,8 @@ sched_value(char **line)
 }
 
 
-/* A number of a schedule of the temperature is what a card of the deck
+/* A number of a schedule of the temperature, and of the list of
+ * infotimes, is what a card of the deck
  * has for one: an optional sign; digits, with at most one point among
  * them; an optional exponent, the letter e or d and digits, with an
  * optional sign between them; and then letters or other characters, of
@@ -656,6 +659,58 @@ sched_number(char *word, double *value)
 }
 
 
+/* The values of a list of the card, behind param_vec= or infotimes=, at
+ * *line, which is left behind them. Each has to be a number
+ * (sched_number()). A comma separates two values as a blank does, and two
+ * commas with no value between them are a value that is missing. The
+ * values are put into *vec, which grows, and *n is their number. Returns
+ * NULL, or what is wrong, with the place of the value in the list; of a
+ * list of pairs, a time and a temperature, the pair of the value is
+ * named too. */
+static char *
+sched_list(char **line, const char *name, bool pairs, double **vec, int *n)
+{
+    char *t = *line, *val, *msg = NULL;
+    int comma = 0;      /* a comma, and no value behind it yet */
+
+    *n = 0;
+    for (;;) {
+        double value;
+        val = sched_value(&t);
+        if (!val) {
+            if (*t != ',' || comma)
+                break;
+            comma = 1;
+            t++;
+            continue;
+        }
+        if (!sched_number(val, &value)) {
+            msg = tprintf("%s has a value that is no number: %s, value %d",
+                          name, val, *n + 1);
+            tfree(val);
+            break;
+        }
+        tfree(val);
+        comma = 0;
+        *vec = TREALLOC(double, *vec, *n + 1);
+        (*vec)[(*n)++] = value;
+    }
+    if (!msg && *t == ',')
+        msg = tprintf("%s has an empty value between two commas: value %d",
+                      name, *n + 1);
+    if (msg) {
+        char *whole = pairs ?
+            tprintf("%s, the %s of pair %d\n", msg,
+                    *n % 2 ? "temperature" : "time", *n / 2 + 1) :
+            tprintf("%s\n", msg);
+        tfree(msg);
+        msg = whole;
+    }
+    *line = t;
+    return msg;
+}
+
+
 /* What stands behind the positional values of .tran: uic, and a schedule
  * of the temperature,
  *     param=temp param_vec=[t1 v1 t2 v2 ...] param_step=h
@@ -667,10 +722,20 @@ sched_number(char *word, double *value)
  * as a blank does, and two commas with no value between them are a value
  * that is missing. If a word is given twice, the last one counts. A
  * schedule that cannot be read is an error of the card that names what is
- * wrong: the analysis is not run without it. */
+ * wrong: the analysis is not run without it.
+ *
+ * And a list of times, in seconds and in any order,
+ *     infotimes=[t1 t2 ...]
+ * which is read as the list of param_vec is, and is an error of the card
+ * if it cannot be read (doc/claude/specs/tran-infotimes.md). A time that
+ * the run does not reach, one below 0, one behind tstop, or 0 on a card
+ * with uic, which does not solve that instant, is no error: a program
+ * that writes the card for its user may write one. Such times are
+ * dropped with one warning for the card, and the job gets the others.
+ * tstop in another spelling than that of the card is tstop. */
 static void
 tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
-           struct card *current)
+           struct card *current, double tstop)
 {
     char *tail = copy(line);    /* the brackets are taken out of a copy */
     char *t, *word, *val;
@@ -679,6 +744,9 @@ tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
     int nvec = -1;              /* how many; -1: no param_vec */
     double step = 0.0;          /* the value behind param_step= */
     int step_given = 0;
+    double *info = NULL;        /* the values behind infotimes= */
+    int ninfo = -1;             /* how many; -1: no infotimes */
+    int uic = 0;                /* the card has uic */
     char *msg = NULL;           /* what is wrong */
     IFvalue ptemp;
     int error, i;
@@ -692,43 +760,16 @@ tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
         INPgetTok(&t, &word, 1);
         /* a word typed at the prompt has not been made lower case */
         if (cieq(word, "uic")) {
+            uic = 1;
             ptemp.iValue = 1;
             GCA(INPapName, (ckt, which, foo, "uic", &ptemp));
         } else if (cieq(word, "param")) {
             tfree(param);
             INPgetTok(&t, &param, 1);
         } else if (cieq(word, "param_vec")) {
-            int comma = 0;      /* a comma, and no value behind it yet */
-            nvec = 0;
-            for (;;) {
-                double value;
-                val = sched_value(&t);
-                if (!val) {
-                    if (*t != ',' || comma)
-                        break;
-                    comma = 1;
-                    t++;
-                    continue;
-                }
-                if (!sched_number(val, &value)) {
-                    msg = tprintf("param_vec has a value that is no number: "
-                                  "%s, value %d, the %s of pair %d\n",
-                                  val, nvec + 1,
-                                  nvec % 2 ? "temperature" : "time",
-                                  nvec / 2 + 1);
-                    tfree(val);
-                    break;
-                }
-                tfree(val);
-                comma = 0;
-                vec = TREALLOC(double, vec, nvec + 1);
-                vec[nvec++] = value;
-            }
-            if (!msg && *t == ',')
-                msg = tprintf("param_vec has an empty value between two "
-                              "commas: value %d, the %s of pair %d\n",
-                              nvec + 1, nvec % 2 ? "temperature" : "time",
-                              nvec / 2 + 1);
+            msg = sched_list(&t, "param_vec", TRUE, &vec, &nvec);
+        } else if (cieq(word, "infotimes")) {
+            msg = sched_list(&t, "infotimes", FALSE, &info, &ninfo);
         } else if (cieq(word, "param_step")) {
             step_given = 1;
             val = sched_value(&t);
@@ -776,6 +817,49 @@ tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
         msg = tprintf("param_step is not finite, %g s\n", step);
     if (!msg && !(step >= 0))
         msg = tprintf("param_step is a negative step, %g s\n", step);
+    if (!msg && ninfo == 0)
+        msg = copy("infotimes has no values: it takes the times at which "
+                   "the values of the devices are kept\n");
+    for (i = 0; !msg && i < ninfo; i++)
+        if (!isfinite(info[i]))
+            msg = tprintf("infotimes has a time that is not finite: %g s\n",
+                          info[i]);
+
+    /* The times that the run reaches stay, in the order written. The
+       warning stands where an error of the card would: a card that has
+       one is not run, and gets no warning beside it. */
+    if (!msg && ninfo > 0) {
+        int left = 0;           /* how many times stay */
+        double first = 0.0;     /* the first one that does not */
+
+        for (i = 0; i < ninfo; i++) {
+            /* tstop is reached, however it is written: 100n and 1e-7 are
+               one time, but the number read from the one differs from
+               that of the other in its last digit, and may be the larger
+               one; a program that has computed the time may have it less
+               exactly than that. A time that is tstop to twelve digits
+               is tstop, and is kept as that. Not where tstop is infinite:
+               there every time would be it. */
+            if (isfinite(tstop) && fabs(info[i] - tstop) <= 1e-12 * tstop)
+                info[i] = tstop;
+            if (info[i] < 0 || info[i] > tstop || (uic && info[i] == 0)) {
+                if (left == i)
+                    first = info[i];
+            } else {
+                info[left++] = info[i];
+            }
+        }
+        if (left < ninfo && !current->error)
+            fprintf(cp_err, "Warning: infotimes: %d of %d times are outside "
+                    "the run and are dropped, the first of them %g s\n",
+                    ninfo - left, ninfo, first);
+        if (left > 0) {
+            ptemp.v.numValue = left;
+            ptemp.v.vec.rVec = info;        /* the job keeps it */
+            info = NULL;
+            GCA(INPapName, (ckt, which, foo, "infotimes", &ptemp));
+        }
+    }
 
     if (msg) {
         current->error = INPerrCat(current->error, msg);
@@ -789,6 +873,7 @@ tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
     }
 
     tfree(vec);
+    tfree(info);
     tfree(param);
     tfree(tail);
 }
@@ -803,11 +888,13 @@ dot_tran(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
     IFvalue *parm;		/* a pointer to a value struct for function returns */
     int which;			/* which analysis we are performing */
     double dtemp;		/* random double precision temporary */
+    double tstop;		/* Tstop, which a time of infotimes is held against */
 
     NG_IGNORE(gnode);
 
     /* .tran Tstep Tstop <Tstart <Tmax> > <UIC>
-     *       <param=temp param_vec=[t1 v1 t2 v2 ...] <param_step=h> > */
+     *       <param=temp param_vec=[t1 v1 t2 v2 ...] <param_step=h> >
+     *       <infotimes=[t1 t2 ...]> */
     which = ft_find_analysis("TRAN");
     if (which == -1) {
         LITERR("Transient analysis unsupported.\n");
@@ -817,6 +904,7 @@ dot_tran(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
     parm = INPgetValue(ckt, &line, IF_REAL, tab);	/* Tstep */
     GCA(INPapName, (ckt, which, foo, "tstep", parm));
     parm = INPgetValue(ckt, &line, IF_REAL, tab);	/* Tstop */
+    tstop = parm->rValue;
     GCA(INPapName, (ckt, which, foo, "tstop", parm));
     if (*line) {
         dtemp = INPevaluate(&line, &error, 1);	/* tstart? */
@@ -831,7 +919,7 @@ dot_tran(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
         }
     }
     if (*line)
-        tran_words(line, ckt, which, foo, current);	/* uic, a schedule */
+        tran_words(line, ckt, which, foo, current, tstop);	/* uic, a schedule, infotimes */
     return (0);
 }
 
