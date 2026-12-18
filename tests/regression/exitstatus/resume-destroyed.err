@@ -1,0 +1,39 @@
+1 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+1 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+1 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+1 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+2 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+3 : condition met: stop  after 80
+doAnalyses: pause requested
+
+simulation interrupted
+doAnalyses: pause requested
+
+simulation interrupted
+4 : condition met: stop  when time > 8e-08
+doAnalyses: pause requested
+
+simulation interrupted
+5 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+6 : condition met: stop  after 30
+doAnalyses: pause requested
+
+tran simulation interrupted

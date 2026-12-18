@@ -1,0 +1,24 @@
+STOPPED status=fail errors=1
+srvchk stopped: sim_status 0 plots const tran1 curplot tran1
+length(time) = 4.000000e+01
+srvchk destroy all: plots const curplot const
+RESUMED status=ok errors=0
+srvchk resumed: sim_status 0 plots const tran1 curplot tran1
+length(time) = 9.700000e+01
+time[0] = 2.392727e-08
+time[length(time)-1] = 1.000000e-07
+STOPPED2 status=fail errors=1
+srvchk destroy tran2: plots const tran1 curplot tran1
+STOPPEDAGAIN status=fail errors=1
+srvchk stopped again: sim_status 0 plots const tran1 tran2 curplot tran2
+length(time) = 4.000000e+01
+time[0] = 2.392727e-08
+time[length(time)-1] = 5.605000e-08
+STEP status=fail errors=1
+length(time) = 5.000000e+01
+END status=ok errors=0
+srvchk the end: sim_status 0 plots const tran1 tran2 curplot tran2
+length(time) = 9.700000e+01
+time[length(time)-1] = 1.000000e-07
+length(tran1.time) = 9.700000e+01
+ngspice done

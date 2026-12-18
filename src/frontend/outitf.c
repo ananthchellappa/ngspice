@@ -29,6 +29,7 @@ Modified: 2000 AlansFixes, 2013/2015 patch by Krzysztof Blaszkowski
 #include "ngspice/stbdefs.h"
 #include "ngspice/trandefs.h"       /* the second plot of infotimes */
 #include "ngspice/devdefs.h"        /* DEVices[]: the values of the devices */
+#include "ngspice/hash.h"           /* the vectors that a plot still has */
 #include "breakp2.h"
 #include "runcoms.h"
 #include "plotting/graf.h"
@@ -43,6 +44,7 @@ Modified: 2000 AlansFixes, 2013/2015 patch by Krzysztof Blaszkowski
 extern char *spice_analysis_get_name(int index);
 extern char *spice_analysis_get_description(int index);
 extern int EVTsetup_plot(CKTcircuit* ckt, char* plotname);
+extern int EVTresume_plot(CKTcircuit* ckt, char* plotname);
 
 extern IFsimulator SIMinfo;
 extern char Spice_Build_Date[];
@@ -68,6 +70,7 @@ static void fileAddRealDeviceValue(runDesc *run, double value);
 static void fileEndPoint(FILE *fp, bool bin);
 static void fileEnd(runDesc *run);
 static void plotInit(runDesc *run);
+static bool run_plot_sound(runDesc *run, bool *listed);
 static void plotAddRealValue(dataDesc *desc, double value);
 static void plotAddComplexValue(dataDesc *desc, IFcomplex value);
 static void plotEnd(runDesc *run);
@@ -233,6 +236,45 @@ beginPlot(JOB *analysisPtr, CKTcircuit *circuitPtr, char *cktName, char *analNam
         /* option interp: rows that this run keeps back are from before
            its stop, see OUTendPlot() */
         run->interpHeldFresh = FALSE;
+
+        /* The plot in memory: commands have been run since the stop, and
+           may have destroyed it or removed vectors of it. The run goes on
+           in it with the vectors that it still has. Without it the rows
+           to come are the first rows of a new plot, as they are in the
+           second plot of a transient with infotimes (OUTinfoBegin()):
+           the new plot is the plot in use, as the plot of a run that
+           begins is, and one line says so. The rows are counted on, for
+           the stops as for the line of plotEnd(): the count is that of
+           the run. What the iplots have kept of the plot is forgotten
+           with it. doc/codex/issues/0127 */
+        if (!run->writeOut) {
+            bool listed;
+
+            if (run_plot_sound(run, &listed)) {
+                gr_iplot_forget(FALSE);
+            } else {
+                gr_iplot_forget(TRUE);
+                plotInit(run);
+                if (run->refIndex != -1) {
+                    run->runPlot->pl_ndims = 1;
+                    /* the scale as the analysis has asked for it
+                       (OUTattributes()) */
+                    run->runPlot->pl_scale->v_gridtype =
+                        run->data[run->refIndex].gtype;
+                }
+#ifdef XSPICE
+                /* the event data of the run are those of the new plot */
+                if (run->runPlot->pl_typename)
+                    EVTresume_plot(run->circuit, run->runPlot->pl_typename);
+#endif
+                fprintf(cp_out, "Note: the plot of this run %s: the run "
+                        "goes on in a new plot, %s, which begins with row "
+                        "%d of the run\n",
+                        listed ? "has lost its scale" :
+                                 "is no longer in the list of plots",
+                        run->runPlot->pl_typename, run->pointCount + 1);
+            }
+        }
 
     } else {
         /*end saj*/
@@ -1079,6 +1121,10 @@ OUTattributes(runDesc *plotPtr, IFuid varName, int param, IFvalue *value)
                 d->v_plottype = PLOT_COMB;
         } else {
             run->runPlot->pl_scale->v_gridtype = type;
+            /* and for a plot that the run begins anew behind a stop
+               (beginPlot()) */
+            if (run->refIndex != -1)
+                run->data[run->refIndex].gtype = type;
         }
     }
 
@@ -1422,6 +1468,7 @@ plotInit(runDesc *run)
     plot_new(pl);
     plot_setcur(pl->pl_typename);
     run->runPlot = pl;
+    run->plotSerial = pl->pl_serial;
 
     /* This is a hack. */
     /* if any of them complex, make them all complex */
@@ -1449,8 +1496,88 @@ plotInit(runDesc *run)
 
         vec_new(v);
         dd->vec = v;
+        dd->vecSerial = v->v_serial;
     }
 }
+
+/* The plot that a run has made, if it is still in the list of plots, and
+   NULL if not. The address that the run kept is compared with the plots
+   of the list and is not followed: the plot may have been destroyed. The
+   address alone does not say that a plot is the one of the run: the
+   memory of a plot that is destroyed is given to the next plot that is
+   made ('load', 'setplot new'), which is in the list at that address
+   then. So the number of the plot is asked as well, which no other plot
+   has (pl_serial). */
+static struct plot *
+run_plot_listed(const runDesc *run)
+{
+    struct plot *pl;
+
+    for (pl = plot_list; pl; pl = pl->pl_next)
+        if (pl == run->runPlot)
+            return pl->pl_serial == run->plotSerial ? pl : NULL;
+
+    return NULL;
+}
+
+
+/* The plot of a run that was stopped, when the run goes on (beginPlot()).
+   Commands have been run since the stop. They may have destroyed the
+   plot ('destroy') or removed vectors of it ('unlet', 'remzerovec'), and
+   the run still points at what it made: its next row would be written
+   into memory that was freed.
+
+   The run can go on in the plot if the plot is in the list of plots
+   (listed) and still has the scale of the run; where the run has no
+   scale, one of its vectors. A vector of the run that is not in the plot
+   any more is forgotten, and so is one that a command has made real in a
+   plot whose values are complex, which has no room for a row: such a
+   vector gets no more rows and is left as the user has it. A vector of
+   which only the values or their number were changed is written on, as
+   ever.
+
+   The vectors are told as the plot is (run_plot_listed()): by their
+   addresses, which are compared and not followed, and by their numbers
+   (v_serial). A vector that is gone may have had its address given to
+   another one since, also to one of the same name in this plot ('unlet
+   a in', 'let a = 5'), and that one is not a vector of the run. */
+static bool
+run_plot_sound(runDesc *run, bool *listed)
+{
+    struct plot *pl = run_plot_listed(run);
+    struct dvec *v;
+    NGHASHPTR there;
+    bool sound = FALSE;
+    int i;
+
+    *listed = pl != NULL;
+    if (!pl)
+        return FALSE;
+
+    /* the vectors that the plot has now */
+    there = nghash_init_pointer(run->numData);
+    for (v = pl->pl_dvecs; v; v = v->v_next)
+        nghash_insert(there, v, v);
+
+    for (i = 0; i < run->numData; i++) {
+        dataDesc *dd = &run->data[i];
+
+        v = dd->vec ? (struct dvec *) nghash_find(there, dd->vec) : NULL;
+        if (v && (v->v_serial != dd->vecSerial ||
+                  !(v->v_flags & VF_PERMANENT) ||
+                  (run->isComplex && !iscomplex(v))))
+            v = NULL;
+        dd->vec = v;
+
+        if (v && (i == run->refIndex || run->refIndex == -1))
+            sound = TRUE;
+    }
+
+    nghash_free(there, NULL, NULL);
+
+    return sound;
+}
+
 
 /* prepare the vector length data for memory allocation
    If new, and tran or pss, length is TSTOP / TSTEP plus some margin.
@@ -1520,16 +1647,22 @@ AddRealValueToVector(struct dvec *v, double value)
     v->v_dims[0] = v->v_length; /* va, must be updated */
 }
 
+/* A vector that was removed from the plot while the run was stopped has
+   no further row: the run has forgotten it (run_plot_sound()). */
 static void
 plotAddRealValue(dataDesc *desc, double value)
 {
-    AddRealValueToVector(desc->vec, value);
+    if (desc->vec)
+        AddRealValueToVector(desc->vec, value);
 }
 
 static void
 plotAddComplexValue(dataDesc *desc, IFcomplex value)
 {
     struct dvec *v = desc->vec;
+
+    if (!v)
+        return;
 
     if (savenone)
         v->v_length = 0;
@@ -1873,6 +2006,7 @@ info_plot(runDesc *run)
     pl->pl_written = TRUE;
     plot_new(pl);
     run->runPlot = pl;
+    run->plotSerial = pl->pl_serial;
 
     for (i = 0; i < run->numData; i++) {
         dataDesc *dd = &run->data[i];
@@ -1893,6 +2027,7 @@ info_plot(runDesc *run)
         if (!pl->pl_scale)
             pl->pl_scale = v;
         dd->vec = v;
+        dd->vecSerial = v->v_serial;
     }
 
     cp_vset(INFO_PLOT_VAR, CP_STRING, pl->pl_typename);
@@ -1908,24 +2043,24 @@ info_plot(runDesc *run)
    of the run. Commands have been run since the stop, and may have
    destroyed the plot or changed its vectors. The vectors were put in
    front of the list of the plot one by one, so the list has them in the
-   reverse order, behind and between those that commands have added. */
+   reverse order, behind and between those that commands have added. The
+   plot and the vectors are told by their addresses and their numbers,
+   as those of the run itself are (run_plot_listed()). */
 static bool
 info_sound(const runDesc *run)
 {
-    struct plot *pl;
+    struct plot *pl = run_plot_listed(run);
     struct dvec *v;
     int i;
 
-    for (pl = plot_list; pl; pl = pl->pl_next)
-        if (pl == run->runPlot)
-            break;
     if (!pl)
         return FALSE;
 
     i = run->numData - 1;
     for (v = pl->pl_dvecs; v && i >= 0; v = v->v_next)
         if (v == run->data[i].vec) {
-            if (!isreal(v) || v->v_length != run->pointCount ||
+            if (v->v_serial != run->data[i].vecSerial ||
+                !isreal(v) || v->v_length != run->pointCount ||
                 v->v_alloc_length < v->v_length ||
                 (v->v_length > 0 && !v->v_realdata))
                 return FALSE;

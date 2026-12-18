@@ -1,0 +1,103 @@
+* an ac analysis, a dc sweep and a noise analysis that are stopped, their plot destroyed, and resumed: each goes on in a new plot that has the scale of the analysis
+*
+* The analyses that have rows go on behind a stop through the same lines
+* as a transient analysis (doc/codex/issues/0127, and
+* resume-destroyed.cir for the transient): with the plot of the run
+* destroyed during the stop, the rows behind the stop are the first rows
+* of a new plot. The plot of a run that begins is told by the analysis
+* what its scale is like, the logarithmic frequency of 'ac dec' and of
+* 'noise dec', and that it has a scale at all, which 'print' reads to
+* put the scale in front of the columns. A plot that is begun behind a
+* stop is not told by the analysis: the run has kept both, and the new
+* plot has them from the run.
+*
+*   AC     'ac dec 10 1 1e6', 61 rows, stopped after 5; 'destroy ac2'.
+*          The new plot has the 56 rows behind the stop, the numbers of a
+*          run that was stopped and resumed with nothing destroyed, and
+*          its scale is logarithmic.
+*   DC     'dc v1 0 1 0.05', 21 rows, stopped after 5; 'destroy dc2'.
+*          The new plot has the 16 rows behind the stop, and 'print a'
+*          has the column of the scale in front of the column of a.
+*   NOISE  'noise v(a) v1 dec 10 1 1e6', 61 rows of the spectrum,
+*          stopped after 5; 'destroy noise3', the plot of the spectrum.
+*          The new plot has the 56 rows behind the stop and a
+*          logarithmic scale, and the plot of the integrated noise
+*          follows it at the end of the run, as it does without a stop.
+*
+* Asserted: status 0; behind each 'resume' $sim_status 0, the plots of
+* the list and the plot in use; the line that names the new plot and its
+* first row; the rows of the new plot against those of the reference
+* (differ=0); the line of 'display' for the scale of the new ac and
+* noise plots, with 'grid = xlog'; the header and the first and the last
+* row of 'print a' in the new dc plot; and the standard error is the
+* lines of the stops and nothing else (resume-destroyed-ac.err).
+v1 in 0 dc 0 ac 1
+r1 in a 1k
+r2 a 0 3k
+c1 a 0 10p
+.control
+set num_threads=1
+let const.nref = -1
+let const.na = -1
+let const.da = -1
+let const.mref = -1
+let const.nd = -1
+let const.dd = -1
+let const.oref = -1
+let const.nn = -1
+let const.dn = -1
+* AC
+stop after 5
+ac dec 10 1 1e6
+resume
+let const.nref = length(ac1.frequency)
+let const.reff = ac1.frequency
+let const.refa = ac1.a
+echo "AC-REFERENCE rows=$&const.nref"
+ac dec 10 1 1e6
+destroy ac2
+echo AC-DESTROYED plots: $plots curplot: $curplot
+resume
+echo AC-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.na = length(ac2.frequency)
+let const.da = vecmax(abs(ac2.frequency - const.reff[5,60])) + vecmax(abs(ac2.a - const.refa[5,60]))
+echo "AC-ROWS rows=$&const.na differ=$&const.da"
+display frequency
+* DC
+destroy all
+dc v1 0 1 0.05
+resume
+let const.mref = length(dc1.in)
+let const.refs = dc1.in
+let const.refv = dc1.a
+echo "DC-REFERENCE rows=$&const.mref"
+dc v1 0 1 0.05
+destroy dc2
+echo DC-DESTROYED plots: $plots curplot: $curplot
+resume
+echo DC-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.nd = length(dc2.in)
+let const.dd = vecmax(abs(dc2.in - const.refs[5,20])) + vecmax(abs(dc2.a - const.refv[5,20]))
+echo "DC-ROWS rows=$&const.nd differ=$&const.dd"
+print a
+* NOISE
+destroy all
+noise v(a) v1 dec 10 1 1e6
+resume
+let const.oref = length(noise1.frequency)
+let const.refn = noise1.frequency
+let const.refo = noise1.onoise_spectrum
+echo "NOISE-REFERENCE rows=$&const.oref"
+noise v(a) v1 dec 10 1 1e6
+destroy noise3
+echo NOISE-DESTROYED plots: $plots curplot: $curplot
+resume
+echo NOISE-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.nn = length(noise3.frequency)
+let const.dn = vecmax(abs(noise3.frequency - const.refn[5,60])) + vecmax(abs(noise3.onoise_spectrum - const.refo[5,60]))
+echo "NOISE-ROWS rows=$&const.nn differ=$&const.dn"
+setplot noise3
+display frequency
+quit 0
+.endc
+.end

@@ -1,0 +1,37 @@
+# The driver deletes its own capture of the standard output before the
+# run, which writes it anew.
+#
+# AC. The reference: stopped after 5 rows and resumed, nothing destroyed.
+grep resume-destroyed-ac.stdout ^AC-REFERENCE rows=61$
+grep resume-destroyed-ac.stdout ^AC-DESTROYED plots: const ac1 curplot: ac1$
+# The run goes on in a new plot and says so: it begins with row 6.
+grep resume-destroyed-ac.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, ac2, which begins with row 6 of the run$
+grep resume-destroyed-ac.stdout ^AC-RESUMED sim_status: 0 plots: const ac1 ac2 curplot: ac2$
+# The 56 rows behind the stop, those of the reference to the last digit.
+grep resume-destroyed-ac.stdout ^AC-ROWS rows=56 differ=0$
+# The scale of the new plot is logarithmic, as the analysis asked for the
+# plot that it began: without that 'plot' draws the new plot on a linear
+# axis.
+grep resume-destroyed-ac.stdout ^    frequency  *: frequency, complex, 56 long, grid = xlog \[default scale\]$
+# DC. The reference, and the plot of the run destroyed.
+grep resume-destroyed-ac.stdout ^DC-REFERENCE rows=21$
+grep resume-destroyed-ac.stdout ^DC-DESTROYED plots: const dc1 curplot: dc1$
+grep resume-destroyed-ac.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, dc2, which begins with row 6 of the run$
+grep resume-destroyed-ac.stdout ^DC-RESUMED sim_status: 0 plots: const dc1 dc2 curplot: dc2$
+grep resume-destroyed-ac.stdout ^DC-ROWS rows=16 differ=0$
+# 'print a' in the new plot has the scale in front, as in the plot of a
+# run that begins: the header, and the first and the last of the 16 rows.
+# A plot that does not say that it has a scale is printed without one.
+grep resume-destroyed-ac.stdout ^Index  *v-sweep  *a  *$
+grep resume-destroyed-ac.stdout ^0[[:space:]]2.500000e-01[[:space:]]1.875000e-01[[:space:]]$
+grep resume-destroyed-ac.stdout ^15[[:space:]]1.000000e+00[[:space:]]7.500000e-01[[:space:]]$
+# NOISE. The reference, and the plot of the spectrum destroyed: the plot
+# of the integrated noise of the reference is the plot in use then.
+grep resume-destroyed-ac.stdout ^NOISE-REFERENCE rows=61$
+grep resume-destroyed-ac.stdout ^NOISE-DESTROYED plots: const noise1 noise2 curplot: noise2$
+grep resume-destroyed-ac.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, noise3, which begins with row 6 of the run$
+# The spectrum goes on in the new plot, and the plot of the integrated
+# noise follows it and is the plot in use, as behind a run without a stop.
+grep resume-destroyed-ac.stdout ^NOISE-RESUMED sim_status: 0 plots: const noise1 noise2 noise3 noise4 curplot: noise4$
+grep resume-destroyed-ac.stdout ^NOISE-ROWS rows=56 differ=0$
+grep resume-destroyed-ac.stdout ^    frequency  *: frequency, real, 56 long, grid = xlog \[default scale\]$

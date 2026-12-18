@@ -28,6 +28,10 @@ typedef struct dataDesc {
                                    device is not asked for it again. */
     int refIndex;               /* The index of our ref vector. */
     struct dvec *vec;
+    unsigned long long vecSerial; /* The number of that vector (v_serial):
+                                   by it a run that goes on behind a stop
+                                   tells its vector from another one that
+                                   has got the same address since. */
 } dataDesc;
 
 
@@ -43,6 +47,10 @@ struct runDesc {
     bool windowed;
     bool binary;
     struct plot *runPlot;
+    unsigned long long plotSerial; /* The number of that plot (pl_serial):
+                                   by it a run that goes on behind a stop
+                                   tells its plot from another one that
+                                   has got the same address since. */
     FILE *fp;
     long pointPos;              /* where to write pointCount */
     int pointCount;

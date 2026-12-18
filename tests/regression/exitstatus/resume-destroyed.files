@@ -1,0 +1,62 @@
+# The driver deletes its own capture of the standard output before the
+# run, which writes it anew.
+#
+# The reference: stopped after 40 rows and resumed, nothing destroyed.
+grep resume-destroyed.stdout ^REFERENCE rows=137$
+# A. The control: the plot of the reference is destroyed, not that of
+# the run, which goes on in its own plot and has all the rows of the
+# reference in it. As before the change.
+grep resume-destroyed.stdout ^A-DESTROYED plots: const tran2 curplot: tran2$
+grep resume-destroyed.stdout ^A-RESUMED sim_status: 0 plots: const tran2 curplot: tran2$
+grep resume-destroyed.stdout ^A-ROWS rows=137 differ=0$
+# B. The plot of the run is destroyed by its name: the plot of part A
+# is left and is the one in use.
+grep resume-destroyed.stdout ^B-DESTROYED plots: const tran2 curplot: tran2$
+# The run goes on in a new plot and says so: the plot has the name that
+# is free, and begins with row 41 of the run.
+grep resume-destroyed.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, tran3, which begins with row 41 of the run$
+# Behind the resume: not aborted, the new plot in the list and in use.
+grep resume-destroyed.stdout ^B-RESUMED sim_status: 0 plots: const tran2 tran3 curplot: tran3$
+# The new plot has the 97 rows behind the stop, to the end of the run,
+# and they are the rows 41 to 137 of the reference to the last digit.
+grep resume-destroyed.stdout ^B-ROWS rows=97 last=1E-07 differ=0$
+# C. Every plot is destroyed: the plot of the constants is left.
+grep resume-destroyed.stdout ^C-DESTROYED plots: const curplot: const$
+# The numbers of the plots begin anew behind 'destroy all'.
+grep resume-destroyed.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, tran1, which begins with row 41 of the run$
+grep resume-destroyed.stdout ^C-RESUMED sim_status: 0 plots: const tran1 curplot: tran1$
+grep resume-destroyed.stdout ^C-ROWS rows=97 last=1E-07 differ=0$
+# D. 'stop after 80' is met by row 80 of the run: the new plot, which
+# began with row 41, has 40 rows then, the rows 41 to 80 of the reference.
+grep resume-destroyed.stdout ^D-STOPPED sim_status: 0 plots: const tran1 curplot: tran1$
+grep resume-destroyed.stdout ^D-AFTER rows=40 differ=0$
+# 'step 10' is ten more rows of the run.
+grep resume-destroyed.stdout ^Note: Stopped after 10 steps.$
+grep resume-destroyed.stdout ^D-STEP sim_status=0 rows=50 differ=0$
+# 'stop when time > 80n' reads the new plot: its last row is the first
+# one behind 80 ns.
+grep resume-destroyed.stdout ^D-WHEN sim_status=0 met=1$
+# The run reaches its end in the new plot.
+grep resume-destroyed.stdout ^D-ENDED sim_status=0 last=1E-07$
+grep resume-destroyed.stdout ^D-PLOTS plots: const tran1 curplot: tran1$
+# E. The plot of the run is written into a file, every plot is destroyed
+# and the file is loaded: the list has one plot beside the constants, by
+# the name that the plot of the run had, and it is not that plot.
+present resume-destroyed.raw
+grep resume-destroyed.stdout ^E-LOADED plots: const tran1 curplot: tran1$
+# The run does not take it for its own: it goes on in a new plot, tran2,
+# says so, and has the 97 rows behind the stop there.
+grep resume-destroyed.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, tran2, which begins with row 41 of the run$
+grep resume-destroyed.stdout ^E-RESUMED sim_status: 0 plots: const tran1 tran2 curplot: tran2$
+grep resume-destroyed.stdout ^E-ROWS rows=97 last=1E-07 differ=0$
+# The loaded plot is left as it was read: 40 rows in every vector, the
+# scale among them.
+grep resume-destroyed.stdout ^E-FILE time=40 a=40 in=40 current=40$
+# F. The plot of the run is destroyed and 'setplot new' makes a plot
+# without vectors, which is the plot in use.
+grep resume-destroyed.stdout ^F-NEWPLOT plots: const unknown1 curplot: unknown1$
+# The run says what happened to its plot: it is gone, it has not lost
+# its scale. The new plot begins with row 31.
+grep resume-destroyed.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, tran1, which begins with row 31 of the run$
+grep resume-destroyed.stdout ^F-RESUMED sim_status: 0 plots: const unknown1 tran1 curplot: tran1$
+grep resume-destroyed.stdout ^F-ROWS rows=107 differ=0$

@@ -1,0 +1,34 @@
+# The driver deletes its own capture of the standard output before the
+# run, which writes it anew.
+#
+# The reference: stopped after 40 rows and resumed, nothing changed.
+grep resume-changed.stdout ^REFERENCE rows=137$
+# A. The control: the vector of the device that the circuit does not
+# have has no row and is removed. The run goes on in its plot: all the
+# rows of the reference, the current of r1 with them, and no vector of
+# rx (the -1 of a question that fails). As before the change.
+grep resume-changed.stdout ^A-RESUMED sim_status: 0 plots: const tran1 tran2 curplot: tran2$
+grep resume-changed.stdout ^A-ROWS rows=137 differ=0 r1=137 rx=-1$
+# B. The vector a is removed. The run goes on in its plot, no new one:
+# the scale and the other vectors have all the rows of the reference,
+# and there is no vector a.
+grep resume-changed.stdout ^B-RESUMED sim_status: 0 plots: const tran1 tran2 tran3 curplot: tran3$
+grep resume-changed.stdout ^B-ROWS rows=137 differ=0 a=-1$
+# C. The vector a of the ac analysis is made real. The run goes on in
+# its plot to its 61 rows; a has the 5 of the 'let' and is real.
+grep resume-changed.stdout ^C-RESUMED sim_status: 0 plots: const tran1 tran2 tran3 ac3 curplot: ac3$
+grep resume-changed.stdout ^C-ROWS rows=61 in=61 a=5$
+grep resume-changed.stdout ^    a  *: voltage, real, 5 long$
+# D. The vector time of the plot is removed. The plot stays in the list
+# with the 40 rows that it had, and the run goes on in a new plot, which
+# is the plot in use: one line says so, and its 97 rows are the rows 41
+# to 137 of the reference.
+grep resume-changed.stdout ^Note: the plot of this run has lost its scale: the run goes on in a new plot, tran5, which begins with row 41 of the run$
+grep resume-changed.stdout ^D-RESUMED sim_status: 0 plots: const tran1 tran2 tran3 ac3 tran4 tran5 curplot: tran5$
+grep resume-changed.stdout ^D-ROWS rows=97 differ=0 old=40$
+# E. The vectors a and in are removed and a new vector a is made. The
+# run goes on in its plot, whose scale has all the rows of the
+# reference. The new a is the user's and not the run's: it has the one
+# value of the 'let', 5, and no row of the run. There is no vector in.
+grep resume-changed.stdout ^E-RESUMED sim_status: 0 plots: const tran1 tran2 tran3 ac3 tran4 tran5 tran6 curplot: tran6$
+grep resume-changed.stdout ^E-ROWS rows=137 differ=0 a=1 value=5 in=-1$

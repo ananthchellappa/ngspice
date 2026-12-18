@@ -93,10 +93,14 @@ endif
 
 # The sensitivity analysis of a circuit with code models, which a build
 # without XSPICE (--disable-xspice) does not have. The tests load analog.cm
-# and digital.cm from the build tree.
+# and digital.cm from the build tree. And an iplot of an event node across
+# a resume behind a stop, with the plot of the run destroyed and with the
+# vector of the iplot removed during the stop (doc/codex/issues/0127; the
+# plots and the rows are in tests/regression/exitstatus, resume-destroyed*):
+# the iplot is given with -d, so that it opens no window.
 if XSPICE_WANTED
 TESTS += sens-xspice-order.cmd sens-xspice-params.cmd \
-	sens-xspice-event.cmd
+	sens-xspice-event.cmd resume-destroyed-iplot.cmd
 endif
 
 # The periodic steady state analysis, which a build has with --enable-pss:
@@ -160,6 +164,8 @@ EXTRA_DIST = \
     sens-xspice-order.cmd \
     sens-xspice-params.cmd \
     sens-xspice-event.cmd \
+    resume-destroyed-iplot.cmd \
+    resume-destroyed-iplot.cir \
     sens-xspice-mult.cir \
     sens-xspice-gain.cir \
     sens-xspice-states.cir \

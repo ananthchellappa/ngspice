@@ -37,6 +37,7 @@ void gr_restoretext(GRAPH *graph);
 void reset_trace(void);
 void gr_iplot(struct plot *plot);
 void gr_end_iplot(void);
+void gr_iplot_forget(bool new_plot);
 double *readtics(char *string);
 
 #endif

@@ -61,6 +61,7 @@ static int EVTsetup_jobs(CKTcircuit *ckt);
 static int EVTsetup_load_ptrs(CKTcircuit *ckt);
 
 int EVTsetup_plot(CKTcircuit* ckt, char* plottypename);
+int EVTresume_plot(CKTcircuit* ckt, char* plottypename);
 int EVTswitch_plot(CKTcircuit* ckt, const char* plottypename);
 
 
@@ -643,6 +644,43 @@ int EVTsetup_plot(CKTcircuit* ckt, char *plotname) {
         return OK;
     }
     return 1;
+}
+
+/* A run that was stopped goes on in a new plot, plotname, because the
+   plot that it had is gone (beginPlot(), outitf.c). The job of the run is
+   the latest one. It takes the name of the new plot, and its data are the
+   data in use again: plot_setcur() has looked for a job by that name, and
+   an earlier job, whose plot is gone as well, may still have had it. Such
+   a job gives the name up, so that 'setplot' finds the job of the run.
+*/
+int EVTresume_plot(CKTcircuit* ckt, char *plotname) {
+    Evt_Job_t* jobs;
+    Evt_Data_t* data;
+    int i, last;
+
+    if (ckt->evt->counts.num_insts == 0)
+        return(OK);
+
+    jobs = &(ckt->evt->jobs);
+    data = &(ckt->evt->data);
+    last = jobs->num_jobs - 1;
+    if (last < 0)
+        return 1;
+
+    for (i = 0; i < last; i++) {
+        /* case-lint: stored - the name of a plot against the one a job was given */
+        if (jobs->job_plot[i] && eq(jobs->job_plot[i], plotname))
+            tfree(jobs->job_plot[i]);
+    }
+    tfree(jobs->job_plot[last]);
+    jobs->job_plot[last] = copy(plotname);
+
+    jobs->cur_job = last;
+    data->node = jobs->node_data[last];
+    data->state = jobs->state_data[last];
+    data->msg = jobs->msg_data[last];
+    data->statistics = jobs->statistics[last];
+    return OK;
 }
 
 /* If command 'setplot' is called, we switch to the corresponding event data.

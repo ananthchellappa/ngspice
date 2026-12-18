@@ -466,9 +466,11 @@ three, `tests/regression/pipe` (108 and the known failure of
   the plot that the job points at, and `quit` ends that plot if a
   `step` has been used up since (`DCtran_step_quit()`): measured, with
   the plot still there, status 0. With the plot destroyed in between
-  that is the end of a plot that is gone, the hazard of issue `0127`
-  (read, not run). `serve-stop-ended.srv` destroys no plot from its
-  part 17 on for that reason.
+  that was read as the end of a plot that is gone, the hazard of issue
+  `0127`, and `serve-stop-ended.srv` destroys no plot from its part 17
+  on for that reason. It was run with issue `0127`: status 0 and no
+  report of valgrind, before the change of that issue and behind it.
+  `OUTendPlot()` does not read the plot of a transient.
 - **The loop-gain analysis asks once behind its plots**
   (`src/spicelib/analysis/stban.c`, "a stop asked for while the
   finished sweep was written ... has nothing left to stop"). The call

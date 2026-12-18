@@ -1,0 +1,148 @@
+* a run that is stopped and resumed, with vectors of its plot removed or changed during the stop: the run goes on in its plot, and a vector that is gone gets no more rows
+*
+* While a run is stopped the vectors of its plot can be removed, 'unlet'
+* and 'remzerovec', and changed, 'let'. The run kept each vector as it
+* had made it. Behind 'unlet' of one, 'resume' wrote the next rows into a
+* vector that was freed (doc/codex/issues/0127, the same fault as behind
+* 'destroy' of the plot). Behind a 'let' that had made a vector of an ac
+* analysis real, it wrote complex values where there was no room for
+* them: a segmentation fault, every time.
+*
+* A run that goes on looks at each vector of its plot. One that it made
+* and that is no longer in the plot gets no more rows, nor does one that
+* is no longer complex in a plot of complex values: it is left as the
+* user has it. A vector that the user has made since, by the name of one
+* that the run had, is not a vector of the run. The plot itself stays the plot
+* of the run, with its other vectors, as long as it is in the list of
+* plots and has its scale. Without its scale it is left as it is, and
+* the rows behind the stop are the first of a new plot, as they are
+* behind 'destroy'.
+*
+*   REFERENCE  a transient of 137 rows, stopped after 40 and resumed.
+*   A  the control, as before the change: 'save a @rx[i] @r1[i]' with a
+*      device rx that the circuit does not have. Its vector has no row
+*      and 'remzerovec' removes it during the stop. The run goes on in
+*      its plot, which has the other vectors with all their rows.
+*   B  'unlet a' during the stop: the plot has the scale and the other
+*      vectors with all their rows, and no vector a. A run that lived
+*      through it showed the same before the change: the rows of a went
+*      into memory that was freed, which nothing here shows (part E
+*      does, and valgrind, doc/codex/issues/0127).
+*   C  an ac analysis of 61 rows, stopped after 5. 'let a = mag(a)'
+*      makes the vector real. The run goes on: the scale and the other
+*      vector have 61 rows, and a is as the 'let' has left it.
+*   D  'setscale a' and 'unlet time' during the stop: the plot has no
+*      vector time any more. It keeps its 40 rows, and the run goes on
+*      in a new plot with the 97 rows behind the stop.
+*   E  'unlet a in' during the stop, and 'let a = 5': a new vector by
+*      the name of one that the run had. It is not the vector of the
+*      run and gets no row: it has the one value of the 'let'. The
+*      memory of a vector that is removed is given to the next one that
+*      is made, here to the new a, and a run that knew its vectors by
+*      where they were and by their names added its 97 rows to it. A
+*      vector has a number that no other vector gets, and the run goes
+*      by that.
+*
+* Asserted: status 0; behind each 'resume' $sim_status 0, the plots of
+* the list and the plot in use, with no new plot but in D; the rows of
+* the vectors, and the line of 'display' for the vector that was made
+* real; in D the line that names the new plot and its rows against those
+* of the reference; in E the length and the value of the new vector; and
+* the standard error is the lines of the stops, and of the three
+* questions for a vector that is not there, and nothing else
+* (resume-changed.err).
+v1 in 0 dc 0 ac 1 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+.control
+set num_threads=1
+let const.nref = -1
+let const.na = -1
+let const.da = -1
+let const.ra = -1
+let const.xa = -1
+let const.nb = -1
+let const.db = -1
+let const.xb = -1
+let const.nc = -1
+let const.ic = -1
+let const.xc = -1
+let const.nd = -1
+let const.dd = -1
+let const.od = -1
+let const.ne = -1
+let const.de = -1
+let const.xe = -1
+let const.ve = -1
+let const.ie = -1
+stop after 40
+tran 1n 100n
+resume
+let const.nref = length(tran1.time)
+let const.reft = tran1.time
+let const.refa = tran1.a
+let const.refi = tran1.in
+echo "REFERENCE rows=$&const.nref"
+* A: a vector without rows removed
+save a @rx[i] @r1[i]
+tran 1n 100n
+remzerovec
+resume
+echo A-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.na = length(tran2.time)
+let const.da = vecmax(abs(tran2.time - const.reft)) + vecmax(abs(tran2.a - const.refa))
+let const.ra = length(tran2.@r1[i])
+let const.xa = length(tran2.@rx[i])
+echo "A-ROWS rows=$&const.na differ=$&const.da r1=$&const.ra rx=$&const.xa"
+* B: a vector with rows removed
+delete all
+stop after 40
+tran 1n 100n
+unlet a
+resume
+echo B-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.nb = length(tran3.time)
+let const.db = vecmax(abs(tran3.time - const.reft)) + vecmax(abs(tran3.in - const.refi))
+let const.xb = length(tran3.a)
+echo "B-ROWS rows=$&const.nb differ=$&const.db a=$&const.xb"
+* C: a vector of an ac analysis made real
+delete all
+stop after 5
+ac dec 10 1 1e6
+let a = mag(a)
+resume
+echo C-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.nc = length(ac3.frequency)
+let const.ic = length(ac3.in)
+let const.xc = length(ac3.a)
+echo "C-ROWS rows=$&const.nc in=$&const.ic a=$&const.xc"
+display a
+* D: the scale removed
+delete all
+stop after 40
+tran 1n 100n
+setscale a
+unlet time
+resume
+echo D-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.nd = length(tran5.time)
+let const.dd = vecmax(abs(tran5.time - const.reft[40,136])) + vecmax(abs(tran5.in - const.refi[40,136]))
+let const.od = length(tran4.a)
+echo "D-ROWS rows=$&const.nd differ=$&const.dd old=$&const.od"
+* E: two vectors removed, and a new one made by the name of one of them
+delete all
+stop after 40
+tran 1n 100n
+unlet a in
+let a = 5
+resume
+echo E-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.ne = length(tran6.time)
+let const.de = vecmax(abs(tran6.time - const.reft))
+let const.xe = length(tran6.a)
+let const.ve = tran6.a[0]
+let const.ie = length(tran6.in)
+echo "E-ROWS rows=$&const.ne differ=$&const.de a=$&const.xe value=$&const.ve in=$&const.ie"
+quit 0
+.endc
+.end

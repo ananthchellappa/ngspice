@@ -1,0 +1,17 @@
+# The driver deletes its own capture of the standard output before the
+# run, which writes it anew.
+#
+# The reference: stopped after 30 rows and resumed, nothing destroyed.
+grep resume-destroyed-interp.stdout ^REFERENCE rows=101$
+# A. The run goes on in a new plot, which begins with row 31 of the run:
+# the first of the rows that the stop had kept back.
+grep resume-destroyed-interp.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, tran2, which begins with row 31 of the run$
+grep resume-destroyed-interp.stdout ^A-RESUMED sim_status: 0 plots: const tran1 tran2 curplot: tran2$
+# The 71 rows behind the stop, those of the reference to the last digit.
+grep resume-destroyed-interp.stdout ^A-ROWS rows=71 last=1E-07 differ=0$
+# B. The same behind 'destroy all', with the option unset while the run
+# was stopped: the new plot begins with the row of 30 ns, the first that
+# was kept back, with the numbers that the reference has in that row.
+grep resume-destroyed-interp.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, tran1, which begins with row 31 of the run$
+grep resume-destroyed-interp.stdout ^B-RESUMED sim_status: 0 plots: const tran1 curplot: tran1$
+grep resume-destroyed-interp.stdout ^B-ROWS first=3E-08 differ=0 last=1E-07$

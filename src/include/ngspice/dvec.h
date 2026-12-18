@@ -61,6 +61,11 @@ struct dvec {
     struct dvec *v_next; /* Link for list of plot vectors. */
     struct dvec *v_link2; /* Extra link for things like print. */
     struct dvec *v_scale; /* If this has a non-standard scale... */
+    unsigned long long v_serial; /* The number of this vector among those
+                                  * that dvec_alloc() has made, from 1 on.
+                                  * It is given once. The address is not:
+                                  * the memory of a vector that is freed
+                                  * goes to the next one that is made. */
 } ;
 
 #define isreal(v)       ((v)->v_flags & VF_REAL)

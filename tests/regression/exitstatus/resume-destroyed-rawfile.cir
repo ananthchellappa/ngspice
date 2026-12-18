@@ -1,0 +1,37 @@
+* a run into a rawfile that is stopped and resumed, with 'destroy all' during the stop: the file has the rows of the whole run
+*
+* A run that writes its rows into a file ('run <file>') has no plot in
+* memory, and 'destroy all' while it is stopped destroys nothing of it.
+* It is the control of resume-destroyed.cir, where the plot of the run is
+* in memory and its rows were written into vectors that were gone
+* (doc/codex/issues/0127): this deck passed before the change as it does
+* now.
+*
+* The transient of the card has 137 rows and is stopped after 40, into
+* an ASCII file. 'destroy all' behind the stop, and 'resume': the rows
+* behind the stop are appended to the file, to the last one, row 136 at
+* the end of the run. (The header of the file of a run that was resumed
+* is not brought up to date, with a destroy and without one: it has 'No.
+* Points: 0', so the file is read as text here and not loaded.)
+*
+* Asserted: status 0; no plot of the run in the list at the stop or
+* behind the resume, and no line of a new plot; $sim_status 0; the file
+* has the last row before the stop, the first behind it and the last of
+* the run; and the standard error is the lines of the stop and nothing
+* else (resume-destroyed-rawfile.err).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+.tran 1n 100n
+.control
+set num_threads=1
+set filetype = ascii
+stop after 40
+run resume-destroyed-rawfile.raw
+echo STOPPED plots: $plots curplot: $curplot
+destroy all
+resume
+echo RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+quit 0
+.endc
+.end

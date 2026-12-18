@@ -1,0 +1,186 @@
+* a run that is stopped, its plot destroyed, and resumed: the run goes on, and the rows behind the stop are the first rows of a new plot
+*
+* While a run is stopped its plot can be destroyed, 'destroy all' or
+* 'destroy <the plot>'. The run kept the plot and its vectors as it had
+* made them, and 'resume' wrote the next rows into them: into memory
+* that was freed. The run then ended with a segmentation fault, or went
+* on to its end with every row behind the stop in no plot, and with
+* 'Error: time: no such node' at each of these rows where a stop reads
+* the time (doc/codex/issues/0127).
+*
+* A run that goes on looks whether its plot is still in the list of
+* plots. If not, it begins a new one, which is the plot in use behind
+* the command, and says so in one line. The new plot has the rows behind
+* the stop and no others: the numbers of a run that was stopped and
+* resumed with its plot in place, to the last digit.
+*
+* The stops count the rows of the run, not those of the new plot: 'stop
+* after 80' is met by row 80 of the run, which is row 40 of a plot that
+* began with row 41. 'step 10' is ten more rows. 'stop when' reads the
+* last row of the plot that the run writes, the new one.
+*
+* The run has 137 rows and is stopped after 40 of them.
+*   REFERENCE  stopped and resumed, nothing destroyed: the rows that the
+*              parts are held against, kept in the plot of the constants.
+*   A  the control: the plot of ANOTHER run is destroyed, that of the
+*      reference. The run goes on in its own plot, which has all the
+*      rows. It passed before the change as it does now.
+*   B  'destroy tran3', the plot of the run by its name.
+*   C  'destroy all'. The numbers of the plots begin anew, so the new
+*      plot is tran1.
+*   D  two stops, after 40 and after 80, and 'destroy all' behind the
+*      first: the second is met with 40 rows in the new plot. Then 'step
+*      10', 'stop when time > 80n', and the end of the run.
+*   E  the plot of the run is written into a file, every plot is
+*      destroyed, and the file is loaded: the list has a plot again, and
+*      it is not the plot of the run. The run goes on in a new plot,
+*      tran2, and the loaded plot keeps its 40 rows in every vector.
+*   F  the run is stopped after 30 rows, its plot is destroyed and
+*      'setplot new' makes an empty plot: the run goes on in a new plot
+*      and says that its plot is no longer in the list.
+*
+* E and F are what tells a plot from the memory that it was in. The
+* memory of a plot that is destroyed is given to the next plot that is
+* made, by 'load' or by 'setplot new': a run that knew its plot by where
+* it was took the loaded plot for its own and added its times to the
+* scale of that plot, with the other 97 rows in no plot, and behind
+* 'setplot new' it said that its plot had lost its scale. A plot has a
+* number that no other plot gets, and the run goes by that.
+*
+* Asserted: status 0, from the 'quit 0'; behind each 'resume' $sim_status
+* 0, the plots of the list and the plot in use; the line that names the
+* new plot and its first row; the rows of the new plot, its last time,
+* and that its times and values are those of the reference (differ=0);
+* in E the rows of each vector of the plot that was loaded; and the
+* standard error is the lines of the stops and nothing else
+* (resume-destroyed.err). The deck leaves the file of part E,
+* resume-destroyed.raw.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+.control
+set num_threads=1
+let const.nref = -1
+let const.na = -1
+let const.da = -1
+let const.nb = -1
+let const.eb = -1
+let const.db = -1
+let const.nc = -1
+let const.ec = -1
+let const.dc = -1
+let const.nd = -1
+let const.dd = -1
+let const.ns = -1
+let const.ds = -1
+let const.tw = -1
+let const.tv = -1
+let const.okw = -1
+let const.te = -1
+let const.ne = -1
+let const.ee = -1
+let const.de = -1
+let const.lt = -1
+let const.la = -1
+let const.li = -1
+let const.lc = -1
+let const.nf = -1
+let const.df = -1
+stop after 40
+tran 1n 100n
+resume
+let const.nref = length(tran1.time)
+let const.reft = tran1.time
+let const.refa = tran1.a
+echo "REFERENCE rows=$&const.nref"
+* A: the plot of another run destroyed
+tran 1n 100n
+destroy tran1
+echo A-DESTROYED plots: $plots curplot: $curplot
+resume
+echo A-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.na = length(tran2.time)
+let const.da = vecmax(abs(tran2.time - const.reft)) + vecmax(abs(tran2.a - const.refa))
+echo "A-ROWS rows=$&const.na differ=$&const.da"
+* B: the plot of the run destroyed by its name
+tran 1n 100n
+destroy tran3
+echo B-DESTROYED plots: $plots curplot: $curplot
+resume
+echo B-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.nb = length(tran3.time)
+let const.eb = tran3.time[length(tran3.time) - 1]
+let const.db = vecmax(abs(tran3.time - const.reft[40,136])) + vecmax(abs(tran3.a - const.refa[40,136]))
+echo "B-ROWS rows=$&const.nb last=$&const.eb differ=$&const.db"
+* C: every plot destroyed
+tran 1n 100n
+destroy all
+echo C-DESTROYED plots: $plots curplot: $curplot
+resume
+echo C-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.nc = length(tran1.time)
+let const.ec = tran1.time[length(tran1.time) - 1]
+let const.dc = vecmax(abs(tran1.time - const.reft[40,136])) + vecmax(abs(tran1.a - const.refa[40,136]))
+echo "C-ROWS rows=$&const.nc last=$&const.ec differ=$&const.dc"
+* D: the stops count the rows of the run
+delete all
+stop after 40
+stop after 80
+tran 1n 100n
+destroy all
+resume
+echo D-STOPPED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.nd = length(tran1.time)
+let const.dd = vecmax(abs(tran1.time - const.reft[40,79])) + vecmax(abs(tran1.a - const.refa[40,79]))
+echo "D-AFTER rows=$&const.nd differ=$&const.dd"
+step 10
+let const.ns = length(tran1.time)
+let const.ds = vecmax(abs(tran1.time - const.reft[40,89])) + vecmax(abs(tran1.a - const.refa[40,89]))
+echo "D-STEP sim_status=$sim_status rows=$&const.ns differ=$&const.ds"
+stop when time > 80n
+resume
+let const.tw = tran1.time[length(tran1.time) - 1]
+let const.tv = tran1.time[length(tran1.time) - 2]
+let const.okw = (const.tw > 80e-9) and (const.tv <= 80e-9)
+echo "D-WHEN sim_status=$sim_status met=$&const.okw"
+delete all
+resume
+let const.te = tran1.time[length(tran1.time) - 1]
+echo "D-ENDED sim_status=$sim_status last=$&const.te"
+echo D-PLOTS plots: $plots curplot: $curplot
+* E: the plot written into a file and destroyed, and the file loaded
+destroy all
+stop after 40
+tran 1n 100n
+write resume-destroyed.raw
+destroy all
+load resume-destroyed.raw
+echo E-LOADED plots: $plots curplot: $curplot
+resume
+echo E-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.ne = length(tran2.time)
+let const.ee = tran2.time[length(tran2.time) - 1]
+let const.de = vecmax(abs(tran2.time - const.reft[40,136])) + vecmax(abs(tran2.a - const.refa[40,136]))
+echo "E-ROWS rows=$&const.ne last=$&const.ee differ=$&const.de"
+setplot tran1
+let const.lt = length(time)
+let const.la = length(v(a))
+let const.li = length(v(in))
+let const.lc = length(i(v1))
+echo "E-FILE time=$&const.lt a=$&const.la in=$&const.li current=$&const.lc"
+* F: the plot destroyed, and an empty plot made
+destroy all
+delete all
+stop after 30
+tran 1n 100n
+destroy all
+setplot new
+echo F-NEWPLOT plots: $plots curplot: $curplot
+resume
+echo F-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.nf = length(tran1.time)
+let const.df = vecmax(abs(tran1.time - const.reft[30,136])) + vecmax(abs(tran1.a - const.refa[30,136]))
+echo "F-ROWS rows=$&const.nf differ=$&const.df"
+quit 0
+.endc
+.end

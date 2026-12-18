@@ -70,11 +70,22 @@
 ## its first point, because the request is for the analysis and not for the
 ## plot of the row. doc/codex/issues/0130; the batch runs are in
 ## tests/regression/exitstatus, stop-ended-*.cir.
+##
+## serve-resume-destroyed.srv is a run that is stopped, with its plot
+## destroyed during the stop, 'destroy all' and 'destroy <the plot>', and
+## resumed: the line of 'endreply', $sim_status, the plots of the list, the
+## plot in use and the rows behind each 'resume'. The run goes on in a new
+## plot, which has the rows behind the stop and is the plot in use; 'stop
+## after 80' is met by row 80 of the run, with 40 rows in the new plot, and
+## 'step 10' is ten more. The server ended there with a segmentation fault,
+## or answered with the rows in no plot. doc/codex/issues/0127; the batch
+## runs are in tests/regression/exitstatus, resume-destroyed*.cir.
 
 TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-fatal.srv serve-watch.srv serve-savedeck.srv pipe-noterm.srv \
 	serve-fatal-binmodel.srv serve-accuracy.srv serve-longline.srv \
-	serve-infotimes.srv serve-resume.srv serve-stop-ended.srv
+	serve-infotimes.srv serve-resume.srv serve-stop-ended.srv \
+	serve-resume-destroyed.srv
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_server.sh $(top_builddir)/src/ngspice
 
@@ -84,6 +95,7 @@ EXTRA_DIST = \
 	serve-fatal.out serve-watch.out serve-watch.watch \
 	serve-savedeck.out serve-fatal-binmodel.out serve-longline.out \
 	serve-infotimes.out serve-resume.out serve-stop-ended.out \
+	serve-resume-destroyed.out \
 	pipe-noterm.flags pipe-noterm.lines \
 	serve-accuracy.lines
 

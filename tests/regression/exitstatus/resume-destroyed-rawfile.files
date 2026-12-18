@@ -1,0 +1,12 @@
+# The driver deletes each path before the run: its own capture of the
+# standard output, and the file that the run writes.
+#
+# The run into a file has no plot in memory, at the stop and behind the
+# resume, which is not aborted.
+grep resume-destroyed-rawfile.stdout ^STOPPED plots: const curplot: const$
+grep resume-destroyed-rawfile.stdout ^RESUMED sim_status: 0 plots: const curplot: const$
+# The rows of the file: the last one before the stop, the first behind
+# it, and the last of the run, at the end of the run.
+grep resume-destroyed-rawfile.raw ^39[[:space:]]
+grep resume-destroyed-rawfile.raw ^40[[:space:]]
+grep resume-destroyed-rawfile.raw ^136[[:space:]]*1.000000000000000e-07$

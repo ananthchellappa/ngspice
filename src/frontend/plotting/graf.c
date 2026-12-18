@@ -1606,6 +1606,98 @@ void gr_end_iplot(void)
 }
 
 
+/* TRUE if v is a vector of a plot in the list of plots. v is compared
+ * and not followed: it may have been freed. */
+
+static bool vec_listed(const struct dvec *v)
+{
+    struct plot *pl;
+    struct dvec *d;
+
+    for (pl = plot_list; pl; pl = pl->pl_next)
+        for (d = pl->pl_dvecs; d; d = d->v_next)
+            if (d == v)
+                return TRUE;
+
+    return FALSE;
+}
+
+
+/* A run goes on behind a stop (beginPlot(), outitf.c). The iplots keep
+ * the vectors that they show, db_nodename2, and their windows draw these
+ * vectors themselves, not copies, until the run has ended. Commands have
+ * been run since the stop: the plot of the run may have been destroyed,
+ * or vectors of it removed, and a vector that is gone would be marked
+ * and read with the next row, and read when the window is drawn again.
+ *
+ * A vector that is in no plot of the list any more is forgotten: it is
+ * not shown further, the window does not draw it again, and the event
+ * node that it was made for no longer calls back. With new_plot the run
+ * goes on in a new plot: every vector is forgotten, and gr_iplot() looks
+ * the names up in the new plot with its first row and draws it in a
+ * window of its own, as it does for a run that begins. The window of the
+ * plot that is gone is no longer that of the iplot. An iplot whose
+ * window was closed is dead and is left to gr_end_iplot().
+ */
+
+void gr_iplot_forget(bool new_plot)
+{
+    struct dbcomm *db, *dc;
+
+    for (db = dbs; db; db = db->db_next) {
+        if (db->db_type != DB_IPLOT && db->db_type != DB_IPLOTALL)
+            continue;
+
+        for (dc = db; dc; dc = dc->db_also) {
+            if (!dc->db_nodename2)
+                continue;
+            if (!new_plot && vec_listed((struct dvec *) dc->db_nodename2))
+                continue;
+            dc->db_nodename2 = NULL;
+#ifdef XSPICE
+            if (dc->db_nodename1) {
+                /* the name as gr_iplot() has given it to the event node,
+                 * without an offset behind it */
+                char *offp = strchr(dc->db_nodename1, '+'), sign = '\0';
+
+                if (!offp)
+                    offp = strchr(dc->db_nodename1, '-');
+                if (offp > dc->db_nodename1) {
+                    sign = *offp;
+                    *offp = '\0';
+                }
+                EVTcancel_value_call(dc->db_nodename1, new_event, dc);
+                if (sign)
+                    *offp = sign;
+            }
+#endif
+        }
+
+        if (db->db_graphid) {
+            GRAPH *graph = FindGraph(db->db_graphid);
+            struct dveclist **linkp = graph ? &graph->plotdata : NULL;
+
+            while (linkp && *linkp) {
+                struct dveclist *link = *linkp;
+
+                if (!link->f_own_vector && !vec_listed(link->vector)) {
+                    *linkp = link->next;
+                    txfree(link);
+                } else {
+                    linkp = &link->next;
+                }
+            }
+        }
+
+        if (new_plot) {
+            db->db_iteration = DB_NORMAL;
+            for (dc = db; dc; dc = dc->db_also)
+                dc->db_graphid = 0;
+        }
+    }
+}
+
+
 double *readtics(char *string)
 {
     int k;

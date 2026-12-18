@@ -429,5 +429,6 @@ and `tests/osdi` (144): no other failure. Run again on the build
 - `resume` does not evaluate the `.measure` lines of a deck at the end
   of the run, as `run` does (read in `dosim()`, not run).
 - `destroy` of the plot of a run that is stopped, and `resume` (issue
-  `0127`), and the rawfile of a run that was stopped and resumed, whose
-  header is not brought up to date.
+  `0127`, resolved since: the run goes on in a new plot), and the
+  rawfile of a run that was stopped and resumed, whose header is not
+  brought up to date.

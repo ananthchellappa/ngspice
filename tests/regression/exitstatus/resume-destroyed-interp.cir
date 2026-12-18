@@ -1,0 +1,70 @@
+* option interp: a run that is stopped, its plot destroyed, and resumed begins a new plot with the rows that the stop kept back
+*
+* With the option a transient is written on the grid of its print step.
+* A computed step that is longer than the print step has several rows,
+* and a stop that is met at one of them keeps the rows behind it back:
+* they are added when the run goes on. With the plot of the run
+* destroyed during the stop they were added to vectors that were gone
+* (doc/codex/issues/0127). They are rows behind the stop, so they are the
+* first rows of the new plot that the run begins.
+*
+* The run, 'tran 1n 100n 0 5n', has computed steps of five print steps
+* and 101 rows. It is stopped after 30 of them, in the middle of the rows
+* of a computed step.
+*   REFERENCE  stopped and resumed, nothing destroyed.
+*   A  'destroy tran2', the plot of the run: the new plot has the rows 31
+*      to 101, the numbers of the reference to the last digit.
+*   B  'destroy all', and the option unset during the stop: the rows
+*      that were kept back are the first of the new plot all the same,
+*      the row of 30 ns with the numbers of the reference in front, and
+*      the computed points behind them are rows as they are.
+*
+* Asserted: status 0; behind each 'resume' $sim_status 0, the plots of
+* the list and the plot in use; the line that names the new plot and its
+* first row; the rows of the new plot and that they are those of the
+* reference (differ=0); and the standard error is the lines of the stops
+* and nothing else (resume-destroyed-interp.err).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+.control
+set num_threads=1
+set interp
+let const.nref = -1
+let const.na = -1
+let const.ea = -1
+let const.da = -1
+let const.nb = -1
+let const.tb = -1
+let const.db = -1
+let const.eb = -1
+stop after 30
+tran 1n 100n 0 5n
+resume
+let const.nref = length(tran1.time)
+let const.reft = tran1.time
+let const.refa = tran1.a
+echo "REFERENCE rows=$&const.nref"
+* A: the plot of the run destroyed, the run goes on with the option
+tran 1n 100n 0 5n
+destroy tran2
+resume
+echo A-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.na = length(tran2.time)
+let const.ea = tran2.time[length(tran2.time) - 1]
+let const.da = vecmax(abs(tran2.time - const.reft[30,100])) + vecmax(abs(tran2.a - const.refa[30,100]))
+echo "A-ROWS rows=$&const.na last=$&const.ea differ=$&const.da"
+* B: every plot destroyed, the run goes on without the option
+tran 1n 100n 0 5n
+destroy all
+unset interp
+resume
+echo B-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.nb = length(tran1.time)
+let const.tb = tran1.time[0]
+let const.db = abs(tran1.time[0] - const.reft[30]) + abs(tran1.a[0] - const.refa[30])
+let const.eb = tran1.time[length(tran1.time) - 1]
+echo "B-ROWS first=$&const.tb differ=$&const.db last=$&const.eb"
+quit 0
+.endc
+.end

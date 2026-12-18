@@ -9,7 +9,8 @@ TESTS = \
 	auto-bridge-node-case-fold.cir \
 	event-node-case-fold.cir \
 	save-event-node.cir \
-	stb-term-digital.cir
+	stb-term-digital.cir \
+	resume-destroyed-event.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) ngspice_scripts=. $(SHELL) $(top_srcdir)/tests/bin/check.sh "$(top_builddir)/src/ngspice -r foobaz"
 
@@ -18,6 +19,12 @@ TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) ngspice_scripts=. $(SHELL) $(top_src
 # circuits it is about with echo and sources them with '>&'.  The sub-decks
 # and the captures land in the build directory.  stb-term-digital.cir
 # redirects the errors of its refused probes to a file as well.
+#
+# resume-destroyed-event.cir is a run that is stopped, with its plot
+# destroyed during the stop, and resumed (doc/codex/issues/0127; the runs
+# without event nodes are in tests/regression/exitstatus): the run goes on
+# in a new plot, and the values of its event nodes are those of the whole
+# run, also where the new plot has the name of an earlier run's plot.
 CLEANFILES = sen_*.cir sen_*.txt *.stberr
 
 EXTRA_DIST = \

@@ -1,0 +1,31 @@
+1 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+1 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+Error: no such device or model name rx
+Warning from checkvalid: vector tran2.@rx[i] is not available or has zero length.
+Error: RHS "length(tran2.@rx[i])" invalid
+5 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+Warning from checkvalid: vector tran3.a is not available or has zero length.
+Error: RHS "length(tran3.a)" invalid
+6 : condition met: stop  after 5
+doAnalyses: pause requested
+
+ac simulation interrupted
+7 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+8 : condition met: stop  after 40
+doAnalyses: pause requested
+
+tran simulation interrupted
+Warning from checkvalid: vector tran6.in is not available or has zero length.
+Error: RHS "length(tran6.in)" invalid

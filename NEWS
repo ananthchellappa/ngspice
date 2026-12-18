@@ -634,6 +634,33 @@ Ngspice-47, June ??, 2026
       its first row (its operating point does not ask), and has the
       43 rows.
       doc/codex/issues/0130-a-request-to-stop-outlives-its-run.md
+    + resume behind destroy of the plot of the run that is stopped
+      (stop after 40, tran, destroy all, resume) goes on in a new
+      plot. The run had kept the plot and its vectors and wrote its
+      next rows into memory that was freed: six or seven runs of ten
+      ended with a segmentation fault, the pipe server with them, and
+      the others with rows in no plot, and, where a stop reads the
+      time (stop when time > 30n), with "Error: time: no such node"
+      for each of these rows. Now the rows behind the stop are the
+      first rows of a new plot of the run, which is the plot in use,
+      and a line says so ("Note: the plot of this run is no longer in
+      the list of plots: the run goes on in a new plot, tran1, which
+      begins with row 41 of the run"); the rows before the stop went
+      with the plot. stop after still counts the rows of the run,
+      step its next points, and stop when reads the newest row. So
+      for a transient, ac, dc or noise analysis, with interp, with
+      the second plot of infotimes and with event nodes of XSPICE. A
+      vector that unlet removed during the stop gets no more rows,
+      and neither does a vector of an ac analysis that a let has made
+      real, where resume ended with a segmentation fault every time.
+      The run knows its plot and its vectors by a number that each
+      plot and each vector gets once, not by where they are in
+      memory: a plot that load or setplot new makes behind the
+      destroy, or a vector that let makes behind the unlet, is not
+      taken for the one that is gone.
+      A stop and resume with nothing destroyed are as they were.
+      Upstream ngspice 45.2 has the fault.
+      doc/codex/issues/0127-resume-behind-a-destroyed-plot-writes-into-freed-memory.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

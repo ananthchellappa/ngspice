@@ -1,0 +1,28 @@
+# The driver deletes its own capture of the standard output before the
+# run, which writes it anew.
+#
+# The reference: stopped after 40 rows and resumed, nothing destroyed.
+grep resume-destroyed-infotimes.stdout ^REFERENCE rows=139 times=3$
+# A. The control: the plot of the values is destroyed, and the plot of
+# the run is the one in use.
+grep resume-destroyed-infotimes.stdout ^A-DESTROYED plots: const tran1 info1 tran2 curplot: tran2$
+# The run goes on in its plot, with all its rows. The two times behind
+# the stop are a new plot of the values, which the variable names. As
+# before the change.
+grep resume-destroyed-infotimes.stdout ^A-RESUMED sim_status: 0 plots: const tran1 info1 tran2 info2 curplot: tran2 variable: info2$
+grep resume-destroyed-infotimes.stdout ^A-ROWS rows=139 differ=0 times=2 differ=0$
+# B. The plot of the run is destroyed: the plot of the values, the one
+# before it in the list, is the plot in use.
+grep resume-destroyed-infotimes.stdout ^B-DESTROYED plots: const tran1 info1 tran2 info2 info3 curplot: info3$
+# The run goes on in a new plot, which is the plot in use, and says so.
+grep resume-destroyed-infotimes.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, tran3, which begins with row 41 of the run$
+grep resume-destroyed-infotimes.stdout ^B-RESUMED sim_status: 0 plots: const tran1 info1 tran2 info2 info3 tran3 curplot: tran3 variable: info3$
+# The new plot has the 99 rows behind the stop; the plot of the values
+# was not destroyed and has its three rows.
+grep resume-destroyed-infotimes.stdout ^B-ROWS rows=99 differ=0 times=3 differ=0$
+# C. Every plot is destroyed.
+grep resume-destroyed-infotimes.stdout ^C-DESTROYED plots: const curplot: const$
+# A new plot of the run, in use, and a new plot of the values.
+grep resume-destroyed-infotimes.stdout ^Note: the plot of this run is no longer in the list of plots: the run goes on in a new plot, tran1, which begins with row 41 of the run$
+grep resume-destroyed-infotimes.stdout ^C-RESUMED sim_status: 0 plots: const tran1 info1 curplot: tran1 variable: info1$
+grep resume-destroyed-infotimes.stdout ^C-ROWS rows=99 differ=0 times=2 differ=0$

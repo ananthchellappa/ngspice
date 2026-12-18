@@ -1,0 +1,37 @@
+* a run that is stopped, its plot destroyed, and resumed goes on in a new plot: the answer of endreply, sim_status, the plots and the rows
+set num_threads=1
+circbyline * srv resume destroyed
+circbyline v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+circbyline r1 in a 1k
+circbyline c1 a 0 10p
+circbyline .options noinit
+circbyline .end
+stop after 40
+tran 1n 100n
+endreply STOPPED
+echo srvchk stopped: sim_status $sim_status plots $plots curplot $curplot
+print length(time)
+destroy all
+echo srvchk destroy all: plots $plots curplot $curplot
+resume
+endreply RESUMED
+echo srvchk resumed: sim_status $sim_status plots $plots curplot $curplot
+print length(time) time[0] time[length(time)-1]
+tran 1n 100n
+endreply STOPPED2
+destroy tran2
+echo srvchk destroy tran2: plots $plots curplot $curplot
+stop after 80
+resume
+endreply STOPPEDAGAIN
+echo srvchk stopped again: sim_status $sim_status plots $plots curplot $curplot
+print length(time) time[0] time[length(time)-1]
+step 10
+endreply STEP
+print length(time)
+delete all
+resume
+endreply END
+echo srvchk the end: sim_status $sim_status plots $plots curplot $curplot
+print length(time) time[length(time)-1] length(tran1.time)
+quit

@@ -706,7 +706,12 @@ destroyed. A run that goes on looks whether the plot is still what it
 made: in the list of plots, each vector in it, real, with the rows of
 the run. If so, the rows behind the stop are added to it. If not, the
 plot is left as the user has it, and the rows behind the stop are the
-first of a new plot, which the variable then names.
+first of a new plot, which the variable then names. The plot and its
+vectors are known by where they are and by the number that each plot
+and each vector gets once (`pl_serial`, `v_serial`): a plot that is
+made in the memory of one that was destroyed, by `load` for one, is
+not taken for it (`doc/codex/issues/0127`, where the plot of the run
+itself is told the same way).
 
 Tried with valgrind (2026-12-17, a copy of the executable linked with
 its symbols): the decks `infotimes-plot-ends.cir` (two cards, `reset`,
@@ -1344,9 +1349,13 @@ prints or takes, letter for letter; `<...>` stands for a value.
       `print`, `plot` or `let`: `print @r2[0][i]` answers `Error: no
       such device or model name r2`.
     - `destroy` of the plot of the run while it is stopped (`destroy
-      all`), and `resume`, can end ngspice with a segmentation fault,
-      with the word and without it. `destroy` of the second plot alone
-      is safe: the rows behind the stop are a new plot.
+      all`), and `resume`: the run goes on, and the rows behind the
+      stop are the first rows of a new plot of the run, which is the
+      plot in use, with the word and without it
+      (`doc/codex/issues/0127`; before that, ngspice could end there
+      with a segmentation fault). The rows before the stop went with
+      the plot. `destroy` of the second plot alone: its rows behind
+      the stop are a new second plot.
     - `ngSpice_AllPlots()` lists the plot, and the shared library gives
       no callback for it. Do not make it the current plot while its run
       is on or halted: each step's data callback writes past its array.
@@ -1623,12 +1632,15 @@ library.
   the rows behind the stop are a second plot of the same name (section
   5.6). A plot of which a vector was only read is gone on with.
 - `destroy all` during a stop, or `destroy` of the plot of the run,
-  and `resume` behind it can end ngspice with a segmentation fault,
+  and `resume` behind it could end ngspice with a segmentation fault,
   with the word and without it: the plot of the run itself is gone.
   Measured on the executable before the third part, on that of the
-  third part and on ngspice 45.2; whether it crashes depends on what the memory holds
-  (the same deck ended well when its output was not buffered). Not
-  cured here.
+  third part and on ngspice 45.2; whether it crashed depended on what
+  the memory held (the same deck ended well when its output was not
+  buffered). Not cured with this feature, and cured since: the run
+  goes on, and its rows behind the stop are the first rows of a new
+  plot (`doc/codex/issues/0127`,
+  `tests/regression/exitstatus/resume-destroyed-infotimes.cir`).
 - The handle of the plot of a run that is stopped and never ended is
   lost, with the word and without it (`beginPlot()`, section 5.6). The
   handle of the second plot is not: the job frees it. Not cured here.

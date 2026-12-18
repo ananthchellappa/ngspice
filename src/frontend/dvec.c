@@ -53,6 +53,8 @@ extern mutexType vecreallocMutex;
 struct dvec *dvec_alloc(/* NOT const -- assigned to char */ char *name,
         int type, short flags, int length, void *storage)
 {
+    /* the number of the vector that was made last (v_serial, dvec.h) */
+    static unsigned long long serial;
     struct dvec * const rv = TMALLOC(struct dvec, 1);
 
     /* If the allocation failed, return NULL as a failure flag.
@@ -66,6 +68,7 @@ struct dvec *dvec_alloc(/* NOT const -- assigned to char */ char *name,
 
     /* Set all fields to 0 */
     ZERO(rv, struct dvec);
+    rv->v_serial = ++serial;
 
     /* Set information on the vector from parameters. Note that storage for
      * the name string belongs to the dvec when this function returns. */

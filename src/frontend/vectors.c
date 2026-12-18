@@ -1093,12 +1093,15 @@ struct dvec *vec_copy(struct dvec *v) {
 
 struct plot * plot_alloc(char *name)
 {
+    /* the number of the plot that was made last (pl_serial, plot.h) */
+    static unsigned long long serial;
     struct plot *pl = TMALLOC(struct plot, 1), *tp;
     char *s;
     struct ccom *ccom;
     char buf[BSIZE_SP];
 
     ZERO(pl, struct plot);
+    pl->pl_serial = ++serial;
     if ((s = ft_plotabbrev(name)) == NULL)
         s = "unknown";
     do {

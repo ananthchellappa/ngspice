@@ -299,6 +299,43 @@
 ## as one that was not given; with the count alone set to nothing, 'quit'
 ## would end the plot of the aborted transient a second time, a
 ## segmentation fault.
+##
+## The six resume-destroyed* and resume-changed decks are a run that is
+## stopped, with its plot destroyed or vectors of it removed during the
+## stop, and resumed: the run kept the plot and its vectors as it had made
+## them and wrote its next rows into memory that was freed, a segmentation
+## fault in six or seven runs of ten (doc/codex/issues/0127). They assert on
+## what the run leaves, the plots of the list, the plot in use, the rows of
+## each plot against those of a run that was stopped and resumed with
+## nothing destroyed, $sim_status, the status and the whole of the standard
+## error, and not on a crash. resume-destroyed.cir has 'destroy <the plot>'
+## and 'destroy all': the run goes on, says so in one line, and the rows
+## behind the stop are the first of a new plot, which is the plot in use;
+## 'stop after' still counts the rows of the run, 'step' its next rows, and
+## 'stop when' reads the new plot; with the plot of another run destroyed
+## the run goes on in its own, as before; and a plot that 'load' or
+## 'setplot new' makes behind the destroy, in the memory that the plot of
+## the run had, is not taken for that plot. resume-destroyed-ac.cir is an
+## ac analysis, a dc sweep and a noise analysis: the new plot has the
+## logarithmic scale of the analysis, and 'print' puts its scale in front
+## of the columns. resume-destroyed-interp.cir is
+## the same with the variable interp, where the rows that the stop had kept
+## back are the first of the new plot. resume-destroyed-infotimes.cir has
+## the second plot of a transient with infotimes beside the plot of the
+## run, and each of the two, and both, destroyed.
+## resume-destroyed-rawfile.cir is a run into a file, which has no plot in
+## memory: 'destroy all' during its stop changes nothing, before and now.
+## resume-changed.cir has what leaves the plot in place: a vector without
+## rows that 'remzerovec' removes, as before; a vector that 'unlet'
+## removes, which gets no more rows; and a vector of an ac analysis that a
+## 'let' has made real, where the resume ended with a segmentation fault
+## every time. Then the scale of the plot removed: the plot is left with
+## the rows that it has, and the run goes on in a new one. Its last part
+## has a vector that the user makes by the name of one that was removed,
+## in the memory that this one had: it is not a vector of the run.
+## The answers on a pipe are in tests/regression/pipeserver,
+## serve-resume-destroyed.srv, and an iplot across such a resume in
+## tests/regression/pipe, resume-destroyed-iplot.cmd.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -331,7 +368,10 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	control-refused-analysis.cir control-refused-command.cir \
 	resume-aborts.cir resume-loop.cir resume-loop-aborts.cir \
 	resume-ended.cir resume-refused.cir \
-	stop-ended-op.cir stop-ended-loop.cir step-left-quit.cir
+	stop-ended-op.cir stop-ended-loop.cir step-left-quit.cir \
+	resume-destroyed.cir resume-destroyed-interp.cir \
+	resume-destroyed-infotimes.cir resume-destroyed-rawfile.cir \
+	resume-changed.cir resume-destroyed-ac.cir
 
 # A numerical device, which a build has with --enable-cider.
 if CIDER_WANTED
@@ -512,7 +552,25 @@ EXTRA_DIST = \
 	stop-ended-loop.err \
 	stop-ended-loop.files \
 	step-left-quit.status \
-	step-left-quit.files
+	step-left-quit.files \
+	resume-destroyed.status \
+	resume-destroyed.err \
+	resume-destroyed.files \
+	resume-destroyed-interp.status \
+	resume-destroyed-interp.err \
+	resume-destroyed-interp.files \
+	resume-destroyed-infotimes.status \
+	resume-destroyed-infotimes.err \
+	resume-destroyed-infotimes.files \
+	resume-destroyed-rawfile.status \
+	resume-destroyed-rawfile.err \
+	resume-destroyed-rawfile.files \
+	resume-changed.status \
+	resume-changed.err \
+	resume-changed.files \
+	resume-destroyed-ac.status \
+	resume-destroyed-ac.err \
+	resume-destroyed-ac.files
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -532,7 +590,9 @@ EXTRA_DIST = \
 # leave the rawfile that the deck writes behind its loop, and
 # stop-ended-loop.cir the file of the last part of its run, under the name
 # that its loop gives it, or under the one it is written with if the run
-# ends between the two.
+# ends between the two.  resume-destroyed-rawfile.cir leaves the file that
+# its run writes, and resume-destroyed.cir the one that it writes the plot
+# of a stopped run into, to load it.
 #
 # 'core' and 'core.*' are here for five of the six op-empty-* decks -- every
 # one but op-empty-raw.cir, whose whole subject is that its route never
@@ -694,6 +754,19 @@ CLEANFILES = \
 	stop-ended-loop.stderr.filtered stop-ended-loop.stderr.expected \
 	stop-ended-loop.ck stop-ended-loop.raw \
 	step-left-quit.stdout step-left-quit.stderr \
+	resume-destroyed.stdout resume-destroyed.stderr \
+	resume-destroyed.stderr.filtered resume-destroyed.stderr.expected \
+	resume-destroyed-interp.stdout resume-destroyed-interp.stderr \
+	resume-destroyed-interp.stderr.filtered resume-destroyed-interp.stderr.expected \
+	resume-destroyed-infotimes.stdout resume-destroyed-infotimes.stderr \
+	resume-destroyed-infotimes.stderr.filtered resume-destroyed-infotimes.stderr.expected \
+	resume-destroyed-rawfile.stdout resume-destroyed-rawfile.stderr \
+	resume-destroyed-rawfile.stderr.filtered resume-destroyed-rawfile.stderr.expected \
+	resume-changed.stdout resume-changed.stderr \
+	resume-changed.stderr.filtered resume-changed.stderr.expected \
+	resume-destroyed-ac.stdout resume-destroyed-ac.stderr \
+	resume-destroyed-ac.stderr.filtered resume-destroyed-ac.stderr.expected \
+	resume-destroyed-rawfile.raw resume-destroyed.raw \
 	mtai_if.cir mtai_bad.cir \
 	op-empty-raw.raw \
 	rawspice.raw core core.*

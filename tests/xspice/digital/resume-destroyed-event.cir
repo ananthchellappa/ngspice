@@ -1,0 +1,53 @@
+* a run with event nodes that is stopped and goes on in a new plot keeps its event data
+*
+* A run that is stopped, whose plot is destroyed and that is resumed goes
+* on in a new plot (doc/codex/issues/0127). The values of the event nodes
+* are not rows of a plot: each run has them in a job of the circuit, which
+* 'setplot' finds by the name of the plot. The new plot can have the name
+* that an earlier run's plot had, here tran1 behind 'destroy all', and
+* that run's job is still there under the name: the run that goes on has
+* to keep the data of its own job, and the job has to be the one that the
+* name of the new plot finds.
+*
+* The first run, to 50 ns, leaves 10 values of the node db. The second, to
+* 100 ns, is stopped after 40 rows, every plot is destroyed, and it is
+* resumed. Asserted: the list of plots has the new plot, tran1, which is
+* the plot in use; the node db has the 18 values of a whole run to 100 ns,
+* from the first at 0 on, and not the 10 of the first run with the rest
+* of the second behind them; the plot has the 102 rows behind the stop;
+* and it is so behind 'setplot' to another plot and back as well.
+*
+* The lines of the stop are on the standard error, which this directory's
+* driver does not compare, and its filter drops every line with 'time',
+* 'est' or 'Data' in it: the lines of 'echo' are worded for that.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+aadc [a] [da] adc1
+.model adc1 adc_bridge(in_low=0.4 in_high=0.6)
+ainv da db inv1
+.model inv1 d_inverter(rise_delay=1n fall_delay=1n)
+.control
+set num_threads=1
+let const.n1 = -1
+let const.n2 = -1
+let const.n3 = -1
+let const.rows = -1
+tran 1n 50n
+let const.n1 = length(db)
+stop after 40
+tran 1n 100n
+destroy all
+resume
+echo EVENT plots: $plots in use: $curplot status: $sim_status
+let const.n2 = length(db)
+let const.rows = length(a)
+echo "EVENT values of db: $&const.n1 in the run before, $&const.n2 in the run that went on, which has $&const.rows rows behind its stop"
+setplot const
+setplot tran1
+let const.n3 = length(db)
+echo "EVENT values of db behind setplot: $&const.n3"
+eprint db
+quit 0
+.endc
+.end

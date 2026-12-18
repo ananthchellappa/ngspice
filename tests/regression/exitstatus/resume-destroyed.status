@@ -1,0 +1,4 @@
+# The deck runs to its 'quit 0'. A run that writes its rows into the
+# vectors of a plot that is gone ends with a segmentation fault, in six
+# or seven runs of ten.
+0

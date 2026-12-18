@@ -1,0 +1,29 @@
+Reducing trtol to 1 for xspice 'A' devices
+Initial Transient Solution
+Node                                   Voltage
+in                                           0
+a                                            0
+v1#branch                                    0
+Reducing trtol to 1 for xspice 'A' devices
+Initial Transient Solution
+Node                                   Voltage
+in                                           0
+a                                            0
+v1#branch                                    0
+Reducing trtol to 1 for xspice 'A' devices
+EVENT plots: const tran1 in use: tran1 status: 0
+EVENT values of db: 10 in the run before, 18 in the run that went on, which has 102 rows behind its stop
+EVENT values of db behind setplot: 18
+Time or Step
+db
+0.000000000e+00    1s
+1.356706240e-08    Us
+1.756706240e-08    0s
+3.305000000e-08    Us
+3.705000000e-08    1s
+7.268932782e-08    Us
+7.668932782e-08    0s
+9.305000000e-08    Us
+9.705000000e-08    1s
+**** Messages ****
+**** Statistics ****

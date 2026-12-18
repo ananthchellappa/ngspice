@@ -1,0 +1,93 @@
+* a run with infotimes that is stopped and resumed, with the plot of the run, the plot of the values at the times, or both destroyed during the stop
+*
+* A transient with infotimes=[...] has two plots: that of the run, and
+* the plot 'Infotimes Snapshot' with a row for each time of the list that
+* the run has reached, which the variable infotimes_plot names. A run
+* that goes on looks for each of the two whether it is still there, and
+* begins a new one where it is not: the plot of the values has done so
+* since it was built, the plot of the run wrote into vectors that were
+* gone (doc/codex/issues/0127).
+*
+* The run has 139 rows, three of them at the times 10 ns, 50 ns and 90
+* ns, and is stopped after 40, behind the first time.
+*   REFERENCE  stopped and resumed, nothing destroyed: tran1 and info1.
+*   A  the control, as before the change: the plot of the values alone is
+*      destroyed. The run goes on in its plot; the two times behind the
+*      stop are the rows of a new plot of the values.
+*   B  the plot of the run alone is destroyed. That leaves the plot of
+*      the values as the plot in use. The run goes on in a new plot,
+*      which is the plot in use again, and the plot of the values has
+*      its three rows.
+*   C  'destroy all': a new plot of the run with the rows behind the
+*      stop, and a new plot of the values with the two times behind it.
+*
+* Asserted: status 0; behind each 'resume' $sim_status 0, the plots of
+* the list, the plot in use and the variable; the rows of each plot and
+* that they are those of the reference (differ=0); and the standard error
+* is the lines of the stops and nothing else
+* (resume-destroyed-infotimes.err).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+.control
+set num_threads=1
+let const.nref = -1
+let const.iref = -1
+let const.na = -1
+let const.da = -1
+let const.ia = -1
+let const.ja = -1
+let const.nb = -1
+let const.db = -1
+let const.ib = -1
+let const.jb = -1
+let const.nc = -1
+let const.dc = -1
+let const.ic = -1
+let const.jc = -1
+stop after 40
+tran 1n 100n infotimes=[10n 50n 90n]
+resume
+let const.nref = length(tran1.time)
+let const.iref = length(info1.time)
+let const.reft = tran1.time
+let const.refa = tran1.a
+let const.refit = info1.time
+let const.refia = info1.a
+echo "REFERENCE rows=$&const.nref times=$&const.iref"
+* A: the plot of the values destroyed
+tran 1n 100n infotimes=[10n 50n 90n]
+destroy $infotimes_plot
+echo A-DESTROYED plots: $plots curplot: $curplot
+resume
+echo A-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot variable: $infotimes_plot
+let const.na = length(tran2.time)
+let const.da = vecmax(abs(tran2.time - const.reft)) + vecmax(abs(tran2.a - const.refa))
+let const.ia = length(info2.time)
+let const.ja = vecmax(abs(info2.time - const.refit[1,2])) + vecmax(abs(info2.a - const.refia[1,2]))
+echo "A-ROWS rows=$&const.na differ=$&const.da times=$&const.ia differ=$&const.ja"
+* B: the plot of the run destroyed
+tran 1n 100n infotimes=[10n 50n 90n]
+destroy tran3
+echo B-DESTROYED plots: $plots curplot: $curplot
+resume
+echo B-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot variable: $infotimes_plot
+let const.nb = length(tran3.time)
+let const.db = vecmax(abs(tran3.time - const.reft[40,138])) + vecmax(abs(tran3.a - const.refa[40,138]))
+let const.ib = length(info3.time)
+let const.jb = vecmax(abs(info3.time - const.refit)) + vecmax(abs(info3.a - const.refia))
+echo "B-ROWS rows=$&const.nb differ=$&const.db times=$&const.ib differ=$&const.jb"
+* C: every plot destroyed
+tran 1n 100n infotimes=[10n 50n 90n]
+destroy all
+echo C-DESTROYED plots: $plots curplot: $curplot
+resume
+echo C-RESUMED sim_status: $sim_status plots: $plots curplot: $curplot variable: $infotimes_plot
+let const.nc = length(tran1.time)
+let const.dc = vecmax(abs(tran1.time - const.reft[40,138])) + vecmax(abs(tran1.a - const.refa[40,138]))
+let const.ic = length(info1.time)
+let const.jc = vecmax(abs(info1.time - const.refit[1,2])) + vecmax(abs(info1.a - const.refia[1,2]))
+echo "C-ROWS rows=$&const.nc differ=$&const.dc times=$&const.ic differ=$&const.jc"
+quit 0
+.endc
+.end

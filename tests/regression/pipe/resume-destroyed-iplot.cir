@@ -1,0 +1,13 @@
+* tests/regression/pipe: a run with an event node that an iplot shows
+* v(a) follows the pulse through 1 kOhm and 10 pF. The bridge aadc makes
+* the event node da of it and the inverter ainv the event node db, which
+* changes eight times in the 100 ns of the run, the first time behind
+* 13 ns.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+aadc [a] [da] adc1
+.model adc1 adc_bridge(in_low=0.4 in_high=0.6)
+ainv da db inv1
+.model inv1 d_inverter(rise_delay=1n fall_delay=1n)
+.end

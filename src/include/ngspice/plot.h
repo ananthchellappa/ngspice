@@ -28,6 +28,12 @@ struct plot {
     int pl_ndims;		/* Number of dimensions */
     int pl_xdim2d;		/* 2D Cider plot x dimension */
     int pl_ydim2d;		/* 2D Cider plot y dimension */
+    unsigned long long pl_serial; /* The number of this plot among those
+				   * that plot_alloc() has made, from 1 on;
+				   * 0 for a plot that was made otherwise.
+				   * It is given once. The address is not:
+				   * the memory of a plot that is destroyed
+				   * goes to the next plot that is made. */
 } ;
 
 
