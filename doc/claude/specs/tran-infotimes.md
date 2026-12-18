@@ -815,6 +815,17 @@ which takes the lock that the library has for that. Nothing of the plot
 is static: the handle is in the job, so a reset of the library frees it
 with the task.
 
+One thing a caller of the library must not do, read in the code and not
+run: make the second plot the current plot while its run is on or
+halted (`setplot` between `bg_halt` and `bg_resume`, or from another
+thread). `sh_ExecutePerLoop()` hands over the last row of every vector
+of the current plot into an array that has the size of the plot of the
+run, and the second plot has many more vectors than that one. The
+weakness is older than this plot: any `setplot` to a larger plot during
+a run does the same. A caller reads the second plot by its name
+(`info2.@m1[gm]`, `ngGet_Vec_Info()`), or makes it the current plot
+when the run has ended.
+
 ## 6. Limits
 
 - The plot has the values of every instance of every device, and no
@@ -841,10 +852,13 @@ with the task.
 - A plot that the user has changed during a stop is not gone on with:
   the rows behind the stop are a second plot of the same name (section
   5.6). A plot of which a vector was only read is gone on with.
-- `destroy all` during a stop and `resume` behind it end ngspice with a
-  segmentation fault, with the word and without it (measured on the
-  executable before this part): the plot of the run itself is gone.
-  Not cured here.
+- `destroy all` during a stop, or `destroy` of the plot of the run,
+  and `resume` behind it can end ngspice with a segmentation fault,
+  with the word and without it: the plot of the run itself is gone.
+  Measured on the executable before this part, on this one and on
+  ngspice 45.2; whether it crashes depends on what the memory holds
+  (the same deck ended well when its output was not buffered). Not
+  cured here.
 - The handle of the plot of a run that is stopped and never ended is
   lost, with the word and without it (`beginPlot()`, section 5.6). The
   handle of the second plot is not: the job frees it. Not cured here.
@@ -853,7 +867,9 @@ with the task.
   rows that are kept across a stop for a file were not tried; the code
   keeps them in the job and writes them when the plot of the run is
   complete.
-- The shared library is not built here (section 5.11).
+- The shared library is not built here (section 5.11). A caller of it
+  that makes the second plot the current one while the run is on or
+  halted lets the data callback write past its array; read, not run.
 - A snapshot (`snsave`) does not hold the list, and `snload` clears the
   list of the job it reads. A run that `snload` brings back goes on to
   its end without an error, without a point at the times that were
