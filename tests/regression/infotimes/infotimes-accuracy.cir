@@ -1,0 +1,155 @@
+regression test infotimes-accuracy.cir, a run with times behind infotimes is as close to the solution as the run without the word
+
+* The run of a transient with a list of times has a row at each of them
+* (doc/claude/specs/tran-infotimes.md), and such a row is not a
+* breakpoint: the order of the integration is not cut there. The
+* waveform is the one of the run without the word, within the
+* tolerances.
+*
+* The circuit has a solution that is known: 1 uH and 1 nF in a loop,
+* started with 1 V on the capacitor, with no loss. v(a) is cos(w t) with
+* w = 1/sqrt(L C), and v(a)^2 + (L/C) i(l1)^2 stays 1. The trapezoidal
+* rule keeps that sum to the last digits, whatever its steps are. A step
+* of the first order, such as the one behind a breakpoint, takes some of
+* it away, and what is taken does not come back. So the sum in the last
+* row tells whether a step of the first order was made, wherever in the
+* run.
+*
+* The list has 20 times, every 93.7 ns, in a run of 2 us, about 10
+* periods. Twice, 'lte' with a step that the truncation error sets
+* (reltol 1e-5, at most 40 ns) and 'step' with a step that the line sets
+* (reltol 1e-6, 5 ns):
+*   plain   the run without the word: the largest distance of v(a) from
+*           cos(w t) in any row, and the sum in the last row. The sum is
+*           below 1 by what the first steps of the run take, which are
+*           of the first order in every run
+*   word    the run with the 20 times. The largest distance of v(a) from
+*           cos(w t) in any row, the rows at the 20 times and the last
+*           one among them, is at most 1.05 of that of 'plain'. And the
+*           sum in the last row is that of 'plain' to 1e-9
+*   break   the run without the word, with a breakpoint at each of the 20
+*           times ('stop' with a second condition that is never met): the
+*           sum in the last row is more than 1e-5 below that of 'plain'.
+*           So the 1e-9 of 'word' is a bound that a row made as a
+*           breakpoint does not keep
+*
+* What the bounds tell: the one on the sum, that no step of the first
+* order is made at a time of the list; it does not see the size of the
+* steps. The one on the distance from cos(w t), that the times and the
+* voltages of the rows belong together; the distance of 'plain' is its
+* scale, about 0.08 and 0.02 V, so it does not see a loss of 1e-4.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+l1 a 0 1u ic=0
+c1 a 0 1n ic=1
+
+.control
+set num_threads=1
+
+let fails = 0
+let w = 1/sqrt(1u*1n)
+* what the checks read, with values that fail
+let rows0 = -1
+let err0 = -1
+let sum0 = -1
+let errw = 10
+let sumw = 10
+let sumb = 10
+let miss = -1
+
+foreach kind lte step
+  set islte = 1
+  strcmp islte "$kind" "lte"
+  if $islte eq 0
+    option reltol=1e-5
+    set line = "40n 2u uic"
+  else
+    option reltol=1e-6
+    set line = "5n 2u uic"
+  end
+
+* --- plain
+  let const.rows0 = -1
+  let const.err0 = -1
+  let const.sum0 = -1
+  tran $line
+  let const.rows0 = length(time)
+  let const.err0 = vecmax(abs(v(a) - cos(const.w*time)))
+  let const.sum0 = v(a)[length(time) - 1]^2 + 1000*i(l1)[length(time) - 1]^2
+  if not (const.rows0 > 300 and const.err0 > 1e-3 and const.err0 < 0.2 and abs(const.sum0 - 1) < 1e-3)
+    echo "ERROR: $kind, plain: the run without the word has $&const.rows0 rows, expected more than 300, is at most $&const.err0 V away from cos(w t), expected between 1 mV and 0.2 V, and has the sum $&const.sum0 in its last row, expected 1 to 1e-3"
+    let const.fails = const.fails + 1
+  end
+
+* --- word
+  let const.errw = 10
+  let const.sumw = 10
+  set before = "$curplot"
+  tran $line infotimes=[93.7n 187.4n 281.1n 374.8n 468.5n 562.2n 655.9n 749.6n 843.3n 937n 1030.7n 1124.4n 1218.1n 1311.8n 1405.5n 1499.2n 1592.9n 1686.6n 1780.3n 1874n]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $kind, word: the line left no plot"
+    let const.fails = const.fails + 1
+  else
+    let const.miss = 0
+    foreach t 93.7n 187.4n 281.1n 374.8n 468.5n 562.2n 655.9n 749.6n 843.3n 937n 1030.7n 1124.4n 1218.1n 1311.8n 1405.5n 1499.2n 1592.9n 1686.6n 1780.3n 1874n
+      let const.miss = const.miss + vecmin(abs(time - $t))
+    end
+    let const.errw = vecmax(abs(v(a) - cos(const.w*time)))
+    let const.sumw = v(a)[length(time) - 1]^2 + 1000*i(l1)[length(time) - 1]^2
+    if not (const.miss < 1e-18 and const.errw < 1.05 * const.err0)
+      echo "ERROR: $kind, word: the run is $&const.miss s away from the 20 values together, expected a row at each, and at most $&const.errw V away from cos(w t), the run without the word $&const.err0 V, expected at most 1.05 of that"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $kind, word: each of the 20 is a row, and no row is further from cos(w t) than 1.05 of the run without the word"
+    end
+    if not (abs(const.sumw - const.sum0) < 1e-9)
+      echo "ERROR: $kind, word: the sum is $&const.sumw in the last row, in the run without the word $&const.sum0, expected the same to 1e-9"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $kind, word: the sum in the last row is that of the run without the word to 1e-9"
+    end
+  end
+
+* --- break
+  foreach t 93.7n 187.4n 281.1n 374.8n 468.5n 562.2n 655.9n 749.6n 843.3n 937n 1030.7n 1124.4n 1218.1n 1311.8n 1405.5n 1499.2n 1592.9n 1686.6n 1780.3n 1874n
+    stop when time = $t when v(a) > 100
+  end
+  let const.sumb = 10
+  set before = "$curplot"
+  tran $line
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $kind, break: the line left no plot"
+    let const.fails = const.fails + 1
+  else
+    let const.sumb = v(a)[length(time) - 1]^2 + 1000*i(l1)[length(time) - 1]^2
+    if not (const.sumb < const.sum0 - 1e-5)
+      echo "ERROR: $kind, break: the sum is $&const.sumb in the last row with a breakpoint at each of the 20, without them $&const.sum0, expected more than 1e-5 less: the bound of 'word' does not tell a row that is made as a breakpoint"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $kind, break: a breakpoint at each of the 20 takes more than 1e-5 of the sum"
+    end
+  end
+  delete all
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

@@ -1,0 +1,14 @@
+INFO: tran1: 12.35 ns is a row, and 61.5 ns of the other card is none
+INFO: tran3: 12.35 ns is a row, and 61.5 ns of the other card is none
+INFO: tran2: 61.5 ns is a row, and 12.35 ns of the other card is none
+INFO: tran4: 61.5 ns is a row, and 12.35 ns of the other card is none
+INFO: ref: each of the four is a row
+INFO: stop: stopped behind 30 ns: 12.35 ns is a row, 47 ns none yet
+INFO: stop: resumed, and stopped behind 70 ns: 47 and 61.5 ns are rows, 80 ns none yet
+INFO: stop: resumed to the end: 80 ns is a row, and the rows are those of the run that was not stopped
+INFO: edge: 1 ps before the breakpoint of 26 ns is a row, with at most two rows more
+INFO: edge: stopped on the row of 25.999 ns
+INFO: edge: resumed to the end: the rows are those of the run that was not stopped
+INFO: next: 33.3 ns is a row, and the two of the line before it are none
+INFO: none: a line without the word behind them is the run it was before them
+INFO: success

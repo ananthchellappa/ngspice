@@ -1,0 +1,4 @@
+INFO: sparse: each of the four is a row, with at most two rows more for each
+INFO: klu: each of the four is a row, with at most two rows more for each
+INFO: klu: the rows are those of the run with the other solver
+INFO: success

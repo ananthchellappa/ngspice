@@ -1,2 +1,4 @@
-INFO: the line with 2000 values: the run is the one without the word
+INFO: the run without the word has fewer than 100 rows on a multiple of 50 ps
+INFO: the line with 2000 values: each is a row
+INFO: the line with 2000 values: no more than one row more for each
 INFO: success

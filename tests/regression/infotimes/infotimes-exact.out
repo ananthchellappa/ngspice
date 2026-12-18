@@ -1,0 +1,10 @@
+INFO: plain: the run without the word has none of the five as a row
+INFO: scale: each of the five is a row, with no difference and at most two rows more for each
+INFO: order: the run is the one of the list in rising order
+INFO: tstart: 61.5 ns is a row, with no difference, and no row is before 40 ns
+INFO: tmax: both are rows, with no difference and at most two rows more for each
+INFO: uic: both are rows, with no difference and at most two rows more for each
+INFO: ends: 0 is the first row and 100 ns the last, and the run is the one of 12.35 ns alone
+INFO: first: 2 and 5.64 ps, before the end of the first step, are rows, with no difference and at most one row more for each
+INFO: second: 0.1 ps is row 1, the step from it is as long as the first step of the run without the word, and the run has at most one row more
+INFO: success

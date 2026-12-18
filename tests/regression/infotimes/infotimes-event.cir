@@ -1,0 +1,126 @@
+regression test infotimes-event.cir, times behind infotimes in a circuit with event-driven nodes of XSPICE
+
+* The run of a transient with a list of times has a row at each of them
+* (doc/claude/specs/tran-infotimes.md). In a circuit with event-driven
+* instances the events up to the end of a step are worked off before the
+* step is made, so the end of the step is chosen before that: a step
+* that is shortened for a time of the list has the events up to that
+* time and no later one.
+*
+* The circuit: a pulse of 1 V behind 1 kOhm on 10 pF, as in
+* infotimes-line.cir; out goes through a bridge to the event-driven node
+* d, an inverter makes dn of it, and a bridge puts dn on the node q: 1 V
+* for a 1, 0 V for a 0 and 0.5 V while out is between 0.4 and 0.6 V,
+* where d is unknown. out passes 0.6 V near 15 ns and falls below 0.4 V
+* near 34 ns, so q is below 0.25 V from about 16 ns and above 0.75 V
+* again from about 36 ns.
+*
+*   plain   the line without the word: the first row with q below 0.25 V
+*           and the first one behind it with q above 0.75 V
+*   word    the list 12.35, 16, 47 and 80 ns, one of them where q falls:
+*           each is a row, the run has at most two rows more for each
+*           than 'plain', and q falls and rises within 0.2 ns of where it
+*           does in 'plain'
+*
+* tests/bin/spinit loads no code models, so the one that is needed is
+* loaded here from the build tree, before the circuit is parsed. The
+* test runs with the build directory tests/regression/infotimes as
+* working directory, so the .cm files sit three levels up. The Makefile
+* names the test only in a build with XSPICE.
+*
+* A number in a check is read by the reader of expressions and the one of
+* the list by the reader of the card; 12.35n, 16n, 47n and 80n are the
+* same number to both.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+
+aadc [out] [d] adc1
+ainv d dn inv1
+adac [dn] [q] dac1
+rq q 0 10k
+
+.model adc1 adc_bridge(in_low=0.4 in_high=0.6)
+.model inv1 d_inverter(rise_delay=1n fall_delay=1n)
+.model dac1 dac_bridge(out_low=0 out_high=1 t_rise=0.5n t_fall=0.5n)
+
+.control
+pre_codemodel ../../../src/xspice/icm/digital/digital.cm
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows0 = -1
+let fall0 = -1
+let rise0 = -1
+let rows = -1
+let miss = -1
+let apart = -1
+let fall = -10
+let rise = -10
+
+* --- plain
+* apart counts those of the four that no row is nearer to than 1 ps
+tran 1n 100n
+let const.rows0 = length(time)
+let const.fall0 = vecmin(time + (v(q) gt 0.25))
+let const.rise0 = vecmin(time + (v(q) lt 0.75) + (time lt const.fall0))
+let const.apart = -1
+let const.apart = (vecmin(abs(time - 12.35n)) gt 1e-12) + (vecmin(abs(time - 16n)) gt 1e-12) + (vecmin(abs(time - 47n)) gt 1e-12) + (vecmin(abs(time - 80n)) gt 1e-12)
+if not (const.rows0 > 100 and const.fall0 > 14n and const.fall0 < 18n and const.rise0 > 34n and const.rise0 < 40n and const.apart eq 4)
+  echo "ERROR: plain: the line without the word has $&const.rows0 rows, expected more than 100; q is below 0.25 V from $&const.fall0 s and above 0.75 V again from $&const.rise0 s, expected between 14 and 18 ns and between 34 and 40 ns; $&const.apart of the four values are more than 1 ps away from every row, expected 4"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: plain: q falls near 16 ns and rises near 36 ns"
+end
+
+* --- word
+set before = "$curplot"
+tran 1n 100n infotimes=[12.35n 16n 47n 80n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: word: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - 12.35n)) + vecmin(abs(time - 16n)) + vecmin(abs(time - 47n)) + vecmin(abs(time - 80n))
+  if not (const.miss eq 0 and const.rows < const.rows0 + 9)
+    echo "ERROR: word: the run is $&const.miss s away from the four values together, expected a row at each, and has $&const.rows rows, the line without the word $&const.rows0, expected at most 8 more"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: word: each of the four is a row, with at most two rows more for each"
+  end
+  let const.fall = -10
+  let const.fall = vecmin(time + (v(q) gt 0.25))
+  let const.rise = -10
+  let const.rise = vecmin(time + (v(q) lt 0.75) + (time lt const.fall))
+  if not (abs(const.fall - const.fall0) < 0.2n and abs(const.rise - const.rise0) < 0.2n)
+    echo "ERROR: word: q is below 0.25 V from $&const.fall s and above 0.75 V again from $&const.rise s, in the line without the word from $&const.fall0 s and $&const.rise0 s, expected within 0.2 ns of these"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: word: q falls and rises where it does without the word, to 0.2 ns"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

@@ -1,0 +1,7 @@
+INFO: lte, word: each of the 20 is a row
+INFO: lte, word: at most two rows more for each
+INFO: lte, break: a breakpoint at each of the 20 costs more than two rows for each
+INFO: step, word: each of the 20 is a row
+INFO: step, word: at most two rows more for each
+INFO: step, break: a breakpoint at each of the 20 costs more than two rows for each
+INFO: success

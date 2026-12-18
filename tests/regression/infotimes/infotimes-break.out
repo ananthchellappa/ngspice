@@ -1,0 +1,10 @@
+INFO: the run without the word has a row at the breakpoint of 26 ns
+INFO: on: the run is the one without the word
+INFO: before: the run is the one without the word
+INFO: behind: the run is the one without the word
+INFO: three: the run is the one without the word
+INFO: end: the run is the one without the word
+INFO: own: 10 ps before the breakpoint and 10 ps behind it are rows, with no difference and at most two rows more for each
+INFO: quiet: 10 ps before the breakpoint of 5 ns is a row, with no difference and at most four rows more
+INFO: pair: 40 ns is a row, and the run is the one of 40 ns alone
+INFO: success

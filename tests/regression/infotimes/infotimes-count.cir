@@ -1,0 +1,147 @@
+regression test infotimes-count.cir, 20 times behind infotimes cost a run few rows
+
+* The run of a transient with a list of times has a row at each of them
+* (doc/claude/specs/tran-infotimes.md). Such a row is not a breakpoint:
+* the step that would pass the time is shortened so that it ends on it,
+* the order of the integration is not cut, and the step behind it is what
+* the truncation error allows, up to the step that was shortened. So a
+* run with K times has about K rows more than the run without the word,
+* and not several for each.
+*
+* The circuit is smooth: 1 uH and 1 nF in a loop, started with 1 V on
+* the capacitor, which ring at 5 MHz. The list has 20 times, every
+* 93.7 ns, in a run of 2 us, about 10 periods.
+*
+* Twice, 'lte' with a step that the truncation error sets (reltol 1e-5,
+* at most 40 ns: about 570 rows) and 'step' with a step that the line
+* sets (5 ns: about 410 rows):
+*   plain   the run without the word. The times of the list are no rows
+*           of it, each more than 1 ps away from every row, but for one:
+*           with the step of the line the rows stand every 5 ns from
+*           9.8 ns on, and 374.8 ns, the fourth of the list, is one of
+*           them. So 20 of the 20 are away from every row in 'lte' and
+*           19 in 'step'
+*   word    the run with the 20 times: each is a row, to 1e-18 s together,
+*           and the run has at most 2 rows more for each than 'plain',
+*           40 in all
+*   break   the run without the word, with a breakpoint at each of the 20
+*           times: a 'stop' on a time makes it a breakpoint of the run,
+*           and its second condition is never met, so the run does not
+*           stop. It has more than 40 rows more than 'plain': the bound
+*           of 'word' is one that a row made as a breakpoint does not
+*           keep
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+l1 a 0 1u ic=0
+c1 a 0 1n ic=1
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows0 = -1
+let rowsw = -2
+let rowsb = -3
+let miss = -1
+let apart = -1
+let want = -2
+
+foreach kind lte step
+  set islte = 1
+  strcmp islte "$kind" "lte"
+  if $islte eq 0
+    option reltol=1e-5
+    set line = "40n 2u uic"
+    let const.want = 20
+  else
+    option reltol=1e-3
+    set line = "5n 2u uic"
+    let const.want = 19
+  end
+
+* --- plain
+* apart counts those of the 20 that no row is nearer to than 1 ps; want is
+* what it has to be
+  let const.rows0 = -1
+  tran $line
+  let const.rows0 = length(time)
+  let const.apart = 0
+  foreach t 93.7n 187.4n 281.1n 374.8n 468.5n 562.2n 655.9n 749.6n 843.3n 937n 1030.7n 1124.4n 1218.1n 1311.8n 1405.5n 1499.2n 1592.9n 1686.6n 1780.3n 1874n
+    let const.apart = const.apart + (vecmin(abs(time - $t)) gt 1e-12)
+  end
+  if not (const.rows0 > 300 and const.apart eq const.want)
+    echo "ERROR: $kind, plain: the run without the word has $&const.rows0 rows, expected more than 300, and $&const.apart of the 20 values are more than 1 ps away from every row, expected $&const.want"
+    let const.fails = const.fails + 1
+  end
+
+* --- word
+  let const.rowsw = -2
+  set before = "$curplot"
+  tran $line infotimes=[93.7n 187.4n 281.1n 374.8n 468.5n 562.2n 655.9n 749.6n 843.3n 937n 1030.7n 1124.4n 1218.1n 1311.8n 1405.5n 1499.2n 1592.9n 1686.6n 1780.3n 1874n]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $kind, word: the line left no plot"
+    let const.fails = const.fails + 1
+  else
+    let const.rowsw = length(time)
+    let const.miss = 0
+    foreach t 93.7n 187.4n 281.1n 374.8n 468.5n 562.2n 655.9n 749.6n 843.3n 937n 1030.7n 1124.4n 1218.1n 1311.8n 1405.5n 1499.2n 1592.9n 1686.6n 1780.3n 1874n
+      let const.miss = const.miss + vecmin(abs(time - $t))
+    end
+    if not (const.miss < 1e-18)
+      echo "ERROR: $kind, word: the run is $&const.miss s away from the 20 values together, expected a row at each"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $kind, word: each of the 20 is a row"
+    end
+    if not (const.rowsw < const.rows0 + 41)
+      echo "ERROR: $kind, word: $&const.rowsw rows, the run without the word $&const.rows0, expected at most 40 more"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $kind, word: at most two rows more for each"
+    end
+  end
+
+* --- break
+  foreach t 93.7n 187.4n 281.1n 374.8n 468.5n 562.2n 655.9n 749.6n 843.3n 937n 1030.7n 1124.4n 1218.1n 1311.8n 1405.5n 1499.2n 1592.9n 1686.6n 1780.3n 1874n
+    stop when time = $t when v(a) > 100
+  end
+  let const.rowsb = -3
+  set before = "$curplot"
+  tran $line
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $kind, break: the line left no plot"
+    let const.fails = const.fails + 1
+  else
+    let const.rowsb = length(time)
+    if not (const.rowsb > const.rows0 + 40)
+      echo "ERROR: $kind, break: $&const.rowsb rows with a breakpoint at each of the 20, the run without them $&const.rows0, expected more than 40 more: the bound of 'word' does not tell a row that is made as a breakpoint"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $kind, break: a breakpoint at each of the 20 costs more than two rows for each"
+    end
+  end
+  delete all
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

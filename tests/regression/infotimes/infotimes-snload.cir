@@ -1,0 +1,127 @@
+regression test infotimes-snload.cir, a transient that is loaded from a snapshot goes on without the times behind infotimes
+
+* The run of a transient with a list of times has a row at each of them
+* (doc/claude/specs/tran-infotimes.md). The list is kept with the
+* analysis, and a snapshot ('snsave') does not hold it: a run that
+* 'snload' brings back has no list, and goes on to its end without a
+* row for the times that were left. That is a limit, and no error.
+*
+* The circuit is the one of infotimes-line.cir. infotimes-snload.sp has
+* it once more, without commands, for 'snload' to read.
+*
+*   plain   the line without the word: out in its last row
+*   stop    the list 12.35 and 61.83 ns, with 'stop when time > 30n': the
+*           run stops behind 30 ns, and 12.35 ns is a row
+*   load    the run is saved, the circuit removed, and the snapshot
+*           loaded and resumed: a plot with the rows from the stop to
+*           100 ns, with out in its last row as in 'plain' to 1 mV, and
+*           61.83 ns is no row of it
+*
+* A number in a check is read by the reader of expressions and the one of
+* the list by the reader of the card; 12.35n is the same number to both.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it, the line that
+* 'snsave' prints with the name of its file among them.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let end0 = -1
+let rows = -1
+let miss = -1
+let away = -1
+let first = -1
+let last = -1
+let diff = 1
+
+* --- plain
+tran 1n 100n
+let const.end0 = v(out)[length(v(out)) - 1]
+let const.away = -1
+let const.away = vecmin(abs(time - 61.83n))
+if not (const.end0 > 0.01 and const.end0 < 1 and const.away > 1e-12)
+  echo "ERROR: plain: out is $&const.end0 V in the last row of the line without the word, expected between 0.01 and 1 V, and the run is $&const.away s away from 61.83 ns, expected more than 1 ps"
+  let const.fails = const.fails + 1
+end
+
+* --- stop
+stop when time > 30n
+set before = "$curplot"
+tran 1n 100n infotimes=[12.35n 61.83n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: stop: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.last = -1
+  let const.last = time[length(time) - 1]
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - 12.35n))
+  if not (const.last > 30n and const.last < 32n and const.miss eq 0)
+    echo "ERROR: stop: the run stopped at $&const.last s, expected a row just behind 30 ns, and is $&const.miss s away from 12.35 ns, expected a row there"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: stop: stopped behind 30 ns, and 12.35 ns is a row"
+  end
+end
+delete all
+
+* --- load
+snsave infotimes-snload.snap
+remcirc
+set before = "$curplot"
+snload infotimes-snload.sp infotimes-snload.snap
+resume
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: load: the snapshot left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.first = -1
+  let const.first = time[0]
+  let const.last = -1
+  let const.last = time[length(time) - 1]
+  let const.away = -1
+  let const.away = vecmin(abs(time - 61.83n))
+  let const.diff = 1
+  let const.diff = abs(v(out)[length(v(out)) - 1] - const.end0)
+  if not (const.rows > 50 and const.first > 30n and const.first < 32n and abs(const.last - 100n) < 1e-18 and const.diff < 1e-3)
+    echo "ERROR: load: the run that was loaded has $&const.rows rows from $&const.first s to $&const.last s, expected more than 50 from just behind 30 ns to 100 ns, and out is $&const.diff V from the line without the word in the last row, expected less than 1 mV"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: load: the run that was loaded goes on to 100 ns"
+  end
+  if not (const.away > 1e-12)
+    echo "ERROR: load: the run that was loaded is $&const.away s away from 61.83 ns, expected no row there: a snapshot does not hold the list"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: load: 61.83 ns, which was left of the list, is no row of it"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

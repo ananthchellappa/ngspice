@@ -1,16 +1,16 @@
-INFO: card tran3: the run is the one of the card without the word
-INFO: card tran4: the run is the one of the card without the word
-INFO: the cards step from 27 to 85 degrees
-INFO: uic, behind: the run is the one without the word
-INFO: uic, before: the run is the one without the word
-INFO: schedule, behind: the run is the one without the word
-INFO: schedule, before: the run is the one without the word
-INFO: schedule, between: the run is the one without the word
-INFO: schedule, bare before param: the run is the one without the word
-INFO: schedule, bare before param_vec: the run is the one without the word
-INFO: schedule, bare before param_step: the run is the one without the word
-INFO: schedule, behind a bare param_vec: the run is the one without the word
-INFO: schedule, capitals behind a bare param_vec: the run is the one without the word
-INFO: both: the run is the one without the word
-INFO: tstart: the run is the one without the word
+INFO: the card without the word has neither 10 nor 25 ns as a row
+INFO: card tran3: both are rows, with at most two rows more for each, and the card steps from 27 to 85 degrees
+INFO: card tran4: the run is the one of the card tran3
+INFO: uic, behind: both are rows, with at most two rows more for each
+INFO: uic, before: the run is the one of the word behind 'uic'
+INFO: schedule, behind: both are rows, with at most two rows more for each, from 27 to 85 degrees
+INFO: schedule, before: the run is the one of the word behind the schedule
+INFO: schedule, between: the run is the one of the word behind the schedule
+INFO: schedule, bare before param: the run is the one of the word behind the schedule
+INFO: schedule, bare before param_vec: the run is the one of the word behind the schedule
+INFO: schedule, bare before param_step: the run is the one of the word behind the schedule
+INFO: schedule, behind a bare param_vec: the run is the one of the word behind the schedule
+INFO: schedule, capitals behind a bare param_vec: the run is the one of the word behind the schedule
+INFO: both: both are rows, with at most two rows more for each, from 27 to 85 degrees
+INFO: tstart: 60 ns is a row, and no row is before 40 ns
 INFO: success

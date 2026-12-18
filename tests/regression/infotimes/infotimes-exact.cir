@@ -1,0 +1,328 @@
+regression test infotimes-exact.cir, a time behind infotimes is a row of the run to its last digit
+
+* The run of a transient with a list of times,
+*     tran 1n 100n infotimes=[12.35n 0.0333u 47000p 61.5ns 7.77e-8]
+* (doc/claude/specs/tran-infotimes.md), has a row at each of them, and
+* the time of that row is the number of the list, with no difference: the
+* step that would pass it ends on it.
+*
+* A number in a check here is not written a second time, because the
+* reader of expressions and the reader of the card do not read every
+* number alike (7.77e-8 differs in its last digit). Each number of the
+* lists is the value of a voltage source, which the reader of the card
+* reads as it reads the list, and the node of that source has it in every
+* row: va 12.35n, vb 0.0333u, vc 47000p, vd 61.5ns, ve 7.77e-8, vf 2p,
+* vg 5.64p, vh 0.1p.
+*
+* The circuit: a pulse of 1 V behind 1 kOhm on 10 pF, which starts near
+* 0.3 V with 'uic'. The pulse turns at 5, 6, 26, 27, 65, 66, 86 and 87 ns.
+*
+* On 'tran' lines of the control section:
+*   plain   the line without the word: no row at a time of the list
+*   scale   the five times above, with the scale factors n, u and p, a
+*           unit behind one and an exponent: each is a row, with no
+*           difference, and the run has at most two rows more for each
+*   order   the five in another order, two of them twice: the run takes
+*           them in rising order and is the run of 'scale', row by row,
+*           nothing allowed for rounding. The rows do not tell whether a
+*           value that stands twice is kept once, as the run keeps it,
+*           or twice: one row reaches both
+*   tstart  tstart at 40 ns, with 12.35 ns before it and 61.5 ns behind
+*           it: 61.5 ns is a row, and no row is before 40 ns
+*   tmax    a step of at most 0.3 ns: both times are rows
+*   uic     both times are rows
+*   ends    0 and tstop in the list beside 12.35 ns: the run of the line
+*           with 12.35 ns alone, row by row. 0 is the first row and tstop
+*           the last, and neither gets a row of its own
+*   first   2 and 5.64 ps, both before the end of the first step of the
+*           run, which is 10 ps: both are rows, with no difference, and
+*           the run has at most one row more for each. The step to
+*           5.64 ps begins at 2 ps, before half of it. There the
+*           difference of the two is rounded, and its sum with 2 ps is
+*           one digit off 5.64 ps: the row has the number of the list,
+*           not that sum
+*   second  0.1 ps alone, a hundredth of the first step. The first step
+*           of a run is not checked for its truncation error, and the
+*           second is as long as the first was chosen. So it is here: the
+*           value is row 1, the step from it is the 10 ps of the first
+*           step of the run without the word, not the 0.1 ps that step
+*           was shortened to, and the run has at most one row more
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p ic=0.3
+
+va p1 0 dc 12.35n
+vb p2 0 dc 0.0333u
+vc p3 0 dc 47000p
+vd p4 0 dc 61.5ns
+ve p5 0 dc 7.77e-8
+vf p6 0 dc 2p
+vg p7 0 dc 5.64p
+vh p8 0 dc 0.1p
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows0 = -1
+let rowsw = -2
+let reft = 0
+let ref = 0
+let rows = -1
+let diff = 1
+let miss = -1
+let apart = -1
+let first = -1
+let last = -1
+let gap = 1
+let step2 = -1
+
+* --- plain: the run without the word
+* apart counts those of the five that no row is nearer to than 1 ps
+tran 1n 100n
+let const.rows0 = length(time)
+let const.apart = -1
+let const.apart = (vecmin(abs(time - v(p1)[0])) gt 1e-12) + (vecmin(abs(time - v(p2)[0])) gt 1e-12) + (vecmin(abs(time - v(p3)[0])) gt 1e-12) + (vecmin(abs(time - v(p4)[0])) gt 1e-12) + (vecmin(abs(time - v(p5)[0])) gt 1e-12)
+let const.diff = 1
+let const.diff = abs(v(p1)[0] - 12.35n) + abs(v(p2)[0] - 33.3n) + abs(v(p3)[0] - 47n) + abs(v(p4)[0] - 61.5n) + abs(v(p5)[0] - 77.7n) + abs(v(p6)[0] - 2p) + abs(v(p7)[0] - 5.64p) + abs(v(p8)[0] - 0.1p)
+if not (const.rows0 > 100 and const.apart eq 5 and const.diff < 1e-20)
+  echo "ERROR: plain: the run without the word has $&const.rows0 rows, expected more than 100, $&const.apart of the five values are more than 1 ps away from every row, expected 5, and the eight sources are $&const.diff away from their values together, expected less than 1e-20"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: plain: the run without the word has none of the five as a row"
+end
+
+* --- scale
+set before = "$curplot"
+tran 1n 100n infotimes=[12.35n 0.0333u 47000p 61.5ns 7.77e-8]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: scale: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rowsw = length(time)
+  let const.reft = time
+  let const.ref = v(out)
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - v(p1)[0])) + vecmin(abs(time - v(p2)[0])) + vecmin(abs(time - v(p3)[0])) + vecmin(abs(time - v(p4)[0])) + vecmin(abs(time - v(p5)[0]))
+  if not (const.miss eq 0 and const.rowsw < const.rows0 + 11)
+    echo "ERROR: scale: the run is $&const.miss s away from the five values together, expected a row at each with no difference, and has $&const.rowsw rows, the run without the word $&const.rows0, expected at most 10 more"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: scale: each of the five is a row, with no difference and at most two rows more for each"
+  end
+end
+
+* --- order
+set before = "$curplot"
+tran 1n 100n infotimes=[61.5ns 12.35n 7.77e-8 47000p 0.0333u 12.35n 7.77e-8]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: order: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rowsw
+    let const.diff = vecmax(abs(time - const.reft)) + vecmax(abs(v(out) - const.ref))
+  end
+  if not (const.rows eq const.rowsw and const.diff eq 0)
+    echo "ERROR: order: $&const.rows rows and a difference of $&const.diff from the run of the list in rising order, which has $&const.rowsw rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: order: the run is the one of the list in rising order"
+  end
+end
+
+* --- tstart
+let const.rows0 = -1
+tran 1n 100n 40n
+let const.rows0 = length(time)
+set before = "$curplot"
+tran 1n 100n 40n infotimes=[12.35n 61.5ns]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: tstart: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - v(p4)[0]))
+  let const.first = -1
+  let const.first = time[0]
+  if not (const.miss eq 0 and const.first > 39.9n and const.rows0 > 50 and const.rows < const.rows0 + 5)
+    echo "ERROR: tstart: the run is $&const.miss s away from 61.5 ns, expected a row there with no difference, its first row is at $&const.first s, expected none before 40 ns, and it has $&const.rows rows, the run without the word $&const.rows0, expected more than 50 and at most 4 more"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: tstart: 61.5 ns is a row, with no difference, and no row is before 40 ns"
+  end
+end
+
+* --- tmax
+let const.rows0 = -1
+tran 1n 100n 0 0.3n
+let const.rows0 = length(time)
+set before = "$curplot"
+tran 1n 100n 0 0.3n infotimes=[12.35n 61.5ns]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: tmax: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - v(p1)[0])) + vecmin(abs(time - v(p4)[0]))
+  if not (const.miss eq 0 and const.rows0 > 300 and const.rows < const.rows0 + 5)
+    echo "ERROR: tmax: the run is $&const.miss s away from 12.35 and 61.5 ns together, expected a row at each with no difference, and has $&const.rows rows, the run without the word $&const.rows0, expected more than 300 and at most 4 more"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: tmax: both are rows, with no difference and at most two rows more for each"
+  end
+end
+
+* --- uic
+let const.rows0 = -1
+tran 1n 100n uic
+let const.rows0 = length(time)
+set before = "$curplot"
+tran 1n 100n uic infotimes=[12.35n 61.5ns]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: uic: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - v(p1)[0])) + vecmin(abs(time - v(p4)[0]))
+  let const.diff = 1
+  let const.diff = abs(v(out)[0] - 0.3)
+  if not (const.miss eq 0 and const.diff < 1e-3 and const.rows0 > 100 and const.rows < const.rows0 + 5)
+    echo "ERROR: uic: the run is $&const.miss s away from 12.35 and 61.5 ns together, expected a row at each with no difference, out is $&const.diff away from 0.3 V in the first row, expected less than 1 mV, and it has $&const.rows rows, the run without the word $&const.rows0, expected more than 100 and at most 4 more"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: uic: both are rows, with no difference and at most two rows more for each"
+  end
+end
+
+* --- ends: the line with 12.35 ns alone
+let const.rowsw = -2
+set before = "$curplot"
+tran 1n 100n infotimes=[12.35n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: ends: the line with 12.35 ns alone left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rowsw = length(time)
+  let const.reft = time
+  let const.ref = v(out)
+end
+set before = "$curplot"
+tran 1n 100n infotimes=[0 12.35n 100n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: ends: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rowsw
+    let const.diff = vecmax(abs(time - const.reft)) + vecmax(abs(v(out) - const.ref))
+  end
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - v(p1)[0]))
+  let const.first = -1
+  let const.first = time[0]
+  let const.last = -1
+  let const.last = abs(time[length(time) - 1] - 100n)
+  if not (const.rows eq const.rowsw and const.diff eq 0 and const.miss eq 0 and const.first eq 0 and const.last < 1e-18)
+    echo "ERROR: ends: $&const.rows rows and a difference of $&const.diff from the line with 12.35 ns alone, which has $&const.rowsw rows; $&const.miss s away from 12.35 ns; the first row at $&const.first s, expected 0, and the last $&const.last s away from 100 ns, expected less than 1e-18"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: ends: 0 is the first row and 100 ns the last, and the run is the one of 12.35 ns alone"
+  end
+end
+
+* --- first: the run without the word once more
+let const.rows0 = -1
+tran 1n 100n
+let const.rows0 = length(time)
+let const.gap = -1
+let const.gap = time[1]
+set before = "$curplot"
+tran 1n 100n infotimes=[2p 5.64p]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: first: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - v(p6)[0])) + vecmin(abs(time - v(p7)[0]))
+  if not (const.miss eq 0 and const.gap > 6p and const.rows < const.rows0 + 3)
+    echo "ERROR: first: the run is $&const.miss s away from 2 and 5.64 ps together, expected a row at each with no difference, and has $&const.rows rows, the run without the word $&const.rows0, expected at most 2 more; the first step of the run without the word is $&const.gap s, expected more than 6 ps"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: first: 2 and 5.64 ps, before the end of the first step, are rows, with no difference and at most one row more for each"
+  end
+end
+
+* --- second: the step behind a first step that was shortened
+set before = "$curplot"
+tran 1n 100n infotimes=[0.1p]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: second: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.miss = 1
+  let const.miss = abs(time[1] - v(p8)[0])
+  let const.step2 = -1
+  let const.step2 = time[2] - time[1]
+  let const.diff = 1
+  let const.diff = abs(const.step2 - const.gap)
+  if not (const.miss eq 0 and const.gap > 6p and const.diff < 1e-20 and const.rows < const.rows0 + 2)
+    echo "ERROR: second: row 1 is $&const.miss s away from 0.1 ps, expected no difference; the step from it is $&const.step2 s, the first step of the run without the word $&const.gap s, expected more than 6 ps and the same to 1e-20 s; the run has $&const.rows rows, the run without the word $&const.rows0, expected at most 1 more"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: second: 0.1 ps is row 1, the step from it is as long as the first step of the run without the word, and the run has at most one row more"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

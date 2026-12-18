@@ -1,0 +1,6 @@
+Reducing trtol to 1 for xspice 'A' devices
+INFO: plain: q falls near 16 ns and rises near 36 ns
+Reducing trtol to 1 for xspice 'A' devices
+INFO: word: each of the four is a row, with at most two rows more for each
+INFO: word: q falls and rises where it does without the word, to 0.2 ns
+INFO: success

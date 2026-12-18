@@ -1,7 +1,10 @@
+INFO: card tran5: 10 and 25 ns are rows
 INFO: card tran3: the run is the one of the card without the word
-INFO: card tran4: the run is the one of the card without the word
-INFO: some: the run is the one without the word
+INFO: card tran4: the run is the one of the card with the two values that are left
+INFO: the line with the two values that are in the run has both as rows
+INFO: some: the run is the one of the two values that are left
 INFO: all: the run is the one without the word
-INFO: uic, behind: the run is the one without the word
+INFO: uic: the line with 10 ns alone has it as a row
+INFO: uic, behind: the run is the one of 10 ns alone
 INFO: uic, before: the run is the one without the word
 INFO: success

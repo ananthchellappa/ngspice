@@ -1,8 +1,9 @@
-INFO: tran3: the run is the one of the card without the word
-INFO: tran4: the run is the one of the card without the word
-INFO: tran5: the run is the one of the card without the word
-INFO: tran6: the run is the one of the card without the word
-INFO: tran7: the run is the one of the card without the word
-INFO: tran8: the run is the one of the card without the word
-INFO: tran9: the run is the one of the card without the word
+INFO: the card without the word has none of the three as a row
+INFO: tran9: each of the three is a row, with at most two rows more for each
+INFO: tran3: the run is the one of the card with the list in brackets
+INFO: tran4: the run is the one of the card with the list in brackets
+INFO: tran5: the run is the one of the card with the list in brackets
+INFO: tran7: the run is the one of the card with the list in brackets
+INFO: tran8: the run is the one of the card with the list in brackets
+INFO: tran6: the run is the one of the card with the list in brackets, to 1e-20 s and 1 nV
 INFO: success

@@ -43,13 +43,23 @@ typedef struct {
     int TRANtempHold;       /* not 0 behind a change of the temperature,
                                until its first step is accepted: the
                                order is not raised behind that step */
-    /* The times of infotimes=[t1 t2 ...] on the card, in seconds, in the
-       order written and without those that the run does not reach
+    /* The times of infotimes=[t1 t2 ...] on the card, in seconds, without
+       those that the run does not reach
        (doc/claude/specs/tran-infotimes.md). The reader of the card puts
-       them here; the analysis does not read them. */
+       them here in the order written. The run puts them in rising order,
+       each once, when it begins, and has a timepoint at each
+       (DCtran()). */
     int TRANinfoCount;      /* the number of times; 0: no list */
     double *TRANinfoTimes;  /* the times; the job owns the vector,
                                CKTdelTask() frees it */
+    /* The run, kept here because a run that is stopped goes on with
+       it. */
+    int TRANinfoNext;       /* the time that is next: the run has reached
+                               those before it; TRANinfoCount behind the
+                               last one */
+    int TRANinfoAt;         /* not 0 where the timepoint that the run
+                               stands on is one that a step was shortened
+                               for */
 } TRANan;
 
 /* dctran.c: the walk through the updates of a schedule. The run makes it

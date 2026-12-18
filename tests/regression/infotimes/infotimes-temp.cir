@@ -1,0 +1,224 @@
+regression test infotimes-temp.cir, times behind infotimes on a line that has a schedule of the temperature
+
+* A transient can have a schedule of the temperature and a list of times
+* on one line (doc/claude/specs/tran-temperature.md, tran-infotimes.md).
+* An update of the schedule is a breakpoint of the run and stays one. A
+* time of the list is a row and no breakpoint. A time of the list that is
+* the time of an update has the row of that update, and nothing is done
+* for it.
+*
+* The circuit: a pulse of 1 V behind a resistor of 1 kOhm with tc1 = 1m
+* on 10 pF; v = temper is at t.
+*
+* On 'tran' lines of the control section, with a step from 27 to 85
+* degrees at 50 ns:
+*   plain   the line without the word
+*   on      the list has 50 ns, the time of the update: the run of
+*           'plain', row by row, nothing allowed for rounding
+*   beside  the list has 33.3, 50 and 80 ns: 33.3 and 80 ns are rows, and
+*           the run has at most two rows more for each than 'plain'. t is
+*           27 degrees in the row of 33.3 ns and 85 in that of 80 ns. The
+*           row of 50 ns is the one of the update, which is written
+*           before the temperature changes: 27 degrees
+* and with the temperature on the line from 27 to 85 degrees, updated
+* every 10 ns up to 50 ns:
+*   ramp    the list has 20 ns, the time of an update: the run of the
+*           line without the word, row by row
+*   ramp 2  the list has 20 and 33.3 ns: the run of the line with 33.3 ns
+*           alone, row by row, and 33.3 ns is a row
+*
+* A number in a check is read by the reader of expressions and the one of
+* the list by the reader of the card; 33.3n and 80n are the same number
+* to both.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k tc1=1m
+c1 out 0 10p
+b1 t 0 v = temper
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows0 = -1
+let reft0 = 0
+let ref0 = 0
+let refd0 = 0
+let rowsw = -2
+let reft = 0
+let ref = 0
+let refd = 0
+let rows = -1
+let diff = 1
+let miss = -1
+let apart = -1
+let t1 = -1
+let t2 = -1
+let t3 = -1
+
+* --- plain
+* apart counts those of the two that no row is nearer to than 1 ps
+tran 1n 100n param=temp param_vec=[0 27 50n 85]
+let const.rows0 = length(time)
+let const.reft0 = time
+let const.ref0 = v(out)
+let const.refd0 = v(t)
+let const.diff = 1
+let const.diff = abs(v(t)[0] - 27) + abs(v(t)[length(v(t)) - 1] - 85)
+let const.apart = -1
+let const.apart = (vecmin(abs(time - 33.3n)) gt 1e-12) + (vecmin(abs(time - 80n)) gt 1e-12)
+if not (const.rows0 > 100 and const.diff < 1e-9 and const.apart eq 2)
+  echo "ERROR: plain: the line without the word has $&const.rows0 rows, expected more than 100, is off by $&const.diff together from 27 degrees in its first row and 85 in its last, and $&const.apart of 33.3 and 80 ns are more than 1 ps away from every row, expected 2"
+  let const.fails = const.fails + 1
+end
+
+* --- on
+set before = "$curplot"
+tran 1n 100n param=temp param_vec=[0 27 50n 85] infotimes=[50n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: on: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(time - const.reft0)) + vecmax(abs(v(out) - const.ref0)) + vecmax(abs(v(t) - const.refd0))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: on: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: on: the run is the one without the word"
+  end
+end
+
+* --- beside
+set before = "$curplot"
+tran 1n 100n param=temp param_vec=[0 27 50n 85] infotimes=[33.3n 50n 80n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: beside: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - 33.3n)) + vecmin(abs(time - 80n))
+  if not (const.miss eq 0 and const.rows < const.rows0 + 5)
+    echo "ERROR: beside: the run is $&const.miss s away from 33.3 and 80 ns together, expected a row at each, and has $&const.rows rows, the line without the word $&const.rows0, expected at most 4 more"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: beside: 33.3 and 80 ns are rows, with at most two rows more for each"
+  end
+  let const.t1 = -1
+  let const.t1 = mean((abs(time - 33.3n) lt 1e-18) * v(t)) * length(time)
+  let const.t2 = -1
+  let const.t2 = mean((abs(time - 50n) lt 1e-18) * v(t)) * length(time)
+  let const.t3 = -1
+  let const.t3 = mean((abs(time - 80n) lt 1e-18) * v(t)) * length(time)
+  if not (abs(const.t1 - 27) < 1e-9 and abs(const.t2 - 27) < 1e-9 and abs(const.t3 - 85) < 1e-9)
+    echo "ERROR: beside: t is $&const.t1 in the row of 33.3 ns, $&const.t2 in that of 50 ns and $&const.t3 in that of 80 ns, expected 27, 27 and 85 degrees"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: beside: 27 degrees in the rows of 33.3 and 50 ns, 85 in that of 80 ns"
+  end
+end
+
+* --- ramp: the line without the word
+let const.rows0 = -1
+tran 1n 100n param=temp param_vec=[0 27 50n 85] param_step=10n
+let const.rows0 = length(time)
+let const.reft0 = time
+let const.ref0 = v(out)
+let const.refd0 = v(t)
+let const.diff = 1
+let const.diff = abs(v(t)[0] - 27) + abs(v(t)[length(v(t)) - 1] - 85)
+if not (const.rows0 > 100 and const.diff < 1e-9)
+  echo "ERROR: ramp: the line without the word has $&const.rows0 rows, expected more than 100, and is off by $&const.diff together from 27 degrees in its first row and 85 in its last"
+  let const.fails = const.fails + 1
+end
+
+set before = "$curplot"
+tran 1n 100n param=temp param_vec=[0 27 50n 85] param_step=10n infotimes=[20n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: ramp: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rows0
+    let const.diff = vecmax(abs(time - const.reft0)) + vecmax(abs(v(out) - const.ref0)) + vecmax(abs(v(t) - const.refd0))
+  end
+  if not (const.rows eq const.rows0 and const.diff eq 0)
+    echo "ERROR: ramp: $&const.rows rows and a difference of $&const.diff from the line without the word, which has $&const.rows0 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: ramp: the run is the one without the word"
+  end
+end
+
+* --- ramp 2: the line with 33.3 ns alone
+let const.rowsw = -2
+set before = "$curplot"
+tran 1n 100n param=temp param_vec=[0 27 50n 85] param_step=10n infotimes=[33.3n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: ramp 2: the line with 33.3 ns alone left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rowsw = length(time)
+  let const.reft = time
+  let const.ref = v(out)
+  let const.refd = v(t)
+end
+set before = "$curplot"
+tran 1n 100n param=temp param_vec=[0 27 50n 85] param_step=10n infotimes=[20n 33.3n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: ramp 2: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.diff = 1
+  if const.rows eq const.rowsw
+    let const.diff = vecmax(abs(time - const.reft)) + vecmax(abs(v(out) - const.ref)) + vecmax(abs(v(t) - const.refd))
+  end
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - 33.3n))
+  if not (const.rows eq const.rowsw and const.diff eq 0 and const.miss eq 0)
+    echo "ERROR: ramp 2: $&const.rows rows and a difference of $&const.diff from the line with 33.3 ns alone, which has $&const.rowsw rows, and $&const.miss s away from 33.3 ns, expected a row there"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: ramp 2: 33.3 ns is a row, and the run is the one of 33.3 ns alone"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

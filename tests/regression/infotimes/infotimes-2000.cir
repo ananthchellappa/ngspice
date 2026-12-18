@@ -6,9 +6,18 @@ regression test infotimes-2000.cir, a tran line with a list of 2000 values behin
 * The line below has 2000 values, 50 ps to 100 ns, one every 50 ps, all of
 * them in the run, and 2002 words behind 'tran'.
 *
-* The word is read, checked and kept in the job, and the run does not use
-* it yet: the line gives the run of 'tran 1n 100n', row by row. The
-* circuit is the one of infotimes-line.cir.
+* The run has a row at each of them: 2001 rows of it stand on a multiple
+* of 50 ps, to 1e-19 s, the one at 0 among them, where the run of
+* 'tran 1n 100n' has fewer than 100 such rows; and three of the values,
+* the first, one in the middle and the last but one, are rows to the last
+* digit. The run has no more than one row more for each value than the
+* run without the word. The circuit is the one of infotimes-line.cir; its
+* pulse turns on multiples of 50 ps, and a value there has the row that
+* the turn has.
+*
+* A number in a check is read by the reader of expressions and the one of
+* the list by the reader of the card; 50p, 12350p and 99950p are the same
+* number to both.
 *
 * A check that fails prints a line ERROR and no line INFO. The reference
 * has the INFO lines. No line that is printed has the word itself: the
@@ -26,17 +35,20 @@ set num_threads=1
 let fails = 0
 * what the checks read, with values that fail
 let rows0 = -1
-let ref = 0
 let rows = -1
-let diff = 1
+let on = -1
+let miss = -1
 
 * --- the run without the word
 tran 1n 100n
 let const.rows0 = length(time)
-let const.ref = v(out)
-if not (const.rows0 > 100)
-  echo "ERROR: the run without the word has $&const.rows0 rows, expected more than 100"
+let const.on = 5000
+let const.on = mean(abs(time/50p - floor(time/50p + 0.5)) lt 2e-9) * length(time)
+if not (const.rows0 > 100 and const.on < 100)
+  echo "ERROR: the run without the word has $&const.rows0 rows, expected more than 100, and $&const.on of them on a multiple of 50 ps, expected fewer than 100"
   let const.fails = const.fails + 1
+else
+  echo "INFO: the run without the word has fewer than 100 rows on a multiple of 50 ps"
 end
 
 * --- 2000 values
@@ -50,15 +62,21 @@ if $same eq 0
 else
   let const.rows = -1
   let const.rows = length(time)
-  let const.diff = 1
-  if const.rows eq const.rows0
-    let const.diff = vecmax(abs(v(out) - const.ref))
-  end
-  if not (const.rows eq const.rows0 and const.diff eq 0)
-    echo "ERROR: the line with 2000 values: $&const.rows rows and a difference of $&const.diff from the run without the word, which has $&const.rows0 rows"
+  let const.on = -1
+  let const.on = mean(abs(time/50p - floor(time/50p + 0.5)) lt 2e-9) * length(time)
+  let const.miss = 1
+  let const.miss = vecmin(abs(time - 50p)) + vecmin(abs(time - 12350p)) + vecmin(abs(time - 99950p))
+  if not (abs(const.on - 2001) < 0.5 and const.miss eq 0)
+    echo "ERROR: the line with 2000 values: $&const.on rows on a multiple of 50 ps, expected 2001, and $&const.miss s away from 50 ps, 12350 ps and 99950 ps together, expected a row at each"
     let const.fails = const.fails + 1
   else
-    echo "INFO: the line with 2000 values: the run is the one without the word"
+    echo "INFO: the line with 2000 values: each is a row"
+  end
+  if not (const.rows < const.rows0 + 2001)
+    echo "ERROR: the line with 2000 values: $&const.rows rows, the run without the word $&const.rows0, expected at most 2000 more"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: the line with 2000 values: no more than one row more for each"
   end
 end
 

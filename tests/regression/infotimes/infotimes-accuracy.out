@@ -1,0 +1,7 @@
+INFO: lte, word: each of the 20 is a row, and no row is further from cos(w t) than 1.05 of the run without the word
+INFO: lte, word: the sum in the last row is that of the run without the word to 1e-9
+INFO: lte, break: a breakpoint at each of the 20 takes more than 1e-5 of the sum
+INFO: step, word: each of the 20 is a row, and no row is further from cos(w t) than 1.05 of the run without the word
+INFO: step, word: the sum in the last row is that of the run without the word to 1e-9
+INFO: step, break: a breakpoint at each of the 20 takes more than 1e-5 of the sum
+INFO: success

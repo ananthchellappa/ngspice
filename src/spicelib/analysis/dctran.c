@@ -277,6 +277,120 @@ sched_note(const TRANan *job)
 }
 
 
+/* The times of infotimes=[...] on the analysis (TRANan,
+ * doc/claude/specs/tran-infotimes.md): the run has a timepoint at each.
+ * Such a timepoint is no breakpoint. The step that would pass the time is
+ * shortened so that it ends on it; the order of the integration is not
+ * cut, and CKTbreak is not set, which the devices take for a breakpoint
+ * of their own.
+ *
+ * The job has the time that is next, TRANinfoNext, and whether the run
+ * stands on a timepoint that a step was shortened for, TRANinfoAt. */
+
+static int
+info_order(const void *a, const void *b)
+{
+    double x = *(const double *) a, y = *(const double *) b;
+
+    return (x > y) - (x < y);
+}
+
+/* The run begins: the times in rising order, each once, and the first of
+ * them is next. */
+static void
+info_start(TRANan *job)
+{
+    double *t = job->TRANinfoTimes;
+    int i, n = 1;
+
+    qsort(t, (size_t) job->TRANinfoCount, sizeof(double), info_order);
+    for (i = 1; i < job->TRANinfoCount; i++)
+        if (t[i] != t[n - 1])
+            t[n++] = t[i];
+    job->TRANinfoCount = n;
+    job->TRANinfoNext = 0;
+}
+
+/* A timepoint is accepted: the times that it reaches are behind the run.
+ * It reaches the one it stands on, and one that is no further behind it
+ * than the smallest distance the run keeps between two breakpoints,
+ * CKTminBreak: no step as short as that is made for a time. */
+static void
+info_reached(const CKTcircuit *ckt, TRANan *job)
+{
+    while (job->TRANinfoNext < job->TRANinfoCount &&
+            job->TRANinfoTimes[job->TRANinfoNext] <=
+            ckt->CKTtime + ckt->CKTminBreak)
+        job->TRANinfoNext++;
+}
+
+/* The step that is chosen, CKTdelta, and the time that is next. A step
+ * that would pass the time, or end on it, is shortened to end on it:
+ * *lands is 1, and the step as it was is returned, because the step
+ * behind the time may be as long. Where two steps of this size would pass
+ * the time and one does not, the way to it is made in two equal steps, as
+ * the way to a breakpoint is: no sliver of a step is left in front of the
+ * time.
+ *
+ * Nothing is done for a time while a breakpoint lies between the
+ * timepoint and it, or as near to it as CKTminBreak, before it or behind
+ * it. The timepoint of the breakpoint comes first, and one that near
+ * reaches the time (info_reached()). The end of the run is the last
+ * breakpoint.
+ *
+ * A time may stand shortly before a breakpoint. The step from it is cut
+ * to end on the breakpoint, and the run would begin behind the breakpoint
+ * with no more than twice that short step. The step as it was before the
+ * cut is returned for it, with *lands 0.
+ *
+ * Returns 0 where the step is no such one. */
+static double
+info_step(CKTcircuit *ckt, const TRANan *job, int *lands)
+{
+    double step = ckt->CKTdelta, end = ckt->CKTtime + step;
+    double t, brk;
+    int i;
+
+    *lands = 0;
+    if (job->TRANinfoNext < job->TRANinfoCount &&
+            job->TRANinfoTimes[job->TRANinfoNext] <
+            ckt->CKTtime + 1.9 * step) {
+        t = job->TRANinfoTimes[job->TRANinfoNext];
+
+        /* the breakpoint that is next */
+        for (i = 0; i < ckt->CKTbreakSize - 1 &&
+                ckt->CKTbreaks[i] <= ckt->CKTtime + ckt->CKTminBreak; i++)
+            ;
+        brk = ckt->CKTbreaks[i];
+#ifdef XSPICE
+        /* the step ends on a breakpoint that a code model has asked for */
+        if (end >= g_mif_info.breakpoint.last && end < brk)
+            brk = end;
+#endif
+        if (t < brk - ckt->CKTminBreak) {
+            if (end >= t) {
+                ckt->CKTdelta = t - ckt->CKTtime;
+                /* a step that was cut to end on the breakpoint does not
+                   end on it now */
+                ckt->CKTbreak = 0;
+#ifdef XSPICE
+                g_mif_info.breakpoint.last = 1.0e30;
+#endif
+                *lands = 1;
+                return step;
+            }
+            if (!ckt->CKTbreak) {
+                ckt->CKTdelta = (t - ckt->CKTtime) / 2;
+                return 0;
+            }
+        }
+    }
+    if (job->TRANinfoAt && ckt->CKTbreak)
+        return ckt->CKTsaveDelta;
+    return 0;
+}
+
+
 int
 DCtran(CKTcircuit *ckt,
        int restart)   /* forced restart flag */
@@ -309,6 +423,14 @@ DCtran(CKTcircuit *ckt,
     IFuid *nameList;
     int numNames;
     double maxstepsize = 0.0;
+    /* infotimes, see info_step(): a step that is shortened to end on the
+       time of the list that is next (info_land), or that is cut to end on
+       a breakpoint shortly behind such a time. info_save is the step as
+       it was chosen, 0 where the step is no such one; info_delta is what
+       it was shortened to. */
+    double info_save = 0.0;
+    double info_delta = 0.0;
+    int info_land = 0;
 
     bool have_autostop = FALSE, flag_autostop = FALSE;
 
@@ -479,6 +601,10 @@ DCtran(CKTcircuit *ckt,
         }
         /* no charge is there yet for a first pair at 0 to move */
         job->TRANtempHold = 0;
+
+        /* the times of infotimes: the first of them is next */
+        if (job->TRANinfoCount > 0)
+            info_start(job);
 
 #ifdef XSPICE
         /* set a breakpoint at end of supply ramping time.
@@ -698,6 +824,13 @@ DCtran(CKTcircuit *ckt,
 #endif
     ckt->CKTstat->STAToldIter = ckt->CKTstat->STATnumIter;
 
+    /* The times of infotimes that this timepoint reaches are behind the
+       run, before the run can be stopped here. */
+    if (job->TRANinfoCount > 0) {
+        job->TRANinfoAt = info_save > 0 && info_land;
+        info_reached(ckt, job);
+    }
+
     /* The schedule of the temperature: the timepoint is written, and an
        update whose time it is changes the circuit before the run can be
        stopped here, so a run that is stopped at an update has made it. */
@@ -916,6 +1049,29 @@ resume:
         ckt->CKTdelmin, 0, &ckt->CKTstat->STATrejected, 0);
 #endif
 
+#else /* no XSPICE */
+
+#ifdef SHARED_MODULE
+    /* Either directly go to next time step, or modify ckt->CKTdelta depending on
+       synchronization requirements. sharedsync() returns 0.
+    */
+    sharedsync(&ckt->CKTtime, &ckt->CKTdelta, 0, ckt->CKTfinalTime,
+        ckt->CKTdelmin, 0, &ckt->CKTstat->STATrejected, 0);
+#endif
+
+#endif  /* no XSPICE */
+
+    /* The time of infotimes that is next: a step that would pass it ends
+       on it. Behind the breakpoints, which come first, and before the
+       events of the step are worked off, which are those up to its
+       end. */
+    info_save = 0.0;
+    if (job->TRANinfoCount > 0) {
+        info_save = info_step(ckt, job, &info_land);
+        info_delta = ckt->CKTdelta;
+    }
+
+#ifdef XSPICE
     /* Do event solution */
     if(ckt->evt->counts.num_insts > 0) {
 
@@ -955,18 +1111,8 @@ resume:
 
         } /* end while next event time <= next analog time */
     } /* end if there are event instances */
+#endif /* XSPICE */
 
-#else /* no XSPICE */
-
-#ifdef SHARED_MODULE
-    /* Either directly go to next time step, or modify ckt->CKTdelta depending on
-       synchronization requirements. sharedsync() returns 0.
-    */
-    sharedsync(&ckt->CKTtime, &ckt->CKTdelta, 0, ckt->CKTfinalTime,
-        ckt->CKTdelmin, 0, &ckt->CKTstat->STATrejected, 0);
-#endif
-
-#endif  /* no XSPICE */
     for(i=5; i>=0; i--)
         ckt->CKTdeltaOld[i+1] = ckt->CKTdeltaOld[i];
     ckt->CKTdeltaOld[0] = ckt->CKTdelta;
@@ -992,6 +1138,16 @@ resume:
         olddelta=ckt->CKTdelta;
         /* time abort? */
         ckt->CKTtime += ckt->CKTdelta;
+        /* A step that was shortened to end on a time of infotimes ends
+           on it to the last digit. One that an event has cut since, or
+           that is tried again after it was refused, is shorter and does
+           not end there. */
+        if (info_save > 0) {
+            if (ckt->CKTdelta != info_delta)
+                info_save = 0.0;
+            else if (info_land)
+                ckt->CKTtime = job->TRANinfoTimes[job->TRANinfoNext];
+        }
         ckt->CKTdeltaOld[0]=ckt->CKTdelta;
         NIcomCof(ckt);
 #ifdef PREDICTOR
@@ -1107,6 +1263,11 @@ resume:
                 }
 #endif
                 firsttime = 0;
+                /* the first step was shortened to end on a time of
+                   infotimes: the second is as long as the first was
+                   chosen, as it is in every run */
+                if (info_save > 0)
+                    ckt->CKTdelta = info_save;
 #if !defined SHARED_MODULE
                 /* no check on first time point */
                 goto nextTime; /* line 373 */
@@ -1158,6 +1319,20 @@ resume:
                     }
                     if (newdelta <= 1.05 * ckt->CKTdelta) {
                         ckt->CKTorder = 1;
+                    }
+                }
+                /* The step was shortened for a time of infotimes
+                   (info_step()), and the truncation error allows twice
+                   that step, which is as far as CKTtrunc() goes. The step
+                   behind it is what the error allows, up to the step as
+                   it was chosen: twice a short step would cost the run
+                   several steps for each time. */
+                if (info_save > newdelta && newdelta == 2 * ckt->CKTdelta) {
+                    newdelta = info_save / 2;
+                    error = CKTtrunc(ckt, &newdelta);
+                    if (error) {
+                        UPDATE_STATS(DOING_TRAN);
+                        return(error);
                     }
                 }
                 /* time point OK  - 630 */
