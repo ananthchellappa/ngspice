@@ -1,0 +1,10 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+
+# An instance without an output variable is a device that a name of
+# infodevices names: np and nsa are in no warning.
+^Warning: infodevices: .*np
+^Warning: infodevices: .*nsa
+
+# The plot is small: no warning for its size.
+^Warning: infotimes

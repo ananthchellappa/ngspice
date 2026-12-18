@@ -1187,6 +1187,63 @@ that of b in the deck of the test, which has 1 kOhm from n to b in the
 module and 1 kOhm from b to the reference node. Its part D loads
 isteplist_hs.osdi beside this library, see there.
 
+infovals_compact.osdi is the library of infotimes-values.cmd,
+infotimes-temp.cmd and infotimes-runs.cmd, built of infovals.va with
+the compiler of the fork, without '-s':
+
+    openvaf-r --target_cpu generic -o infovals_compact.osdi infovals.va
+
+It is built here with a binary that was given as a build of that
+compiler's commit c024c366 (it prints "OpenVAF-Reloaded
+20260616-353-gc024c366" for --version) and has the sha256
+db6aaf6b7a953dedac975fc6387c41738f20f32835231068862d8c344a215c7f. Two
+builds, in two directories of different names, are the same 37472 bytes
+(sha256
+da218aa598fa1932c6be1ef833675b7f2569cf1dc2b8dd130afceb5ea0939fcb), and
+the compiler has no warning for the source. The file has the mode 755,
+says OSDI 0.5, with two descriptors of 416 bytes; it needs floor,
+malloc and realloc of the C library and nothing of another library
+(nm -D --undefined-only), strings -a finds no name of a directory in
+it, and objdump finds no VEX- or EVEX-encoded instruction.
+
+No other library of this directory has an output variable that is an
+integer, one that follows a node, or one that reads $temperature: the
+21 output variables of the others are real numbers that come from a
+parameter, from analysis() or from @(initial_step). iv_meter is two
+equal conductances in a row from a to b, each g * w siemens at 27
+degrees C and tc of that more for each kelvin above, with the net n of
+the module between them; w is a parameter of the instance, and g, tc
+and the integer bins are parameters of the model. Its output variables:
+
+    vab   real     V(a, b): it follows the nodes, and the evaluation
+                   writes it
+    gt    real     the conductance of each half: it follows
+                   $temperature, 1 mS at 27 degrees and 1.5 mS at 77
+                   with the defaults
+    bin   integer  V(a, b) in steps of 1 / bins volt, counted from 0
+    tk    integer  the temperature in whole kelvin, 300 at 27 degrees
+    kind  text     "meter"
+
+iv_inner is the same two conductances, g siemens each, with the net
+between them named base, and the voltage of that net against b as the
+output variable vbase. ngspice leaves a node out of a plot in which
+nothing is saved by name where its name has "#base" in it, as the
+inner node of a built-in transistor has, and the net of an instance nb
+of this module is nb#base.
+
+What the tests need of the file: each output variable is one of the
+descriptor, with its type, so that the table of the instance has vab,
+gt and vbase as real values, bin and tk as integers and kind as a text,
+each to be asked for and not to be set; and the net n is a node of the
+instance. A library that writes gt and tk where the instance is set up
+and not in the evaluation would show the temperature of an update in
+the row at the time of that update only if ngspice took the row behind
+the update; with this library they are written by the evaluation and
+stay as they are until the next step (measured with a ngspice that
+takes the row behind the update: the row is the same), so
+infotimes-temp.cmd has a resistor with a temperature coefficient for
+that.
+
 What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
 is what each says of the pairs of its modules, read as the list of
 collapse_compact.osdi above; R is the reference node:
@@ -2439,6 +2496,79 @@ What the tests hold
                               one where it alone is given and not
                               where a second one is given with it;
                               with KLU and with Sparse
+    infotimes-plot.cmd        the second plot of a transient with a
+                              list of times, infotimes=[...], in a
+                              circuit with an instance of pk_chain:
+                              the run ends, the plot has its three
+                              rows, and the two output variables have
+                              in each row the number of the row of the
+                              run; with infodevices=[n1] the two
+                              output variables and no value of the
+                              resistor
+    infotimes-values.cmd      which values of an instance that plot
+                              has: its output variables that are real
+                              numbers or integers, 13 of six modules;
+                              no text, no parameter of the instance or
+                              of the model, of whatever kind; the net
+                              inside iv_meter, and not the net named
+                              base inside iv_inner; what 'show' prints
+                              behind the run; the numbers, another one
+                              in each instance of a module, an integer
+                              and a real one that follow a node; each
+                              row with the numbers of the row of the
+                              run, bit for bit; the same numbers on
+                              two threads; an instance in a subcircuit
+                              named by its name and by a pattern in
+                              capitals; two instances without an
+                              output variable named without a warning,
+                              and one warning for a name that no
+                              device has; with KLU and with Sparse
+    infotimes-temp.cmd        under a schedule of the temperature a
+                              row has the values of the temperature in
+                              force: a real and an integer output
+                              variable that read $temperature, and one
+                              that follows a parameter which is an
+                              expression of temper, at a step and on a
+                              ramp with param_step; the row at the
+                              time of an update has the values from
+                              before it, which the current of a
+                              resistor with a temperature coefficient
+                              tells; a schedule up and down across the
+                              350 K at which tie_hot and col_temp join
+                              two nodes: the net inside col_temp, the
+                              currents of the two wires and the
+                              current of the source of tie_hot are in
+                              the plot, with the values of the one
+                              side and of the other, and the two
+                              modules are named without a warning;
+                              each row with the numbers of the row of
+                              the run; with KLU and with Sparse
+    infotimes-kinds.cmd       the plot for a module with hidden state
+                              (ilistk beside ilist: the gains that
+                              @(initial_step) doubles are 2 in the row
+                              of the operating point and 1 behind it,
+                              and the kept maximum follows the input),
+                              for one with a delay and for one with
+                              noise sources, the last two without an
+                              output variable and named without a
+                              warning; each row with the numbers of
+                              the row of the run; with KLU and with
+                              Sparse
+    infotimes-runs.cmd        the plot with an instance of iv_meter
+                              from one run to the next: stopped with
+                              the rows of the times that were reached
+                              and resumed in the same plot; a second
+                              line with another list, a plot of its
+                              own; behind reset the numbers of before;
+                              behind alter of a parameter of the
+                              instance and altermod of two of the
+                              model the new values in every row; a run
+                              into a file, binary and in letters: the
+                              second plot behind the transient, with
+                              the 11 variables and 3 points that its
+                              header says, the same names in both
+                              plots, and loaded again the numbers of
+                              the run in memory
 
 A message that is not freed
 ---------------------------

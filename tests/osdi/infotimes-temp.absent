@@ -1,0 +1,15 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+
+# A schedule that crosses the temperature at which a module joins two of
+# its nodes is followed: no error of a module, and no analysis ends early.
+^Error
+module tie_hot
+module col_temp
+Timestep too small
+simulation(s) aborted
+
+# The two modules that are named have no value in the plot and are
+# devices all the same: no warning for the names.
+^Warning: infodevices
+^Warning: infotimes

@@ -295,6 +295,20 @@ Ngspice-47, June ??, 2026
       run with "Undefined parameter [uic]". ngspice --features has
       capability.tran-infodevices.
       doc/claude/specs/tran-infotimes.md
+    + The plot "Infotimes Snapshot" of a transient analysis that lists
+      times, infotimes=[...], is tested for instances of Verilog-A
+      modules (OSDI). Such an instance has in it its output variables
+      that are one real or integer number, as @n1[<variable>], and the
+      nets inside the module as nodes (n1#n); an output variable that
+      is a text and the parameters of the instance and of the model
+      are not in it. Four tests in tests/osdi and a test library
+      (infovals.va) hold this, under a schedule of the temperature,
+      for a run that is stopped and resumed, behind alter and
+      altermod, with two threads and in a rawfile. No source file is
+      changed. The document has a section for these devices (5.15)
+      and one that stands alone for a program that writes the line and
+      reads the plot (5.14).
+      doc/claude/specs/tran-infotimes.md
     + A lossy line (LTRA) keeps the voltages and currents of the run
       when the temperature update of the circuit is made during a
       transient analysis: altermod in a transient that was stopped

@@ -1,0 +1,6 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+
+# The warning for the name of infodevices that no device has, beside the
+# name of an instance that has no value in the plot.
+^Warning: infodevices: 1 of 2 names match no device: zz9$

@@ -1,0 +1,12 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+
+# An instance without an output variable is a device that a name of
+# infodevices names.
+^Warning: infodevices
+^Warning: infotimes
+
+# No analysis ends early.
+^Error
+Timestep too small
+simulation(s) aborted

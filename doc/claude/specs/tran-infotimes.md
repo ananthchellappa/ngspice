@@ -1,57 +1,37 @@
 # Times of a transient analysis at which the values of the devices are kept: `infotimes`
 
-Status: four parts of the work are built and are described here as
+Status: the five parts of the work are built and are described here as
 they are, 2026-12-18. The word is Spectre's: the user lists times on the
 line of a transient analysis, the solver lands on each, and a second
 plot of the run, `Infotimes Snapshot`, holds the values of the circuit
 and of its devices at those times.
 
-| | |
-| --- | --- |
-| built | the word `infotimes` on the `.tran` card and on the `tran` line is read, checked and kept in the job of the analysis (sections 1 to 3) |
-| built | the run has a time point at each time of the list, at the time to its last digit, and such a point is no breakpoint (section 4) |
-| built | the plot `Infotimes Snapshot` of the run: a row for each time point that reached a time of the list, with the nodes and, for every instance of every device, the values that the device only gives; in memory, and in the rawfile of a run that writes one (section 5) |
-| built | the line `capability.tran-infotimes=1` of `ngspice --features` (section 5.10) |
-| built | the word `infodevices` beside the list, which names the devices whose values the plot has, and the line `capability.tran-infodevices=1` (section 5.12) |
-| built | a warning for a plot whose size is estimated above 256 MB; never a refusal (section 5.9) |
-| built | a line of the run log for the plot, `Run: infotimes ...` (section 5.13) |
-| not built | a text report of the values |
-| not built | the word on the periodic steady-state analysis (`pss`) |
+| | | commit |
+| --- | --- | --- |
+| built | the word `infotimes` on the `.tran` card and on the `tran` line is read, checked and kept in the job of the analysis (sections 1 to 3) | 7036158ed |
+| built | the run has a time point at each time of the list, at the time to its last digit, and such a point is no breakpoint (section 4) | 8515c0caa |
+| built | the plot `Infotimes Snapshot` of the run: a row for each time point that reached a time of the list, with the nodes and, for every instance of every device, the values that the device only gives; in memory, and in the rawfile of a run that writes one (section 5); the line `capability.tran-infotimes=1` of `ngspice --features` (section 5.10) | 44563495b |
+| built | the word `infodevices` beside the list, which names the devices whose values the plot has, and the line `capability.tran-infodevices=1` (section 5.12); a warning for a plot whose size is estimated above 256 MB, never a refusal (section 5.9); a line of the run log for the plot, `Run: infotimes ...` (section 5.13) | a61755e16 |
+| built | what the plot holds for instances of Verilog-A modules (OSDI), with the tests that hold it (section 5.15), and the section for a program complete (section 5.14). No source file of the simulator is changed | this commit |
+| not built | a text report of the values | |
+| not built | the word on the periodic steady-state analysis (`pss`) | |
 
-The fourth part added the three rows before the last two and changed
-nothing of what the three parts before it made: a line without
-`infodevices` gives the plot, the rawfile and the standard output that
-it gave, but for the line of the run log (section 5.13).
+The fourth part changed nothing of what the three parts before it
+made: a line without `infodevices` gives the plot, the rawfile and the
+standard output that it gave, but for the line of the run log (section
+5.13). The fifth part changed no source file: the executable of its
+build is that of the fourth, byte for byte.
 
 Devices of Verilog-A modules (OSDI) and code models of XSPICE are in the
 plot by the same rule as the built-in devices, with what their tables
-say that they give. One test each holds that such a run ends well and
-that the plot is sound; no more is tested for them (section 5.8).
+say that they give. For Verilog-A modules section 5.15 says what that
+is, and five tests hold it. For code models one test holds that such a
+run ends well and that the plot is sound; no more is tested for them
+(section 5.8).
 
-For a program that writes the deck, such as a schematic editor: write
-the word when `ngspice --features` of the executable has the line
-`capability.tran-infotimes=1` (`features-switch.md`, beside this file).
-The plot is then found as section 5.5 says: behind `tran`, `run` or
-`resume` the variable `infotimes_plot` is set when the run has such a
-plot, `setplot $infotimes_plot` makes it the current plot, and in a
-rawfile it is the plot with the line `Plotname: Infotimes Snapshot`,
-directly behind the plot of its transient analysis. An executable
-without the line may take the word and make no plot (the two parts
-before this one: it lands on the times, or does nothing with the word),
-or refuse it as it refuses every word it does not know: a batch run of
-a deck whose `.tran` card has the word then ends with ` Error: unknown
-parameter on .tran - ignored`, status 1 and no rawfile, and a `tran`
-line with it is not run (measured 2026-12-17).
-
-The word `infodevices` has a line of its own,
-`capability.tran-infodevices=1`: write it only where the executable has
-that line. An executable that has the first line and not this one
-refuses a line with the word (measured 2026-12-18 on the build before
-the word: a `tran` line gets `Error: infotimes has a value that is no
-number: infodevices, value 4` and is not run; a batch run of a deck
-whose card has it ends with `Undefined parameter [r1]`, status 1 and no
-rawfile). What such a program has to know of the word, of the warning
-for a large plot and of the line of the run log is section 5.14.
+For a program that writes the deck and reads the plot, such as a
+schematic editor: section 5.14 has what it has to know, with every
+string as the executable prints it, and stands alone.
 
 ## 1. What the user writes
 
@@ -441,7 +421,7 @@ voltage at the end of each differed by less than 1e-7 V from the run
 without the word. Ten times, each 1 ps behind an update of a schedule
 with `param_step=5n`, cost 14 rows.
 
-Of the numbers of this part the tests hold one: `infotimes-break.cir`
+Of these numbers near a breakpoint the tests hold one: `infotimes-break.cir`
 has the time 10 ps before 5 ns, with at most four rows more, beside
 the times 10 ps before and behind 26 ns, with at most two more for
 each.
@@ -497,6 +477,10 @@ word has the one line `Run: infotimes ...` more (section 5.13) and
 differs in nothing else but the times and the memory of the run; the
 standard error has the warning of section 5.9 for the deck with 600
 times and is the same for the others.
+
+The fifth part (2026-12-18) has no such comparison to make: it changed
+no source file, and the executable that its tests ran is the one of the
+fourth part, the same bytes.
 
 ### 4.8 What the job keeps
 
@@ -648,7 +632,8 @@ transistor `vbe`, `vbc`, `ic`, `ib`, `ie`, `gm`, `go`, `gpi`, `gmu`,
 gives 55 values (`id`, `vth`, `vdsat`, `gm`, `gds`, `gmbs`, the
 voltages, the capacitances `cgg` ... `css`, the charges, the gate and
 junction currents, ...). Values that can be set, such as the resistance
-or the width, are not in the plot: they are in the deck.
+or the width, are not in the plot: they are in the deck. An instance of
+a Verilog-A module gives its output variables (section 5.15).
 
 ### 5.4 Its values
 
@@ -662,9 +647,9 @@ vector that the plot of the run has too (a node, a branch, a saved
 run at that time, bit for bit. The tests hold this for the nodes and
 for a value of a resistor, a capacitor, an inductor, a voltage source,
 a current source, a diode, a bipolar transistor and a MOS transistor of
-level 54 in a subcircuit, with Sparse and with KLU; for code models and
-for a Verilog-A instance; and at an update of a schedule of the
-temperature.
+level 54 in a subcircuit, with Sparse and with KLU; for code models;
+for the output variables and the inner nets of Verilog-A instances
+(section 5.15); and at an update of a schedule of the temperature.
 
 ### 5.5 The current plot and the variable `infotimes_plot`
 
@@ -691,9 +676,10 @@ $infotimes_plot`, `if $?infotimes_plot`.
   `snload` (which has no list), or the run writes into a file.
 - Every transient analysis that begins removes the variable, with a
   list or without, and the first row sets it. So with two `.tran` cards
-  that have lists the variable names the plot of the last one, and
-  behind a run without the word it is not set, also when the user had
-  set it.
+  that have lists the variable names the plot of the one that ran
+  last, which is the card that stands first in the deck (`run` makes
+  the cards from the last to the first), and behind a run without the
+  word it is not set, also when the user had set it.
 - A run that goes on behind a stop sets it again for its plot.
 - `destroy` of the plot that the variable names removes the variable,
   and so does `removecirc`, which takes the plots of the circuit that
@@ -786,14 +772,8 @@ own.
 - An instance of a Verilog-A module (OSDI) has its output variables
   (opvars) in the plot: in the table of the instance they are the
   values that can be asked for and not set. Its parameters are not in
-  the plot, and of a value with several names only the first. An output
-  variable that is an array or a string is left out. Held by one test,
-  `tests/osdi/infotimes-plot.cmd`, with a library that is committed
-  (`pkept_compact.osdi`): the run ends at tstop, the plot has its
-  three rows, and the two output variables of the instance have in each
-  row the number of the row of the run, bit for bit. Not tested beyond
-  that: modules with hidden state, with events, with nodes that are
-  joined, or the large models of a process.
+  the plot. What the plot holds for such an instance, what it does not,
+  and the tests that hold it are section 5.15.
 - A code model of XSPICE has its instance variables of the kind real or
   integer in the plot (`MIFask()`). The code models of the build have
   few such values; the analog nodes around them are in the plot as
@@ -850,6 +830,32 @@ inverters, `tran 10p 2n` with the 200 times, one run each:
 (The machine was less loaded than on the day before; the rows are 217
 without the word and 256 with the times.)
 
+A circuit of Verilog-A modules. Measured 2026-12-18 on the largest one
+that the tree has, `tests/osdi/threads-1500.cir`: 1500 instances of a
+threshold detector with crossing events (`crossdet` of `cross_hs.osdi`),
+12002 unknowns, with Sparse and one thread, four runs each (`tran 1n
+100n`, ten times, one every 10 ns):
+
+| | without the word | ten times | ten times and `infodevices=[n.xa.x0.x0.n0]` |
+| --- | --- | --- | --- |
+| rows of the plot of the run | 162 | 168 | 168 |
+| vectors of the second plot | | 12005: the time, 12002 nodes and branches, 2 values of the voltage source | 12003: the time and the 12002 nodes and branches |
+| largest size of the process | 43.5 to 43.6 MB | 48.1 to 48.6 MB | 48.1 to 48.8 MB |
+| time of the analysis | 0.113 to 0.121 s | 0.120 to 0.128 s | 0.125 to 0.129 s |
+
+The module has no output variable, so the plot has no value of its 1500
+instances. What it holds are the unknowns of the circuit: the input,
+the branch of the source, and for each instance its four output nodes
+and the four currents of these outputs, which are unknowns that the
+module has (`n.xa.x0.x0.n0#flow(out)`, 6000 of them; section 5.15).
+These are nodes and branches of the plot, and `infodevices` does not
+leave them out: naming one instance takes the two values of the voltage
+source out and nothing else. The plot takes 4.5 to 5.1 MB, where the
+estimate below has 4.8 MB for 12005 vectors at ten times. In the mean
+of the four runs the analysis takes 6 ms more with the ten times (5 %)
+and 10 ms more with the name beside them; the run has six time points
+more with the times (4 %).
+
 A warning for a plot that is estimated to be large. Before the first
 row of the plot is made, where its vectors are known, the size that the
 plot can come to is estimated:
@@ -874,8 +880,9 @@ vectors x (bytes of a vector + 8 x times)
   thread, as the largest size of the process (`/usr/bin/time`, the
   resident set) with the plot less that of the run without the word,
   by the number of vectors. The runs were made with the build of the
-  commit before this part, which makes a vector as this one does; the
-  run of 200 rows in memory was made again with this build, 124.0 MB:
+  commit before the fourth part, which makes a vector as that part
+  does; the run of 200 rows in memory was made again with the build of
+  the fourth part, 124.0 MB:
 
   | rows of the plot | in memory, MB | less 21.6 MB, bytes for a vector | into a file, MB | less 20.1 MB, bytes for a vector |
   | --- | --- | --- | --- | --- |
@@ -1069,7 +1076,7 @@ tran 1n 100n infotimes=[10n] infodevices=[r1[0] r.x1[0].r9]
   it is, because an entry ends there. `?` stands for such a character.
 - A name that begins with a word of the line directly in front of a
   bracket (`uic[0]`) is taken for that word, as a name that is such a
-  word is (section 5.14, item 8): the list ends there, and the line is
+  word is (section 5.14, item 3): the list ends there, and the line is
   refused for what stands in the brackets (` Error: unknown parameter
   on .tran - ignored`).
 
@@ -1148,14 +1155,18 @@ again, and the job is freed with them (`job_free()`). A job that
 wrote it.
 
 Verilog-A instances and code models are named as every instance is.
-`tests/osdi/infotimes-plot.cmd` holds it for a Verilog-A instance
-(`infodevices=[n1]`, the two output variables of the instance and no
-value of the resistor). For code models `infotimes-plot-xspice.cir`
-holds that the plot is sound (`infodevices=[again adac r1]`, with the
-two values of the resistor), and
-`tests/regression/features/tran-infodevices-codemodel.cli`, which reads
-the standard error, that an entry which names a code model without a
-value in the plot gets no warning.
+For Verilog-A instances the tests of section 5.15 hold it:
+`tests/osdi/infotimes-plot.cmd` (`infodevices=[n1]`, the two output
+variables of the instance and no value of the resistor) and
+`tests/osdi/infotimes-values.cmd` (an instance in a subcircuit by the
+name that the circuit gives it, `n.x1.nx`, and by a pattern in
+capitals, `N.X1.*`; two instances without an output variable, which
+are named without a warning and add no vector). For code models
+`infotimes-plot-xspice.cir` holds that the plot is sound
+(`infodevices=[again adac r1]`, with the two values of the resistor),
+and `tests/regression/features/tran-infodevices-codemodel.cli`, which
+reads the standard error, that an entry which names a code model
+without a value in the plot gets no warning.
 
 ### 5.13 The line of the run log
 
@@ -1213,7 +1224,7 @@ Run: end tran, accepted 62, rejected 0, iterations 125, elapsed 0.000 s, cpu 0.0
   norefvalue`), with which the run prints no progress line and the
   line stands at the start of its line (measured the same day).
   Without the word the line `Run: end tran` of a run that is stopped
-  stands there, as it did before this part. Not changed here: it is
+  stands there, as it did before the fourth part. Not changed here: it is
   the run log's (`run-log.md`, section 4).
 - R is counted in times, not in rows: two times that one point reaches
   are two times and one row.
@@ -1223,47 +1234,290 @@ Run: end tran, accepted 62, rejected 0, iterations 125, elapsed 0.000 s, cpu 0.0
 
 ### 5.14 For a program that writes the line and reads the plot
 
-What the fourth part adds, in short:
+This section stands alone. A string in `code` is what the executable
+prints or takes, letter for letter; `<...>` stands for a value.
 
-1. `ngspice --features` has `capability.tran-infodevices=1` where all
-   of this holds; `capability.tran-infotimes=1` and the plot of
-   sections 5.1 to 5.8 are as they were.
-2. Write `infodevices=[name name ...]` on the line that has
-   `infotimes=[...]`, before or behind it, on the card or on the `tran`
-   line. Without `infotimes` on the line, and with an empty list, the
-   line is refused (status 1 in batch).
-3. A name is the name of the instance as `show` and `save @name[...]`
-   take it (`m.x1.m1`), or a pattern with `*` and `?` held against the
-   whole name. A name with square brackets is written as it is
-   (`r1[0]`, `r.x1[0].r9`), inside the brackets of the list or without
-   them; a parenthesis, a comma or `=` in a name is written as `?`. An
-   instance of a subcircuit is named by a pattern (`*.x1.*`). Names
-   follow the case mode of the deck.
-4. The plot keeps its scale, every node and branch, and has the values
-   of the named instances only, under the same names and in the same
-   order as without the word. `infodevices=[*]` is the plot without the
-   word.
-5. A name that no instance has costs one line on the standard error,
-   `Warning: infodevices: N of M names match no device: a, b, c and K
-   more`, and nothing else; the plot is made. With no name that names
-   anything the plot has the scale and the nodes only.
-6. `Warning: infotimes: V vectors at T times take about N MB;
-   infodevices=[name ...] names fewer devices` on the standard error
-   says that the plot is estimated above 256 MB. The run is not
-   stopped.
-7. With the run log on, the standard output has `Run: infotimes R of L
-   times, vectors V, devices D, plot infoN` directly before `Run: end
-   tran`; without `, plot infoN` where no such plot is in memory: a run
-   into a file, and a run that went on behind a stop during which its
-   plot was destroyed. The name of the plot is still read from
-   `$infotimes_plot`. At a stop the line can stand behind a progress
-   line that ends in a carriage return: look for it behind the last
-   carriage return of a line, or `set norefvalue` (section 5.13).
-8. A device whose name is a word of the line (`uic`, `param`,
-   `param_vec`, `param_step`, `infotimes`, `infodevices`), or begins
-   with one directly in front of a bracket (`uic[0]`), cannot be named
-   as it is: the word ends the list. A pattern names it (`infotime?`
-   for a current source `infotimes`; tried once by hand).
+1. **Is the feature there.** `ngspice --features`, with `/dev/null` as
+   the standard input, prints `capability.tran-infotimes=1` where
+   `infotimes` makes the plot, and `capability.tran-infodevices=1`
+   where `infodevices` is taken too. An executable without the switch
+   prints `unrecognized option '--features'` on the standard error and
+   no such line, reads its standard input and ends with status 1. With
+   a word on its `.tran` card a batch run ends with ` Error: unknown
+   parameter on .tran - ignored`, status 1 and no rawfile, and a `tran`
+   line with one is not run. One with the first line alone refuses
+   `infodevices` (a card: `Undefined parameter [r1]`, status 1).
+2. **The words** stand behind the positional values of the line, in any
+   order and case, before or behind `uic` and a temperature schedule:
+   `.tran 1n 100n infotimes=[10n 25n 80n] infodevices=[m1 r? m.x1.*]`
+   `tran 1n 100n uic infotimes=10n,25n,80n infodevices=m1,r1`
+   The brackets may be left out; blanks or commas separate. A time is a
+   number as a card has one (`10n`, `1e-8`, `25ns`), on the card also an
+   `{expression}`, in seconds, in any order. `infodevices` needs
+   `infotimes` on its line. A word given twice counts the last time.
+3. **A name** of `infodevices` is the name that `show` prints for an
+   instance: `r1`, in a subcircuit `m.x1.m1`, a Verilog-A instance
+   `n1`. Or a pattern, held against the whole name: `*` is any run of
+   characters, `?` one (`m.x1.*`, `r?`). `R1` is `r1`, but not under
+   the case mode `distinguish` (`set casemode=distinguish` before the
+   deck is read, or `-D casemode=distinguish`). Square brackets in a
+   name are written as they are (`r1[0]`, `r.x1[0].r9`), inside the
+   brackets of the list or without them. A subcircuit instance (`x1`)
+   is no device; `*.x1.*` names what is in it. A word of the line
+   (`uic`, `param`, `param_vec`, `param_step`, `infotimes`,
+   `infodevices`) in the list ends it and is read as the word:
+   `[r1 uic]` is a run with `uic`, `[r1 infotimes]` is refused. Name a
+   device of that name by a pattern (`infotime?`).
+4. **The plot.** Only a run that reaches a time of its list has one, in
+   memory, beside the plot of the run, which stays the current plot.
+   - Its name (`$curplotname`, `Plotname:`) is `Infotimes Snapshot`.
+     `setplot` takes it as `info<n>`; the variable `infotimes_plot` has
+     that name when `tran`, `run` or `resume` returns (`if
+     $?infotimes_plot`, `setplot $infotimes_plot`) and is removed where
+     the transient that ran last has no such plot.
+   - Its vectors, in the order of a file of the run: the scale `time`;
+     the nodes and branches of a plot in which nothing is saved (`out`,
+     `x1.mid`, `v1#branch`, in a Verilog-A instance `n1#n`); then for
+     each instance, or with `infodevices` for each one that is named,
+     `@<instance>[<value>]` for each value that `show` prints, that
+     cannot be set and that is one real or integer number: `@r1[i]`,
+     `@m.x1.m1[gm]`, of a Verilog-A instance its output variables
+     that are numbers. What is saved changes nothing in it.
+   - One row for each time point that reached a time, in rising order,
+     at the number of the list. Two times less than the smallest
+     distance of two breakpoints apart (1 fs for `tran 1n 100n`), or
+     the same time twice, are one row. Without `uic` the time 0 is the
+     row of the operating point; with `uic` it is outside the run.
+   - A number is what `save` of that name has in the plot of the run at
+     that time point, bit for bit. The row at an update of a schedule
+     of the temperature has the values from before the update.
+5. **In a rawfile** (`-r <file>`, `run <file>`; binary or
+   `filetype=ascii`) the plot stands directly behind the plot of its
+   transient, with its own header: `Plotname: Infotimes Snapshot`,
+   `Flags: real`, `No. Variables: <v>`, `No. Points: <p>` (blanks
+   behind the number), `Variables:`, and `Binary:` with p times v
+   numbers of 8 bytes or `Values:` in letters. Names there: `v(out)`,
+   `i(v1)`, `v(n1#n)`, and of a value `i(@r1[i])` where it begins with
+   `i`, `@m1[gm]` as it is where it begins with `g`, `c` or `q` or is
+   `p`, `v(@m1[vth])` for every other, but `i(@i1[current])` where the
+   instance begins with a small `i`. No plot is made in memory and no
+   variable is set; nothing is printed for the plot but items 7 and 8.
+   `write` of a plot in memory has its vectors by name behind the scale.
+6. **Errors.** The analysis is not run. A `tran` line: on the standard
+   error `Error: <reason>`, `in   .tran <the line>`, an empty line and
+   `tran simulation(s) aborted`; `$sim_status` is 1 and the commands
+   behind it run. A card in a batch run: `Error on line <n> or its
+   substitute:`, the card, the reason on a line of its own; status 1,
+   no rawfile. The reasons:
+   `infotimes has a value that is no number: <value>, value <n>`
+   `infotimes has an empty value between two commas: value <n>`
+   `infotimes has no values: it takes the times at which the values of the devices are kept`
+   `infotimes has a time that is not finite: <t> s`
+   `infodevices has no names: it takes the names of the devices whose values are kept`
+   `infodevices without infotimes: infotimes=[t1 t2 ...] has the times at which the values of the devices are kept`
+   `infodevices has an empty value between two commas: value <n>`
+7. **Warnings**, one line each on the standard error. The run goes on
+   (status 0 in batch). When the line is read, and at each `reset`:
+   `Warning: infotimes: 3 of 5 times are outside the run and are dropped, the first of them 2e-07 s`
+   (below 0, later than tstop, or 0 with `uic`). With the first row:
+   `Warning: infodevices: 5 of 7 names match no device: q*, x1, m? and 2 more`
+   (the first three; with no name left the plot has nodes only), and
+   `Warning: infotimes: 55511 vectors at 600 times take about 272 MB; infodevices=[name ...] names fewer devices`
+   for a plot that is estimated above 256 MB. Nothing is refused.
+8. **The run log** (a batch run, or `set runlog`), on the standard
+   output directly before `Run: end tran`:
+   `Run: infotimes 3 of 3 times, vectors 10, devices 3, plot info1`
+   the times reached, of those inside the run; the vectors with the
+   scale; the instances with a value; the name of the plot, left out
+   for a run into a file and where the plot was destroyed during a
+   stop. A run that is stopped has the line at the stop (`2 of 3
+   times`) and again when `resume` returns (`3 of 3 times`, the same
+   plot). At a stop it can stand behind a progress line and a carriage
+   return on one line: `set norefvalue` prevents that.
+9. **Cost.** A vector takes about 340 bytes and 8 for each row; 55511
+   vectors (1000 MOS transistors of level 54) cost 6 to 7 ms a row.
+   `infodevices` leaves devices out, never nodes or branches.
+10. **Limits.** A text or an array is no vector (section 5.15).
+    - A vector of an instance with square brackets in its name, and a
+      current inside a Verilog-A instance (`n1#flow(a,b)`), is in the
+      plot, in `display` and in a rawfile, and cannot be named in
+      `print`, `plot` or `let`: `print @r2[0][i]` answers `Error: no
+      such device or model name r2`.
+    - `destroy` of the plot of the run while it is stopped (`destroy
+      all`), and `resume`, can end ngspice with a segmentation fault,
+      with the word and without it. `destroy` of the second plot alone
+      is safe: the rows behind the stop are a new plot.
+    - `ngSpice_AllPlots()` lists the plot, and the shared library gives
+      no callback for it. Do not make it the current plot while its run
+      is on or halted: each step's data callback writes past its array.
+
+### 5.15 Instances of Verilog-A modules (OSDI)
+
+No code of the plot is written for them. An instance of a module of a
+library that `osdi` or `pre_osdi` has loaded is asked as every device
+is, by the rule of section 5.3, and the nets that it has inside are
+nodes of the circuit. The fifth part of the work tried what that gives
+and holds it by four tests in `tests/osdi`, beside the one of the
+third part. It found no defect of the plot and changed no source file.
+What follows is what the build does (2026-12-18); "by hand" marks what
+was tried once and is held by no test.
+
+**What the plot has** of an instance `nm` of a module:
+
+| of the module | in the plot | name | held by |
+| --- | --- | --- | --- |
+| an output variable that is a real number: a variable of the module that has a description or a unit, which `show` prints | yes | `@nm[vab]`, `@nm[gt]` | `infotimes-values.cmd` |
+| an output variable that is an integer | yes, kept as a real number | `@nm[bin]`, `@nm[tk]` | `infotimes-values.cmd`, `infotimes-temp.cmd` |
+| an output variable that is a text | no; `show` prints it | | `infotimes-values.cmd` |
+| a parameter of the instance, a real number, an integer or an array, and the words that the loader adds for every instance (`m`, `dt`, `temp`) | no: it can be set | | `infotimes-values.cmd` |
+| a parameter of the model | no: it is no value of an instance | | `infotimes-values.cmd` |
+| a net inside the module | a node, as in the plot of a run in which nothing is saved | `nm#n`; in a rawfile `v(nm#n)` | `infotimes-values.cmd`, `infotimes-temp.cmd`, `infotimes-runs.cmd` |
+| a net inside the module whose name begins as the inner node of a built-in device does: `base`, and by `info_node()` also `internal`, `source`, `drain`, `collector`, `emitter` | no, and not in the plot of a run in which nothing is saved either | (`nb#base`) | `infotimes-values.cmd`, for `base` |
+| a current that the module has as an unknown: that of a branch whose voltage it sets or whose current it reads | a node of the type voltage | `nh#flow(a,b)`; in a rawfile `v(nh#flow(a,b))` | `infotimes-temp.cmd` |
+| the current of a wire by which the loader joins two nodes of an instance | a branch | `nh#tie:a:b#branch`; in a rawfile `i(nh#tie:a:b)` | `infotimes-temp.cmd` |
+
+A module without an output variable has no value in the plot: its
+instances add their nets and nothing else. No module of the tree has an
+array as an output variable; the rule of section 5.3 leaves one out
+(read in `info_values()`, not run).
+
+**The name of an instance** is the one that `show` prints: `n1`, in a
+subcircuit `n.x1.nx`, two subcircuits deep `n.x1.x2.nm` with the net
+`n.x1.x2.nm#n` (the last by hand). `infodevices` takes that name or a
+pattern (`N.X1.*`), by the case mode of the deck. An instance without
+an output variable can be named: it gets no warning and adds no vector
+(`infotimes-values.cmd`, `infotimes-temp.cmd`, `infotimes-kinds.cmd`).
+`infodevices` leaves no net, no current and no branch of a module out
+(section 5.9, the table of the 1500 instances).
+
+**In a rawfile** the name of an output variable gets its wrapper
+(section 5.14, item 5; the batch writer of section 5.3) by its first
+letter and not by what it is: `v(@n1[vab])`, `@n1[gt]` as it is, and
+the integers `v(@n1[bin])` and `v(@n1[tk])`, of the type voltage. The
+plot of the run writes a saved `@n1[bin]` in the same way
+(`infotimes-runs.cmd`).
+
+**The numbers.** Each value of a row is the number that `save
+@nm[<variable>]` has in the row of the run at that time, bit for bit,
+and so is each net. Held for a value that follows the nodes (`vab`),
+an integer that follows them (`bin`: 0, 1 and 2 in three rows), values
+of several instances of one module with other parameters, of two
+modules of one library and of three libraries in one circuit, with
+KLU and with Sparse (`infotimes-values.cmd`); for modules with hidden
+state, whose output variables differ between the operating point and
+the time points behind it (`isteplist_hs.osdi`: 2 in the row of the
+time 0, 1 in the rows behind it), for a module with a delay
+(`absdelay_compact.osdi`) and one with noise sources
+(`negnoise_compact.osdi`), each with both solvers
+(`infotimes-kinds.cmd`). With two threads, every module divided among
+them, the plot has the numbers of the run with one thread, bit for bit
+(`infotimes-values.cmd`). More than two threads were not tried.
+
+**A schedule of the temperature** (`param=temp param_vec=[...]`). A
+row has the values of the temperature that is in force at its time
+point. An update is made behind its time point, so the row at the time
+of an update has the values from before it, and the row behind it the
+new ones. `infotimes-temp.cmd` holds this for an output variable that
+reads `$temperature` (`gt`), an integer that does (`tk`), and one that
+follows a parameter of the instance that is an expression of `temper`
+(`fv`): with a step to 77 degrees at 40 ns the rows at 10, 25 and 40 ns
+have 1 mS, 300 and 0.02, those at 50 and 80 ns 1.5 mS, 350 and 0.03;
+with a ramp that is updated every 10 ns (`param_step=10n`) the rows at
+5, 10, 25, 40, 50 and 80 ns have the values of 27, 27, 47, 57, 67 and
+97 degrees, those of the last update before each. Every row is the row
+of the run bit for bit.
+
+An output variable does not tell where the row is taken: the
+evaluation of the module writes it, and the first evaluation at the
+new temperature is that of the next step. In a build that took the
+row behind the update, the output variables of the row at 40 ns kept
+their numbers. The deck therefore has a resistor with a temperature
+coefficient beside the modules, whose current the simulator works out
+when it is asked: 1 mA in the row at 40 ns, and that test fails on such
+a build.
+
+**A module that joins two of its nodes by the temperature.** For
+`tie_hot` (`tieres_cur.osdi`, a wire between two terminals up to 350 K)
+and `col_temp` (`coltemp_up.osdi`, a net inside the module at a
+terminal up to 350 K) a schedule that crosses 350 K has the circuit set
+up for both sides before the first row (`tran-temperature.md`), so the
+plot has the same vectors in every row: the net `nc#n`, the branches
+`nh#tie:a:b#branch` and `nc#tie:a:n#branch`, and `nh#flow(a,b)`. Up,
+from 27 to 127 degrees at 1 ms with rows at 0.5, 1 and 1.5 ms: the
+wires carry 2 mA and 1.5 mA in the first two rows and 0 in the third,
+and `nc#n` goes from 3 V to 2 V. Down, from 127 to 27 degrees, with
+both instances named: the values of 127 degrees and then those of 27,
+no value of a device and no warning. Each row is the row of the run
+(`infotimes-temp.cmd`).
+
+**From one run to the next** (`infotimes-runs.cmd`, one instance of
+`iv_meter` and a capacitor, both named in `infodevices`):
+
+- a run that is stopped behind 30 ns has the rows of 10 and 25 ns with
+  the numbers of the run that is not stopped; resumed, the same plot
+  has its third row, each row with the numbers of its own run. A run
+  that was stopped takes other steps, so the third row is within 1e-4
+  of that of the run that was not, and not the same bit for bit;
+- a second line with another list has a plot of its own, and the plot
+  before keeps its rows; `reset` and the line again give the same
+  numbers;
+- `alter n1 w = 2` and `altermod mm g = 3m`, `altermod mm bins = 10`:
+  the next run has the output variables that the new parameters make
+  (`gt` 2 mS, then 6 mS; `bin` in steps of 0.1 V);
+- `run <file>`, binary and in letters: the second plot stands behind
+  the transient with 11 variables and 3 points in its header, 264 bytes
+  of numbers in the binary file, 11 lines of variables and 33 of values
+  in the other; loaded again its rows are those of the run in memory
+  and of the transient of the same file.
+
+By hand, each once on 2026-12-18:
+
+- `alter n1 w = 3` while the run is stopped, and `resume`: the two
+  rows before the stop have 1 mS and the two behind it 3 mS, in one
+  plot. `alter` of a parameter by which a module joins other nodes
+  than it did when the circuit was set up, while the run is stopped:
+  `resume` ends with the error of the loader (`Error: nc: module
+  col_res: does not join a and n now, and did in the setup.`), the plot
+  keeps the rows that it had and the variable stays set.
+- Two `.tran` cards with lists in one deck with a Verilog-A instance: a
+  plot each.
+- `ngspice -b -r` of a deck that loads its library with `pre_osdi` in a
+  `.control` section: two plots in the file, the second with 9
+  variables and 3 points and 216 bytes of numbers, and the line `Run:
+  infotimes 3 of 3 times, vectors 9, devices 1`.
+- The pipe server (`ngspice -n --pipe-server`), with `osdi`, a deck
+  sent by `circbyline` and `infodevices=[N1]`: the answers of a line
+  without the word, the variable set, and `setplot $infotimes_plot`
+  reaches the plot with its three rows. No test holds it: the driver of
+  `tests/regression/pipeserver` does not tell ngspice where the
+  libraries of `tests/osdi` are and does not skip on a machine for
+  which they are not built.
+- A module with crossing events (`cross-sine.cir`) with eight times,
+  three of them within 1 ps of the first crossing: as many events as
+  without the word, the last at the same time, one row more.
+- valgrind on the deck of `infotimes-temp.cmd` with two modules, names
+  of which one names nothing, and both schedules: no error and no
+  block lost; 727,917 bytes are still reachable at the end, 12,391 more
+  than without the words, the vectors of the two plots that the session
+  still has.
+
+**What it costs** is section 5.9: on 1500 instances of a module without
+an output variable the plot has 12005 vectors, of which 6000 are
+currents that the module has as unknowns, and ten rows cost 5 MB.
+
+**The libraries** of the five tests are committed in `tests/osdi` with
+their sources; `tests/osdi/README` says how each was built.
+`infovals_compact.osdi` (`infovals.va`) is new with the fifth part: no
+other library of the directory has an output variable that is an
+integer, one that follows a node, or one that reads `$temperature`. The
+others are `pkept_compact.osdi`, `vecparam_hs.osdi`,
+`isteplist_hs.osdi`, `absdelay_compact.osdi`, `negnoise_compact.osdi`,
+`tieres_cur.osdi` and `coltemp_up.osdi`.
+
+**Not tried:** a compact model of a process, with hundreds of output
+variables for each instance (each is a vector, section 5.9); a module
+whose output variable is an array; more than two threads; the shared
+library.
 
 ## 6. Limits
 
@@ -1309,8 +1563,45 @@ What the fourth part adds, in short:
   during the stop, `tran-temperature.md`). Read in the code, its line
   still names the plot.
 - No text report of the values is written.
-- Verilog-A devices and code models are in the plot and are held by one
-  test each; a CIDER device was tried once by hand (section 5.8).
+- Code models are in the plot and are held by one test; a CIDER device
+  was tried once by hand (section 5.8).
+- Of a Verilog-A instance the plot has the output variables that are
+  one real or integer number. One that is a text is not in it, and no
+  message says so; one that is an array would not be (section 5.15).
+- An integer of a device is kept as a real number, and the type of a
+  value is guessed from its name, as in every plot: the integer
+  `@n1[bin]` of a Verilog-A instance is a voltage for the plot, and
+  `v(@n1[bin])` in a rawfile (section 5.15). The value `current` of a
+  current source is a current, `i(@i1[current])` in a rawfile, where
+  the name of the instance begins with a small `i`; a source `I1` under
+  the case modes `preserve` and `distinguish` has `@I1[current]`, a
+  capacitance by its first letter and written as it is (by hand).
+- A net inside a Verilog-A module whose name begins with `base`,
+  `internal`, `source`, `drain`, `collector` or `emitter` is not in the
+  plot, as it is not in the plot of a run in which nothing is saved:
+  the nodes are told apart by their names (sections 5.3 and 5.15). The
+  plot of the run has such a net where it is saved by its name without
+  `all` (`save a nb#base`; by hand); the second plot has no such word.
+- A current that a Verilog-A module has as an unknown is in the plot as
+  `<instance>#flow(<nets>)`, of the type voltage, and such a name cannot
+  be written in an expression: `print nh#flow(a,b)` answers `Error: no
+  function as nh#flow with that arity.` The vector is in `display` and
+  in a rawfile, `v(nh#flow(a,b))`. Not cured here.
+- A vector of an instance with square brackets in its name (`r2[0]`)
+  cannot be written in an expression either: `print @r2[0][i]` answers
+  `Error: no such device or model name r2`. It is in `display` and in a
+  rawfile, `i(@r2[0][i])`. Not cured here.
+- `infodevices` leaves no net of a Verilog-A module out: a circuit of
+  1500 instances of a module without an output variable has 12003
+  vectors whatever is named (section 5.9).
+- The row at the time of an update of a schedule of the temperature has
+  the values from before the update (sections 5.4 and 5.15). A program
+  that wants the values of the new temperature takes a time behind the
+  update.
+- For Verilog-A instances no test holds the pipe server, the plot
+  beside monitored events, an `alter` during a stop, more than two
+  threads, or a compact model of a process; the first three were tried
+  by hand (section 5.15).
 - Event nodes of XSPICE are not in the plot (section 5.3).
 - A node whose name is `time` is not in the plot, as it is not in the
   plot of the run when nothing is saved (section 5.3).
@@ -1332,8 +1623,8 @@ What the fourth part adds, in short:
 - `destroy all` during a stop, or `destroy` of the plot of the run,
   and `resume` behind it can end ngspice with a segmentation fault,
   with the word and without it: the plot of the run itself is gone.
-  Measured on the executable before this part, on this one and on
-  ngspice 45.2; whether it crashes depends on what the memory holds
+  Measured on the executable before the third part, on that of the
+  third part and on ngspice 45.2; whether it crashes depends on what the memory holds
   (the same deck ended well when its output was not buffered). Not
   cured here.
 - The handle of the plot of a run that is stopped and never ended is
@@ -1359,6 +1650,13 @@ What the fourth part adds, in short:
   second plot has the rows of the points (section 5.2).
 - The periodic steady-state analysis (`pss`) has its own choice of the
   step (`dcpss.c`) and no such word. It is not touched.
+- From the second `.tran` card of a deck on, some devices are not what
+  they are in the first, with a list of times and without one: the
+  lines `txl` and `cpl`, the code models `square`, `triangle` and
+  `pwlts`, a `.pss` card behind a `.tran` card, and a lossless line
+  behind a second `tran` line (the open points 3 to 6 of
+  `doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md`).
+  A row of the second plot has what such a run has. Not cured here.
 - The build without XSPICE is not built and not tested here. Its code
   is written: the place where the step is shortened is one for both
   builds. Only `dctran.c` was given to the compiler without XSPICE,
@@ -1400,7 +1698,7 @@ What the fourth part adds, in short:
   blocks that are lost are of two kinds, both older than the word: one
   text for each of the ten lines that are refused (the last item of
   this list), and blocks of 1800 bytes in the three decks that have MOS
-  transistors of level 54, which the build before this part loses
+  transistors of level 54, which the build before the fourth part loses
   through the same calls in `infotimes-plot-devices.cir` (the
   temperature set-up of that model, section 5.6). Without symbols the
   blocks were told apart by their sizes and their callers.
@@ -1417,7 +1715,7 @@ What the fourth part adds, in short:
   `param=uic: a schedule of a parameter other than temp is not
   supported`: the reader of the line takes the word behind `param=` for
   the name of the parameter (measured 2026-12-18, on the build before
-  this part and on this one). `param_vec=` and `param_step=` with `uic`
+  the fourth part and on that of the fourth part). `param_vec=` and `param_step=` with `uic`
   behind them, which numparam ended with `Undefined parameter [uic]`,
   are refused with their own reasons now (section 2).
 - An `Error:` of a `tran` line that is refused is not freed, as the
@@ -1470,6 +1768,14 @@ statics of `outitf.c` for one plot at a time. The second plot needs
 none of them, and a row of it is written while the plot of the run is
 open.
 
+The fifth part changed none of these files and no other source file:
+it added tests, a Verilog-A source with its library and what
+`tests/osdi` needs for them (`Makefile.am`, `README`), and wrote this
+document and the entry of `NEWS`. Nothing of the plot is written for a
+Verilog-A instance: `info_values()` reads the table that `osdiinit.c`
+makes for the module, and `info_ask()` calls `OSDIask()` as `save`
+does.
+
 In `DCtran()` the call of `sharedsync()` of the build without XSPICE
 was moved up, to directly behind the breakpoints of that build, so that
 the code of both builds meets in one place before the events of XSPICE
@@ -1487,7 +1793,11 @@ that build.
 | `tests/regression/infotimes/infotimes-plot-temp.cir` | a circuit of R and V only, with a schedule of the temperature on the same line: four rows, each with the numbers of the row of the run, and the row at the update has the values from before it; with `set interp` the plot of the run has 101 rows and the second plot the two rows of the run that is not interpolated |
 | `tests/regression/infotimes/infotimes-plot-xspice.cir` | section 5.8: code models, analog and with an event node. Section 5.12: with `infodevices=[again adac r1]`, two code models and a resistor, the plot has its four rows, the nodes, and the two values of the resistor. Only in a build with XSPICE |
 | `tests/regression/infotimes/infotimes-2000.cir`, its last check | 2000 times: 2000 rows in the second plot, each on its multiple of 50 ps |
-| `tests/osdi/infotimes-plot.cmd` | section 5.8: a Verilog-A instance, with the library `pkept_compact.osdi` that is committed. Section 5.12: with `infodevices=[n1]`, the name of the instance, the plot has its two output variables in three rows with the numbers of the plot before, and no value of the resistor |
+| `tests/osdi/infotimes-plot.cmd` | sections 5.8 and 5.15: a Verilog-A instance, with the library `pkept_compact.osdi` that is committed. Section 5.12: with `infodevices=[n1]`, the name of the instance, the plot has its two output variables in three rows with the numbers of the plot before, and no value of the resistor |
+| `tests/osdi/infotimes-values.cmd` | section 5.15, which values, on six modules of three libraries (`infotimes-values.cir`), with KLU and with Sparse: three rows and 13 values of Verilog-A instances, the output variables that are real or integer numbers, and no text, no parameter of an instance or of a model, nothing of two instances without an output variable; the net `nm#n` is a vector and `nb#base` is none, as in the plot of the run; `show` prints the output variables and the text; the numbers that the parameters make, another in each instance of one module, the integer `bin` 0, 1 and 2; each row with the numbers of the row of the run for three nodes, the net and the 13 values, bit for bit; with two threads the same numbers bit for bit. Section 5.12: an instance in a subcircuit by its name `n.x1.nx` and by the pattern `N.X1.*`; two instances without an output variable named: no value of a device and no warning; beside a name that no device has, the one warning names that one alone |
+| `tests/osdi/infotimes-temp.cmd` | sections 4.9 and 5.15 under a schedule of the temperature, with KLU and with Sparse. `infotimes-temp.cir`: an output variable that reads `$temperature`, an integer that does, and one that follows a parameter which is an expression of `temper`; a step at 40 ns with rows at 10, 25, 40, 50 and 80 ns, of which the row at 40 ns has the values from before the update, told by the current of a resistor with a temperature coefficient; a ramp with `param_step=10n` and six rows, each with the values of the last update before it; every row with the numbers of the row of the run. `sched-switch.cir`: two modules that join two nodes up to 350 K, up and down across it: the same vectors in every row, among them a net inside a module, the branches of the two wires and a current that a module has as an unknown; the values of both sides; with both instances named no value of a device and no warning |
+| `tests/osdi/infotimes-kinds.cmd` | section 5.15, with KLU and with Sparse: two modules with hidden state (`initstep-list.cir`), ten output variables in three rows, the first the operating point, where two of them are 2 and 1 behind it; a module with a delay (`absdelay.cir`) and one with noise sources (`infotimes-kinds-noise.cir`), each named in `infodevices`: the rows with the numbers of the rows of the run, no value of a device and no warning |
+| `tests/osdi/infotimes-runs.cmd` | sections 5.5 to 5.7 and 5.15 on one Verilog-A instance and a capacitor, both named (`infotimes-runs.cir`): three rows and six values in memory; stopped behind 30 ns, two rows with those numbers, and resumed, three rows of the same plot with the numbers of its run; a second line with a plot of its own; `reset`; `alter` and `altermod` between two runs, with the output variables that the new parameters make; `run <file>`, binary and in letters: two plots, the header of the second with 11 variables and 3 points, 264 bytes of numbers or 11 lines of variables and 33 of values, `v(@n1[vab])` and `v(@n1[bin])` in both plots, and loaded again the rows of the run in memory and of the transient of the same file |
 | `tests/regression/features/tran-infotimes-raw.cli` | section 5.7 for `ngspice -b -r`: two plots in the file, the second with three rows and the values of the devices, and the run prints one line `No. of Data Rows`, one `No. of Data Columns` and nothing with the name of the plot |
 | `tests/regression/features/tran-infotimes-quiet.cli` | section 5.3: a value that a device does not give is left out of the plot and nothing is printed for it, on either stream |
 | `tests/regression/features/tran-infotimes-askquit.cli` | section 5.5: with `askquit`, `quit` behind a run with a list whose plot was written asks nothing and names no plot |
@@ -1545,7 +1855,7 @@ step of a run left as short as a first step that was shortened
 
 What section 5 rests on was tried in the same way (2026-12-17), each
 line a build with one switch and the tests that fail with it. Each new
-test had failed before on the build without this part, for the reason
+test had failed before on the build without the third part, for the reason
 that it names (no variable, no second plot, no line of `--features`).
 
 | with the switch | fail |
@@ -1606,7 +1916,7 @@ name had been added.
 | a device type without a value in the plot not looked at for the names | `tran-infodevices-codemodel.cli` |
 | the fields for the run log not set to nothing where a run begins | `batch-again-infotimes.cli` |
 
-Four tests failed on the build of this part before what they hold was
+Four tests failed on the build of the fourth part before what they hold was
 cured: `infodevices-brackets.cir` and the fifth line of
 `tran-infodevices-nomatch.cir`, with every bracket of the line read as
 a blank (`infodevices=[r1[0]]` kept the values of `r1` and warned of
@@ -1614,8 +1924,60 @@ a blank (`infodevices=[r1[0]]` kept the values of `r1` and warned of
 the line; and `batch-again-infotimes.cli`, with the line of the run
 before on the end of a run that was refused before its first row.
 
+The four tests of the fifth part (2026-12-18) did not fail before it:
+they hold what the build of the fourth part does for Verilog-A
+instances, and no defect was found. What each rests on was tried in a
+build with a switch for it, each line one switch and the tests of
+`tests/osdi` that fail with it. The switches were taken out again, and
+the executable that was built behind them is that of the fourth part,
+byte for byte.
+
+| with the switch | fail |
+| --- | --- |
+| no value of a Verilog-A instance in the plot | `infotimes-plot`, `infotimes-values`, `infotimes-temp`, `infotimes-kinds`, `infotimes-runs` |
+| the values that can be set in the plot too | `infotimes-values`, `infotimes-temp`, `infotimes-kinds`, `infotimes-runs` |
+| an integer value read as a real number | `infotimes-values`, `infotimes-temp`, `infotimes-runs` |
+| a value that is a text in the plot, as a number | `infotimes-values`, `infotimes-runs` |
+| the values of the first row kept for the rows behind it | `infotimes-values`, `infotimes-temp`, `infotimes-kinds`, `infotimes-runs` |
+| a device type without a value in the plot not looked at for the names | `infotimes-values`, `infotimes-temp`, `infotimes-kinds` |
+| the nets inside a module left out of the plot | `infotimes-values`, `infotimes-temp`, `infotimes-runs` |
+| a net inside a module that is named `base` in the plot | `infotimes-values` |
+| the nodes taken from the solution that is being made, not from the one of the point | `infotimes-plot`, `infotimes-values`, `infotimes-temp` |
+| the row taken behind the update of the temperature | `infotimes-temp` |
+| a run that goes on always begins a new plot | `infotimes-runs` |
+| one row fewer in the file than its header says | `infotimes-runs` |
+
+With the switch of the tenth line every test passed at first: an
+output variable of a module does not tell where the row is taken
+(section 5.15). `infotimes-temp.cir` got its resistor with a
+temperature coefficient for it. No switch was made for the two threads
+and for the solver: there the tests hold one run against another.
+
 Not held by a test:
 
+- Of the fifth part, each tried once by hand on 2026-12-18 (section
+  5.15): the pipe server with a Verilog-A instance; `ngspice -b -r` of
+  a deck that loads its library with `pre_osdi`; an instance two
+  subcircuits deep; `alter` of a Verilog-A instance while the run is
+  stopped; two `.tran` cards with a Verilog-A instance; a module with
+  crossing events; `save` of a net that both plots leave out (section
+  6). The runs with valgrind and the measurement of section 5.9 are
+  no tests either. Of section 5.14: what an executable without the
+  switch `--features` and one of the upstream version 45.2 answer was
+  run by hand on `/usr/bin/ngspice` (45.2); what a build with the
+  first line of `--features` and not the second answers is carried
+  from the measurement of the fourth part and was not run again; the
+  two lines of its last item that `print` answers were run by hand.
+  So were, of its item 3, what a word of the line does in the list of
+  `infodevices` (`[r1 uic]`, on a line and on a card, is a run with
+  `uic`; `[r1 infotimes 20n]` is a run with the row of 20 ns; a word
+  with nothing behind it that it can take is refused for that, as
+  `param_step has no value`) and `set casemode=distinguish` before the
+  deck is read, and of its item 5 the name `i(@i1[current])` in a file.
+  That a run into a file prints the line of the run log and the
+  warnings (item 5) is held by `batch-raw-infotimes.cli`,
+  `tran-infodevices-nomatch-card`, `tran-infotimes-outside-card` and
+  `tran-infotimes-guard-raw.cli`.
 - Of the fourth part, each tried once by hand on 2026-12-18: that a
   run which goes on behind a stop with a new plot warns again for a
   name that no device has (section 5.12); what the commas of the list

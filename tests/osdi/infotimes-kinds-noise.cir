@@ -1,0 +1,9 @@
+* tests/osdi: a Verilog-A module with noise sources in a transient with a list of times
+* n1 is negnoise of negnoise.va: 1 kOhm from out to the reference node,
+* with three noise sources, which a transient does not look at. Behind
+* 1 kOhm from a pulse of 1 V, out is half of in.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+.model mneg negnoise r=1k
+n1 out 0 mneg pw=2e-23
+.end

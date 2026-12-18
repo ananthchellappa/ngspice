@@ -1,0 +1,59 @@
+// Output variables of every kind that a plot of device values can meet,
+// for the tests of what the plot of a transient with a list of times
+// (infotimes) holds for an instance of a Verilog-A module. Not devices.
+
+`include "disciplines.vams"
+
+// Two equal conductances in a row from a to b, with the net n between
+// them: each is g * w siemens at 27 degrees C and tc of that more for
+// each kelvin above. w is a parameter of the instance; g, tc and bins are
+// parameters of the model, bins an integer.
+// The output variables of the instance:
+//   vab   the voltage from a to b: it follows the nodes
+//   gt    the conductance of each half: it follows the temperature, and
+//         the evaluation writes it, as it writes tk
+//   bin   an integer: the voltage from a to b in steps of 1 / bins volt,
+//         counted from 0
+//   tk    an integer: the temperature in whole kelvin, 300 at 27 degrees C
+//   kind  a text
+module iv_meter(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical n;
+    (* type = "instance" *) parameter real w = 1 from (0:inf);
+    parameter real g = 1m from (0:inf);
+    parameter real tc = 0.01;
+    parameter integer bins = 4 from [1:inf);
+    (* desc = "the voltage from a to b" *) real vab;
+    (* desc = "the conductance of each half at the temperature" *) real gt;
+    (* desc = "the voltage from a to b in steps of 1 / bins volt" *) integer bin;
+    (* desc = "the temperature in whole kelvin" *) integer tk;
+    (* desc = "what the module is" *) string kind;
+    analog begin
+        gt = g * w * (1.0 + tc * ($temperature - 300.15));
+        tk = floor($temperature);
+        vab = V(a, b);
+        bin = floor(bins * vab);
+        kind = "meter";
+        I(a, n) <+ gt * V(a, n);
+        I(n, b) <+ gt * V(n, b);
+    end
+endmodule
+
+// The same two conductances, g siemens each, with the net between them
+// named base: ngspice takes a net of a device whose name begins so for
+// the inner node of a built-in transistor and leaves it out of a plot in
+// which nothing is saved by name. vbase is the voltage of that net
+// against b, as an output variable.
+module iv_inner(a, b);
+    inout a, b;
+    electrical a, b;
+    electrical base;
+    parameter real g = 1m from (0:inf);
+    (* desc = "the voltage of the net base against b" *) real vbase;
+    analog begin
+        vbase = V(base, b);
+        I(a, base) <+ g * V(a, base);
+        I(base, b) <+ g * V(base, b);
+    end
+endmodule

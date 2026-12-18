@@ -746,6 +746,28 @@
 ## plot has its rows, and the two output variables of pk_chain of
 ## pkept.va have in each row the number of the row of the run. It fails
 ## on a ngspice that makes no such plot.
+##
+## The four infotimes-*.cmd behind it hold what that plot has for
+## instances of Verilog-A modules (section 5.15 there). All four passed
+## on the ngspice that they were written on; what each fails on is said
+## at its head, and was tried in a build with a switch for it (section 8
+## there). infotimes-values.cmd: which values. The output variables of
+## the types real and integer, and no text, no parameter of the instance
+## or of the model; the nets inside a module as the plot of a run has
+## them; several instances of one module, six modules of three libraries,
+## an instance in a subcircuit by its name and by a pattern, two threads;
+## an instance without an output variable is named without a warning.
+## Its modules iv_meter and iv_inner are infovals.va, which has an output
+## variable of each kind. infotimes-temp.cmd: under a schedule of the
+## temperature a row has the values of the temperature in force, for an
+## output variable that reads $temperature, for an integer, and for one
+## that follows a parameter which is an expression of temper; and the
+## plot is sound across the temperature at which tie_hot and col_temp
+## join two nodes. infotimes-kinds.cmd: a module with hidden state, one
+## with a delay and one with noise sources. infotimes-runs.cmd: a run
+## that is stopped and resumed, a second line, 'reset', 'alter' and
+## 'altermod' between two runs, and a run into a file, binary and in
+## letters, whose second plot has what its header says.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -804,7 +826,8 @@ TESTS = \
 	noise-negative.cmd \
 	instparam-default.cmd \
 	sens-kept.cmd sens-kept-leftout.cmd \
-	infotimes-plot.cmd
+	infotimes-plot.cmd infotimes-values.cmd infotimes-temp.cmd \
+	infotimes-kinds.cmd infotimes-runs.cmd
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
@@ -984,7 +1007,12 @@ EXTRA_DIST = \
 	pdep_inst.osdi pkept.va pkept_compact.osdi \
 	sens-kept.cir sens-kept-card.cir sens-kept-given.cir \
 	sens-kept-both.cir sens-kept-pair.cir \
-	infotimes-plot.cir
+	infotimes-plot.cir \
+	infovals.va infovals_compact.osdi \
+	infotimes-values.cir infotimes-values.once infotimes-values.absent \
+	infotimes-temp.cir infotimes-temp.absent \
+	infotimes-kinds-noise.cir infotimes-kinds.absent \
+	infotimes-runs.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
@@ -994,7 +1022,9 @@ EXTRA_DIST = \
 # sched-switch-none.cmd reads the report of 'rusage equations' from a file,
 # instparam-default.cmd that of 'version -f'. sens-kept.cmd reads the list
 # of the vectors of a plot from a file, and sens-kept-leftout.cmd that and
-# what each of its analyses printed.
+# what each of its analyses printed. The four infotimes-*.cmd behind
+# infotimes-plot.cmd read what 'display' and 'show' print from a file, and
+# infotimes-runs.cmd writes a rawfile.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	save-text-array.raw threads-results.raw \
 	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp \
@@ -1002,7 +1032,9 @@ CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	sweep-switch-file.tbl Sweep-Switch-File-2.tbl \
 	sched-switch-none.tmp \
 	instparam-default.tmp tie-many.tmp \
-	sens-kept.tmp sens-kept-leftout-*.tmp
+	sens-kept.tmp sens-kept-leftout-*.tmp \
+	infotimes-values.tmp infotimes-temp.tmp infotimes-kinds.tmp \
+	infotimes-runs.tmp infotimes-runs.raw
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

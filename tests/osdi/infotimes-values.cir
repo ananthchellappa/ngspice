@@ -1,0 +1,52 @@
+* tests/osdi: instances of six Verilog-A modules in a transient with a list of times
+* nm is iv_meter of infovals.va: two conductances of 1 mS in a row from g
+* to the reference node, with the net n of the module between them. Its
+* output variables are vab, the voltage over it; gt, the conductance of
+* each half; two integers, bin, the voltage in steps of 0.25 V, and tk,
+* the temperature in whole kelvin; and a text, kind. w is a parameter of
+* the instance; g, tc and bins are parameters of the model. Behind 1 kOhm
+* and beside 10 pF it has 0.327 V at 10 ns and 0.631 V at 25 ns.
+* nb is iv_inner: the same with the net between the two named base, and
+* the voltage of that net as the output variable vbase. Behind 1 kOhm, h
+* is two thirds of in and base one third.
+* n1, n2 and nx in the subcircuit x1 are pk_chain of pkept.va, with the
+* parameter w of the instance on the model card (n1, 0.01) and on the
+* instance line (n2, 0.02; nx, 0.03). The module has two output variables,
+* fv = 2 * w and nv = 6 * w, and two parameters of the model, fixed and
+* next. It draws V(a) * fv^2 at a and V(b) * nv^2 at b.
+* ni is pk_int: an integer parameter of the instance, nf = 2, an integer
+* one of the model, ni = 2 * nf, and the output variables iv = 4 and
+* gv = 2. It draws 16 S at e.
+* np is pk_plain: a parameter of the instance, one of the model, and no
+* output variable. It draws 9 mS at f.
+* nsa is vecparam of vecparam.va: an array of two reals and an integer as
+* parameters of the instance, arrays and an integer as parameters of the
+* model, and no output variable. Its four outputs are not connected.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+rb b 0 1k
+re in e 1k
+rf in f 1k
+rg in g 1k
+cg g 0 10p
+rh in h 1k
+.model mm iv_meter
+.model mb iv_inner
+.model km pk_chain w=0.01
+.model ki pk_int
+.model kp pk_plain
+.model mv vecparam c=[1 2 3 4] n=[5 6 7] im=3
+nm g 0 mm
+nb h 0 mb
+n1 a b km
+n2 a b km w=0.02
+ni e ki nf=2
+np f kp w=1e-3
+nsa sca sna ska sia mv k=[0.5 4] ii=2
+.subckt cell p q
+nx p q km w=0.03
+rx q 0 1k
+.ends
+x1 a c cell
+.end

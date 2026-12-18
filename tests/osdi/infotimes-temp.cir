@@ -1,0 +1,31 @@
+* tests/osdi: output variables of Verilog-A instances that follow the temperature
+* n2 is iv_meter of infovals.va: two conductances in a row, each gt
+* siemens, 1 mS at 27 degrees C and 1 % more for each kelvin above. gt is
+* an output variable that the module works out of $temperature in its
+* evaluation, 1.5 mS at 77 degrees; tk is the temperature in whole
+* kelvin, an integer, 300 at 27 degrees and 350 at 77.
+* n1 is pk_chain of pkept.va: its output variables are fv = 2 * w and
+* nv = 6 * w. Its parameter w is an expression of the temperature of the
+* circuit here, 0.01 at 27 degrees and 1 % more for each degree, which is
+* worked out again at each update of a schedule: fv is 0.02 at 27 degrees
+* and 0.03 at 77.
+* t reads the temperature of the circuit, in degrees C.
+* rt is 1 kOhm at 27 degrees and 1 % more for each degree, on 1 V: 1 mA
+* at 27 degrees and two thirds of that at 77. The simulator works the
+* current out of the resistance when it is asked, so a row that is taken
+* behind an update of the temperature has the current of the new one. An
+* output variable of a module does not tell that: the evaluation writes
+* it, and the first one at the new temperature is that of the next step.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+rb b 0 1k
+r2 in c 1k
+.model km pk_chain
+.model mm iv_meter
+n1 a b km w={0.01*(1+0.01*(temper-27))}
+n2 c 0 mm
+b1 t 0 v = temper
+vd d 0 dc 1
+rt d 0 1k tc1=0.01
+.end

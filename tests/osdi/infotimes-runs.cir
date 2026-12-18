@@ -1,0 +1,16 @@
+* tests/osdi: a Verilog-A instance in transient analyses with a list of times, one behind the other and into a file
+* n1 is iv_meter of infovals.va: two conductances in a row from a to the
+* reference node, each g * w siemens, 1 mS here, with the net n of the
+* module between them. Its output variables are vab, the voltage over it;
+* gt, the conductance of each half; and two integers, bin, the voltage in
+* steps of 1 / bins volt, 0.25 V here, and tk, the temperature in whole
+* kelvin. Behind 1 kOhm and beside 10 pF it has 0.327 V at 10 ns, 0.631 V
+* at 25 ns and 0.591 V at 80 ns.
+* The card is for the part of the test that runs the deck into a file.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+.model mm iv_meter
+n1 a 0 mm
+.tran 1n 100n infotimes=[10n 25n 80n] infodevices=[n1 c1]
+.end
