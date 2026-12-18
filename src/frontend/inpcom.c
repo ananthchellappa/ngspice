@@ -1340,6 +1340,41 @@ bool ng_ideq(const char *a, const char *b)
     return inp_case_exact_ids() ? (strcmp(a, b) == 0) : (cieq(a, b) != 0);
 }
 
+/* ng_ideq() for an identifier against a pattern: '*' in the pattern stands
+   for any run of characters, also none, and '?' for one character. Every
+   other character of the pattern is held against the identifier as
+   ng_ideq() holds two identifiers against each other, so a pattern
+   without '*' and '?' is an identifier and this is ng_ideq(). */
+
+bool ng_idmatch(const char *pattern, const char *id)
+{
+    bool exact = inp_case_exact_ids();
+    const char *star = NULL;    /* the last '*' of the pattern that was met */
+    const char *from = NULL;    /* where in id what stands behind it is tried */
+
+    while (*id) {
+        if (*pattern == '*') {
+            star = pattern++;
+            from = id;
+        } else if (*pattern == '?' ||
+                (exact ? *pattern == *id :
+                         tolower_c(*pattern) == tolower_c(*id))) {
+            pattern++;
+            id++;
+        } else if (star) {
+            /* the '*' takes one character more */
+            pattern = star + 1;
+            id = ++from;
+        } else {
+            return FALSE;
+        }
+    }
+
+    while (*pattern == '*')
+        pattern++;
+    return *pattern == '\0';
+}
+
 /* The outcome of the last set_case_mode() call: the mode it established,
    together with the unrecognised casemode value when the value was one. The
    two announcements below are made when the outcome differs from this pair
@@ -6214,6 +6249,13 @@ static void inp_fix_param_values(struct card *c)
                     line = equal_ptr + 1;
                     continue;
                 }
+                /* So are the names behind infodevices=: they name devices
+                   of the circuit, with or without brackets, and are no
+                   expressions either. */
+                if (name_end - name == 11 && ciprefix("infodevices", name)) {
+                    line = equal_ptr + 1;
+                    continue;
+                }
                 /* A word of that card with its '=' and no value: the card
                    ends there, or what stands behind it is the name of the
                    next assignment. It is left as it is, and dot_tran()
@@ -6226,10 +6268,15 @@ static void inp_fix_param_values(struct card *c)
                     line = equal_ptr + 1;
                     continue;
                 }
-                /* So is infotimes= with uic behind it: uic is a word of
-                   the card, at which a list ends, and no value. In braces
-                   numparam would look for a parameter of that name. */
-                if (name_end - name == 9 && ciprefix("infotimes", name) &&
+                /* So is a word of the card that takes a value or a list,
+                   with uic behind its '=': uic is a word of the card, at
+                   which a list ends, and no value. In braces numparam
+                   would look for a parameter of that name. */
+                if (((name_end - name == 9 &&
+                                (ciprefix("infotimes", name) ||
+                                 ciprefix("param_vec", name))) ||
+                        (name_end - name == 10 &&
+                                ciprefix("param_step", name))) &&
                         ciprefix("uic", beg_of_str) &&
                         (beg_of_str[3] == '\0' ||
                                 isspace_c(beg_of_str[3]))) {

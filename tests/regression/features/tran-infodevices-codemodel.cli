@@ -1,0 +1,24 @@
+# A code model of XSPICE can be named by infodevices, also one that has
+# no value in the second plot.
+#
+# An entry of infodevices that names no instance of the circuit gets a
+# warning. An instance whose device type has no value in the plot is an
+# instance all the same: an entry that names it names something, gets no
+# warning, and adds no vector.
+#
+# tran-infodevices-codemodel.cir has a gain block a1, which has no value
+# in the plot, behind an RC stage. Its first line names a1 and r1: eight
+# vectors, the time, three nodes, two branches (that of the source and
+# that of the output of the gain block) and the two values of r1, and no
+# warning. Its second line names a1 and zz9: six vectors, no value of a
+# device, and the one warning names zz9 alone.
+# Only in a build with XSPICE.
+# doc/claude/specs/tran-infotimes.md, section 5.12
+args -b
+deck tran-infodevices-codemodel.cir
+
+out seq ^Run: infotimes 2 of 2 times, vectors 8, devices 1, plot info[1-9][0-9]*$
+out seq ^Run: infotimes 2 of 2 times, vectors 6, devices 0, plot info[1-9][0-9]*$
+out count 2 2 ^Run: infotimes
+err once ^Warning: infodevices: 1 of 2 names match no device: zz9$
+err count 1 1 infodevices

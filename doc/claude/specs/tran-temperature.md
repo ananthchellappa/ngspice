@@ -257,13 +257,19 @@ card was passed over without a message, so `.tran 1n 10n uic sweep` ran;
 it is an error now.
 
 On the card a word with its `=` and no value, at the end of the card
-(`param_step=`) or before the next word (`param_vec= param=temp`), has
-the reason of the table too. The reader of a deck puts braces around what
-stands behind an `=` for numparam; for a `.tran` card it leaves such an
-`=` alone (`inp_fix_param_values()`). Without that numparam ended the run
+(`param_step=`), before the next word that has an `=` (`param_vec=
+param=temp`) or before `uic` (`param=temp param_vec= uic`, `param_step=
+uic`), has the reason of the table too. The reader of a deck puts braces
+around what stands behind an `=` for numparam; for a `.tran` card it
+leaves such an `=` alone (`inp_fix_param_values()`), and `uic` behind
+the `=` of `param_vec` and of `param_step`, which is a word of the card
+and no value. Without that numparam ended the run
 with `Expression err`, and a `source` of such a deck in `ngspice -p`
 asked `Run Spice anyway? y/n ?` and took the command lines behind it for
-the answer.
+the answer; with `uic` behind the `=` it ended the run with `Undefined
+parameter [uic]`, until 2026-12-18. `param= uic` reaches the reader of
+the card as it did, and is refused with `param=uic: a schedule of a
+parameter other than temp is not supported`.
 
 A schedule that can be read and that the circuit cannot take, in a
 circuit with a numerical device of CIDER, is section 5.
@@ -432,7 +438,7 @@ for its size: `-40` as a time is `param_vec has a time below 0, -40 s`,
 | `src/spicelib/parser/inp2dot.c` | `tran_words()`, called by `dot_tran()` for what stands behind the positional values: the words, the checks of section 4; `sched_list()`, the values of a list, `sched_value()`, the next value of a list as it is written, and `sched_number()`, the rule of section 4.1 |
 | `src/frontend/commands.c`, `src/include/ngspice/cpdefs.h` | the entry of `tran` in the command table takes `NOLIMIT` words |
 | `src/frontend/control.c`, `src/frontend/runcoms.c` | `refuse()`: a line with more or fewer words than its command takes is an error; `sim_refused()` sets `sim_status` to 1 where the command starts an analysis |
-| `src/frontend/inpcom.c` | `inp_fix_param_values()` leaves the word behind `param=` of a `.tran` card as it is; it put braces around it, and numparam looked for a parameter `temp`. It also leaves an `=` of that card alone that has no value behind it |
+| `src/frontend/inpcom.c` | `inp_fix_param_values()` leaves the word behind `param=` of a `.tran` card as it is; it put braces around it, and numparam looked for a parameter `temp`. It also leaves an `=` of that card alone that has no value behind it, and `uic` behind the `=` of `param_vec` and of `param_step` |
 | `src/spicelib/analysis/dctran.c` | `sched_temp()`, `sched_advance()`: the value and the time of the next update; `sched_update()`: the updates that are due at a timepoint and the breakpoint of the next; `tran_temp()`: the change of section 2; `sched_note()`. In `DCtran()`: the start of the schedule ahead of the operating point; `sched_update()` behind the output of an accepted timepoint and ahead of the checks that stop the run; at the top, the step of a run without a schedule that is resumed at another temperature |
 | `src/spicelib/analysis/cktdojob.c` | `CKTdoJob()`: a run with a schedule that is resumed gets the temperature of the run, not of the task, ahead of `inp_evaluate_temper()`; `tran_temp_take_off()` gives the circuit the temperature of the task again when a transient has returned and is not stopped; `numerical_device()` and the two refusals of section 5 |
 | `src/spicelib/devices/ltra/ltratemp.c` | `LTRAtemp()` leaves the lists of the run alone (section 2) |
@@ -769,7 +775,7 @@ every test of `tests/regression/temper/` and `pipe/`:
 | 7. A scheduled run that is stopped and resumed, before the first change, between two, exactly at one and behind the last, ends with the values of the run that was not stopped, with a `temper` expression in the circuit; where it is stopped at a change the row has the old temperature and the device the new one | `pipe/tran-temp-resume.cmd` |
 | 8. Behind the analysis an operating point has the values of the deck's temperature, and `temper` reads it; also behind a run that ended in an error, where a device that is read with no analysis in between has them; and for the second `.tran` card of one `run`, also behind a card that ended in an error, with a model parameter from `temper` | `temper/tran-temp-step.cir`, `tran-temp-card.cir`, `tran-temp-diode.cir`, `tran-temp-fails.cir` |
 | 9. `option temp = T` in a stopped run without a schedule, then `resume`: old values before the stop, values of *T* behind it, one line said, also in a circuit that has no expression of `temper` in a model; with a schedule the schedule decides | `features/tran-temp-option.cli` |
-| 10. Each unreadable schedule is refused with its reason, the analysis does not run, and a batch run ends with a status that is not 0 and writes no rawfile; a word with `=` and no value on the card; a value that is not finite | `exitstatus/tran-temp-refused-card.cir`, `-uic.cir`, `-line.cir`, `-more.cir`, `-empty.cir`, `-empty-vec.cir` |
+| 10. Each unreadable schedule is refused with its reason, the analysis does not run, and a batch run ends with a status that is not 0 and writes no rawfile; a word with `=` and no value on the card; a value that is not finite | `exitstatus/tran-temp-refused-card.cir`, `-uic.cir`, `-line.cir`, `-more.cir`, `-empty.cir`, `-empty-vec.cir`, and for `uic` behind the empty value `-vec-uic.cir`, `-step-uic.cir` |
 | 10a. Section 4.1, every row of its table as a time and as a temperature on the `tran` line: a value that is a number runs with it, a value that is none is refused with the value and its place; an empty value between two commas; a list with commas; a `param_step` that is no number. `0x55` on the card: status 1, the reason, no rawfile | `exitstatus/tran-temp-number-line.cir`, `tran-temp-number-card.cir` |
 | 11. Sparse and KLU alike; the `tran` line and the `.tran` card alike; a run with `uic` and one with a start time | the tests of `temper/`; `tran-temp-card.cir`; `tran-temp-charge.cir`; `tran-temp-step.cir` |
 | 12. The `features` query names the capability | `features/format.cli` |

@@ -1,0 +1,28 @@
+# The line of a transient with a list of times is the line of the plot
+# that this run has made, and a run that has made none has no such
+# line, whatever an earlier run of the same card has made.
+#
+# rc-infotimes-again.cir runs its .tran card four times:
+#   1  the run makes its second plot: the line
+#   2  behind 'save nosuchvector' the transient is refused before its
+#      first row ('no data saved'): no line, and the end line of an
+#      analysis that accepted nothing
+#   3  with the 'save' taken back: a new plot, the line
+#   4  stopped before the first time of the list: no plot, no line
+# So two such lines and four end lines, in this order.
+# doc/claude/specs/run-log.md, doc/claude/specs/tran-infotimes.md
+args -b
+deck rc-infotimes-again.cir
+
+out seq ^Run: infotimes 3 of 3 times, vectors 10, devices 3, plot info[1-9][0-9]*$
+out seq ^Run: end tran, accepted [1-9]
+out seq ^Run: end tran, accepted 0,
+out seq ^Run: infotimes 3 of 3 times, vectors 10, devices 3, plot info[1-9][0-9]*$
+out seq ^Run: end tran, accepted [1-9]
+out seq ^Run: end tran, accepted [1-9]
+out seq ^INFO: the run that was stopped before its first time has no second plot$
+
+out count 2 2 ^Run: infotimes
+out count 4 4 ^Run: end tran
+out lacks ^ERROR
+err once ^Error: no data saved for Transient analysis; analysis not run$

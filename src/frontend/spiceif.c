@@ -1799,6 +1799,13 @@ void com_snload(wordlist *wl)
         /* and no second plot: what is there is an address of the run
            that wrote the snapshot, or nothing */
         lname->TRANinfoPlot = NULL;
+        /* nor the names of infodevices, which are addresses too, and
+           nothing of a second plot for the run log */
+        lname->TRANinfoDevCount = 0;
+        lname->TRANinfoDevs = NULL;
+        lname->TRANinfoVecs = 0;
+        lname->TRANinfoInsts = 0;
+        lname->TRANinfoName[0] = '\0';
         lname->TRANtemp = ckt->CKTtemp;
         ft_curckt->ci_curTask->jobs = (JOB *)lname;
     }

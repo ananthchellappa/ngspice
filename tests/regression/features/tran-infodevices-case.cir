@@ -1,0 +1,16 @@
+* tran-infodevices-case.cir: a resistor R1 and a capacitor C1, written in capitals, and two 'tran' lines that name them in small letters and in capitals
+*
+* The deck of the three tran-infodevices-case-*.cli, each of which runs
+* it under another case mode. The first line names r1 and C?, the second
+* R1 and c1.
+* doc/claude/specs/tran-infotimes.md, section 5.12
+.options noinit
+V1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+R1 in out 1k
+C1 out 0 10p
+.control
+set num_threads=1
+tran 1n 100n infotimes=[10n 25n] infodevices=[r1 C?]
+tran 1n 100n infotimes=[10n 25n] infodevices=[R1 c1]
+.endc
+.end

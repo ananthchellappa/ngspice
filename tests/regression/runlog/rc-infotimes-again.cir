@@ -1,0 +1,27 @@
+* run log: an RC stage, a .tran card with a list of times that is run four times
+*
+* The deck of batch-again-infotimes.cli. The card is run; run again
+* behind a 'save' of a vector that the circuit does not have, for which
+* the transient is not run; run again with that taken back; and run
+* again with a stop before the first time of its list.
+* doc/claude/specs/run-log.md, doc/claude/specs/tran-infotimes.md
+v1 in 0 pulse(0 1 0 1n 1n 10n 20n)
+r1 in out 1k
+c1 out 0 1p
+.tran 0.1n 5n infotimes=[1n 2n 4n]
+.control
+set num_threads=1
+run
+save nosuchvector
+run
+delete all
+run
+stop when time > 0.5n
+run
+if $?infotimes_plot
+  echo "ERROR: the run that was stopped before its first time leaves a variable that names a second plot"
+else
+  echo "INFO: the run that was stopped before its first time has no second plot"
+end
+.endc
+.end

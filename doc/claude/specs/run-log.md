@@ -20,6 +20,7 @@ Files:
 | `src/frontend/inp.c` | the start of the log in the other modes, where a circuit is loaded |
 | `src/spicelib/analysis/cktdojob.c` | the settings before an analysis and the line after it |
 | `src/frontend/spiceif.c` | the end line of an analysis that failed, behind the message of the failure |
+| `src/include/ngspice/trandefs.h`, `src/frontend/outitf.c`, `src/spicelib/analysis/dctran.c` | what the second plot of a transient with a list of times has, kept in the job for the line of section 3.3 |
 | `src/frontend/runcoms.c`, `runcoms2.c`, `postcoms.c` | the rawfile that was written |
 | `src/frontend/misccoms.c` | the end of the log in the shared library |
 | `src/frontend/get_resident_set_size.c` | the peak resident size on Linux |
@@ -35,7 +36,8 @@ made and what it took, so that a log file can be traced back to its run:
   processors, its load and its memory, the start time, the process, the
   directory and the command line;
 - for every analysis the settings it is run with, and when it has returned
-  its counters and its times;
+  its counters and its times; for a transient that has kept the values of
+  the devices at listed times, what it has kept;
 - at the end the time and the peak memory of the run, and the rawfile with
   its size and the free space of its file system.
 
@@ -184,6 +186,34 @@ the difference to its value at the start of the analysis.
 An analysis that failed has its end line too, with what it counted until
 it failed.
 
+A transient with a list of times, `infotimes=[...]`, whose run has begun
+its second plot, `Infotimes Snapshot`
+(`doc/claude/specs/tran-infotimes.md`, section 5.13), has one line more,
+directly before its end line, and no other analysis has one:
+
+```
+Run: infotimes 3 of 3 times, vectors 10, devices 3, plot info1
+Run: end tran, accepted 62, rejected 0, iterations 125, elapsed 0.000 s, cpu 0.000 s
+```
+
+| item | value |
+| --- | --- |
+| `infotimes` | `R of L times`: the times of the list that the run has reached when the analysis returns, of those that the list of the run has (the times inside the run, each once) |
+| `vectors` | the vectors of the second plot, its scale among them |
+| `devices` | the instances of which the plot has a value: all that have one, or those that `infodevices=[...]` names |
+| `plot` | the name by which `setplot` takes the plot, as the variable `infotimes_plot` has it. Left out where the run has no such plot in memory when the analysis returns: a run that writes its plots into a file, and a run that has gone on behind a stop during which its plot was destroyed or changed and that has begun no other since |
+
+The line is read from the job of the analysis when it returns, so it is
+printed at every return: a transient that is stopped has it with the
+times it has reached, `2 of 3 times`, and has it again when it has been
+resumed and returns, `3 of 3 times`. A transient without the word, and
+one that has reached no time of its list and so has no second plot, has
+no such line, whatever an earlier run of the same card has made: the
+fields of the job are set to nothing where a run begins, in front of
+everything that can end it. The line of an analysis that failed or was
+stopped is held back with its end line (section 4) and printed directly
+before it.
+
 ### 3.4 The end of the run: two lines
 
 | line | items |
@@ -237,6 +267,24 @@ The message of a failure is printed by the front end when the analysis has
 returned. The end line of an analysis that failed is therefore held back
 and printed behind that message; if the message never comes, it is printed
 before the next line of the log.
+
+The line `Run: infotimes` of a transient (section 3.3) stands directly
+before `Run: end tran` in both orders: the two are written together, and
+held back together.
+
+A line that was held back can stand behind a progress line. A run that
+takes more than a quarter of a second of processor time prints
+` Reference value :  8.30000e-10` again and again, each with a carriage
+return and no line end behind it (not with `-o`, with the variable
+`norefvalue` or in the background). An analysis that is stopped prints
+nothing else on the standard output before the lines that were held
+back, so the first of them, `Run: infotimes` or without it `Run: end
+tran`, stands on the same line behind that carriage return (measured
+2026-12-18 with `ngspice -p`, `set runlog` and `stop when`). A program
+finds it behind the last carriage return of its line; with `set
+norefvalue` there is no progress line, and the line stands at the start
+of its line. Not changed: the progress line is older than the log and
+is not the log's.
 
 The start block stands before the first line a deck causes, because it is
 printed before the deck is read. Lines that the init files print stand
@@ -418,7 +466,7 @@ Run: rawfile 2256 bytes, free 412.6 GB, name lpf.raw
 
 ## 9. Tests
 
-`tests/regression/runlog/`, 18 tests, one of them only in a build with
+`tests/regression/runlog/`, 23 tests, one of them only in a build with
 XSPICE. The lines carry the host, the date and times, so no reference file
 can hold them. `tests/bin/check_cli.sh` runs one command line that a
 `<name>.cli` file gives, in any mode, with a deck or with a file on the
@@ -445,6 +493,11 @@ run is a pipe whose reader has ended. The header of the driver has the statement
 | `batch-reader-gone` | section 4.1: into a pipe that nobody reads the run returns 0 and its rawfile has every point |
 | `peak-linux` | a peak that is a peak (Linux only), section 6 |
 | `batch-tran-temp` | the third line of a transient with a schedule of the temperature: with the step for a line between the pairs, without it for steps, and none for the transient without a schedule that follows them |
+| `batch-tran-infotimes` | the line of a transient with a list of times, directly before its end line, with its four items; with `infodevices` fewer vectors and devices; none for a transient without the word and for one whose only time is outside the run; `2 of 3 times` for a run that is stopped and `3 of 3 times` when it has been resumed |
+| `batch-raw-infotimes` | with `-r` the line has no item `plot`, and stands between `No. of Data Rows` and the end line |
+| `batch-norunlog-infotimes` | `-D norunlog`: no line of the log, and nothing that names the word on either stream |
+| `batch-again-infotimes` | a card with a list of times that is run four times: the line for the two runs that made a plot, none for the run that is refused before its first row and none for the run that is stopped before its first time |
+| `batch-gone-infotimes` | the second plot destroyed while the run is stopped: the line of the run that goes on has no item `plot`, until the run begins another plot |
 
 `tests/bin/check.sh` takes the lines out with `^Run: ` in its filter, so
 no reference file of the suite holds one. `check_status.sh` compares the

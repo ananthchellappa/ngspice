@@ -1,0 +1,7 @@
+# The driver deletes each path before the run. The second is its own
+# capture of the standard error of the run, which the run writes anew.
+absent tran-temp-refused-step-uic.raw
+
+# The reason, in the words of doc/claude/specs/tran-temperature.md, on a
+# line of its own.
+grep tran-temp-refused-step-uic.stderr ^param_step has no value$

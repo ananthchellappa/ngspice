@@ -1,0 +1,4 @@
+# The driver deletes the path before the run. The transient that ran has
+# written it, with the second plot behind the plot of the transient.
+present tran-infodevices-nomatch-card.raw
+grep tran-infodevices-nomatch-card.raw ^Plotname: Infotimes Snapshot$

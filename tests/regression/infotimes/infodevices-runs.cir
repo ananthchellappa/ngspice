@@ -1,0 +1,289 @@
+regression test infodevices-runs.cir, the list of infodevices belongs to its line, with either solver, across a stop and beside a schedule
+
+* The word infodevices=[name ...] of a transient with a list of
+* instants names the devices whose values the second plot of the run
+* has (doc/claude/specs/tran-infotimes.md, section 5.12;
+* infodevices.cir has the forms of the list). The list is kept with the
+* line, as the instants are: a second line has its own, and a run that
+* is stopped goes on with it.
+*
+* The circuit: a pulse behind 1 kOhm on 10 pF, with an inductor on the
+* same node, and an inverter of two MOS devices of level 54 in a
+* subcircuit. The values that each instance has in the plot: v1 2,
+* vdd 2, r1 2, c1 2, l1 4, rl 2, cm 2, m.x1.m1 55, m.x1.m2 55.
+*
+*   klu, sparse
+*           after 'option klu' and after 'option sparse': the list 10,
+*           25 and 80 ns with infodevices=[r1 m.x1.m1]. Three rows, the
+*           57 values of the two, and in each row the node out and a
+*           value of each of the two have the number that the row of
+*           the run has, bit for bit
+*   second  a line with infodevices=[c1], and behind it one with
+*           infodevices=[l1 rl]: the plot of the second has the 6
+*           values of l1 and rl and none of c1, and the plot of the
+*           first still has the 2 of c1
+*   stop    the list 10, 25, 47 and 80 ns with infodevices=[r1 l1] and
+*           a stop behind 30 ns. Stopped: two rows, the 6 values of r1
+*           and l1. 'resume': the same plot, four rows, the same 6
+*           values, each row with the numbers of a row of the run
+*   temp    the list beside a schedule of the temperature, the words
+*           mixed: three rows, the 4 values of r1 and c1, each row with
+*           the numbers of a row of the run
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has a word that the filter
+* of the driver drops a line for.
+
+.options noinit
+
+v1 in 0 pulse(0 1.8 5n 1n 1n 20n 60n)
+vdd vdd 0 1.8
+r1 in out 1k
+c1 out 0 10p
+l1 out nl 1u
+rl nl 0 2k
+x1 in mo vdd inv
+cm mo 0 5f
+
+.subckt inv a y vdd
+m1 y a 0 0 nch w=1u l=0.18u
+m2 y a vdd vdd pch w=2u l=0.18u
+.ends
+
+.model nch nmos level=54 version=4.8.2
+.model pch pmos level=54 version=4.8.2
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows = -1
+let rowsb = -1
+let hits = -1
+let na = -1
+let nb = -1
+let nc = -1
+let it = vector(5)
+let ia = vector(5)
+let ib = vector(5)
+let ic = vector(5)
+
+set filetype = ascii
+
+* --- klu, sparse
+foreach solver klu sparse
+  option $solver
+  delete all
+  save v(out) @r1[i] @m.x1.m1[gm]
+  set before = "$curplot"
+  tran 1n 100n infotimes=[10n 25n 80n] infodevices=[r1 m.x1.m1]
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $solver: the line left no plot"
+    let const.fails = const.fails + 1
+  else
+    if $?infotimes_plot
+      set tp = "$curplot"
+      setplot $infotimes_plot
+      let const.rows = -1
+      let const.rows = length(v(out))
+      let const.it = time
+      let const.ia = v(out)
+      let const.ib = @r1[i]
+      let const.ic = @m.x1.m1[gm]
+      write infodevices-runs-s.raw
+      set c1 = "`grep -c '@' infodevices-runs-s.raw`"
+      set c2 = "`grep -c -e '@r1.' -e '@m.x1.m1.' infodevices-runs-s.raw`"
+      let const.na = -1
+      let const.na = $c1 + 1000 * $c2
+      setplot $tp
+      let const.hits = 0
+      foreach k 0 1 2
+        let const.hits = const.hits + vecmax((time eq const.it[$k]) * (v(out) eq const.ia[$k]) * (@r1[i] eq const.ib[$k]) * (@m.x1.m1[gm] eq const.ic[$k]))
+      end
+      if not (const.rows eq 3 and const.na eq 57057 and const.hits eq 3)
+        echo "ERROR: $solver: the plot has $&const.rows rows and, counted once for all and a thousand fold for those of r1 and m.x1.m1, $&const.na values of devices; $&const.hits rows have the numbers of a row of the run: expected 3, 57057 and 3"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $solver: three rows with the values of the two named devices, each with the numbers of the row of the run"
+      end
+    else
+      echo "ERROR: $solver: the line leaves no variable that names a second plot"
+      let const.fails = const.fails + 1
+    end
+  end
+end
+delete all
+
+* --- second
+set got = 0
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n 80n] infodevices=[c1]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same ne 0
+  if $?infotimes_plot
+    set first = "$infotimes_plot"
+    set before = "$curplot"
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[l1 rl]
+    set same = 0
+    strcmp same "$curplot" "$before"
+    if $same ne 0
+      if $?infotimes_plot
+        set got = 1
+        set other = 0
+        strcmp other "$infotimes_plot" "$first"
+        setplot $infotimes_plot
+        write infodevices-runs-s.raw
+        set c1 = "`grep -c '@' infodevices-runs-s.raw`"
+        set c2 = "`grep -c -e '@l1.' -e '@rl.' infodevices-runs-s.raw`"
+        let const.na = -1
+        let const.na = $c1 + 1000 * $c2
+        setplot $first
+        write infodevices-runs-s.raw
+        set c1 = "`grep -c '@' infodevices-runs-s.raw`"
+        set c2 = "`grep -c '@c1.' infodevices-runs-s.raw`"
+        let const.nb = -1
+        let const.nb = $c1 + 1000 * $c2
+        let const.rows = -1
+        let const.rows = length(v(out))
+      end
+    end
+  end
+end
+if $got eq 0
+  echo "ERROR: second: one of the two lines left no plot or no variable that names a second plot"
+  let const.fails = const.fails + 1
+else
+  if not ($other ne 0 and const.na eq 6006 and const.nb eq 2002 and const.rows eq 3)
+    echo "ERROR: second: counted once for all and a thousand fold for those that its list names, the plot of the second line has $&const.na values of devices and the plot of the line before it $&const.nb, in $&const.rows rows: expected 6006 in a plot of its own, and 2002 in 3 rows"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: second: a second line has its own list, and the plot of the line before it stays as it was"
+  end
+end
+
+* --- stop
+save v(out) @r1[i] @l1[i]
+stop when time > 30n
+set got = 0
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n 47n 80n] infodevices=[r1 l1]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same ne 0
+  if $?infotimes_plot
+    set got = 1
+    set tp = "$curplot"
+    set first = "$infotimes_plot"
+    setplot $infotimes_plot
+    let const.rows = -1
+    let const.rows = length(v(out))
+    write infodevices-runs-s.raw
+    set c1 = "`grep -c '@' infodevices-runs-s.raw`"
+    set c2 = "`grep -c -e '@r1.' -e '@l1.' infodevices-runs-s.raw`"
+    let const.na = -1
+    let const.na = $c1 + 1000 * $c2
+    setplot $tp
+    delete all
+    save v(out) @r1[i] @l1[i]
+    resume
+    set kept = 5
+    if $?infotimes_plot
+      strcmp kept "$infotimes_plot" "$first"
+    end
+    setplot $first
+    let const.rowsb = -1
+    let const.rowsb = length(v(out))
+    let const.it = time
+    let const.ia = v(out)
+    let const.ib = @r1[i]
+    let const.ic = @l1[i]
+    write infodevices-runs-s.raw
+    set c1 = "`grep -c '@' infodevices-runs-s.raw`"
+    set c2 = "`grep -c -e '@r1.' -e '@l1.' infodevices-runs-s.raw`"
+    let const.nb = -1
+    let const.nb = $c1 + 1000 * $c2
+    setplot $tp
+    let const.hits = 0
+    foreach k 0 1 2 3
+      let const.hits = const.hits + vecmax((time eq const.it[$k]) * (v(out) eq const.ia[$k]) * (@r1[i] eq const.ib[$k]) * (@l1[i] eq const.ic[$k]))
+    end
+  end
+end
+delete all
+if $got eq 0
+  echo "ERROR: stop: the line left no plot or no variable that names a second plot"
+  let const.fails = const.fails + 1
+else
+  if not (const.rows eq 2 and const.na eq 6006)
+    echo "ERROR: stop: stopped, the plot has $&const.rows rows and, counted once for all and a thousand fold for those of r1 and l1, $&const.na values of devices: expected 2 and 6006"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: stop: stopped behind 30 ns, the plot has two rows with the values of the two named devices"
+  end
+  if not ($kept eq 0 and const.rowsb eq 4 and const.nb eq 6006 and const.hits eq 4)
+    echo "ERROR: stop: behind 'resume' the plot has $&const.rowsb rows and, counted as before, $&const.nb values of devices; $&const.hits rows have the numbers of a row of the run: expected 4, 6006 and 4, in the plot that the variable named before"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: stop: 'resume' goes on with the list: four rows in the same plot, each with the numbers of the row of the run"
+  end
+end
+
+* --- temp
+save v(out) @r1[i] @c1[i]
+set got = 0
+set before = "$curplot"
+tran 1n 100n param=temp infodevices=[r1 c1] param_vec=[0 27 50n 85] infotimes=[10n 25n 80n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same ne 0
+  if $?infotimes_plot
+    set got = 1
+    set tp = "$curplot"
+    setplot $infotimes_plot
+    let const.rows = -1
+    let const.rows = length(v(out))
+    let const.it = time
+    let const.ia = v(out)
+    let const.ib = @r1[i]
+    let const.ic = @c1[i]
+    write infodevices-runs-s.raw
+    set c1 = "`grep -c '@' infodevices-runs-s.raw`"
+    set c2 = "`grep -c -e '@r1.' -e '@c1.' infodevices-runs-s.raw`"
+    let const.na = -1
+    let const.na = $c1 + 1000 * $c2
+    setplot $tp
+    let const.hits = 0
+    foreach k 0 1 2
+      let const.hits = const.hits + vecmax((time eq const.it[$k]) * (v(out) eq const.ia[$k]) * (@r1[i] eq const.ib[$k]) * (@c1[i] eq const.ic[$k]))
+    end
+  end
+end
+delete all
+if $got eq 0
+  echo "ERROR: temp: the line left no plot or no variable that names a second plot"
+  let const.fails = const.fails + 1
+else
+  if not (const.rows eq 3 and const.na eq 4004 and const.hits eq 3)
+    echo "ERROR: temp: the plot has $&const.rows rows and, counted once for all and a thousand fold for those of r1 and c1, $&const.na values of devices; $&const.hits rows have the numbers of a row of the run: expected 3, 4004 and 3"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: temp: beside a schedule, three rows with the values of the two named devices"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

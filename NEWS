@@ -269,6 +269,32 @@ Ngspice-47, June ??, 2026
       about 21 MB with ten times. ngspice --features has
       capability.tran-infotimes.
       doc/claude/specs/tran-infotimes.md
+    + A transient analysis that lists times, infotimes=[...], can name
+      the devices whose values are kept at those times, on the same
+      card or tran command:
+      .tran 1n 100n infotimes=[10n 25n 80n] infodevices=[m1 r1 m.x1.*]
+      A name is that of an instance as show and save take it, or a
+      pattern in which * stands for any run of characters and ? for
+      one; names follow the case mode of the deck. A name with square
+      brackets, as the instances of an array have (r1[0]), is written
+      as it is, within the brackets of the list or without them. The
+      plot "Infotimes Snapshot" then has its scale and every node and
+      branch as before, and the values of the named instances alone,
+      under the same names and in the same order; infodevices=[*] is
+      the plot of the line without the word. A name that no device
+      has is told by one warning, and the run goes on; the word
+      without infotimes, and a list with no name, are errors of the
+      line. A plot that is estimated above 256 MB, from its vectors
+      and its times, gets one warning with those numbers; nothing is
+      refused. The run log has a line for the plot, before the end
+      line of its transient:
+      Run: infotimes 3 of 3 times, vectors 10, devices 3, plot info1
+      A line without the new word gives the plot that it gave. On the
+      .tran card param_vec= and param_step= with uic behind the empty
+      value are refused with the reason of the word; they ended the
+      run with "Undefined parameter [uic]". ngspice --features has
+      capability.tran-infodevices.
+      doc/claude/specs/tran-infotimes.md
     + A lossy line (LTRA) keeps the voltages and currents of the run
       when the temperature update of the circuit is made during a
       transient analysis: altermod in a transient that was stopped

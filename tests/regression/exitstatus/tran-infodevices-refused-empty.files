@@ -1,0 +1,7 @@
+# The driver deletes each path before the run. The second is its own
+# capture of the standard error of the run, which the run writes anew.
+absent tran-infodevices-refused-empty.raw
+
+# The reason, in the words of doc/claude/specs/tran-infotimes.md, on a
+# line of its own.
+grep tran-infodevices-refused-empty.stderr ^infodevices has no names: it takes the names of the devices whose values are kept$

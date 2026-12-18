@@ -232,6 +232,9 @@ extern bool inp_case_folding(void);
    three modes; doc/claude/decisions/0001-distinguish.md decision 3 */
 extern bool inp_case_exact_ids(void);
 extern bool ng_ideq(const char *a, const char *b);
+/* ng_ideq() for an identifier against a pattern with * (any run of
+   characters) and ? (one character) */
+extern bool ng_idmatch(const char *pattern, const char *id);
 /* forget the case-mode outcome the last read established, so that a
    simulator reset re-announces it; doc/codex/issues/0058 and
    doc/claude/decisions/0016-case-mode-announcement-latch.md */

@@ -1,0 +1,3 @@
+# A transient that ran would write this file; tran-temp-refused-vec-uic.files
+# asserts that it is not there.
+flags -r tran-temp-refused-vec-uic.raw

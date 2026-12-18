@@ -1,0 +1,3 @@
+# The transient writes this file; tran-infodevices-nomatch-card.files
+# asserts that it is there.
+flags -r tran-infodevices-nomatch-card.raw

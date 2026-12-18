@@ -1,0 +1,25 @@
+* tran-infodevices-codemodel.cir: an RC stage with a code model behind it, and two 'tran' lines that name the code model
+*
+* The deck of tran-infodevices-codemodel.cli. The code model a1, a gain
+* block, has no value in the second plot of a transient. The first line
+* names it and r1, the second names it and zz9, which no device has.
+*
+* tests/bin/spinit loads no code models, so the one that is needed is
+* loaded here from the build tree, before the circuit is parsed. The test
+* runs with the build directory tests/regression/features as working
+* directory, so the .cm files sit three levels up.
+* doc/claude/specs/tran-infotimes.md, section 5.12
+.options noinit
+v1 in 0 pulse(0 1 0 1n 1n 10n 20n)
+r1 in out 1k
+c1 out 0 1p
+a1 out amp gblock
+r2 amp 0 1k
+.model gblock gain(gain=2)
+.control
+pre_codemodel ../../../src/xspice/icm/analog/analog.cm
+set num_threads=1
+tran 0.1n 5n infotimes=[1n 2n] infodevices=[a1 r1]
+tran 0.1n 5n infotimes=[1n 2n] infodevices=[a1 zz9]
+.endc
+.end

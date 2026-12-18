@@ -1,0 +1,11 @@
+# As tran-infodevices-case-fold.cli, under the case mode preserve: the
+# circuit keeps R1 and C1 as they are written, and two spellings of one
+# name are one name. Both lines name both devices, and no line gets a
+# warning.
+# doc/claude/specs/tran-infotimes.md, section 5.12
+args -b -D casemode=preserve
+deck tran-infodevices-case.cir
+
+out count 2 2 ^Run: infotimes 2 of 2 times, vectors 8, devices 2, plot info[1-9][0-9]*$
+out count 2 2 ^Run: infotimes
+err lacks infodevices

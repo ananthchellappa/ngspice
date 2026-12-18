@@ -1,0 +1,26 @@
+# A name of infodevices on a 'tran' line that is typed, in capitals,
+# without a case mode.
+#
+# Without a case mode a deck is read in small letters, the lines of its
+# control section too, and the names of the circuit are compared letter
+# for letter. A line that is typed at the prompt, or sent to a ngspice
+# that is kept running, comes to the reader of the line as it is
+# written. So that reader makes a name of infodevices lower case
+# itself: R1 names the resistor r1. The three tran-infodevices-case-
+# *.cli run a deck, whose lines the reader of the deck has made lower
+# case before, and do not tell.
+#
+# The commands load the circuit of tran-infotimes-raw.cir, v1, r1 and
+# c1, and send 'tran 1n 100n infotimes=[10n 25n] infodevices=[R1 ZZ9]'.
+# R1 names r1: the plot has six vectors, the values of one device among
+# them, and the current of r1 in two rows. ZZ9 names nothing, and the
+# warning has it in small letters, as it was held against the circuit.
+# doc/claude/specs/tran-infotimes.md, section 5.12
+args -p
+stdin tran-infodevices-case-typed.cmd
+
+err once ^Warning: infodevices: 1 of 2 names match no device: zz9$
+err count 1 1 infodevices
+out once ^Run: infotimes 2 of 2 times, vectors 6, devices 1, plot info[1-9][0-9]*$
+out once ^INFO: the plot has the current of r1 in two rows$
+out lacks ^ERROR

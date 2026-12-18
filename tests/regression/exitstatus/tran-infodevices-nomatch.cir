@@ -1,0 +1,87 @@
+* names behind infodevices that no device of the circuit has, on the tran line: one warning, and the run goes on
+*
+* A transient analysis with a list of times, infotimes=[t1 t2 ...], can
+* name the devices whose values are kept at those times,
+* infodevices=[name ...] (tests/regression/infotimes/infodevices.cir,
+* doc/claude/specs/tran-infotimes.md, section 5.12). A program that writes
+* the line for its user may name a device that the circuit does not
+* have. That is no error and does not stop the run: the plot has the
+* values of the devices that the other entries name, and the line gets
+* one warning that names such entries, the first three of them, with
+* how many there are.
+*
+* The devices of the circuit are v1, r1 and c1. Five 'tran' lines of the
+* control section, each with the list 10 and 25 ns:
+*   1  r1 and zz9: one of two entries names nothing
+*   2  seven entries of which five name nothing: the first three of them
+*      are named, 'and 2 more'. x1 is among them: an instance of a
+*      subcircuit is no device
+*   3  r1, c? and v*: every entry names a device, and nothing is said
+*   4  ZZ9, written in capitals: it is named in small letters. That says
+*      nothing of the reader of the line: the reader of the deck has made
+*      this section lower case before, as it does without a case mode. A
+*      line that is typed is in
+*      tests/regression/features/tran-infodevices-case-typed.cli
+*   5  r1[0], c1 and x9[2].r1[0]: a name with square brackets is one
+*      entry and is named whole, with its brackets; r1 has the name of
+*      the first without them, and is not what the entry names
+*
+* Asserted: each line leaves a plot, so the status is 0; and the standard
+* error is the four warnings, each once, in the order of the lines, and
+* nothing else (tran-infodevices-nomatch.err).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+.options noinit
+.control
+set num_threads=1
+let ran = 0
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n] infodevices=[r1 zz9]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same ne 0
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n] infodevices=[q* r1 x1 m? d1 c1 l*]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same ne 0
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n] infodevices=[r1 c? v*]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same ne 0
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n] infodevices=[ZZ9]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same ne 0
+  let const.ran = const.ran + 1
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n] infodevices=[r1[0] c1 x9[2].r1[0]]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same ne 0
+  let const.ran = const.ran + 1
+end
+
+if const.ran eq 5
+  quit 0
+else
+  echo "ERROR: $&const.ran of the five lines left a plot, expected all of them"
+  quit 1
+end
+.endc
+.end

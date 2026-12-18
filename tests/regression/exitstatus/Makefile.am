@@ -227,6 +227,28 @@
 ## list on the .tran card of a batch run: status 0, the rawfile, and the
 ## one warning.
 ##
+## The tran-infodevices-* decks are the word infodevices beside such a
+## list, the names of the devices whose values are kept (section 5.12 of
+## that specification; what the names do to the plot is in
+## tests/regression/infotimes, infodevices*.cir). tran-infodevices-
+## refused-line.cir has the kinds of a list that cannot be used on 'tran'
+## lines, with the whole of the standard error in its .err, and the three
+## other tran-infodevices-refused-* decks have one kind each on the .tran
+## card: the word on a card without a list of times (-alone), brackets
+## with no name (-empty), and the word with its '=' and 'uic' behind it
+## (-empty-uic). tran-infodevices-nomatch.cir has names that no device of
+## the circuit has, which is no error: every line runs, status 0, and the
+## standard error is one warning for each such line, with the first three
+## of the names and how many more there are, and nothing else.
+## tran-infodevices-nomatch-card.cir is such a name on the .tran card of
+## a batch run: status 0, the rawfile with its second plot, and the one
+## warning.
+##
+## tran-temp-refused-vec-uic.cir and tran-temp-refused-step-uic.cir are
+## 'param_vec=' and 'param_step=' with no value and 'uic' behind them on
+## the .tran card: the reason is that of the word, as for 'infotimes= uic',
+## and not 'Undefined parameter [uic]' of numparam.
+##
 ## The two control-refused-* decks are a line of a control section that
 ## the command reader does not run, because it has more words than its
 ## command takes, or fewer (doc/codex/issues/0124). It is an error that
@@ -260,6 +282,11 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	tran-infotimes-refused-number.cir tran-infotimes-refused-comma.cir \
 	tran-infotimes-refused-finite.cir \
 	tran-infotimes-outside.cir tran-infotimes-outside-card.cir \
+	tran-infodevices-refused-line.cir tran-infodevices-refused-alone.cir \
+	tran-infodevices-refused-empty.cir \
+	tran-infodevices-refused-empty-uic.cir \
+	tran-infodevices-nomatch.cir tran-infodevices-nomatch-card.cir \
+	tran-temp-refused-vec-uic.cir tran-temp-refused-step-uic.cir \
 	control-refused-analysis.cir control-refused-command.cir
 
 # A numerical device, which a build has with --enable-cider.
@@ -394,6 +421,30 @@ EXTRA_DIST = \
 	tran-infotimes-outside-card.invoke \
 	tran-infotimes-outside-card.err \
 	tran-infotimes-outside-card.files \
+	tran-infodevices-refused-line.status \
+	tran-infodevices-refused-line.err \
+	tran-infodevices-refused-line.files \
+	tran-infodevices-refused-alone.status \
+	tran-infodevices-refused-alone.invoke \
+	tran-infodevices-refused-alone.files \
+	tran-infodevices-refused-empty.status \
+	tran-infodevices-refused-empty.invoke \
+	tran-infodevices-refused-empty.files \
+	tran-infodevices-refused-empty-uic.status \
+	tran-infodevices-refused-empty-uic.invoke \
+	tran-infodevices-refused-empty-uic.files \
+	tran-infodevices-nomatch.status \
+	tran-infodevices-nomatch.err \
+	tran-infodevices-nomatch-card.status \
+	tran-infodevices-nomatch-card.invoke \
+	tran-infodevices-nomatch-card.err \
+	tran-infodevices-nomatch-card.files \
+	tran-temp-refused-vec-uic.status \
+	tran-temp-refused-vec-uic.invoke \
+	tran-temp-refused-vec-uic.files \
+	tran-temp-refused-step-uic.status \
+	tran-temp-refused-step-uic.invoke \
+	tran-temp-refused-step-uic.files \
 	control-refused-analysis.status \
 	control-refused-analysis.files \
 	control-refused-command.status \
@@ -531,6 +582,31 @@ CLEANFILES = \
 	tran-infotimes-outside-card.stderr.filtered \
 	tran-infotimes-outside-card.stderr.expected \
 	tran-infotimes-outside-card.raw \
+	tran-infodevices-refused-line.stdout \
+	tran-infodevices-refused-line.stderr \
+	tran-infodevices-refused-line.stderr.filtered \
+	tran-infodevices-refused-line.stderr.expected \
+	tran-infodevices-refused-alone.stdout \
+	tran-infodevices-refused-alone.stderr \
+	tran-infodevices-refused-alone.raw \
+	tran-infodevices-refused-empty.stdout \
+	tran-infodevices-refused-empty.stderr \
+	tran-infodevices-refused-empty.raw \
+	tran-infodevices-refused-empty-uic.stdout \
+	tran-infodevices-refused-empty-uic.stderr \
+	tran-infodevices-refused-empty-uic.raw \
+	tran-infodevices-nomatch.stdout tran-infodevices-nomatch.stderr \
+	tran-infodevices-nomatch.stderr.filtered \
+	tran-infodevices-nomatch.stderr.expected \
+	tran-infodevices-nomatch-card.stdout \
+	tran-infodevices-nomatch-card.stderr \
+	tran-infodevices-nomatch-card.stderr.filtered \
+	tran-infodevices-nomatch-card.stderr.expected \
+	tran-infodevices-nomatch-card.raw \
+	tran-temp-refused-vec-uic.stdout tran-temp-refused-vec-uic.stderr \
+	tran-temp-refused-vec-uic.raw \
+	tran-temp-refused-step-uic.stdout tran-temp-refused-step-uic.stderr \
+	tran-temp-refused-step-uic.raw \
 	control-refused-analysis.stdout control-refused-analysis.stderr \
 	control-refused-command.stdout control-refused-command.stderr \
 	mtai_if.cir mtai_bad.cir \

@@ -4,7 +4,8 @@
  * They say where and with what a run was made and what it took: at the
  * start the version, the executable, the host and its load, the time, the
  * directory and the command line; for every analysis the settings it is
- * run with and, when it has returned, its counters and times; at the end
+ * run with and, when it has returned, its counters and times, and before
+ * them what a transient has kept at the times of infotimes; at the end
  * the time and the peak memory of the run and the rawfile it wrote.
  *
  * A batch run prints the log unless the variable norunlog is set. Every
@@ -852,21 +853,47 @@ runlog_begin(CKTcircuit *ckt, const char *analysis, bool tran)
    counters of the circuit run on from one analysis to the next, so the
    line has what was added since runlog_begin(). A transient has its time
    points, every analysis its Newton iterations and its times. The line of
-   an analysis that failed is held until runlog_release(). */
+   an analysis that failed is held until runlog_release().
+
+   A transient with a list of times, infotimes=[...], that has made its
+   second plot (doc/claude/specs/tran-infotimes.md) has a line of its own
+   directly before that one, read from its job: the times of the list
+   that the run has reached, of those that the list has; the vectors of
+   the plot; the instances whose values are among them; and the name by
+   which 'setplot' takes the plot, where it is in memory. A run that is
+   stopped has the line with what it has reached, and again when it has
+   been resumed and returns. The line is held with the end line. */
 void
 runlog_end(CKTcircuit *ckt, int error)
 {
     DS_CREATE(ds, 200);
+    DS_CREATE(info, 100);
     double elapsed, cpu;
 
     if (!now.open) {
         ds_free(&ds);
+        ds_free(&info);
         return;
     }
     now.open = FALSE;
 
     elapsed = elapsed_seconds();
     cpu = cpu_seconds();
+
+    /* the job of a transient is a TRANan */
+    if (now.tran && ckt->CKTcurJob &&
+            ((TRANan *) ckt->CKTcurJob)->TRANinfoCount > 0 &&
+            ((TRANan *) ckt->CKTcurJob)->TRANinfoVecs > 0) {
+        TRANan *job = (TRANan *) ckt->CKTcurJob;
+
+        line_start(&info, PREFIX);
+        item(&info, "infotimes %d of %d times", job->TRANinfoNext,
+            job->TRANinfoCount);
+        item(&info, "vectors %d", job->TRANinfoVecs);
+        item(&info, "devices %d", job->TRANinfoInsts);
+        if (job->TRANinfoName[0])
+            item(&info, "plot %s", job->TRANinfoName);
+    }
 
     line_start(&ds, PREFIX);
     item(&ds, "end %s", now.name);
@@ -882,11 +909,16 @@ runlog_end(CKTcircuit *ckt, int error)
     if (error) {
         ds_cat_char(&ds, '\n');
         tfree(held);
-        held = copy(ds_get_buf(&ds));
+        if (ds_get_length(&info) > 0)
+            held = tprintf("%s\n%s", ds_get_buf(&info), ds_get_buf(&ds));
+        else
+            held = copy(ds_get_buf(&ds));
     }
     else {
+        line_out(&info);
         line_out(&ds);
     }
 
     ds_free(&ds);
+    ds_free(&info);
 }

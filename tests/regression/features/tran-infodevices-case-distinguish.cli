@@ -1,0 +1,14 @@
+# As tran-infodevices-case-fold.cli, under the case mode distinguish:
+# R1 and r1 are two names. The first line names C1 by C? and nothing by
+# r1, the second R1 and nothing by c1: each plot has six vectors with
+# the values of one device, and each line gets the warning for its name
+# that no device has.
+# doc/claude/specs/tran-infotimes.md, section 5.12
+args -b -D casemode=distinguish
+deck tran-infodevices-case.cir
+
+out count 2 2 ^Run: infotimes 2 of 2 times, vectors 6, devices 1, plot info[1-9][0-9]*$
+out count 2 2 ^Run: infotimes
+err once ^Warning: infodevices: 1 of 2 names match no device: r1$
+err once ^Warning: infodevices: 1 of 2 names match no device: c1$
+err count 2 2 infodevices

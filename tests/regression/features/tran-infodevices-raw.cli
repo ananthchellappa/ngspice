@@ -1,0 +1,34 @@
+# What a batch run of a transient writes into its rawfile when the card
+# names the devices whose values are kept, infodevices=[r1].
+#
+# 'ngspice -b -r <file>' on tran-infodevices-raw.cir, whose card has the
+# list 10, 25 and 80 ns and the one name. The file, written in letters,
+# has two plots. The second, 'Infotimes Snapshot', has six vectors: the
+# time, the two nodes and the branch of the source as ever, and the two
+# values of the resistor. The capacitor and the source, which the card
+# does not name, have none. The header says six vectors in three rows,
+# and that is what the file has: ten lines that name a vector in the two
+# plots together, four of them in the plot of the transient.
+#
+# Without the word the second plot of this circuit has ten vectors
+# (tran-infotimes-raw.cli has that card).
+# doc/claude/specs/tran-infotimes.md, section 5.12
+args -b -r tran-infodevices-raw.raw
+deck tran-infodevices-raw.cir
+writes tran-infodevices-raw.raw
+
+file=tran-infodevices-raw.raw count 2 2 ^Plotname:
+file=tran-infodevices-raw.raw once ^Plotname: Transient Analysis$
+file=tran-infodevices-raw.raw once ^Plotname: Infotimes Snapshot$
+file=tran-infodevices-raw.raw once ^No\. Variables: 4$
+file=tran-infodevices-raw.raw once ^No\. Variables: 6$
+file=tran-infodevices-raw.raw once ^No\. Points: 3 *$
+file=tran-infodevices-raw.raw count 10 10 ^	[0-9]+	[^	]+	[a-z]+$
+file=tran-infodevices-raw.raw once ^	4	i\(@r1\[i\]\)	current$
+file=tran-infodevices-raw.raw once ^	5	@r1\[p\]	power$
+file=tran-infodevices-raw.raw count 2 2 @
+file=tran-infodevices-raw.raw lacks @c1|@v1
+
+both once ^No\. of Data Rows
+both once ^No\. of Data Columns
+both lacks Snapshot|Infotimes|Warning

@@ -31,6 +31,19 @@
 ## 'ngspice -b -r' are in tests/regression/features,
 ## tran-infotimes-*.cli; a Verilog-A instance is in tests/osdi,
 ## infotimes-plot.cmd; the server in tests/regression/pipeserver.
+##
+## The infodevices*.cir hold the word infodevices=[name ...] beside the
+## list, which names the devices whose values that plot has (section 5.12 of
+## the spec): the forms of the list on 'tran' lines, names and patterns,
+## and that [*] is the plot of the line without the word (infodevices);
+## the word on .tran cards, each card with its own list, and in the file
+## of 'run <file>' (infodevices-card, which sources the three
+## infodevices-card-*.sp); either solver, a second line, a stop and a
+## schedule of the temperature (infodevices-runs); names that have square
+## brackets, as the instances of an array have, on 'tran' lines and on a
+## card (infodevices-brackets, which sources infodevices-brackets.sp).
+## What is printed for a list that cannot be used and for a name that no
+## device has is in tests/regression/exitstatus, tran-infodevices-*.cir.
 
 TESTS = infotimes-line.cir infotimes-card.cir infotimes-words.cir \
 	infotimes-2000.cir infotimes-outside.cir \
@@ -39,7 +52,9 @@ TESTS = infotimes-line.cir infotimes-card.cir infotimes-words.cir \
 	infotimes-klu.cir infotimes-snload.cir \
 	infotimes-plot.cir infotimes-plot-devices.cir infotimes-plot-ends.cir \
 	infotimes-plot-rawfile.cir infotimes-plot-temp.cir \
-	infotimes-cards.cir
+	infotimes-cards.cir \
+	infodevices.cir infodevices-card.cir infodevices-runs.cir \
+	infodevices-brackets.cir
 
 # A circuit with event-driven nodes: the code model is loaded from the
 # build tree.
@@ -56,15 +71,22 @@ EXTRA_DIST = \
 	infotimes-plot-xspice.cir infotimes-plot-xspice.out \
 	infotimes-snload.sp \
 	infotimes-plot-devices.sp infotimes-plot-rawfile.sp \
-	infotimes-plot-node.sp
+	infotimes-plot-node.sp \
+	infodevices-card-a.sp infodevices-card-b.sp infodevices-card-c.sp \
+	infodevices-brackets.sp
 
 # what infotimes-snload.cir, infotimes-plot.cir,
-# infotimes-plot-devices.cir and infotimes-plot-rawfile.cir write; the
-# log is that of the MOS model of level 10 in infotimes-plot-devices.cir
+# infotimes-plot-devices.cir, infotimes-plot-rawfile.cir and the four
+# infodevices*.cir write; the log is that of the MOS model of level 10 in
+# infotimes-plot-devices.cir
 CLEANFILES = infotimes-snload.snap \
 	infotimes-plot-i.raw infotimes-plot-t.raw \
 	infotimes-plot-devices-i.raw infotimes-plot-devices-n.raw \
 	infotimes-plot-devices-t.raw infotimes-plot-rawfile.raw \
-	b4soiv1check.log
+	b4soiv1check.log \
+	infodevices-0.raw infodevices-b0.raw infodevices-b1.raw \
+	infodevices-s.raw infodevices-card-s.raw infodevices-card-a.raw \
+	infodevices-card-b.raw infodevices-card-c.raw infodevices-runs-s.raw \
+	infodevices-brackets-s.raw
 
 MAINTAINERCLEANFILES = Makefile.in

@@ -1568,6 +1568,20 @@ plotEnd(runDesc *run)
 #define INFO_PLOT_TITLE "Infotimes Snapshot"
 #define INFO_PLOT_VAR   "infotimes_plot"
 
+/* The size that the plot can come to is estimated before its first row:
+   for each vector 8 bytes for each row that the run can still add, and
+   what the vector takes beside its rows. That was measured on a chain of
+   1000 MOS devices of level 54, 55511 vectors, as the largest size of the
+   process with the plot less that of the run without it, by the number
+   of vectors (section 5.9 of the spec): 340 bytes where the plot is in
+   memory, the vector of the plot with its name and what the run keeps to
+   ask for its value; 120 bytes where the run writes into a file and
+   keeps the rows, for the name and what is kept to ask alone. A plot
+   that is estimated above INFO_PLOT_LARGE bytes gets a warning. */
+#define INFO_VEC_BYTES      340
+#define INFO_VEC_BYTES_FILE 120
+#define INFO_PLOT_LARGE     (256.0 * 1024.0 * 1024.0)
+
 
 /* A node that the plot of a run has when nothing is saved: what
    beginPlot() leaves out there is left out here. */
@@ -1646,16 +1660,80 @@ info_values(const IFdevice *dev, int **placesp)
 }
 
 
+/* An instance with this name is one whose values the plot has: the line
+   of the analysis has no list of infodevices, or an entry of the list
+   names the instance, as itself or as a pattern (ng_idmatch()). Each
+   entry that names it is marked in hit: an entry that is not marked when
+   every instance has been asked names nothing. */
+static bool
+info_named(const TRANan *job, const char *name, bool *hit)
+{
+    bool named = job->TRANinfoDevCount == 0;
+    int i;
+
+    for (i = 0; i < job->TRANinfoDevCount; i++)
+        if (ng_idmatch(job->TRANinfoDevs[i], name))
+            named = hit[i] = TRUE;
+
+    return named;
+}
+
+
+/* One warning for the entries of infodevices that name no instance of the
+   circuit: how many of how many, and the first three of them. The run
+   goes on, as it does for a time of infotimes that it does not reach. */
+static void
+info_unnamed(const TRANan *job, const bool *hit)
+{
+    char *names = NULL;
+    int i, missing = 0;
+
+    for (i = 0; i < job->TRANinfoDevCount; i++)
+        if (!hit[i] && ++missing <= 3) {
+            char *more = names ?
+                tprintf("%s, %s", names, job->TRANinfoDevs[i]) :
+                copy(job->TRANinfoDevs[i]);
+            tfree(names);
+            names = more;
+        }
+
+    if (missing > 3)
+        fprintf(cp_err, "Warning: infodevices: %d of %d names match no "
+                "device: %s and %d more\n", missing, job->TRANinfoDevCount,
+                names, missing - 3);
+    else if (missing > 0)
+        fprintf(cp_err, "Warning: infodevices: %d of %d names match no "
+                "device: %s\n", missing, job->TRANinfoDevCount, names);
+    tfree(names);
+}
+
+
 /* The handle of the plot, with what the plot has: the time, the nodes,
    and the values of the devices. A device is asked for each value here,
    at the time point of the first row: a value that it cannot give is not
-   in the plot. */
+   in the plot.
+
+   Where the line of the analysis names devices, infodevices=[...], the
+   plot has the values of the instances that an entry names, in the order
+   that they have without the word, and the time and the nodes as ever.
+   tran is the plot of the run, whose analysis is the job of the
+   transient that calls (DCtran()): the job has the names, and is told
+   what the plot has, for the run log. left is the number of rows that
+   the run can still add to the plot, one for each time of its list that
+   it had not reached before this time point. */
 static runDesc *
-info_begin(CKTcircuit *ckt, runDesc *tran)
+info_begin(CKTcircuit *ckt, runDesc *tran, int left)
 {
     runDesc *run = TMALLOC(struct runDesc, 1);
+    TRANan *job = (TRANan *) tran->analysis;
+    bool *hit = NULL;       /* the entries of infodevices that name something */
+    int insts = 0;          /* the instances that have a value in the plot */
+    double bytes;
     CKTnode *node;
     int i, type;
+
+    if (job->TRANinfoDevCount > 0)
+        hit = TMALLOC(bool, job->TRANinfoDevCount);
 
     run->analysis = tran->analysis;
     run->circuit = ckt;
@@ -1678,19 +1756,29 @@ info_begin(CKTcircuit *ckt, runDesc *tran)
         GENmodel *model;
         GENinstance *inst;
         IFparm *parms;
-        int *places;
-        int count, k;
+        int *places = NULL;
+        int count = 0, k;
 
-        if (!DEVices[type] || !DEVices[type]->DEVask || !ckt->CKThead[type])
+        if (!DEVices[type] || !ckt->CKThead[type])
+            continue;
+
+        if (DEVices[type]->DEVask)
+            count = info_values(&DEVices[type]->DEVpublic, &places);
+        /* A device type of which the plot has no value: its instances are
+           looked at all the same where the line names devices, because an
+           entry that names one of them names something. */
+        if (!count && !hit)
             continue;
 
         parms = DEVices[type]->DEVpublic.instanceParms;
-        count = info_values(&DEVices[type]->DEVpublic, &places);
-        if (!count)
-            continue;
 
         for (model = ckt->CKThead[type]; model; model = model->GENnextModel)
-            for (inst = model->GENinstances; inst; inst = inst->GENnextInstance)
+            for (inst = model->GENinstances; inst; inst = inst->GENnextInstance) {
+                int before = run->numData;
+
+                if (!info_named(job, inst->GENname, hit))
+                    continue;
+
                 for (k = 0; k < count; k++) {
                     IFparm *p = &parms[places[k]];
                     dataDesc ask, *d;
@@ -1715,8 +1803,33 @@ info_begin(CKTcircuit *ckt, runDesc *tran)
                     d->specId = p->id;
                 }
 
+                if (run->numData > before)
+                    insts++;
+            }
+
         tfree(places);
     }
+
+    if (hit) {
+        info_unnamed(job, hit);
+        tfree(hit);
+    }
+
+    /* What the plot can come to: a vector for each of these, with a row
+       for each time that is left. Where the run writes into a file, the
+       rows are kept until the plot of the run is complete there. */
+    bytes = (double) run->numData *
+        ((run->writeOut ? INFO_VEC_BYTES_FILE : INFO_VEC_BYTES) + 8.0 * left);
+    if (bytes > INFO_PLOT_LARGE)
+        fprintf(cp_err, "Warning: infotimes: %d vectors at %d times take "
+                "about %.0f MB; infodevices=[name ...] names fewer "
+                "devices\n", run->numData, left, bytes / (1024.0 * 1024.0));
+
+    /* for the line of the run log; a plot in memory adds its name
+       (info_plot()) */
+    job->TRANinfoVecs = run->numData;
+    job->TRANinfoInsts = insts;
+    job->TRANinfoName[0] = '\0';
 
     return run;
 }
@@ -1768,6 +1881,10 @@ info_plot(runDesc *run)
     }
 
     cp_vset(INFO_PLOT_VAR, CP_STRING, pl->pl_typename);
+    /* and for the line of the run log (info_begin()) */
+    snprintf(((TRANan *) run->analysis)->TRANinfoName,
+             sizeof(((TRANan *) run->analysis)->TRANinfoName),
+             "%s", pl->pl_typename);
 }
 
 
@@ -1879,7 +1996,7 @@ OUTinfoRow(runDesc **infop, CKTcircuit *ckt, runDesc *tran, int left)
         return;
 
     if (!run) {
-        run = *infop = info_begin(ckt, tran);
+        run = *infop = info_begin(ckt, tran, left);
         if (!run->writeOut)
             info_plot(run);
     }

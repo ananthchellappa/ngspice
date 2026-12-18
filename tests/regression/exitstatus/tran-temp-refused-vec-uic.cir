@@ -1,0 +1,24 @@
+* the word param_vec with '=' and no value before uic, on the .tran card
+*
+* As tran-temp-refused-empty-vec.cir, for a card on which 'uic' stands
+* behind the word that has no value. 'uic' is a word of the card, at
+* which a list ends, and no value: the reader of the deck leaves it as it
+* is behind the '=' of a word of that card. In braces numparam looked for
+* a parameter of that name and ended the run with 'Undefined parameter
+* [uic]', which names no word of the card that the user can mend
+* (tran-infotimes-refused-empty-uic.cir is the same for infotimes).
+*
+* Asserted: status 1; on the standard error the reason, "param_vec has no values"
+* (tran-temp-refused-vec-uic.files reads the capture of the
+* driver); and no rawfile, which a transient that ran would have
+* written (tran-temp-refused-vec-uic.invoke asks for one with -r).
+v1 in 0 dc 2
+r1 in a 1k
+r2 a 0 1k tc1=1m
+c1 a 0 1n ic=0
+.tran 10u 2m param=temp param_vec= uic
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

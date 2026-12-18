@@ -1,0 +1,160 @@
+* a list behind infodevices that cannot be used, on the tran line: each kind is refused with its reason
+*
+* A transient analysis with a list of times, infotimes=[t1 t2 ...], can
+* name the devices whose values are kept at those times,
+* infodevices=[name ...] (tests/regression/infotimes/infodevices.cir,
+* doc/claude/specs/tran-infotimes.md, section 5.12). A list that cannot be
+* used is an error that names what is wrong, and the analysis is not run
+* without it. The kinds, each on a 'tran' line of the control section:
+*   1  the word on a line with no list of times
+*   2  brackets with nothing in them
+*   3  the word with its '=' and nothing behind it
+*   4  the word with its '=' and the next word of the line behind it
+*   5  the word with its '=' and uic behind it
+*   6  two commas with no name between them
+*   7  a list with no name on a line with no list of times: the list that
+*      cannot be used comes before the word that is missing
+*   8  a list with no name beside a list with no time: the reasons of the
+*      times come first
+*   9  the word with no list of times beside param=temp without param_vec:
+*      the reasons of a schedule of the temperature come first
+*  10  a list with no name behind a time that is no number: the word that
+*      cannot be read comes first
+*
+* Asserted: none of the ten lines leaves a plot, and a 'tran' line with a
+* list of devices that can be used behind them does, so the status is 0;
+* and the standard error is, for each of the ten in their order, 'Error:'
+* with its one reason in the words of the specification, the line behind
+* it, and that the analysis was not run, and nothing else
+* (tran-infodevices-refused-line.err). So a second reason beside the
+* first, a reason on another line than its own, and a warning where an
+* error belongs fail it. tran-infodevices-refused-line.files reads the
+* capture of the driver for the reasons once more, one by one.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+.options noinit
+.control
+set num_threads=1
+let refused = 0
+let ran = 0
+
+set before = "$curplot"
+tran 1n 100n infodevices=[r1]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 1: the line was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n] infodevices=[]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 2: the line was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n] infodevices=
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 3: the line was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infodevices= infotimes=[10n 25n]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 4: the line was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n] infodevices= uic
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 5: the line was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n] infodevices=[r1, , c1]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 6: the line was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infodevices=[]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 7: the line was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infodevices=[] infotimes=[]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 8: the line was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infodevices=[r1] param=temp
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 9: the line was not refused"
+end
+
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 4k7] infodevices=[]
+set same = 1
+strcmp same "$curplot" "$before"
+if $same eq 0
+  let const.refused = const.refused + 1
+else
+  echo "ERROR: 10: the line was not refused"
+end
+
+* a line with a list of devices that can be used runs behind the ten
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n 80n] infodevices=[r1]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: a tran line with a list of devices that can be used left no plot behind the ten that were refused"
+else
+  let const.ran = 1
+end
+
+if const.refused eq 10 and const.ran eq 1
+  quit 0
+else
+  echo "ERROR: $&const.refused of the ten lines were refused, expected all of them"
+  quit 1
+end
+.endc
+.end

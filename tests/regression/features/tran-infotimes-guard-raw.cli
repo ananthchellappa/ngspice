@@ -1,0 +1,22 @@
+# The estimate of tran-infotimes-guard.cli for a run that writes its
+# plots into a file, 'ngspice -b -r'. Such a run makes no plot in memory:
+# it keeps the rows of the second plot until the plot of the run is
+# complete in the file, and of a vector only its name and how its value
+# is asked for. A vector is counted with 120 bytes there and 8 for each
+# time: 55511 x (120 + 8 x 600) bytes are 260 MB, above the 256 MB from
+# which the run warns.
+#
+# The 600 times of the card lie so close to the instant 0 that the first
+# time point reaches them all: the second plot of the file has one row.
+# doc/claude/specs/tran-infotimes.md, section 5.9
+args -b -r tran-infotimes-guard-raw.raw
+deck tran-infotimes-guard-raw.cir
+writes tran-infotimes-guard-raw.raw
+
+err once ^Warning: infotimes: 55511 vectors at 600 times take about 260 MB; infodevices=\[name \.\.\.\] names fewer devices$
+err count 1 1 Warning
+out lacks Warning
+
+file=tran-infotimes-guard-raw.raw once ^Plotname: Infotimes Snapshot$
+file=tran-infotimes-guard-raw.raw once ^No\. Variables: 55511$
+file=tran-infotimes-guard-raw.raw once ^No\. Points: 1 *$

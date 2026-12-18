@@ -24,13 +24,24 @@
 ## second for a "Maximum ngspice program size" that is a peak.
 ## batch-tran-temp.cli is the third settings line of a transient that has
 ## a schedule of the temperature (doc/claude/specs/tran-temperature.md).
+## batch-tran-infotimes.cli is the line of a transient with a list of
+## times that has made its second plot (doc/claude/specs/
+## tran-infotimes.md), batch-raw-infotimes.cli that line of a run into a
+## file, and batch-norunlog-infotimes.cli that there is none with the log
+## off. batch-again-infotimes.cli holds that a run which makes no such
+## plot has no such line after an earlier run of the same card made one,
+## and batch-gone-infotimes.cli that the line of a run which goes on
+## behind a stop names no plot that was destroyed during the stop.
 
 TESTS = batch-raw.cli batch-linux.cli batch-log.cli batch-control.cli \
 	batch-loop.cli \
 	batch-conservative.cli batch-fails.cli batch-merged.cli \
 	batch-norunlog.cli pipe-default.cli server-default.cli \
 	pipe-runlog.cli server-runlog.cli spiceserver-runlog.cli \
-	batch-reader-gone.cli peak-linux.cli batch-tran-temp.cli
+	batch-reader-gone.cli peak-linux.cli batch-tran-temp.cli \
+	batch-tran-infotimes.cli batch-raw-infotimes.cli \
+	batch-norunlog-infotimes.cli batch-again-infotimes.cli \
+	batch-gone-infotimes.cli
 
 # A circuit with a code model: the model is loaded from the build tree.
 if XSPICE_WANTED
@@ -45,6 +56,8 @@ EXTRA_DIST = \
 	batch-norunlog.ref \
 	rc-tran.cir rc-control.cir rc-conservative.cir rc-codemodel.cir \
 	tran-fails.cir op-control.cir rc-loop.cir rc-tran-temp.cir \
+	rc-tran-infotimes.cir rc-infotimes-card.cir \
+	rc-infotimes-again.cir rc-infotimes-gone.cir \
 	tran.cmd tran-runlog.cmd peak.cmd
 
 # what a failing run leaves behind

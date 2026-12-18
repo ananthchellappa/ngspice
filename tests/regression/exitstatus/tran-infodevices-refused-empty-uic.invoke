@@ -1,0 +1,3 @@
+# A transient that ran would write this file; tran-infodevices-refused-empty-uic.files
+# asserts that it is not there.
+flags -r tran-infodevices-refused-empty-uic.raw

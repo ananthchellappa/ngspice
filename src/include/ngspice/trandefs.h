@@ -67,6 +67,25 @@ typedef struct {
                                behind the end of the run. The job owns it
                                (OUTinfoRow(), OUTinfoFree() in
                                frontend/outitf.c) */
+    /* The names of infodevices=[name ...] on the card: the instances
+       whose values the second plot has. A name is that of an instance,
+       or a pattern with * and ? (ng_idmatch()). Without a list the plot
+       has the values of every instance. */
+    int TRANinfoDevCount;   /* the number of names; 0: no list */
+    char **TRANinfoDevs;    /* the names; the job owns them and their
+                               vector, CKTdelTask() frees them */
+    /* What the second plot of the run has, for the line of the run log
+       when the analysis returns (runlog_end()): the handle is gone by
+       then where the run has ended. Set where the plot is begun
+       (info_begin() in frontend/outitf.c), and to nothing where a run
+       begins (DCtran()). */
+    int TRANinfoVecs;       /* its vectors; 0: the run has made no such
+                               plot */
+    int TRANinfoInsts;      /* the instances whose values are among them */
+    char TRANinfoName[24];  /* the name by which 'setplot' takes the plot;
+                               empty where the run writes into a file,
+                               and where it has gone on behind a stop
+                               without the plot that it had (DCtran()) */
 } TRANan;
 
 /* dctran.c: the walk through the updates of a schedule. The run makes it
@@ -86,6 +105,7 @@ enum {
     TRAN_PARAM_VEC,
     TRAN_PARAM_STEP,
     TRAN_INFOTIMES,
+    TRAN_INFODEVICES,
 };
 
 #endif

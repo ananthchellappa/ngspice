@@ -1,0 +1,29 @@
+# The size of the second plot of a transient with a list of times is
+# estimated before its first row is made, and a plot that would take
+# more than 256 MB gets one warning. Nothing is refused.
+#
+# tran-infotimes-guard.cir runs three 'tran' lines on a chain of 500
+# inverters, for which the plot has 55511 vectors. In memory a vector is
+# counted with 340 bytes and 8 for each time of the list:
+#   600 times    55511 x (340 + 8 x 600) bytes are 272 MB: the warning,
+#                with the vectors, the times and the megabytes, and with
+#                the word that names fewer devices
+#   500 times    230 MB: no warning
+#   600 times, and infodevices names the two devices of one inverter:
+#                615 vectors, 3 MB: no warning
+# The times of the lists lie so close to the instant 0 that the first
+# time point reaches them all: each plot has one row, and the run never
+# holds the memory that the warning names.
+# doc/claude/specs/tran-infotimes.md, section 5.9
+args -b
+deck tran-infotimes-guard.cir
+
+out once ^INFO: 600: the second plot has one row$
+out once ^INFO: 500: the second plot has one row$
+out once ^INFO: two: the second plot has one row$
+out once ^INFO: success$
+out lacks ^ERROR
+
+err once ^Warning: infotimes: 55511 vectors at 600 times take about 272 MB; infodevices=\[name \.\.\.\] names fewer devices$
+err count 1 1 Warning
+out lacks Warning

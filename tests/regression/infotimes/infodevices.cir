@@ -1,0 +1,432 @@
+regression test infodevices.cir, the word infodevices names the devices whose values the second plot of a run has
+
+* A transient with a list of times, infotimes=[...], keeps the values of
+* the circuit and of its devices at each time that it reaches as one row
+* of the plot 'Infotimes Snapshot' (doc/claude/specs/tran-infotimes.md,
+* section 5; the word is 5.12). Without another word the plot has the values of
+* every instance of every device. The word infodevices=[name ...] on the
+* same line names the instances whose values are kept: by their names as
+* 'show' and 'save' take them, or by a pattern in which * stands for any
+* run of characters, also none, and ? for one. The plot then has its
+* scale, every node and branch as before, and the values of the
+* instances that an entry of the list names.
+*
+* The circuit is the one of infotimes-plot-devices.cir without the MOS
+* device of level 10. Its instances and the values that each has in the
+* plot: v1 2, vdd 2, i1 3, r1 2, c1 2, l1 4, rl 2, d1 5, rd 2, q1 14,
+* rc 2, m.x1.m1 55, m.x1.m2 55, cm 2, r.xa.x2.x3.r1 2, r.xa.x2.x3.r2 2:
+* 156 together.
+*
+* Every line has the list 10, 25 and 80 ns. The plot is written with
+* 'write', and its vectors are counted in the file: a line of it with an
+* @ names a value of a device.
+*
+*   plain   the line without the word: the plot that the others are
+*           held against; 156 values
+*   star    infodevices=[*]: the file of the plot is the file of
+*           'plain', byte for byte but for the line of the day
+*   names   infodevices=[r1 m.x1.m1]: 57 values, 2 of r1 and 55 of
+*           m.x1.m1, under the names that 'plain' has for them; as many
+*           vectors that are no value of a device as 'plain' has; three
+*           rows, and a node and a value of each named device have the
+*           numbers of 'plain', bit for bit; no value of c1
+*   caps    infodevices=[R1 M.X1.M1], written in capitals: the names of
+*           'names'. That says nothing of the reader of the line: the
+*           reader of the deck has made this section lower case before,
+*           as it does without a case mode. A line that is typed in
+*           capitals is in tests/regression/features,
+*           tran-infodevices-case-typed.cli
+*   front   the word in front of the list of the instants, without
+*           brackets and with commas: the names of 'names'
+*   comma   a comma between the names and one behind the last: the same
+*   uic     'uic' behind the list, which ends there: the same
+*   twice   the word twice on a line: the last one counts
+*   mx      infodevices=[m.x1.*]: the 110 values of the two devices of
+*           the subcircuit x1, and no other
+*   rq      infodevices=[r?]: the 8 values of r1, rl, rd and rc; ? is
+*           one character, so no value of the two resistors that are
+*           three subcircuits deep
+*   one     infodevices=[*1]: the 89 values of the nine instances whose
+*           name ends in 1
+*   mix     infodevices=[m.x1.* r? *1]: 150 values, every instance that
+*           an entry names once, however many entries name it
+*   deep    infodevices=[r.xa.x2.x3.r1]: the 2 values of the resistor
+*           that is three subcircuits deep
+*   wide    infodevices=[*.xa.*]: the 4 values of the two resistors of
+*           the subcircuit xa. An instance of a subcircuit is no device
+*           and has no name of its own: a pattern names what is in it
+*   none    infodevices=[zz9 q7*], which name nothing: three rows, no
+*           value of a device, every node and branch, and the node out
+*           has the numbers of 'plain'
+*   gone    a line without the word behind them: 156 values again
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has a word that the filter
+* of the driver drops a line for.
+
+.options noinit
+
+v1 in 0 pulse(0 1.8 5n 1n 1n 20n 60n)
+vdd vdd 0 1.8
+i1 0 nb dc 20u
+r1 in out 1k
+c1 out 0 10p
+l1 out nl 1u
+rl nl 0 2k
+d1 out nd dmod
+rd nd 0 5k
+q1 nc nb 0 qmod
+rc vdd nc 10k
+x1 in mo vdd inv
+cm mo 0 5f
+xa out 0 deep1
+
+.subckt inv a y vdd
+m1 y a 0 0 nch w=1u l=0.18u
+m2 y a vdd vdd pch w=2u l=0.18u
+.ends
+.subckt deep1 a b
+x2 a b deep2
+.ends
+.subckt deep2 a b
+x3 a b deep3
+.ends
+.subckt deep3 a b
+r1 a mid 3k
+r2 mid b 4k
+.ends
+
+.model nch nmos level=54 version=4.8.2
+.model pch pmos level=54 version=4.8.2
+.model dmod d is=1e-14 rs=5
+.model qmod npn bf=100
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let n0 = -1
+let nv0 = -2
+let na = -1
+let nv = -3
+let n1 = -1
+let n2 = -1
+let n3 = -1
+let rows = -1
+let diff = 1
+let t0 = vector(4)
+let a0 = vector(4)
+let b0 = vector(4)
+let c0 = vector(4)
+set k0 = "none"
+set k1 = "void"
+
+* --- plain
+tran 1n 100n infotimes=[10n 25n 80n]
+if $?infotimes_plot
+  setplot $infotimes_plot
+  let const.t0 = time
+  let const.a0 = v(out)
+  let const.b0 = @r1[i]
+  let const.c0 = @m.x1.m1[gm]
+  write infodevices-b0.raw
+  set filetype = ascii
+  write infodevices-0.raw
+  set filetype = binary
+  set c1 = "`grep -c '@' infodevices-0.raw`"
+  let const.n0 = -1
+  let const.n0 = $c1
+  set c1 = "`grep -i '^no. variables:' infodevices-0.raw | tr -d -c '0-9'`"
+  let const.nv0 = -2
+  let const.nv0 = $c1
+  if not (const.n0 eq 156 and const.nv0 > 160)
+    echo "ERROR: plain: the plot has $&const.n0 values of devices among $&const.nv0 vectors, expected 156 and more than 160 vectors"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: plain: the plot has the 156 values of every device"
+  end
+else
+  echo "ERROR: plain: the line with the list leaves no variable that names a second plot"
+  let const.fails = const.fails + 1
+end
+* the names that 'names' is to have: those of r1 and of m.x1.m1 in 'plain'
+set k0 = "`grep -e '@r1.' -e '@m.x1.m1.' infodevices-0.raw | cut -f3 | cksum | cut -d' ' -f1`"
+
+* --- star
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n 80n] infodevices=[*]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: star: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  if $?infotimes_plot
+    setplot $infotimes_plot
+    write infodevices-b1.raw
+    set c1 = "`grep -a -i -v '^date:' infodevices-b0.raw | cksum | cut -d' ' -f1`"
+    set c2 = "`grep -a -i -v '^date:' infodevices-b1.raw | cksum | cut -d' ' -f1`"
+    set c3 = "`grep -a -i -c '^no. points: 3' infodevices-b1.raw`"
+    set same = 1
+    strcmp same "$c1" "$c2"
+    let const.n1 = -1
+    let const.n1 = $c3
+    if not ($same eq 0 and const.n1 eq 1)
+      echo "ERROR: star: the file of the plot differs from the file of 'plain' beyond the line of the day, or has not its three rows"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: star: the plot of [*] is the plot of the line without the word, byte for byte"
+    end
+  else
+    echo "ERROR: star: the line leaves no variable that names a second plot"
+    let const.fails = const.fails + 1
+  end
+end
+
+* --- names, caps, forms (front, comma, uic), twice: each line is to name
+* r1 and m.x1.m1
+set what = void
+foreach k 1 2 3 4 5 6
+  set before = "$curplot"
+  if $k eq 1
+    set what = names
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[r1 m.x1.m1]
+  end
+  if $k eq 2
+    set what = caps
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[R1 M.X1.M1]
+  end
+  if $k eq 3
+    set what = front
+    tran 1n 100n infodevices=r1,m.x1.m1 infotimes=10n,25n,80n
+  end
+  if $k eq 4
+    set what = comma
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[r1, m.x1.m1,]
+  end
+  if $k eq 5
+    set what = uic
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[r1 m.x1.m1] uic
+  end
+  if $k eq 6
+    set what = twice
+    tran 1n 100n infodevices=[c1 q1] infotimes=[10n 25n 80n] infodevices=[r1 m.x1.m1]
+  end
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $what: the line left no plot"
+    let const.fails = const.fails + 1
+  else
+    if $?infotimes_plot
+      setplot $infotimes_plot
+      set filetype = ascii
+      write infodevices-s.raw
+      set filetype = binary
+      set c1 = "`grep -c '@' infodevices-s.raw`"
+      set c2 = "`grep -c '@r1.' infodevices-s.raw`"
+      set c3 = "`grep -c '@m.x1.m1.' infodevices-s.raw`"
+      set c4 = "`grep -i '^no. variables:' infodevices-s.raw | tr -d -c '0-9'`"
+      set c5 = "`grep -c '@c1.' infodevices-s.raw`"
+      set k1 = "`grep '@' infodevices-s.raw | cut -f3 | cksum | cut -d' ' -f1`"
+      let const.na = -1
+      let const.na = $c1
+      let const.n1 = -1
+      let const.n1 = $c2
+      let const.n2 = -1
+      let const.n2 = $c3
+      let const.nv = -3
+      let const.nv = $c4
+      let const.n3 = -1
+      let const.n3 = $c5
+      set same = 1
+      strcmp same "$k0" "$k1"
+      if not (const.na eq 57 and const.n1 eq 2 and const.n2 eq 55 and const.n3 eq 0 and $same eq 0)
+        echo "ERROR: $what: the plot has $&const.na values of devices, $&const.n1 of r1, $&const.n2 of m.x1.m1 and $&const.n3 of c1, expected 57, 2, 55 and 0, under the names that 'plain' has for them"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $what: the plot has the values of r1 and of m.x1.m1 and of no other device"
+      end
+      if not (const.nv - const.na eq const.nv0 - const.n0)
+        echo "ERROR: $what: of the $&const.nv vectors $&const.na are values of devices; 'plain' has $&const.nv0 and $&const.n0: expected as many vectors that are no value of a device"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $what: every node and branch is there"
+      end
+      if $k eq 1
+        let const.rows = -1
+        let const.rows = length(time)
+        let const.diff = 1
+        let const.diff = vecmax(abs(time - const.t0)) + vecmax(abs(v(out) - const.a0)) + vecmax(abs(@r1[i] - const.b0)) + vecmax(abs(@m.x1.m1[gm] - const.c0))
+        if not (const.rows eq 3 and const.diff eq 0)
+          echo "ERROR: names: the plot has $&const.rows rows, and the scale, a node and a value of each device are $&const.diff away from 'plain' together: expected 3 rows with no difference"
+          let const.fails = const.fails + 1
+        else
+          echo "INFO: names: three rows with the numbers of 'plain', bit for bit"
+        end
+      end
+    else
+      echo "ERROR: $what: the line leaves no variable that names a second plot"
+      let const.fails = const.fails + 1
+    end
+  end
+end
+
+* --- mx, rq, one, mix, deep, wide: patterns, and how many values each names
+set what = void
+foreach k 1 2 3 4 5 6
+  set before = "$curplot"
+  let const.n3 = -9
+  if $k eq 1
+    set what = mx
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[m.x1.*]
+    let const.n3 = 110
+  end
+  if $k eq 2
+    set what = rq
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[r?]
+    let const.n3 = 8
+  end
+  if $k eq 3
+    set what = one
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[*1]
+    let const.n3 = 89
+  end
+  if $k eq 4
+    set what = mix
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[m.x1.* r? *1]
+    let const.n3 = 150
+  end
+  if $k eq 5
+    set what = deep
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[r.xa.x2.x3.r1]
+    let const.n3 = 2
+  end
+  if $k eq 6
+    set what = wide
+    tran 1n 100n infotimes=[10n 25n 80n] infodevices=[*.xa.*]
+    let const.n3 = 4
+  end
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $what: the line left no plot"
+    let const.fails = const.fails + 1
+  else
+    if $?infotimes_plot
+      setplot $infotimes_plot
+      set filetype = ascii
+      write infodevices-s.raw
+      set filetype = binary
+      set c1 = "`grep -c '@' infodevices-s.raw`"
+      set c2 = "`grep -c -e '@m.x1.m..' -e '@r1.' -e '@rl.' -e '@rd.' -e '@rc.' infodevices-s.raw`"
+      set c3 = "`grep -c -e '@r.xa.x2.x3.r1.' infodevices-s.raw`"
+      set c4 = "`grep -c -e '@vdd.' -e '@cm.' -e '@r.xa.x2.x3.r2.' infodevices-s.raw`"
+      let const.na = -1
+      let const.na = $c1
+      let const.n1 = -1
+      let const.n1 = $c2
+      let const.n2 = -1
+      let const.n2 = $c3
+      let const.rows = -1
+      let const.rows = $c4
+      if not (const.na eq const.n3)
+        echo "ERROR: $what: the plot has $&const.na values of devices, expected $&const.n3"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $what: the plot has the $&const.n3 values of the instances that the entries name"
+      end
+* which instances they are, where the number alone does not say it
+      if $k eq 4
+        if not (const.n1 eq 118 and const.n2 eq 2 and const.rows eq 0)
+          echo "ERROR: mix: $&const.n1 values of the devices of x1 and of the four resistors with a name of two letters, $&const.n2 of the resistor r1 that is three subcircuits deep, $&const.rows of vdd, cm and the resistor r2 beside it: expected 118, 2 and 0"
+          let const.fails = const.fails + 1
+        else
+          echo "INFO: mix: an instance that several entries name is there once, and one that none names is not"
+        end
+      end
+      if $k eq 2
+        if not (const.n1 eq 8 and const.n2 eq 0)
+          echo "ERROR: rq: $&const.n1 values of the four resistors with a name of two letters and $&const.n2 of the resistor r1 that is three subcircuits deep, expected 8 and 0"
+          let const.fails = const.fails + 1
+        else
+          echo "INFO: rq: ? is one character"
+        end
+      end
+    else
+      echo "ERROR: $what: the line leaves no variable that names a second plot"
+      let const.fails = const.fails + 1
+    end
+  end
+end
+
+* --- none
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n 80n] infodevices=[zz9 q7*]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: none: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  if $?infotimes_plot
+    setplot $infotimes_plot
+    set filetype = ascii
+    write infodevices-s.raw
+    set filetype = binary
+    set c1 = "`grep -c '@' infodevices-s.raw`"
+    set c4 = "`grep -i '^no. variables:' infodevices-s.raw | tr -d -c '0-9'`"
+    let const.na = -1
+    let const.na = $c1
+    let const.nv = -3
+    let const.nv = $c4
+    let const.rows = -1
+    let const.rows = length(time)
+    let const.diff = 1
+    let const.diff = vecmax(abs(time - const.t0)) + vecmax(abs(v(out) - const.a0))
+    if not (const.na eq 0 and const.nv eq const.nv0 - const.n0 and const.rows eq 3 and const.diff eq 0)
+      echo "ERROR: none: the plot has $&const.na values of devices among $&const.nv vectors and $&const.rows rows, the scale and the node out $&const.diff away from 'plain' together: expected no value, the vectors of 'plain' that are none, 3 rows and no difference"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: none: entries that name nothing leave the scale and every node and branch, in three rows"
+    end
+  else
+    echo "ERROR: none: the line leaves no variable that names a second plot"
+    let const.fails = const.fails + 1
+  end
+end
+
+* --- gone
+tran 1n 100n infotimes=[10n 25n 80n]
+if $?infotimes_plot
+  setplot $infotimes_plot
+  set filetype = ascii
+  write infodevices-s.raw
+  set filetype = binary
+  set c1 = "`grep -c '@' infodevices-s.raw`"
+  let const.na = -1
+  let const.na = $c1
+  if not (const.na eq 156)
+    echo "ERROR: gone: a line without the word behind the others has $&const.na values of devices, expected the 156 of every device"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: gone: a line without the word has the values of every device again"
+  end
+else
+  echo "ERROR: gone: the line with the list leaves no variable that names a second plot"
+  let const.fails = const.fails + 1
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

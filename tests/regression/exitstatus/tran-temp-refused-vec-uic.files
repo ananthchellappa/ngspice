@@ -1,0 +1,7 @@
+# The driver deletes each path before the run. The second is its own
+# capture of the standard error of the run, which the run writes anew.
+absent tran-temp-refused-vec-uic.raw
+
+# The reason, in the words of doc/claude/specs/tran-temperature.md, on a
+# line of its own.
+grep tran-temp-refused-vec-uic.stderr ^param_vec has no values: it takes pairs of a time and a temperature$

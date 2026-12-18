@@ -1,0 +1,36 @@
+# The line of a transient with a list of times, infotimes=[...], that
+# has made its second plot, 'Infotimes Snapshot'. It stands directly
+# before the end line of the analysis and has the times of the list
+# that the run has reached, of those that it has; the vectors of the
+# plot; the devices whose values are among them; and the name by which
+# 'setplot' takes the plot.
+# The deck has five transients:
+#   1  three times: ten vectors, the time, two nodes and a branch, and
+#      two values of each of the three devices
+#   2  the same with infodevices=[r1]: six vectors, one device
+#   3  no list: no such line
+#   4  a list whose only time is behind the end of the run: no plot, and
+#      no such line
+#   5  three times, two devices named, stopped behind the second time:
+#      2 of 3 times where the run stops, and 3 of 3 where it has been
+#      resumed and ends, in the same plot
+# doc/claude/specs/run-log.md, doc/claude/specs/tran-infotimes.md
+args -b
+deck rc-tran-infotimes.cir
+
+out seq ^Run: begin tran, temp 27,
+out seq ^Run: infotimes 3 of 3 times, vectors 10, devices 3, plot info[1-9][0-9]*$
+out seq ^Run: end tran, accepted [1-9][0-9]*, rejected [0-9]+, iterations [1-9][0-9]*, elapsed [0-9]+\.[0-9]{3} s, cpu [0-9]+\.[0-9]{3} s$
+out seq ^Run: infotimes 3 of 3 times, vectors 6, devices 1, plot info[1-9][0-9]*$
+out seq ^Run: end tran, accepted
+out seq ^Run: end tran, accepted
+out seq ^Run: end tran, accepted
+out seq ^Run: infotimes 2 of 3 times, vectors 8, devices 2, plot info[1-9][0-9]*$
+out seq ^Run: end tran, accepted
+out seq ^Run: infotimes 3 of 3 times, vectors 8, devices 2, plot info[1-9][0-9]*$
+out seq ^Run: end tran, accepted
+out seq ^Run: end run,
+
+out count 4 4 ^Run: infotimes
+out count 6 6 ^Run: end tran
+out lacks ^Run: .* =( |$)

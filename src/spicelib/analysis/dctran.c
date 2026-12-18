@@ -492,6 +492,14 @@ DCtran(CKTcircuit *ckt,
            TSTEP TSTOP TSTART TMAX given on the .tran line. TMAX is set to TSTEP,
            if 'set nostepsizelimit' is not given in .spiceinit.*/
 
+        /* A run that begins has no second plot yet (infotimes), whatever
+           an earlier run of the job has made: the run log is told of the
+           plot that this run makes, and of none where it ends before it
+           has made one. So this stands in front of every return. */
+        job->TRANinfoVecs = 0;
+        job->TRANinfoInsts = 0;
+        job->TRANinfoName[0] = '\0';
+
         /* Set the first delta (step) time, typically depending on TSTEP */
         delta=MIN(ckt->CKTfinalTime/100,ckt->CKTstep)/10;
 
@@ -750,6 +758,11 @@ DCtran(CKTcircuit *ckt,
         /* the second plot of the run, with the rows of infotimes from
            before the stop: the run goes on with it */
         OUTinfoBegin(&job->TRANinfoPlot, 0);
+        /* Not with one that the commands since the stop have destroyed
+           or changed: the run has no such plot then until a time that is
+           left begins a new one, and the run log names none. */
+        if (!job->TRANinfoPlot)
+            job->TRANinfoName[0] = '\0';
         goto resume; /* line 515 */
     }
 

@@ -1,0 +1,19 @@
+# The line of a transient with a list of times in a run that writes its
+# plots into a file, 'ngspice -b -r': the second plot is in the file and
+# not in memory, so the line has no name of a plot. It stands before
+# the end line of the analysis.
+# doc/claude/specs/run-log.md, doc/claude/specs/tran-infotimes.md
+args -b -r batch-raw-infotimes.raw
+deck rc-infotimes-card.cir
+writes batch-raw-infotimes.raw
+
+out seq ^Run: begin tran, temp 27,
+out seq ^No\. of Data Rows : [0-9]
+out seq ^Run: infotimes 3 of 3 times, vectors 6, devices 1$
+out seq ^Run: end tran, accepted
+out seq ^Run: end run,
+out seq ^Run: rawfile @size:batch-raw-infotimes.raw@ bytes,
+out once ^Run: infotimes
+out lacks ^Run: .* =( |$)
+
+file=batch-raw-infotimes.raw once ^Plotname: Infotimes Snapshot$

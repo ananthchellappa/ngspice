@@ -1,0 +1,35 @@
+# The line of a transient with a list of times names the plot that the
+# run adds its rows to, and no plot that is gone.
+#
+# A second plot can be destroyed while its run is stopped. The run that
+# goes on then has no such plot until a time of its list that is left
+# begins a new one. Its line has the times that the run has reached and
+# what the plot of the run had, and ends there, without the name of a
+# plot, as the line of a run into a file does.
+#
+# rc-infotimes-gone.cir has two transients, each with three times and
+# two devices named:
+#   1  stopped behind its last time: the line names the plot. The plot
+#      is destroyed, the run resumed to its end: the line without a name
+#   2  stopped behind its first time: 1 of 3 times, with the name. The
+#      plot is destroyed, the run resumed and stopped again before the
+#      next time: 1 of 3 times, without a name. Resumed to its end, with
+#      a new plot for the two times that were left: 3 of 3 times, with
+#      the name of that one
+# doc/claude/specs/run-log.md, doc/claude/specs/tran-infotimes.md
+args -b
+deck rc-infotimes-gone.cir
+
+out seq ^Run: infotimes 3 of 3 times, vectors 8, devices 2, plot info[1-9][0-9]*$
+out seq ^Run: infotimes 3 of 3 times, vectors 8, devices 2$
+out seq ^INFO: first: the run that went on has no second plot$
+out seq ^Run: infotimes 1 of 3 times, vectors 8, devices 2, plot info[1-9][0-9]*$
+out seq ^Run: infotimes 1 of 3 times, vectors 8, devices 2$
+out seq ^INFO: second: the run that was stopped again has no second plot$
+out seq ^Run: infotimes 3 of 3 times, vectors 8, devices 2, plot info[1-9][0-9]*$
+out seq ^INFO: second: the run that went on to its end has a new plot$
+
+out count 5 5 ^Run: infotimes
+out count 3 3 ^Run: infotimes .* plot info
+out count 5 5 ^Run: end tran
+out lacks ^ERROR

@@ -1,4 +1,6 @@
 Reducing trtol to 1 for xspice 'A' devices
 INFO: word: the run ends at 100 ns
 INFO: word: four rows, each with the numbers of the row of the run, in a circuit with code models
+Reducing trtol to 1 for xspice 'A' devices
+INFO: named: code models can be named: four rows, the nodes, and the value of the resistor named beside them
 INFO: success

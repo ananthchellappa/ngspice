@@ -1,0 +1,15 @@
+ASCII raw file "infodevices-card-s.raw"
+ASCII raw file "infodevices-card-s.raw"
+INFO: cards: each card has the values of the devices that its own list names
+ASCII raw file "infodevices-card-s.raw"
+ASCII raw file "infodevices-card-s.raw"
+INFO: again: each card has the values of the devices that its own list names
+ASCII raw file "infodevices-card-s.raw"
+ASCII raw file "infodevices-card-s.raw"
+INFO: reset: each card has the values of the devices that its own list names
+INFO: star: the file of a card with [*] is the file of the card without the word, byte for byte
+ASCII raw file "infodevices-card-a.raw"
+ASCII raw file "infodevices-card-c.raw"
+INFO: file: the second plot of the file has the values of the named devices, in the order of the file of the card without the word
+INFO: file: the headers of both plots have the counts of what is written
+INFO: success

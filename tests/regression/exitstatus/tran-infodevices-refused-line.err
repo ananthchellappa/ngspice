@@ -1,0 +1,40 @@
+Error: infodevices without infotimes: infotimes=[t1 t2 ...] has the times at which the values of the devices are kept
+in   .tran 1n 100n infodevices=[r1]
+
+tran simulation(s) aborted
+Error: infodevices has no names: it takes the names of the devices whose values are kept
+in   .tran 1n 100n infotimes=[10n 25n] infodevices=[]
+
+tran simulation(s) aborted
+Error: infodevices has no names: it takes the names of the devices whose values are kept
+in   .tran 1n 100n infotimes=[10n 25n] infodevices=
+
+tran simulation(s) aborted
+Error: infodevices has no names: it takes the names of the devices whose values are kept
+in   .tran 1n 100n infodevices=infotimes=[10n 25n]
+
+tran simulation(s) aborted
+Error: infodevices has no names: it takes the names of the devices whose values are kept
+in   .tran 1n 100n infotimes=[10n 25n] infodevices=uic
+
+tran simulation(s) aborted
+Error: infodevices has an empty value between two commas: value 2
+in   .tran 1n 100n infotimes=[10n 25n] infodevices=[r1, , c1]
+
+tran simulation(s) aborted
+Error: infodevices has no names: it takes the names of the devices whose values are kept
+in   .tran 1n 100n infodevices=[]
+
+tran simulation(s) aborted
+Error: infotimes has no values: it takes the times at which the values of the devices are kept
+in   .tran 1n 100n infodevices=[] infotimes=[]
+
+tran simulation(s) aborted
+Error: param=temp needs param_vec, the pairs of a time and a temperature
+in   .tran 1n 100n infodevices=[r1] param=temp
+
+tran simulation(s) aborted
+Error: infotimes has a value that is no number: 4k7, value 2
+in   .tran 1n 100n infotimes=[10n 4k7] infodevices=[]
+
+tran simulation(s) aborted

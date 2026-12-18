@@ -572,6 +572,23 @@ dot_tf(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
 }
 
 
+/* The n characters at s are a word of the card that stands behind its
+ * positional values. A list ends at such a word. */
+static bool
+tran_word(const char *s, size_t n)
+{
+    static const char *const words[] = {
+        "uic", "param", "param_vec", "param_step", "infotimes", "infodevices"
+    };
+    size_t i;
+
+    for (i = 0; i < NUMELEMS(words); i++)
+        if (strlen(words[i]) == n && ciprefix(words[i], s))
+            return TRUE;
+    return FALSE;
+}
+
+
 /* The next value of a list of the card, of a schedule of the temperature
  * or of infotimes, as it is written: the
  * word behind the blanks at *line, in a copy, and *line behind it. The
@@ -581,20 +598,34 @@ dot_tf(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
  * function knows behind the letter e alone: 5u-40 is 5u and -40, 1e-3 is
  * one word, and 1d-3 is 1d and -3. NULL where no value stands, and *line
  * there: at a comma, at the end of the card, and at the next word of the
- * card, which ends a list. */
+ * card, which ends a list.
+ *
+ * A name of the list of infodevices (name) is taken apart at a blank, a
+ * comma, '=' and a parenthesis only: it is a name of a device or a
+ * pattern for one, in which a sign begins nothing and * is no operator.
+ * A square bracket that is still in the line there is part of the name
+ * (tran_words()). */
 static char *
-sched_value(char **line)
+sched_value(char **line, bool name)
 {
     char *s = *line, *value;
 
     while (*s && strchr(" \t\r=()", *s))
         s++;
     *line = s;
-    if (!*s || *s == ',' || INPgetUTok(&s, &value, 0) != OK)
+    if (!*s || *s == ',')
         return NULL;
-    if (!*value || cieq(value, "uic") || cieq(value, "param") ||
-            cieq(value, "param_vec") || cieq(value, "param_step") ||
-            cieq(value, "infotimes")) {
+    if (name) {
+        char *end = s;
+
+        while (*end && !strchr(" \t\r=(),", *end))
+            end++;
+        value = copy_substring(s, end);
+        s = end;
+    } else if (INPgetUTok(&s, &value, 0) != OK) {
+        return NULL;
+    }
+    if (!*value || tran_word(value, strlen(value))) {
         tfree(value);
         return NULL;
     }
@@ -659,6 +690,18 @@ sched_number(char *word, double *value)
 }
 
 
+/* The names of a list of infodevices, and their vector. */
+static void
+sched_names_free(char **names, int n)
+{
+    int i;
+
+    for (i = 0; names && i < n; i++)
+        tfree(names[i]);
+    tfree(names);
+}
+
+
 /* The values of a list of the card, behind param_vec= or infotimes=, at
  * *line, which is left behind them. Each has to be a number
  * (sched_number()). A comma separates two values as a blank does, and two
@@ -666,9 +709,17 @@ sched_number(char *word, double *value)
  * values are put into *vec, which grows, and *n is their number. Returns
  * NULL, or what is wrong, with the place of the value in the list; of a
  * list of pairs, a time and a temperature, the pair of the value is
- * named too. */
+ * named too.
+ *
+ * With names, the list is that of infodevices=: its values are names of
+ * devices and patterns for them, and are put into *names as they are
+ * written. A name is held against the names of the circuit, so it is
+ * kept in the spelling that the deck has those in: under fold the reader
+ * of the deck has made a card lower case, and a word typed at the prompt
+ * has not been. */
 static char *
-sched_list(char **line, const char *name, bool pairs, double **vec, int *n)
+sched_list(char **line, const char *name, bool pairs, double **vec,
+           char ***names, int *n)
 {
     char *t = *line, *val, *msg = NULL;
     int comma = 0;      /* a comma, and no value behind it yet */
@@ -676,12 +727,20 @@ sched_list(char **line, const char *name, bool pairs, double **vec, int *n)
     *n = 0;
     for (;;) {
         double value;
-        val = sched_value(&t);
+        val = sched_value(&t, names != NULL);
         if (!val) {
             if (*t != ',' || comma)
                 break;
             comma = 1;
             t++;
+            continue;
+        }
+        if (names) {
+            if (inp_case_folding())
+                strtolower(val);
+            comma = 0;
+            *names = TREALLOC(char *, *names, *n + 1);
+            (*names)[(*n)++] = val;
             continue;
         }
         if (!sched_number(val, &value)) {
@@ -732,13 +791,27 @@ sched_list(char **line, const char *name, bool pairs, double **vec, int *n)
  * with uic, which does not solve that instant, is no error: a program
  * that writes the card for its user may write one. Such times are
  * dropped with one warning for the card, and the job gets the others.
- * tstop in another spelling than that of the card is tstop. */
+ * tstop in another spelling than that of the card is tstop.
+ *
+ * Beside such a list, the names of the devices whose values are kept at
+ * those times,
+ *     infodevices=[name name ...]
+ * read as the list of infotimes is, each a name of an instance or a
+ * pattern with * and ?. The job gets them as they are written; they are
+ * held against the circuit when the run makes its second plot
+ * (info_begin() in frontend/outitf.c). An instance can have square
+ * brackets in its name, r1[0]: a schematic editor names the instances of
+ * an array so. Such a name is written as it is, so a bracket inside a
+ * name of this list is not read as a blank. */
 static void
 tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
            struct card *current, double tstop)
 {
     char *tail = copy(line);    /* the brackets are taken out of a copy */
     char *t, *word, *val;
+    char *behind = NULL;        /* directly behind a word of the card */
+    bool names = FALSE;         /* in the list of infodevices */
+    int open = 0;               /* brackets of a name that are not closed */
     char *param = NULL;         /* the word behind param= */
     double *vec = NULL;         /* the values behind param_vec= */
     int nvec = -1;              /* how many; -1: no param_vec */
@@ -746,14 +819,40 @@ tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
     int step_given = 0;
     double *info = NULL;        /* the values behind infotimes= */
     int ninfo = -1;             /* how many; -1: no infotimes */
+    char **devs = NULL;         /* the names behind infodevices= */
+    int ndevs = -1;             /* how many; -1: no infodevices */
     int uic = 0;                /* the card has uic */
     char *msg = NULL;           /* what is wrong */
     IFvalue ptemp;
     int error, i;
 
-    for (t = tail; *t; t++)
-        if (*t == '[' || *t == ']')
+    /* The brackets around a list are read as blanks. In the list of
+       infodevices, from that word to the next word of the card, a '['
+       that stands directly behind a character of a name belongs to the
+       name, and so does the ']' that closes it. */
+    for (t = tail; *t; t++) {
+        /* a character of a word stands in front of this one */
+        bool inside = t > tail && t != behind &&
+                      !strchr(" \t\r,=()", t[-1]);
+
+        if (!inside) {
+            size_t n = strcspn(t, " \t\r,=()[]");
+
+            if (tran_word(t, n)) {
+                names = n == 11 && ciprefix("infodevices", t);
+                open = 0;
+                behind = t + n;
+                t = behind - 1;
+                continue;
+            }
+        }
+        if (*t == '[' && names && inside)
+            open++;
+        else if (*t == ']' && names && open > 0)
+            open--;
+        else if (*t == '[' || *t == ']')
             *t = ' ';
+    }
 
     t = tail;
     while (!msg && *t) {
@@ -767,12 +866,17 @@ tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
             tfree(param);
             INPgetTok(&t, &param, 1);
         } else if (cieq(word, "param_vec")) {
-            msg = sched_list(&t, "param_vec", TRUE, &vec, &nvec);
+            msg = sched_list(&t, "param_vec", TRUE, &vec, NULL, &nvec);
         } else if (cieq(word, "infotimes")) {
-            msg = sched_list(&t, "infotimes", FALSE, &info, &ninfo);
+            msg = sched_list(&t, "infotimes", FALSE, &info, NULL, &ninfo);
+        } else if (cieq(word, "infodevices")) {
+            /* given twice, the last one counts, as for the other lists */
+            sched_names_free(devs, ndevs);
+            devs = NULL;
+            msg = sched_list(&t, "infodevices", FALSE, NULL, &devs, &ndevs);
         } else if (cieq(word, "param_step")) {
             step_given = 1;
-            val = sched_value(&t);
+            val = sched_value(&t, FALSE);
             if (!val)
                 msg = copy("param_step has no value\n");
             else if (!sched_number(val, &step))
@@ -824,6 +928,13 @@ tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
         if (!isfinite(info[i]))
             msg = tprintf("infotimes has a time that is not finite: %g s\n",
                           info[i]);
+    if (!msg && ndevs == 0)
+        msg = copy("infodevices has no names: it takes the names of the "
+                   "devices whose values are kept\n");
+    if (!msg && ndevs > 0 && ninfo < 0)
+        msg = copy("infodevices without infotimes: infotimes=[t1 t2 ...] "
+                   "has the times at which the values of the devices are "
+                   "kept\n");
 
     /* The times that the run reaches stay, in the order written. The
        warning stands where an error of the card would: a card that has
@@ -858,6 +969,14 @@ tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
             ptemp.v.vec.rVec = info;        /* the job keeps it */
             info = NULL;
             GCA(INPapName, (ckt, which, foo, "infotimes", &ptemp));
+            /* and the names for them. A job without times has no second
+               plot, and no use for names */
+            if (ndevs > 0) {
+                ptemp.v.numValue = ndevs;
+                ptemp.v.vec.sVec = devs;    /* the job keeps them */
+                devs = NULL;
+                GCA(INPapName, (ckt, which, foo, "infodevices", &ptemp));
+            }
         }
     }
 
@@ -874,6 +993,7 @@ tran_words(char *line, CKTcircuit *ckt, int which, JOB *foo,
 
     tfree(vec);
     tfree(info);
+    sched_names_free(devs, ndevs);
     tfree(param);
     tfree(tail);
 }
@@ -894,7 +1014,7 @@ dot_tran(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
 
     /* .tran Tstep Tstop <Tstart <Tmax> > <UIC>
      *       <param=temp param_vec=[t1 v1 t2 v2 ...] <param_step=h> >
-     *       <infotimes=[t1 t2 ...]> */
+     *       <infotimes=[t1 t2 ...] <infodevices=[name name ...]> > */
     which = ft_find_analysis("TRAN");
     if (which == -1) {
         LITERR("Transient analysis unsupported.\n");
@@ -919,7 +1039,7 @@ dot_tran(char *line, CKTcircuit *ckt, INPtables *tab, struct card *current,
         }
     }
     if (*line)
-        tran_words(line, ckt, which, foo, current, tstop);	/* uic, a schedule, infotimes */
+        tran_words(line, ckt, which, foo, current, tstop);	/* uic, a schedule, infotimes, infodevices */
     return (0);
 }
 

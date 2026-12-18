@@ -1,0 +1,213 @@
+regression test infodevices-card.cir, the word infodevices on the .tran card, and in the file of a run
+
+* The word infodevices=[name ...] of a transient with a list of
+* instants names the devices whose values the second plot of the run
+* has (doc/claude/specs/tran-infotimes.md, section 5.12;
+* infodevices.cir has the forms of the list on 'tran' lines). Here it
+* stands on .tran cards, where the reader of the deck comes first: it
+* leaves what stands behind the word as it is.
+*
+* The circuit: a pulse behind 1 kOhm on 10 pF and an inverter of two MOS
+* devices of level 54 in a subcircuit. The values that each instance has
+* in the plot: v1 2, vdd 2, r1 2, c1 2, cm 2, m.x1.m1 55, m.x1.m2 55:
+* 120 together.
+*
+* The deck has two .tran cards. 'run' makes the card that stands last
+* first.
+*
+*   cards   'run': the plot that the variable names is the one of the
+*           card that ran last, with three rows and the 112 values of
+*           r1 and of the two devices of x1; the second plot before it
+*           is the one of the other card, with two rows and the 4
+*           values of c1 and r1. Each card has its own list
+*   again   'run' once more: the same
+*   reset   'reset' and 'run': the same; the cards are read again
+*   star    infodevices-card-a.sp, whose card has no such word, and
+*           infodevices-card-b.sp, whose card has infodevices=[*], each
+*           run into a file ('run <file>'): the two files are the same
+*           byte for byte but for the line of the day
+*   file    infodevices-card-c.sp, whose card has
+*           infodevices=[r1 m.x1.m1], and infodevices-card-a.sp, each
+*           run into a file that is written in letters: the second plot
+*           of the first has 57 values of devices, under the names and
+*           in the order that the file of the other has them in, and
+*           fewer vectors than that one; the two plots of the file have
+*           as many lines of vectors and of values as their headers
+*           say; three rows
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has a word that the filter
+* of the driver drops a line for.
+
+.options noinit
+
+v1 in 0 pulse(0 1.8 5n 1n 1n 20n 60n)
+vdd vdd 0 1.8
+r1 in out 1k
+c1 out 0 10p
+x1 in mo vdd inv
+cm mo 0 5f
+
+.subckt inv a y vdd
+m1 y a 0 0 nch w=1u l=0.18u
+m2 y a vdd vdd pch w=2u l=0.18u
+.ends
+
+.model nch nmos level=54 version=4.8.2
+.model pch pmos level=54 version=4.8.2
+
+.tran 1n 100n infotimes=[10n 25n 80n] infodevices=[r1 m.x1.*]
+.tran 1n 100n infodevices=[c1, R1] infotimes=[10n 25n]
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let na = -1
+let nb = -1
+let rows = -1
+let rowsb = -1
+let nv1 = -1
+let nv2 = -1
+let np1 = -1
+let np2 = -1
+let lv = -2
+let lw = -3
+let nva = -4
+set k0 = "none"
+set k1 = "void"
+
+* --- cards, again, reset
+foreach k 1 2 3
+  if $k eq 1
+    set what = cards
+  end
+  if $k eq 2
+    set what = again
+  end
+  if $k eq 3
+    set what = reset
+    reset
+  end
+  run
+  set named = 5
+  strcmp named "$curplotname" "Transient Analysis"
+  if $?infotimes_plot
+    setplot $infotimes_plot
+    let const.rows = -1
+    let const.rows = length(v(out))
+    set filetype = ascii
+    write infodevices-card-s.raw
+    set c1 = "`grep -c -e '@r1.' -e '@m.x1.m..' infodevices-card-s.raw`"
+    set c2 = "`grep -c '@' infodevices-card-s.raw`"
+    let const.na = -1
+    let const.na = $c1 + 1000 * $c2
+    setplot previous
+    setplot previous
+    set other = 5
+    strcmp other "$curplotname" "Infotimes Snapshot"
+    let const.rowsb = -1
+    let const.rowsb = length(v(out))
+    write infodevices-card-s.raw
+    set filetype = binary
+    set c1 = "`grep -c -e '@r1.' -e '@c1.' infodevices-card-s.raw`"
+    set c2 = "`grep -c '@' infodevices-card-s.raw`"
+    let const.nb = -1
+    let const.nb = $c1 + 1000 * $c2
+    if not ($named eq 0 and $other eq 0 and const.rows eq 3 and const.na eq 112112 and const.rowsb eq 2 and const.nb eq 4004)
+      echo "ERROR: $what: the plot of the variable has $&const.rows rows and, counted once for those of r1 and of the devices of x1 and a thousand fold for all, $&const.na values of devices; the second plot before it $&const.rowsb rows and, with those of c1 and r1 once, $&const.nb: expected 3 and 112112, 2 and 4004, and the plot in use behind 'run' one of a run"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $what: each card has the values of the devices that its own list names"
+    end
+    setplot $infotimes_plot
+  else
+    echo "ERROR: $what: 'run' leaves no variable that names a second plot"
+    let const.fails = const.fails + 1
+  end
+end
+
+* --- star
+set filetype = binary
+source infodevices-card-a.sp
+run infodevices-card-a.raw
+source infodevices-card-b.sp
+run infodevices-card-b.raw
+set c1 = "`grep -a -i -v '^date:' infodevices-card-a.raw | cksum | cut -d' ' -f1`"
+set c2 = "`grep -a -i -v '^date:' infodevices-card-b.raw | cksum | cut -d' ' -f1`"
+set c3 = "`grep -a -i -c '^plotname: infotimes snapshot' infodevices-card-b.raw`"
+set same = 1
+strcmp same "$c1" "$c2"
+let const.na = -1
+let const.na = $c3
+if not ($same eq 0 and const.na eq 1)
+  echo "ERROR: star: the file of the card with [*] differs from the file of the card without the word beyond the line of the day, or has $&const.na second plots, expected 1"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: star: the file of a card with [*] is the file of the card without the word, byte for byte"
+end
+
+* --- file
+set filetype = ascii
+source infodevices-card-a.sp
+run infodevices-card-a.raw
+source infodevices-card-c.sp
+run infodevices-card-c.raw
+set filetype = binary
+set k0 = "`grep -e '@r1.' -e '@m.x1.m1.' infodevices-card-a.raw | cut -f3 | cksum | cut -d' ' -f1`"
+set k1 = "`grep '@' infodevices-card-c.raw | cut -f3 | cksum | cut -d' ' -f1`"
+set c1 = "`grep -c '@' infodevices-card-c.raw`"
+set c2 = "`grep -i '^no. variables:' infodevices-card-c.raw | head -1 | tr -d -c '0-9'`"
+set c3 = "`grep -i '^no. variables:' infodevices-card-c.raw | tail -1 | tr -d -c '0-9'`"
+set c4 = "`grep -i '^no. points:' infodevices-card-c.raw | head -1 | tr -d -c '0-9'`"
+set c5 = "`grep -i '^no. points:' infodevices-card-c.raw | tail -1 | tr -d -c '0-9'`"
+set c6 = "`cut -s -f4 infodevices-card-c.raw | grep -c .`"
+set c7 = "`cut -s -f2- infodevices-card-c.raw | grep -c .`"
+set c8 = "`grep -i '^no. variables:' infodevices-card-a.raw | tail -1 | tr -d -c '0-9'`"
+set c9 = "`grep -i -c '^plotname:' infodevices-card-c.raw`"
+let const.na = -1
+let const.na = $c1
+let const.nv1 = -1
+let const.nv1 = $c2
+let const.nv2 = -1
+let const.nv2 = $c3
+let const.np1 = -1
+let const.np1 = $c4
+let const.np2 = -1
+let const.np2 = $c5
+let const.lv = -2
+let const.lv = $c6
+let const.lw = -3
+let const.lw = $c7 - $c6
+let const.nva = -4
+let const.nva = $c8
+let const.nb = -1
+let const.nb = $c9
+set same = 1
+strcmp same "$k0" "$k1"
+if not (const.nb eq 2 and const.na eq 57 and $same eq 0 and const.nv2 eq const.nva - 63 and const.nv2 > 57)
+  echo "ERROR: file: the file has $&const.nb plots, expected 2; the second has $&const.na values of devices among $&const.nv2 vectors, expected the 57 of r1 and m.x1.m1 under the names and in the order of the file of the card without the word, which has $&const.nva vectors, 63 more"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: file: the second plot of the file has the values of the named devices, in the order of the file of the card without the word"
+end
+if not (const.np2 eq 3 and const.np1 > 100 and const.lv eq const.nv1 + const.nv2 and const.lw eq const.nv1 * const.np1 + const.nv2 * const.np2)
+  echo "ERROR: file: the headers say $&const.nv1 vectors in $&const.np1 rows and $&const.nv2 in $&const.np2; the file has $&const.lv lines of vectors and $&const.lw of values: expected 3 rows in the second plot, the sum of the vectors, and the sum of vectors by rows"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: file: the headers of both plots have the counts of what is written"
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

@@ -42,6 +42,22 @@
 ## tran-infotimes-askquit.cli that 'quit' in a session with 'askquit'
 ## does not ask for the second plot. The rows and the values of the plot
 ## are in tests/regression/infotimes, infotimes-plot*.cir.
+## tran-infodevices-raw.cli is the rawfile of a card that names one
+## device, infodevices=[r1] (capability.tran-infodevices in format.cli):
+## the second plot has the values of that device alone, and its header
+## the counts of what is written. The three tran-infodevices-case-*.cli
+## hold that a name is held against the circuit by the rule of the case
+## mode: one deck under fold, preserve and distinguish.
+## tran-infodevices-case-typed.cli sends such a line to 'ngspice -p' in
+## capitals: a line that is typed has not passed the reader of the deck,
+## which makes the lines of a deck lower case without a case mode.
+## tran-infodevices-codemodel.cli holds that a code model which has no
+## value in the plot can be named, and gets no warning; only in a build
+## with XSPICE. tran-infotimes-guard.cli and
+## tran-infotimes-guard-raw.cli hold the one warning for a second plot
+## that is estimated above 256 MB, in memory and for a run into a file,
+## with its numbers, and that a plot below that gets none; their circuit,
+## a chain of 500 inverters, is tran-infotimes-guard.inc.
 ##
 ## limit-words.cli holds the two lines limit.command-words and
 ## limit.tran-words against a run: 'ac' with as many words as the first
@@ -65,7 +81,17 @@ TESTS = format.cli twelve.cli other-options.cli \
 	tran-temp-said.cli tran-temp-option.cli \
 	tran-infotimes-raw.cli tran-infotimes-quiet.cli \
 	tran-infotimes-askquit.cli \
+	tran-infodevices-raw.cli \
+	tran-infodevices-case-fold.cli tran-infodevices-case-preserve.cli \
+	tran-infodevices-case-distinguish.cli \
+	tran-infodevices-case-typed.cli \
+	tran-infotimes-guard.cli tran-infotimes-guard-raw.cli \
 	limit-words.cli tran-cards-raw.cli
+
+# A circuit with a code model: the model is loaded from the build tree.
+if XSPICE_WANTED
+TESTS += tran-infodevices-codemodel.cli
+endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_cli.sh $(top_builddir)/src/ngspice
 
@@ -79,13 +105,19 @@ EXTRA_DIST = \
 	tran-temp-said.cmd tran-temp-option.cmd \
 	tran-infotimes-raw.cir tran-infotimes-quiet.cir \
 	tran-infotimes-quiet.cmd tran-infotimes-askquit.cmd \
+	tran-infodevices-raw.cir tran-infodevices-case.cir \
+	tran-infodevices-case-typed.cmd \
+	tran-infodevices-codemodel.cli tran-infodevices-codemodel.cir \
+	tran-infotimes-guard.cir tran-infotimes-guard-raw.cir \
+	tran-infotimes-guard.inc \
 	limit-words.cmd tran-cards-raw.cir
 
 # what a failing run leaves behind, and the log of the MOS model of
 # level 10 in tran-infotimes-quiet.cir
 CLEANFILES = *.stdout *.stderr *.both *.out2 *.err2 *.seq *.status \
 	tran-infotimes-raw.raw tran-infotimes-askquit.raw b4soiv1check.log \
-	tran-cards-raw.raw
+	tran-cards-raw.raw tran-infodevices-raw.raw \
+	tran-infotimes-guard-raw.raw
 
 clean-local:
 	rm -rf *.home *.scripts

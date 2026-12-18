@@ -17,16 +17,22 @@ Author: 1985 Thomas L. Quarles
 extern SPICEanalysis *analInfo[];
 
 /* A job, with what it holds beside itself: a transient analysis has the
- * pairs of its schedule of the temperature, the times of infotimes, and
- * the handle of the second plot of a run that was not ended (a run that
- * was stopped and never gone on with). */
+ * pairs of its schedule of the temperature, the times of infotimes, the
+ * names of infodevices, and the handle of the second plot of a run that
+ * was not ended (a run that was stopped and never gone on with). */
 static void
 job_free(JOB *job)
 {
     if (analInfo[job->JOBtype]->an_func == DCtran) {
-        tfree(((TRANan *) job)->TRANtempVec);
-        tfree(((TRANan *) job)->TRANinfoTimes);
-        OUTinfoFree(&((TRANan *) job)->TRANinfoPlot);
+        TRANan *tran = (TRANan *) job;
+        int i;
+
+        tfree(tran->TRANtempVec);
+        tfree(tran->TRANinfoTimes);
+        for (i = 0; i < tran->TRANinfoDevCount; i++)
+            tfree(tran->TRANinfoDevs[i]);
+        tfree(tran->TRANinfoDevs);
+        OUTinfoFree(&tran->TRANinfoPlot);
     }
     FREE(job);
 }

@@ -1,0 +1,7 @@
+# The driver deletes each path before the run. The second is its own
+# capture of the standard error of the run, which the run writes anew.
+absent tran-infodevices-refused-alone.raw
+
+# The reason, in the words of doc/claude/specs/tran-infotimes.md, on a
+# line of its own.
+grep tran-infodevices-refused-alone.stderr ^infodevices without infotimes: infotimes=\[t1 t2 \.\.\.\] has the times at which the values of the devices are kept$

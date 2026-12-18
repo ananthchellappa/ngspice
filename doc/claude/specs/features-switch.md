@@ -35,7 +35,7 @@ answers at once and without a deck:
     ngspice --features
 
 prints one fact on a line of the standard output, `key=value`, and returns 0.
-302 lines in the build named above, in 10 to 15 ms (section 8).
+303 lines in the build named above, in 10 to 15 ms (section 8).
 
 ## 2. What the run does and does not do
 
@@ -85,7 +85,7 @@ and takes a first line that is not `format=<n>` for "no switch".
 | `version` | the number that `ngspice -v` reports for this fork: `55` for `ngspice-55` |
 | `build.date` | the date of the build, as the banner has it behind `Creation Date:`; empty in a build that has none |
 | `feature.<name>` | `1` when it is compiled in, `0` when not. The names, always all seven, in this order: `klu`, `osdi`, `xspice`, `cider`, `openmp`, `predictor`, `pss` |
-| `capability.<name>` | a number, for something the fork adds; it goes up when what a program relies on changes. The names: `pipe-server`, `savedeck`, `probe`, `casemode`, `accuracy`, `runlog`, `features`, `stb`, `safereset`, `opvmax`, `rebin`, `defas`, `tran-temp`, `tran-infotimes` |
+| `capability.<name>` | a number, for something the fork adds; it goes up when what a program relies on changes. The names: `pipe-server`, `savedeck`, `probe`, `casemode`, `accuracy`, `runlog`, `features`, `stb`, `safereset`, `opvmax`, `rebin`, `defas`, `tran-temp`, `tran-infotimes`, `tran-infodevices` |
 | `limit.<name>` | a bound that a program which writes for this executable has to keep: a number, or `none` where there is no bound. The names: `command-words`, `tran-words` (section 4.5) |
 | `option.<name>.type` | `real`, `integer`, `flag` or `word` |
 | `option.<name>.words` | for the type `word` only: the words the option takes, with commas between them |
@@ -123,6 +123,7 @@ OSDI XSPICE CIDER OpenMP`) and are printed from the same table,
 | `defas` | `.options defas` sets the default source area of the MOS devices; an executable without the line stores it as the default drain area (issue `0106`) | |
 | `tran-temp` | a schedule of the temperature on a transient analysis, `param=temp param_vec=[...]` on the `.tran` card and the `tran` command, and `option temp` in a transient that is stopped (`doc/claude/specs/tran-temperature.md`); an executable without the line refuses the card, with or without `uic` (`Undefined parameter [temp]`), and the `tran` command (`unknown parameter on .tran`); only a `tran` command that has the words behind `uic` it runs, at one temperature and without a message | |
 | `tran-infotimes` | a list of times on a transient analysis, `infotimes=[...]` on the `.tran` card and the `tran` command, at each of which the run has a time point and keeps the values of the circuit and of its devices as a row of a second plot, `Infotimes Snapshot`: in memory, where the variable `infotimes_plot` names it, and in the rawfile, directly behind the plot of the transient (`doc/claude/specs/tran-infotimes.md`, section 5); an executable without the line makes no such plot: it refuses the word (`unknown parameter on .tran`), or takes it and keeps no values | |
+| `tran-infodevices` | the word `infodevices=[name ...]` beside such a list, which names the devices whose values the second plot has, by their names or by patterns with `*` and `?`; the plot keeps its scale and every node, and a list of `*` is the plot without the word (`doc/claude/specs/tran-infotimes.md`, section 5.12). With it came a warning for a plot that is estimated above 256 MB and a line of the run log, `Run: infotimes ...` (sections 5.9 and 5.13 there); an executable without the line refuses a line that has the word | |
 
 Each number stands once, in `features.h`. The seven variables are set from
 the same macros, so a variable and its line cannot differ. A line can be
@@ -130,7 +131,8 @@ added without a new format number: `defas` was, for a program that has to
 know whether it can leave `defas` to the executable, `tran-temp`, for
 one that has to know whether it can write a schedule on the card, and
 `tran-infotimes`, for one that has to know whether the word on the card
-gives it the plot.
+gives it the plot, and `tran-infodevices`, for one that has to know
+whether it can name the devices of that plot.
 
 A number goes up when what a program relies on changes. `accuracy` is 2:
 it was 1 for the option alone, and went up with the variable
@@ -323,6 +325,7 @@ capability.rebin=1
 capability.defas=1
 capability.tran-temp=1
 capability.tran-infotimes=1
+capability.tran-infodevices=1
 limit.command-words=1000
 limit.tran-words=none
 option.maxopalter.type=integer
@@ -401,7 +404,7 @@ this directory, and its header describes them.
 
 | test | what it holds |
 | --- | --- |
-| `format` | the first line; every line by one expression that is the grammar of sections 3 and 4; plain ASCII; no key twice; nothing on the standard error; the order of the groups and of the lines of an option; the seven features, the fourteen capabilities and the two limits by name; the analyses; four devices |
+| `format` | the first line; every line by one expression that is the grammar of sections 3 and 4; plain ASCII; no key twice; nothing on the standard error; the order of the groups and of the lines of an option; the seven features, the fifteen capabilities and the two limits by name; the analyses; four devices |
 | `twelve` | type, unit or its absence, default and description of `reltol`, `abstol`, `vntol`, `chgtol`, `trtol`, `gmin`, `method`, `maxord`, `itl1`, `itl4`, `gminsteps`, `srcsteps`; the words of `method` |
 | `other-options` | `accuracy` with its words and `moderate`; the empty default of `cshunt` and `rshunt`; the rules of `itl1`, `itl2`, `itl4`, `trtol`, `maxord`, `reltol`, `method` and `accuracy`; no rule for the options that run as set; no line for `itl3`, `itl5`, `acct`; the options of KLU; at least 47 options |
 | `agree-option` | section 5: every value of the option listing after an operating point against `option.<name>.default`, and the number of lines of the listing, so that a line that is added there has to be added to the test |

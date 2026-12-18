@@ -1,0 +1,13 @@
+* tran-infodevices-raw.cir: a pulse on a resistor and a capacitor, with a list of three instants and the name of one device on the card
+.options noinit
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+.tran 1n 100n infotimes=[10n 25n 80n] infodevices=[r1]
+* the control section sets the number of threads and the form of the
+* file, and runs nothing
+.control
+set num_threads=1
+set filetype=ascii
+.endc
+.end

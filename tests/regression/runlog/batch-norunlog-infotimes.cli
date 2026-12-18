@@ -1,0 +1,10 @@
+# With the log off a transient with a list of times prints no line of
+# it, as no analysis does: 'ngspice -b -D norunlog'.
+# doc/claude/specs/run-log.md, doc/claude/specs/tran-infotimes.md
+args -b -D norunlog
+deck rc-infotimes-card.cir
+
+out has ^No\. of Data Rows : [0-9]
+out lacks ^Run:
+out lacks infotimes
+err lacks infotimes

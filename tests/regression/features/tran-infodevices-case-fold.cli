@@ -1,0 +1,16 @@
+# A name of infodevices is held against the names of the circuit by the
+# rule of the case mode, as every name that a deck writes is.
+#
+# tran-infodevices-case.cir has a resistor R1 and a capacitor C1, and
+# two 'tran' lines that name them, the first as r1 and C?, the second as
+# R1 and c1. Without a case mode the deck is read in small letters, and
+# a name on a 'tran' line is taken in small letters too: both lines name
+# both devices. The line of the run log of each says so, eight vectors
+# with the values of two devices, and no line gets a warning.
+# doc/claude/specs/tran-infotimes.md, section 5.12
+args -b
+deck tran-infodevices-case.cir
+
+out count 2 2 ^Run: infotimes 2 of 2 times, vectors 8, devices 2, plot info[1-9][0-9]*$
+out count 2 2 ^Run: infotimes
+err lacks infodevices

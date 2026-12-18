@@ -1,0 +1,188 @@
+regression test infodevices-brackets.cir, a name of infodevices that has square brackets names its instance
+
+* The word infodevices=[name ...] of a transient with a list of
+* instants names the devices whose values the second plot of the run
+* has (doc/claude/specs/tran-infotimes.md, section 5.12;
+* infodevices.cir has the forms of the list). The square brackets
+* around the list are read as blanks. An instance can have brackets in
+* its name: a schematic editor names the instances of an array r1[0],
+* r1[1]. Such a name is written as it is, and the brackets inside it
+* belong to it.
+*
+* The circuit has a resistor r1 and beside it r1[1] and r1[0], a
+* capacitor c1 and beside it c[1] and c[0], and an instance x1[0] of a
+* subcircuit with one resistor, r.x1[0].r9. Each of the eight devices
+* has two values in the plot: 16 together.
+*
+* Every line has the list 10 ns. The plot is written with 'write', and
+* its vectors are counted in the file: a line of it with an @ names a
+* value of a device. In the expressions of grep a dot stands where the
+* name has a bracket.
+*
+*   plain    the line without the word: 16 values
+*   names    infodevices=[r1[0] r.x1[0].r9]: the 4 values of these two,
+*            and none of r1, which has the name of the first without
+*            its brackets
+*   bare     infodevices=r1[0],c[1] in front of the list of instants,
+*            without brackets around either list: the 4 values of the
+*            two
+*   exact    infodevices=[r1]: the 2 values of r1, and none of r1[0]
+*            and r1[1]
+*   pattern  infodevices=[r1[*] c[?]]: the 8 values of r1[0], r1[1],
+*            c[0] and c[1]; a bracket is a character as any other to
+*            a pattern
+*   front    infodevices=[c[0]] infotimes=[10n]: the 2 values of c[0];
+*            the brackets of the list behind the names are read as
+*            blanks as before
+*   card     infodevices-brackets.sp, the same circuit with the card
+*            .tran 1n 100n infotimes=[10n] infodevices=[r1[0] r.x1[0].r9]:
+*            the 4 values of 'names'
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has a word that the filter
+* of the driver drops a line for.
+
+.options noinit
+
+v1 in 0 pulse(0 1.8 5n 1n 1n 20n 60n)
+r1 in out 1k
+r1[1] in o1 1k
+r1[0] in o0 2k
+c1 out 0 10p
+c[1] o1 0 10p
+c[0] o0 0 10p
+x1[0] o0 inv
+
+.subckt inv a
+r9 a 0 10k
+.ends
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let na = -1
+let n1 = -2
+let n3 = -9
+let rows = -1
+
+* --- plain
+tran 1n 100n infotimes=[10n]
+if $?infotimes_plot
+  setplot $infotimes_plot
+  set filetype = ascii
+  write infodevices-brackets-s.raw
+  set filetype = binary
+  set c1 = "`grep -c '@' infodevices-brackets-s.raw`"
+  let const.na = -1
+  let const.na = $c1
+  if not (const.na eq 16)
+    echo "ERROR: plain: the plot has $&const.na values of devices, expected 16"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: plain: the plot has the 16 values of every device"
+  end
+else
+  echo "ERROR: plain: the line with the list leaves no variable that names a second plot"
+  let const.fails = const.fails + 1
+end
+
+* --- names, bare, exact, pattern, front, card
+set what = void
+foreach k 1 2 3 4 5 6
+  set before = "$curplot"
+  let const.n3 = -9
+  if $k eq 1
+    set what = names
+    tran 1n 100n infotimes=[10n] infodevices=[r1[0] r.x1[0].r9]
+    let const.n3 = 4
+  end
+  if $k eq 2
+    set what = bare
+    tran 1n 100n infodevices=r1[0],c[1] infotimes=10n
+    let const.n3 = 4
+  end
+  if $k eq 3
+    set what = exact
+    tran 1n 100n infotimes=[10n] infodevices=[r1]
+    let const.n3 = 2
+  end
+  if $k eq 4
+    set what = pattern
+    tran 1n 100n infotimes=[10n] infodevices=[r1[*] c[?]]
+    let const.n3 = 8
+  end
+  if $k eq 5
+    set what = front
+    tran 1n 100n infodevices=[c[0]] infotimes=[10n]
+    let const.n3 = 2
+  end
+  if $k eq 6
+    set what = card
+    source infodevices-brackets.sp
+    run
+    let const.n3 = 4
+  end
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $what: the line left no plot"
+    let const.fails = const.fails + 1
+  else
+    if $?infotimes_plot
+      setplot $infotimes_plot
+      let const.rows = -1
+      let const.rows = length(v(out))
+      set filetype = ascii
+      write infodevices-brackets-s.raw
+      set filetype = binary
+      set c1 = "`grep -c '@' infodevices-brackets-s.raw`"
+      set c2 = "0"
+      if $k eq 1
+        set c2 = "`grep -c -e '@r1.0.' -e '@r.x1.0..r9.' infodevices-brackets-s.raw`"
+      end
+      if $k eq 2
+        set c2 = "`grep -c -e '@r1.0.' -e '@c.1.' infodevices-brackets-s.raw`"
+      end
+      if $k eq 3
+        set c2 = "`grep -c -e '@r1.i.' -e '@r1.p.' infodevices-brackets-s.raw`"
+      end
+      if $k eq 4
+        set c2 = "`grep -c -e '@r1.0.' -e '@r1.1.' -e '@c.0.' -e '@c.1.' infodevices-brackets-s.raw`"
+      end
+      if $k eq 5
+        set c2 = "`grep -c -e '@c.0.' infodevices-brackets-s.raw`"
+      end
+      if $k eq 6
+        set c2 = "`grep -c -e '@r1.0.' -e '@r.x1.0..r9.' infodevices-brackets-s.raw`"
+      end
+      let const.na = -1
+      let const.na = $c1
+      let const.n1 = -2
+      let const.n1 = $c2
+      if not (const.na eq const.n3 and const.n1 eq const.n3 and const.rows eq 1)
+        echo "ERROR: $what: the plot has $&const.na values of devices, $&const.n1 of them of the instances that the entries name, in $&const.rows rows: expected $&const.n3, $&const.n3 and one row"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $what: the plot has the $&const.n3 values of the instances that the entries name, and of no other"
+      end
+    else
+      echo "ERROR: $what: the line leaves no variable that names a second plot"
+      let const.fails = const.fails + 1
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

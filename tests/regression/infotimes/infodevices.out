@@ -1,0 +1,41 @@
+ASCII raw file "infodevices-0.raw"
+INFO: plain: the plot has the 156 values of every device
+INFO: star: the plot of [*] is the plot of the line without the word, byte for byte
+ASCII raw file "infodevices-s.raw"
+INFO: names: the plot has the values of r1 and of m.x1.m1 and of no other device
+INFO: names: every node and branch is there
+INFO: names: three rows with the numbers of 'plain', bit for bit
+ASCII raw file "infodevices-s.raw"
+INFO: caps: the plot has the values of r1 and of m.x1.m1 and of no other device
+INFO: caps: every node and branch is there
+ASCII raw file "infodevices-s.raw"
+INFO: front: the plot has the values of r1 and of m.x1.m1 and of no other device
+INFO: front: every node and branch is there
+ASCII raw file "infodevices-s.raw"
+INFO: comma: the plot has the values of r1 and of m.x1.m1 and of no other device
+INFO: comma: every node and branch is there
+ASCII raw file "infodevices-s.raw"
+INFO: uic: the plot has the values of r1 and of m.x1.m1 and of no other device
+INFO: uic: every node and branch is there
+ASCII raw file "infodevices-s.raw"
+INFO: twice: the plot has the values of r1 and of m.x1.m1 and of no other device
+INFO: twice: every node and branch is there
+ASCII raw file "infodevices-s.raw"
+INFO: mx: the plot has the 110 values of the instances that the entries name
+ASCII raw file "infodevices-s.raw"
+INFO: rq: the plot has the 8 values of the instances that the entries name
+INFO: rq: ? is one character
+ASCII raw file "infodevices-s.raw"
+INFO: one: the plot has the 89 values of the instances that the entries name
+ASCII raw file "infodevices-s.raw"
+INFO: mix: the plot has the 150 values of the instances that the entries name
+INFO: mix: an instance that several entries name is there once, and one that none names is not
+ASCII raw file "infodevices-s.raw"
+INFO: deep: the plot has the 2 values of the instances that the entries name
+ASCII raw file "infodevices-s.raw"
+INFO: wide: the plot has the 4 values of the instances that the entries name
+ASCII raw file "infodevices-s.raw"
+INFO: none: entries that name nothing leave the scale and every node and branch, in three rows
+ASCII raw file "infodevices-s.raw"
+INFO: gone: a line without the word has the values of every device again
+INFO: success

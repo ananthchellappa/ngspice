@@ -1,0 +1,22 @@
+* the word infodevices on a .tran card that has no list of times
+*
+* A transient with a list of times, infotimes=[...], keeps the values of
+* the devices at those times, and the word infodevices=[name ...] names
+* the devices whose values are kept (doc/claude/specs/tran-infotimes.md,
+* section 5.12). Without a list of times on the same card there is nothing
+* that the names could be for: the card is refused with that reason and
+* the analysis is not run.
+*
+* Asserted: status 1; on the standard error the reason, "infodevices without infotimes"
+* (tran-infodevices-refused-alone.files reads the capture of the
+* driver); and no rawfile, which a transient that ran would have
+* written (tran-infodevices-refused-alone.invoke asks for one with -r).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+.tran 1n 100n infodevices=[r1]
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

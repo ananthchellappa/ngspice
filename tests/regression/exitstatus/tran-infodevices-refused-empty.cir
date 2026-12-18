@@ -1,0 +1,20 @@
+* the word infodevices with brackets and no name in them, on the .tran card
+*
+* As tran-infodevices-refused-alone.cir, for a card whose list of
+* devices is empty. A list with no name does not mean every device, and
+* not none either: the card is refused, as a list of times with no value
+* is (tran-infotimes-refused-empty.cir).
+*
+* Asserted: status 1; on the standard error the reason, "infodevices has no names"
+* (tran-infodevices-refused-empty.files reads the capture of the
+* driver); and no rawfile, which a transient that ran would have
+* written (tran-infodevices-refused-empty.invoke asks for one with -r).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+.tran 1n 100n infotimes=[10n 25n] infodevices=[]
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

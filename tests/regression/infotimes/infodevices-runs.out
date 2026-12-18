@@ -1,0 +1,14 @@
+ASCII raw file "infodevices-runs-s.raw"
+INFO: klu: three rows with the values of the two named devices, each with the numbers of the row of the run
+ASCII raw file "infodevices-runs-s.raw"
+INFO: sparse: three rows with the values of the two named devices, each with the numbers of the row of the run
+ASCII raw file "infodevices-runs-s.raw"
+ASCII raw file "infodevices-runs-s.raw"
+INFO: second: a second line has its own list, and the plot of the line before it stays as it was
+ASCII raw file "infodevices-runs-s.raw"
+ASCII raw file "infodevices-runs-s.raw"
+INFO: stop: stopped behind 30 ns, the plot has two rows with the values of the two named devices
+INFO: stop: 'resume' goes on with the list: four rows in the same plot, each with the numbers of the row of the run
+ASCII raw file "infodevices-runs-s.raw"
+INFO: temp: beside a schedule, three rows with the values of the two named devices
+INFO: success

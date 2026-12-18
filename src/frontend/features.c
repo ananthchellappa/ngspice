@@ -108,6 +108,7 @@ static const struct {
     { "defas",          CAPABILITY_DEFAS },
     { "tran-temp",      CAPABILITY_TRAN_TEMP },
     { "tran-infotimes", CAPABILITY_TRAN_INFOTIMES },
+    { "tran-infodevices", CAPABILITY_TRAN_INFODEVICES },
 };
 
 

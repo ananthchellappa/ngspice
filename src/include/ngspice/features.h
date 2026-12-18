@@ -37,6 +37,9 @@
 #define CAPABILITY_TRAN_TEMP    1   /* .tran ... param=temp param_vec=[...] */
 #define CAPABILITY_TRAN_INFOTIMES 1 /* .tran ... infotimes=[...]: the plot
                                        "Infotimes Snapshot" of the run */
+#define CAPABILITY_TRAN_INFODEVICES 1 /* ... infodevices=[...] beside it:
+                                         the devices whose values that
+                                         plot has */
 
 /* What the executable was built with. The table ends with a name of NULL. */
 struct build_feature {

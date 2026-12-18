@@ -1,0 +1,47 @@
+* run log: an RC stage, transients with a list of times whose second plot is destroyed while the run is stopped
+*
+* The deck of batch-gone-infotimes.cli. Two transients by command, each
+* with the list 1, 2 and 4 ns and two devices named:
+*   the first is stopped behind 4.5 ns, where it has reached every time
+*   of its list; its second plot is destroyed; it is resumed to its end
+*   and begins no other plot;
+*   the second is stopped behind 1.5 ns, where it has reached one time;
+*   its second plot is destroyed; it is resumed and stopped again behind
+*   1.7 ns, before the next time; and resumed to its end, with a new
+*   plot for the two times that were left.
+* doc/claude/specs/run-log.md, doc/claude/specs/tran-infotimes.md
+v1 in 0 pulse(0 1 0 1n 1n 10n 20n)
+r1 in out 1k
+c1 out 0 1p
+.control
+set num_threads=1
+stop when time > 4.5n
+tran 0.1n 5n infotimes=[1n 2n 4n] infodevices=[c1 r1]
+destroy $infotimes_plot
+delete all
+resume
+if $?infotimes_plot
+  echo "ERROR: first: the run that went on without its plot leaves a variable that names one"
+else
+  echo "INFO: first: the run that went on has no second plot"
+end
+stop when time > 1.5n
+tran 0.1n 5n infotimes=[1n 2n 4n] infodevices=[c1 r1]
+destroy $infotimes_plot
+delete all
+stop when time > 1.7n
+resume
+if $?infotimes_plot
+  echo "ERROR: second: the run that was stopped again before its next time leaves a variable that names a second plot"
+else
+  echo "INFO: second: the run that was stopped again has no second plot"
+end
+delete all
+resume
+if $?infotimes_plot
+  echo "INFO: second: the run that went on to its end has a new plot"
+else
+  echo "ERROR: second: the run that went on to its end leaves no variable that names a second plot"
+end
+.endc
+.end

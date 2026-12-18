@@ -1,0 +1,15 @@
+# The driver deletes the path before the run: it is its own capture of the
+# standard error of the run, which the run writes anew.
+#
+# The reasons of the ten lines, in the words of
+# doc/claude/specs/tran-infotimes.md. A reason ends its line: the '$' holds
+# that nothing stands behind it. Which line has which reason, and that it
+# has no second one, is held by tran-infodevices-refused-line.err, the
+# whole of the standard error.
+grep tran-infodevices-refused-line.stderr infodevices without infotimes: infotimes=\[t1 t2 \.\.\.\] has the times at which the values of the devices are kept$
+grep tran-infodevices-refused-line.stderr infodevices has no names: it takes the names of the devices whose values are kept$
+grep tran-infodevices-refused-line.stderr infodevices has an empty value between two commas: value 2$
+# which reason, where several apply
+grep tran-infodevices-refused-line.stderr infotimes has no values: it takes the times at which the values of the devices are kept$
+grep tran-infodevices-refused-line.stderr param=temp needs param_vec
+grep tran-infodevices-refused-line.stderr infotimes has a value that is no number: 4k7, value 2$

@@ -71,6 +71,18 @@ TRANsetParm(CKTcircuit *ckt, JOB *anal, int which, IFvalue *value)
         job->TRANinfoTimes = value->v.vec.rVec;
         job->TRANinfoCount = value->v.numValue;
         break;
+    case TRAN_INFODEVICES: {
+        /* The names of infodevices=[...], as the reader of the card has
+           read them (dot_tran()). The job keeps them and their vector. */
+        int i;
+
+        for (i = 0; i < job->TRANinfoDevCount; i++)
+            tfree(job->TRANinfoDevs[i]);
+        tfree(job->TRANinfoDevs);
+        job->TRANinfoDevs = value->v.vec.sVec;
+        job->TRANinfoDevCount = value->v.numValue;
+        break;
+    }
 
     default:
         return(E_BADPARM);
@@ -91,6 +103,8 @@ static IFparm TRANparms[] = {
       "step of a schedule that follows the line between its pairs" },
     { "infotimes",  TRAN_INFOTIMES, IF_SET|IF_REALVEC,
       "times at which the values of the devices are kept" },
+    { "infodevices", TRAN_INFODEVICES, IF_SET|IF_STRINGVEC,
+      "names of the devices whose values are kept at these times" },
 };
 
 SPICEanalysis TRANinfo  = {

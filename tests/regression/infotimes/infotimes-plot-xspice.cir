@@ -15,6 +15,14 @@ regression test infotimes-plot-xspice.cir, the second plot of a run with a list 
 *           numbers of the row of the run for out, for q behind the
 *           bridges and for g behind the gain; every vector that is
 *           looked at has four rows
+*   named   the same list with infodevices=[again adac r1] (section 5.12
+*           there): a code model can be named. Four rows; the nodes
+*           are there; the resistor that is named beside the two has
+*           its value in four rows, and the capacitor, which is not
+*           named, has none. (The code models of this circuit have no
+*           value of their own in the plot; that a name which names
+*           nothing would be told is in tests/regression/exitstatus,
+*           tran-infodevices-nomatch.cir.)
 *
 * tests/bin/spinit loads no code models, so the two that are needed are
 * loaded here from the build tree, before the circuit is parsed. The
@@ -111,6 +119,34 @@ if $?infotimes_plot
 else
   echo "ERROR: word: the line with the list leaves no variable infotimes_plot"
   let const.fails = const.fails + 1
+end
+
+* --- named. A value that is no vector of the plot is asked of its device
+* when it is read, and is one number
+set before = "$curplot"
+tran 1n 100n infotimes=[12.35n 16n 47n 80n] infodevices=[again adac r1]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: named: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  if $?infotimes_plot
+    setplot $infotimes_plot
+    let const.rowsn = -1
+    let const.rowsn = length(v(out)) + length(v(q)) + length(v(g)) + length(@r1[i]) + 100 * length(@c1[i])
+    let const.off = 1
+    let const.off = vecmax(abs(v(g) - const.ic)) + vecmax(abs(v(q) - const.ib))
+    if not (const.rowsn eq 116 and const.off eq 0)
+      echo "ERROR: named: three nodes and the value of r1 have, with the value of c1 a hundred fold, $&const.rowsn rows together, expected 116: four each, and for c1 the one number of a value that is no vector of the plot; g and q are $&const.off away from the plot of the line before together, expected no difference"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: named: code models can be named: four rows, the nodes, and the value of the resistor named beside them"
+    end
+  else
+    echo "ERROR: named: the line leaves no variable that names a second plot"
+    let const.fails = const.fails + 1
+  end
 end
 
 * success is the branch that is looked for, so a count that is missing fails

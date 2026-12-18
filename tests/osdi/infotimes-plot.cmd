@@ -20,6 +20,10 @@
 *     number of the row of the run at that time, bit for bit, and the
 *     output variables are 0.02 and 0.06.
 *
+* The instance can be named: with infodevices=[n1] on the same line
+* (section 5.12 there) the plot has the two output variables, in three rows
+* with the numbers of the plot before, and no value of the resistor.
+*
 * See transition-ramp.cmd for how this directory asserts.
 
 set prompt = ""
@@ -34,6 +38,8 @@ let rows = -1
 let rowsn = -1
 let hits = -1
 let off = 1
+let rowsd = -1
+let diff = 1
 let it = vector(4)
 let ia = vector(4)
 let ib = vector(4)
@@ -82,6 +88,29 @@ foreach k 0 1 2
 end
 if not (const.hits eq 3)
   echo "ERROR: $&const.hits of the 3 rows of the second plot have the numbers of a row of the run for a and for the two output variables, expected 3"
+  quit 1
+end
+
+* the instance is named. A value that is no vector of the plot is asked
+* of its device when it is read, and is one number
+set before = "$curplot"
+tran 1n 100n infotimes=[10n 25n 80n] infodevices=[n1]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: the transient with the name of the instance in infodevices left no plot"
+  quit 1
+end
+if $?infotimes_plot
+  setplot $infotimes_plot
+else
+  echo "ERROR: the transient with the name of the instance in infodevices leaves no variable infotimes_plot"
+  quit 1
+end
+let const.rowsd = length(time) + length(@n1[fv]) + length(@n1[nv]) + 100 * length(@r1[i])
+let const.diff = vecmax(abs(@n1[fv] - const.ib)) + vecmax(abs(@n1[nv] - const.ic)) + vecmax(abs(v(a) - const.ia))
+if not (const.rowsd eq 109 and const.diff eq 0)
+  echo "ERROR: with infodevices=[n1] the scale and the two output variables of n1 have, with a value of r1 a hundred fold, $&const.rowsd rows together, expected 109: three each, and for r1 the one number of a value that is no vector of the plot; the output variables and the node a are $&const.diff away from the plot without the word together, expected no difference"
   quit 1
 end
 
