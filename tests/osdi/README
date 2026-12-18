@@ -2736,3 +2736,73 @@ lost. Under valgrind the loader gives the detectors to the threads as
 well, because an evaluation takes 60 to 80 times as long there: a run
 that times a module and then leaves it on one thread was not had under it
 with this loader.
+
+The libraries built again with a later compiler
+-----------------------------------------------
+
+On 2026-12-17 the files of this directory were built again in another
+directory, with OpenVAF-Reloaded at 15aa8974 of the fork (sha256
+9b06129bbc8f989d9dee3e0b5a19d59d9d23c93e91ebde30f1aacd6f89ef182e,
+"OpenVAF-Reloaded 20260616-350-g15aa8974" for '--version'), and the
+tests were run against them. Nothing that is committed was changed.
+
+Of the 48 command lines above 47 build. That of quant_compact.osdi does
+not: the compiler has no lint 'hidden_state_operator' any more
+("invalid value ... for '--allow <LINT>'"). Without '-A' the file
+builds, with no warning, to 26984 bytes that are not those of the new
+quant_hs.osdi, and compact-passthrough.cmd passes with it. Six files
+come out with the bytes that are committed: negnoise_compact.osdi,
+pdep_inst.osdi, pkept_compact.osdi, sensapart_compact.osdi,
+tiepar_cur.osdi and tieres_cur.osdi. The three files of the release
+compiler (tiepar_up.osdi, tieres_up.osdi, coltemp_up.osdi) and the seven
+that are patched (quant_short.osdi and six of idtref) were taken as
+they are committed, so 16 files of the directory were the committed
+ones and 39 were others.
+
+With NGSPICE_OSDI_DIR at that directory and the driver of this one, 136
+of the 139 tests pass on the build of 18387a277, and the other three
+pass there with the committed files. Each of the three needs what an
+earlier compiler wrote:
+
+collapse-ref.cmd. col_ground has the pairs (n1, n2), (n1, R) and (g, R)
+where the committed file has (n1, R) and (n1, n2): the net that is
+declared ground is the reference node and has no vector, and one check
+of the test reads v(n6#g). The other 27 values of the deck are the
+same with both files, with KLU and with Sparse.
+
+collapse-branch-name.cmd. A tie whose current the module reads is no
+pair in the new file: the module has its branch of 0 V with the
+current as an unknown, and the simulator is not told of a tie.
+
+    module           committed                        built again
+    col_sense        (a, b) (flow(a,b), R)            none
+    col_sense_br     (a, b) (flow(br), R)             none
+    col_sense_n1     (n1, a) (n1, b) (flow(n1,b), R)  (n1, a)
+    col_sense_n1ref  (n1, a) (n1, R) (flow(n1), R)    (n1, a)
+
+n21 and n22, two col_sense side by side, are two branches of 0 V
+between the same two nodes then, as two voltage sources are: "singular
+matrix: check node n22#flow(a,b)". With KLU no operating point is
+found. With Sparse one is returned behind the warnings that is none,
+1.5 A and -1.5 A in the two branches (doc/claude/specs/opvmax.md,
+section 5). With the committed file one of the two has the branch, the
+other one reads 0, and a warning says so. Without n22 and r22c the
+deck is solved with both files, and of the 139 values that both have
+134 are the same. The other five are the outputs of the sensors n23 to
+n27, which read a tie through an inner net: 1.5 V at c23 to c26 and 3 V
+at c27 with the new file, the current that flows, and 0 with the
+committed one, with the warning that the current of a tie is 0 for the
+module. The loader's branches of these instances (n23#tie:a:b#branch
+to n27#tie:a#branch) are not there with the new file, the module's
+currents (n23#flow(n1,b) to n27#flow(n1)) are. col_open_ab and
+col_open_a have one pair more, (n1, R): their inner net n1, an unknown
+at 0 with the committed file, is the reference node with the new one.
+
+sens-kept-leftout.cmd. pdep_compact.osdi has to be a file that does not
+hand out the value an instance works with, which the committed one,
+of e0a8ad69, is. Built again it hands the value out, 'sens i(va1) n1:p'
+works the parameter out, and the test fails in A4 with "left a plot".
+
+So the committed files stay as they are: they hold what the release
+compiler and earlier compilers of the fork write, which is what
+libraries that are in use have.
