@@ -302,7 +302,9 @@ the row of 11 ns and, as without the option, with each row behind it.
   By hand, with `tests/osdi/evact_hs.osdi`, `.tran 10n 4u`, a `$stop` at
   rows 51 and 251 and `stop after 51`: 51 rows, 51 after the first
   `resume`, then 251 and 401. The request that stays is older; that the
-  pause in between shows no new row is new.
+  pause in between shows no new row is new. Since issue `0130` an
+  analysis that is given in place of such a run does not take the
+  request; the `resume` is as written here.
 - **The storage of a run that is never ended.** A stopped run that is
   neither resumed nor ended is lost with what it holds, as it was ("The
   run of a stopped transient is not ended" below). With the option that
@@ -331,7 +333,11 @@ on 2026-12-12 while this was fixed.
   not stopped. By reading: the run that is stopped at once ends its plot
   in `dctran.c` (line 271) and leaves the analysis pointing at it, and
   `DCtran_step_quit()` ends it a second time at `quit`. Not changed:
-  `dctran.c` is not edited here.
+  `dctran.c` is not edited here. Issue `0130` is the cure of the
+  request: no analysis but the one it was made for takes it, in the
+  front end, and the run behind such a stop or `step` is no longer
+  stopped; what `dctran.c` leaves behind an operating point that fails
+  is as it was.
 - **`resume` runs the other analyses of the deck again.** A deck with
   `.op` and `.tran`: each `resume` computes the operating point anew, in
   a new plot, which is then the current plot, and then goes on with the

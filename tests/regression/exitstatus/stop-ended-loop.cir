@@ -1,0 +1,79 @@
+* a transient that is run in parts and ends on a target of its loop: the guard behind the loop passes and the analysis behind the guard runs
+*
+* The deck that a program writes to run a long transient in parts and to
+* keep the rows of each part in a file: a stop after the rows of the
+* first target, the 'tran' line, and a loop that, while the run has the
+* rows of its target, writes them, raises the target, sets the next stop
+* and gives 'resume'. Behind the loop the stops are deleted and the guard
+* that every analysis gets follows, then the next analysis. The control
+* section is the one of that program, line for line but for the names of
+* the two files.
+*
+* Here the run ends on a target: it has 137 rows and the targets are 57,
+* 97 and 137. The stop of the last one is met on the last row, where the
+* simulator ends the run and does not ask whether to pause, and the
+* request to stop that the output writer had made for it stayed
+* (doc/codex/issues/0130). 'delete all' removes the stops and not that
+* request. The guard passed, because 'resume' with no run in progress
+* writes 0, and the first analysis behind it took the request:
+* 'operating point given up on an interrupt', $sim_status 1, with a
+* second 'op' that ran. A program that puts its guard behind every
+* analysis reported a run that was good as one that failed.
+*
+* resume-loop.cir is this loop with targets that the run does not end
+* on, and passed before the change as it does now.
+*
+* Asserted: status 0, from the 'quit 0'; the three targets; the guard
+* passes; $sim_status is 0 behind the first 'op' and behind the second;
+* the deck comes to its end; the file of the last part has the 137 rows;
+* and the standard error is the lines of the three stops, the last of
+* them met as it was, and of the 'resume' behind the end of the run, and
+* nothing else (stop-ended-loop.err).
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+vc c 0 dc 1
+rc c 0 1k
+b1 o 0 v = v(a) / v(c)
+ro o 0 1k
+d1 a k dm
+rk k 0 1k
+.model dm d
+.control
+set num_threads=1
+set cktgt = 57
+let ckdone = 0
+let cknext = 57
+let ckstep = 40
+stop after $cktgt
+tran 1n 100n
+while ckdone = 0
+  if length(v(a)) >= $cktgt
+    unset appendwrite
+    remzerovec
+    write stop-ended-loop.raw
+    shell mv stop-ended-loop.raw stop-ended-loop.ck
+    set appendwrite
+    echo "CHECKPOINT rows=$cktgt"
+    let cknext = cknext + ckstep
+    set cktgt = "$&cknext"
+    stop after $cktgt
+    resume
+  else
+    let ckdone = 1
+  end
+end
+delete all
+if $sim_status ne 0
+  echo RUN-FAILED sim_status=$sim_status
+  quit 1
+end
+echo "GUARD-PASSED sim_status=$sim_status"
+op
+echo "OP1 sim_status=$sim_status"
+op
+echo "OP2 sim_status=$sim_status"
+echo RUN-COMPLETE
+quit 0
+.endc
+.end

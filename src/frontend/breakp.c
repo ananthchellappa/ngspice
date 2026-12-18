@@ -15,6 +15,7 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #include "ngspice/ftedebug.h"
 #include "breakp.h"
 #include "breakp2.h"
+#include "runcoms.h"
 #include "runcoms2.h"
 #include "com_plot.h"
 
@@ -330,17 +331,55 @@ com_iplot(wordlist *wl)
 }
 
 
-/* Step a number of iterations. */
+/* Step a number of iterations.
+ *
+ * The count is for the run that the command goes on with, or starts where
+ * none is in progress. With no run in progress behind the command that run
+ * has reached its end, was aborted or did not begin, and what is left of
+ * the count goes with it (ft_stepclear()). A run that something else has
+ * stopped first is still in progress, and keeps what is left for the
+ * 'resume' that goes on with it. doc/codex/issues/0130
+ *
+ * Where the command starts a run, the run of another circuit that is
+ * stopped is given up for it, as for every analysis that begins, and what
+ * is left of a count goes with that run. That is done here, before the
+ * count of this command is set: done where the run begins (dosim(),
+ * runcoms.c), it would take this count.
+ */
 
 void
 com_step(wordlist *wl)
 {
+    if (ft_curckt && ft_curckt->ci_ckt && !ft_curckt->ci_inprogress)
+        sim_lose_others();
+
     if (wl)
         steps = howmanysteps = atoi(wl->wl_word);
     else
         steps = howmanysteps = 1;
 
     com_resume(NULL);
+
+    if (!ft_curckt || !ft_curckt->ci_inprogress)
+        ft_stepclear();
+}
+
+
+/* The run that a 'step' has counted the points of is over before the count
+ * was used up: it has reached its end, was aborted, or is given up for
+ * another analysis or with its circuit. What is left of the count is given
+ * up with it. Left where it is, it would be counted on by the rows of the
+ * next run, whichever that is, and stop it: behind 'step 50' seven rows
+ * before the end of a transient, the next transient after 43 rows.
+ *
+ * The command is then as one that was not given: ft_stepcheck() says of
+ * it what it says while a part of the count is left. A count that has
+ * been used up is not touched. */
+void
+ft_stepclear(void)
+{
+    if (howmanysteps > 0)
+        steps = howmanysteps = 0;
 }
 
 

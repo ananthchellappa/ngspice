@@ -280,6 +280,25 @@
 ## that is not parsed and no circuit: each is counted and leaves
 ## $sim_status alone, as 'tran' and 'run' do. What 'endreply' says to a
 ## program on a pipe is in tests/regression/pipeserver, serve-resume.srv.
+##
+## The two stop-ended-* decks are a transient that ends on the row of a
+## stop: the stop is met and said, the simulator ends the run there, and
+## the request to stop that was made for it is not taken by the analysis
+## behind the run, which used to be given up (doc/codex/issues/0130).
+## stop-ended-op.cir has an 'op' behind such a transient, with 'stop when'
+## and with 'stop after', the stop met again by the next transient, and a
+## stop that no row meets as its control. stop-ended-loop.cir is the deck
+## of the program of resume-loop.cir with targets on which the run ends:
+## the guard behind the loop passes, as it did, and the analysis behind the
+## guard runs. What is left of the count of a 'step' behind such a run, and
+## the answers on a pipe, are in tests/regression/pipeserver,
+## serve-stop-ended.srv. step-left-quit.cir is a control of that count,
+## which passed before as it does now: a 'step' whose run ends with a part
+## of its count left, a transient that is aborted in its operating point,
+## and 'quit'. The count is given up with the run, and the 'step' is then
+## as one that was not given; with the count alone set to nothing, 'quit'
+## would end the plot of the aborted transient a second time, a
+## segmentation fault.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -311,7 +330,8 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	tran-temp-refused-vec-uic.cir tran-temp-refused-step-uic.cir \
 	control-refused-analysis.cir control-refused-command.cir \
 	resume-aborts.cir resume-loop.cir resume-loop-aborts.cir \
-	resume-ended.cir resume-refused.cir
+	resume-ended.cir resume-refused.cir \
+	stop-ended-op.cir stop-ended-loop.cir step-left-quit.cir
 
 # A numerical device, which a build has with --enable-cider.
 if CIDER_WANTED
@@ -484,7 +504,15 @@ EXTRA_DIST = \
 	resume-ended.err \
 	resume-ended.files \
 	resume-refused.status \
-	resume-refused.files
+	resume-refused.files \
+	stop-ended-op.status \
+	stop-ended-op.err \
+	stop-ended-op.files \
+	stop-ended-loop.status \
+	stop-ended-loop.err \
+	stop-ended-loop.files \
+	step-left-quit.status \
+	step-left-quit.files
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -501,7 +529,10 @@ EXTRA_DIST = \
 # leaves the two decks its .control block writes, mtai_if.cir and
 # mtai_bad.cir, and resume-refused.cir the one that its block writes,
 # resume-refused-bad.cir.  resume-loop.cir and resume-loop-aborts.cir each
-# leave the rawfile that the deck writes behind its loop.
+# leave the rawfile that the deck writes behind its loop, and
+# stop-ended-loop.cir the file of the last part of its run, under the name
+# that its loop gives it, or under the one it is written with if the run
+# ends between the two.
 #
 # 'core' and 'core.*' are here for five of the six op-empty-* decks -- every
 # one but op-empty-raw.cir, whose whole subject is that its route never
@@ -657,6 +688,12 @@ CLEANFILES = \
 	resume-ended.stderr.filtered resume-ended.stderr.expected \
 	resume-refused.stdout resume-refused.stderr \
 	resume-refused-bad.cir \
+	stop-ended-op.stdout stop-ended-op.stderr \
+	stop-ended-op.stderr.filtered stop-ended-op.stderr.expected \
+	stop-ended-loop.stdout stop-ended-loop.stderr \
+	stop-ended-loop.stderr.filtered stop-ended-loop.stderr.expected \
+	stop-ended-loop.ck stop-ended-loop.raw \
+	step-left-quit.stdout step-left-quit.stderr \
 	mtai_if.cir mtai_bad.cir \
 	op-empty-raw.raw \
 	rawspice.raw core core.*

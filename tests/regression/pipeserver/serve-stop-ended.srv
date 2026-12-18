@@ -1,0 +1,359 @@
+* a request to stop that a run did not use, and what is left of the count of a step, do not reach the next analysis
+set num_threads=1
+circbyline * srv stop ended
+circbyline v1 in 0 dc 0 ac 1 pulse(0 1 5n 1n 1n 20n 60n)
+circbyline r1 in a 1k
+circbyline c1 a 0 10p
+circbyline d1 a k dm
+circbyline rk k 0 1k
+circbyline .model dm d
+circbyline .options noinit
+circbyline .end
+let const.n = -1
+* --- 1. a transient that ends on the row of its stop, and the op behind it
+stop after 137
+tran 1n 100n
+endreply TRANENDS
+let const.n = length(tran1.time)
+echo srvchk 1 tran that ends on its stop: sim_status $sim_status rows $&const.n
+op
+endreply OP
+echo srvchk 1 op behind it: sim_status $sim_status
+* --- the stop is still in the list: the next transient meets it again
+let const.n = -1
+tran 1n 100n
+endreply TRANAGAIN
+let const.n = length(tran2.time)
+echo srvchk 1 the same stop again: sim_status $sim_status rows $&const.n
+op
+endreply OPAGAIN
+echo srvchk 1 op behind it: sim_status $sim_status
+delete all
+destroy all
+* --- 2. an ac analysis that ends on the row of its stop
+let const.n = -1
+stop after 5
+ac dec 2 1 100
+endreply ACENDS
+let const.n = length(ac1.frequency)
+echo srvchk 2 ac that ends on its stop: sim_status $sim_status rows $&const.n
+op
+endreply OPBEHINDAC
+echo srvchk 2 op behind it: sim_status $sim_status
+delete all
+destroy all
+* --- 3. an operating point, whose one row is that of its stop
+stop after 1
+op
+endreply OPENDS
+echo srvchk 3 op that ends on its stop: sim_status $sim_status
+op
+endreply OPBEHINDOP
+echo srvchk 3 op behind it: sim_status $sim_status
+delete all
+destroy all
+* --- 4. control: a dc sweep asks behind its last row and is stopped there
+let const.n = -1
+stop after 11
+dc v1 0 1 0.1
+endreply DCSTOPPED
+let const.n = length(dc1.v(a))
+echo srvchk 4 dc that is stopped behind its last row: sim_status $sim_status rows $&const.n
+resume
+endreply DCRESUMED
+echo srvchk 4 dc resumed to its end: sim_status $sim_status
+op
+endreply OPBEHINDDC
+echo srvchk 4 op behind it: sim_status $sim_status
+delete all
+destroy all
+* --- 5. the count of a step that the run does not use up: it ends first
+let const.n = -1
+stop after 130
+tran 1n 100n
+endreply STOPPED5
+delete all
+step 50
+endreply STEPENDS
+let const.n = length(tran1.time)
+echo srvchk 5 step 50 behind row 130: sim_status $sim_status rows $&const.n
+let const.n = -1
+tran 1n 100n
+endreply BEHINDSTEP
+let const.n = length(tran2.time)
+echo srvchk 5 tran behind it: sim_status $sim_status rows $&const.n
+destroy all
+* --- 6. the same where the part that the step goes on with is aborted
+let const.n = -1
+stop after 30
+tran 1n 100n
+endreply STOPPED6
+delete all
+altermod dm n = 0
+step 3
+endreply STEPABORTED
+altermod dm n = 1
+tran 1n 100n
+endreply BEHINDABORTED
+let const.n = length(tran2.time)
+echo srvchk 6 tran behind a step that was aborted: sim_status $sim_status rows $&const.n
+destroy all
+* --- 7. a step that a stop cuts short, the run resumed to its end
+let const.n = -1
+stop after 60
+tran 1n 100n
+endreply STOPPED7
+stop after 70
+step 100
+endreply STEPCUT7
+let const.n = length(tran1.time)
+echo srvchk 7 step 100 behind row 60 with a stop after 70: sim_status $sim_status rows $&const.n
+delete all
+let const.n = -1
+resume
+endreply RESUMEENDS
+let const.n = length(tran1.time)
+echo srvchk 7 resume to the end: sim_status $sim_status rows $&const.n
+let const.n = -1
+tran 1n 100n
+endreply BEHINDRESUME
+let const.n = length(tran2.time)
+echo srvchk 7 tran behind it: sim_status $sim_status rows $&const.n
+destroy all
+* --- 8. a step that a stop cuts short, the run given up for a new one
+let const.n = -1
+stop after 60
+tran 1n 100n
+endreply STOPPED8
+stop after 70
+step 50
+endreply STEPCUT8
+delete all
+tran 1n 100n
+endreply GIVENUP
+let const.n = length(tran2.time)
+echo srvchk 8 tran in place of the stopped run: sim_status $sim_status rows $&const.n
+destroy all
+* --- 9. a step that a stop cuts short, the circuit made anew
+let const.n = -1
+stop after 60
+tran 1n 100n
+endreply STOPPED9
+stop after 70
+step 50
+endreply STEPCUT9
+reset
+endreply RESET
+tran 1n 100n
+endreply BEHINDRESET
+let const.n = length(tran2.time)
+echo srvchk 9 tran of the circuit made anew: sim_status $sim_status rows $&const.n
+destroy all
+* --- 10. control: the run that goes on has the rest of the count
+let const.n = -1
+stop after 60
+tran 1n 100n
+endreply STOPPED10
+stop after 70
+step 50
+endreply STEPCUT10
+delete all
+resume
+endreply RESUMECOUNT
+let const.n = length(tran1.time)
+echo srvchk 10 resume behind a step that a stop cut short: sim_status $sim_status rows $&const.n
+let const.n = -1
+resume
+endreply TOEND10
+let const.n = length(tran1.time)
+echo srvchk 10 resume to the end: sim_status $sim_status rows $&const.n
+destroy all
+* --- 11. control: a step in a run in progress does its points and stops
+let const.n = -1
+stop after 30
+tran 1n 100n
+endreply STOPPED11
+delete all
+step 5
+endreply STEP11
+let const.n = length(tran1.time)
+echo srvchk 11 step 5 behind row 30: sim_status $sim_status rows $&const.n
+let const.n = -1
+resume
+endreply TOEND11
+let const.n = length(tran1.time)
+echo srvchk 11 resume to the end: sim_status $sim_status rows $&const.n
+destroy all
+* --- 12. control: a step with no run in progress starts the run of the deck
+circbyline * srv stop ended with a card
+circbyline v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+circbyline r1 in a 1k
+circbyline c1 a 0 10p
+circbyline d1 a k dm
+circbyline rk k 0 1k
+circbyline .model dm d
+circbyline .options noinit
+circbyline .tran 1n 100n
+circbyline .end
+let const.n = -1
+step 5
+endreply STEPSTARTS
+let const.n = length(tran1.time)
+echo srvchk 12 step 5 with no run in progress: sim_status $sim_status rows $&const.n
+let const.n = -1
+resume
+endreply TOEND12
+let const.n = length(tran1.time)
+echo srvchk 12 resume to the end: sim_status $sim_status rows $&const.n
+destroy all
+* --- the run that a step starts ends before the count is used up, and a transient behind it
+let const.n = -1
+step 150
+endreply STEPSTARTSENDS
+let const.n = length(tran1.time)
+echo srvchk 12 step 150 with no run in progress: sim_status $sim_status rows $&const.n
+let const.n = -1
+tran 1n 100n
+endreply BEHINDSTARTED
+let const.n = length(tran2.time)
+echo srvchk 12 tran behind it: sim_status $sim_status rows $&const.n
+destroy all
+* --- 13. the count of a step is used up on the last row of the run
+let const.n = -1
+stop after 100
+tran 1n 100n
+endreply STOPPED13
+delete all
+step 37
+endreply STEPLAST
+let const.n = length(tran1.time)
+echo srvchk 13 step 37 behind row 100: sim_status $sim_status rows $&const.n
+let const.n = -1
+tran 1n 100n
+endreply BEHINDLAST
+let const.n = length(tran2.time)
+echo srvchk 13 tran behind it: sim_status $sim_status rows $&const.n
+destroy all
+* --- 14. two analyses of one run: the stop is met on the last row of the first
+circbyline * srv stop ended with two cards
+circbyline v1 in 0 dc 0 ac 1 pulse(0 1 5n 1n 1n 20n 60n)
+circbyline r1 in a 1k
+circbyline c1 a 0 10p
+circbyline d1 a k dm
+circbyline rk k 0 1k
+circbyline .model dm d
+circbyline .options noinit
+circbyline .ac dec 2 1 100
+circbyline .tran 1n 100n
+circbyline .end
+let const.n = -1
+stop after 5
+run
+endreply TWOCARDS
+let const.n = length(tran1.time)
+echo srvchk 14 run of an ac and a tran card with a stop after 5: sim_status $sim_status rows $&const.n
+delete all
+let const.n = -1
+resume
+endreply TWOCARDSEND
+let const.n = length(tran1.time)
+echo srvchk 14 resume to the end: sim_status $sim_status rows $&const.n
+destroy all
+* --- 15. control: the request is for the analysis whose row made it, not for the plot of that row.
+* --- With keepopinfo an ac analysis keeps its operating point in a plot of its own, which is ended
+* --- before the analysis asks for the first time: a stop that this row alone meets pauses the analysis
+* --- in front of its first point, and a step of one point from there has one row
+circbyline * srv stop ended with keepopinfo
+circbyline v1 in 0 dc 2 ac 1
+circbyline r1 in a 1k
+circbyline c1 a 0 10p
+circbyline .options noinit keepopinfo
+circbyline .ac dec 2 1 100
+circbyline .end
+let const.n = -1
+stop when v(in) > 1.5
+ac dec 2 1 100
+endreply KEEPOPSTOPPED
+echo srvchk 15 ac that the row of its operating point stops: sim_status $sim_status plots $plots
+step 1
+endreply KEEPOPSTEP
+let const.n = length(ac1.frequency)
+echo srvchk 15 step 1 behind it: sim_status $sim_status rows $&const.n
+let const.n = -1
+resume
+endreply KEEPOPENDS
+let const.n = length(ac1.frequency)
+echo srvchk 15 resume to the end: sim_status $sim_status rows $&const.n plots $plots
+delete all
+destroy all
+* --- 16. control: the same for the count of a step that starts the run of the deck: the row of the
+* --- operating point uses it up
+let const.n = -1
+step 1
+endreply KEEPOPSTARTS
+echo srvchk 16 step 1 with no run in progress: sim_status $sim_status plots $plots
+resume
+endreply KEEPOPTOEND
+let const.n = length(ac1.frequency)
+echo srvchk 16 resume to the end: sim_status $sim_status rows $&const.n plots $plots
+destroy all
+* --- 17. a step that a stop cuts short, and the transient of another circuit. From here on no plot
+* --- is destroyed: the runs that are stopped and given up keep theirs until quit ends them
+circbyline * srv stop ended, the circuit of the stopped run
+circbyline v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+circbyline r1 in a 1k
+circbyline c1 a 0 10p
+circbyline d1 a k dm
+circbyline rk k 0 1k
+circbyline .model dm d
+circbyline .options noinit
+circbyline .end
+let const.n = -1
+stop after 60
+tran 1n 100n
+endreply STOPPED17
+stop after 70
+step 50
+endreply STEPCUT17
+let const.n = length(tran1.time)
+echo srvchk 17 step 50 behind row 60 with a stop after 70: sim_status $sim_status rows $&const.n
+circbyline * srv stop ended, another circuit
+circbyline v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+circbyline r1 in a 1k
+circbyline c1 a 0 10p
+circbyline d1 a k dm
+circbyline rk k 0 1k
+circbyline .model dm d
+circbyline .options noinit
+circbyline .end
+let const.n = -1
+tran 1n 100n
+endreply OTHERCIRCUIT
+let const.n = length(tran2.time)
+echo srvchk 17 tran of another circuit: sim_status $sim_status rows $&const.n
+* --- 18. control: a step that starts the run of the deck while the run of another circuit is
+* --- stopped does its points and stops
+let const.n = -1
+stop after 30
+tran 1n 100n
+endreply STOPPED18
+circbyline * srv stop ended, a third circuit with a card
+circbyline v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+circbyline r1 in a 1k
+circbyline c1 a 0 10p
+circbyline d1 a k dm
+circbyline rk k 0 1k
+circbyline .model dm d
+circbyline .options noinit
+circbyline .tran 1n 100n
+circbyline .end
+step 5
+endreply STEPSTARTS18
+let const.n = length(tran4.time)
+echo srvchk 18 step 5 with no run in progress and the run of another circuit stopped: sim_status $sim_status rows $&const.n
+let const.n = -1
+resume
+endreply TOEND18
+let const.n = length(tran4.time)
+echo srvchk 18 resume to the end: sim_status $sim_status rows $&const.n
+quit

@@ -1,0 +1,7 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The stop is met at the row of the event, and said as every stop is.
+condition met: stop  after [0-9][0-9]*$
+# The run is suspended there by the stop task of the module.
+\$stop: the transient is suspended at 5\.0000[0-9]*e-07 s, 'resume' continues it

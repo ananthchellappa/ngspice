@@ -1,0 +1,44 @@
+* a step whose run ends with a part of its count left, a transient that is aborted in its operating point, and quit: the process ends normally
+*
+* A control of doc/codex/issues/0130: it passed before that change as it
+* passes now, and it fails on a cure of that issue that is made the wrong
+* way.
+*
+* 'step 50' goes on with a transient seven rows before its end. The run
+* ends, and what is left of the count, 43, is given up with it, where it
+* used to stay and to stop the next transient. That next transient is one
+* whose operating point fails here ('altermod dm n = 0'), and 'quit'
+* follows.
+*
+* 'quit' ends the plot of a transient that a 'step' has stopped
+* (DCtran_step_quit()), and it takes a 'step' for one that has stopped its
+* run when the count is used up (ft_stepcheck()). A transient whose
+* operating point has failed still points at its plot, which is ended
+* already. With the count merely set to nothing here, 'quit' would end
+* that plot a second time: a segmentation fault, status 139. So the 'step'
+* whose count is given up is as one that was not given.
+*
+* Asserted: status 0, from the 'quit 0', and no death by a signal; the run
+* of the 'step' has its 137 rows; and the transient behind it is aborted,
+* with $sim_status 1.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+d1 a k dm
+rk k 0 1k
+.model dm d
+.control
+set num_threads=1
+let const.n = -1
+stop after 130
+tran 1n 100n
+delete all
+step 50
+let const.n = length(time)
+echo "STEP-ENDED sim_status=$sim_status rows=$&const.n"
+altermod dm n = 0
+tran 1n 100n
+echo "TRAN-ABORTED sim_status=$sim_status"
+quit 0
+.endc
+.end

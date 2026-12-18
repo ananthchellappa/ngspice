@@ -45,6 +45,12 @@
 ## analysis runs to its end. They also assert on the messages that name the
 ## task and the instance.
 ##
+## stop-request.cmd is a stop of the command 'stop' that is met at the
+## timepoint where $stop suspends a transient. The simulator does not ask
+## for the request of that stop there, and the analysis that was given in
+## place of the suspended run took it and was given up. It runs.
+## doc/codex/issues/0130
+##
 ## event-flag.cmd fails on a loader that does not set SCHEDULES_EVENTS in
 ## the flags of eval(). Its model is from a later compiler than the others:
 ## a module of that one warns, once, if it has events and is evaluated
@@ -780,7 +786,7 @@ TESTS = \
 	cross-curved.cmd cross-tolfloor.cmd cross-touch.cmd \
 	cross-startzero.cmd timer.cmd timer-tol.cmd \
 	above-op.cmd above-dc.cmd above-tran.cmd above-uic.cmd above-run.cmd \
-	finish-tran.cmd finish-dc.cmd stop-tran.cmd \
+	finish-tran.cmd finish-dc.cmd stop-tran.cmd stop-request.cmd \
 	log-messages.cmd \
 	event-kinds.cmd event-flag.cmd \
 	named-tran.cmd named-op.cmd named-compact.cmd named-finish.cmd \
@@ -865,6 +871,7 @@ EXTRA_DIST = \
 	timer-tol.expect timer-tol.absent timer-tol.once \
 	cross-startzero.absent \
 	finish-tran.expect finish-dc.expect stop-tran.expect \
+	stop-request.expect \
 	event-flag.absent \
 	log-messages.once log-messages.expect \
 	named-finish.expect named-compact.expect \

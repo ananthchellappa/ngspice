@@ -119,12 +119,27 @@ static double *rowbuf;
 static size_t column, rowbuflen;
 
 static bool shouldstop = FALSE; /* Tell simulator to stop next time it asks. */
+/* The analysis that is told so: the one whose row has made the request,
+   see OUTstopnow(). Read only while shouldstop is set. */
+static void *stopjob = NULL;
 
 static bool interpolated = FALSE;
 /* The front end is ending a run that is stopped, see OUTendFromOutside(). */
 static bool endfromoutside = FALSE;
 
 static bool savenone = FALSE;
+
+
+/* A row of this run asks the simulator to stop: it has met a stop or has
+   used up the count of a 'step', or its write has failed. The request is
+   for the analysis that the row is of, see OUTstopnow(). */
+static void
+stop_request(runDesc *run)
+{
+    shouldstop = TRUE;
+    stopjob = run->analysis;
+}
+
 
 /* The two "begin plot" routines share all their internals... */
 
@@ -912,7 +927,7 @@ OUTpData(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr)
 
         if (ferror(run->fp)) {
             fprintf(stderr, "Warning: rawfile write error !!\n");
-            shouldstop = TRUE;
+            stop_request(run);
         }
 
     }
@@ -953,7 +968,7 @@ OUTpData(runDesc *plotPtr, IFvalue *refValue, IFvalue *valuePtr)
     }
 
     if (ft_bpcheck(run->runPlot, run->pointCount) == FALSE)
-        shouldstop = TRUE;
+        stop_request(run);
 
 #ifdef TCL_MODULE
     Tcl_ExecutePerLoop();
@@ -2536,15 +2551,51 @@ freeRun(runDesc *run)
 }
 
 
+/* The simulator asks whether it is to pause: for an interrupt of the
+   user, or for the request of a row (stop_request()).
+
+   Such a request is for the analysis that the row is of, and no other
+   one takes it. That analysis takes it at its next question: behind the
+   row, or in front of its first point where the row is the one of the
+   operating point that the analysis keeps in a plot of its own
+   (.options keepopinfo), a plot that is ended before the analysis asks.
+   Behind its last row an analysis does not ask, a transient is at its
+   end there, and the request is left. Taken by the next analysis that
+   asks, it would stop the wrong one: the operating point behind a
+   transient that ends on the row of its 'stop after' was given up for
+   it. So the request is given up where an analysis asks that is not the
+   one it was made for, the next one of the same 'run', and the analysis
+   of the next command begins without one (OUTstopForget()). An
+   interrupt of the user is not the request of a row: whichever analysis
+   asks takes it. doc/codex/issues/0130 */
 int
 OUTstopnow(void)
 {
+    if (shouldstop && !(ft_curckt && ft_curckt->ci_ckt &&
+                        ft_curckt->ci_ckt->CKTcurJob == stopjob))
+        shouldstop = FALSE;
+
     if (ft_intrpt || shouldstop) {
         ft_intrpt = shouldstop = FALSE;
         return (1);
     }
 
     return (0);
+}
+
+
+/* The command of an analysis begins (dosim(), runcoms.c). No row of that
+   analysis has asked for a stop yet: a request that is still there is of
+   an analysis before it, which did not ask behind the row that made it.
+   That is one which ended on that row, or a transient that $stop of a
+   Verilog-A module has suspended at the time point of a stop that was
+   met and that is given up for this command. OUTstopnow() tells the two
+   analyses apart by their jobs, and the job of this command may have
+   been made where the one before it was freed. */
+void
+OUTstopForget(void)
+{
+    shouldstop = FALSE;
 }
 
 
@@ -2877,14 +2928,14 @@ InterpFileAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
     /*  Check that the write to disk completed successfully, otherwise abort  */
     if (ferror(run->fp)) {
         fprintf(stderr, "Warning: rawfile write error !!\n");
-        shouldstop = TRUE;
+        stop_request(run);
     }
 
     /*  The stops are asked for a row. A computed point that is left out
         has none: the count of the rows is that of the row before, for
         which they have been asked, and 'stop after' would be met again  */
     if (!nodata && ft_bpcheck(run->runPlot, run->pointCount) == FALSE)
-        shouldstop = TRUE;
+        stop_request(run);
 
 #ifdef TCL_MODULE
     Tcl_ExecutePerLoop();
@@ -2955,7 +3006,7 @@ InterpPlotRelease(runDesc *run, bool all)
         gr_iplot(run->runPlot);
 
         if (!all && ft_bpcheck(run->runPlot, run->pointCount) == FALSE)
-            shouldstop = TRUE;
+            stop_request(run);
 
 #ifdef TCL_MODULE
         Tcl_ExecutePerLoop();
@@ -3180,7 +3231,7 @@ InterpPlotAdd(runDesc *run, IFvalue *refValue, IFvalue *valuePtr)
 
     /*  The stops are asked for a row, as in InterpFileAdd()  */
     if (!nodata && ft_bpcheck(run->runPlot, run->pointCount) == FALSE)
-        shouldstop = TRUE;
+        stop_request(run);
 
 #ifdef TCL_MODULE
     Tcl_ExecutePerLoop();

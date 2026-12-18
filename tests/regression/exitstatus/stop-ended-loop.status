@@ -1,0 +1,3 @@
+# The guard behind the loop does not fire and the deck runs to its
+# 'quit 0'. The 'quit 1' of the guard is the other end.
+0

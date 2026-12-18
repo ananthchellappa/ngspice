@@ -1852,6 +1852,10 @@ What the tests hold
     stop-tran.cmd             $stop suspends a transient at the timepoint
                               of the event and 'resume' continues it; at
                               time 0 it waits for the next timepoint
+    stop-request.cmd          a stop of the command 'stop' that is met at
+                              the timepoint where $stop suspends a
+                              transient: the analysis that is given in
+                              place of the suspended run is not given up
     event-kinds.cmd           absdelta() is not scheduled: the file is
                               refused, with a message
     event-flag.cmd            a module that warns of a simulator which does

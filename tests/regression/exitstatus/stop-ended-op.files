@@ -1,0 +1,19 @@
+# The driver deletes the path before the run: it is its own capture of the
+# standard output, which the run writes anew.
+#
+# 1. 'stop when time = 100n' is met on the last row: the run has its 137
+# rows, and the operating point behind it is solved. $sim_status was 1
+# behind that 'op' while the request to stop outlived the run.
+grep stop-ended-op.stdout ^WHEN-TRAN sim_status=0 rows=137$
+grep stop-ended-op.stdout ^WHEN-OP sim_status=0$
+# 2. The same with 'stop after 137'.
+grep stop-ended-op.stdout ^AFTER-TRAN sim_status=0 rows=137$
+grep stop-ended-op.stdout ^AFTER-OP sim_status=0$
+# 3. The stop is still in the list: the next transient meets it again,
+# ends there again, and the operating point behind it is solved again.
+grep stop-ended-op.stdout ^AGAIN-TRAN sim_status=0 rows=137$
+grep stop-ended-op.stdout ^AGAIN-OP sim_status=0$
+# 4. The control: a stop that no row meets. These two lines were the same
+# before the change.
+grep stop-ended-op.stdout ^NOSTOP-TRAN sim_status=0 rows=137$
+grep stop-ended-op.stdout ^NOSTOP-OP sim_status=0$

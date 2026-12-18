@@ -239,6 +239,30 @@ sim_refused(void (*func)(wordlist *wl))
 }
 
 
+/* An analysis of the circuit in use begins: a run of another circuit that
+ * is stopped is given up, and with it what is left of the count of a
+ * 'step' that something else has cut short (breakp.c). Left where it is,
+ * that count would be counted on by the rows of the analysis that begins.
+ * 'step' calls this itself before it sets its count where it starts a
+ * run, so that the count which dosim() finds then is the one of that
+ * run. */
+void
+sim_lose_others(void)
+{
+    struct circ *ct;
+
+    for (ct = ft_circuits; ct; ct = ct->ci_next) {
+        if (ct->ci_inprogress && (ct != ft_curckt)) {
+            fprintf(cp_err,
+                    "Warning: losing old state for circuit '%s'\n",
+                    ct->ci_name);
+            ct->ci_inprogress = FALSE;
+            ft_stepclear();
+        }
+    }
+}
+
+
 static int dosim(
         char *what, /* in: command
                      * (pz,op,dc,ac,tf,tran,sens,disto,noise,run) */
@@ -252,7 +276,6 @@ static int dosim(
     wordlist *ww = NULL;
     bool dofile = FALSE;
     char buf[BSIZE_SP];
-    struct circ *ct;
     int err = 0;
     struct plot *before = plot_list; /* the newest plot before this run */
 
@@ -299,14 +322,7 @@ static int dosim(
         cp_cmd_failed();
         return 1;
     }
-    for (ct = ft_circuits; ct; ct = ct->ci_next) {
-        if (ct->ci_inprogress && (ct != ft_curckt)) {
-            fprintf(cp_err,
-                    "Warning: losing old state for circuit '%s'\n",
-                    ct->ci_name);
-            ct->ci_inprogress = FALSE;
-        }
-    }
+    sim_lose_others();
     /* "resume" will never occur in ngspice */
     if (ft_curckt->ci_inprogress && eq(what, "resume")) {
         ft_setflag = TRUE;  /* don't allow abort upon interrupt during run  */
@@ -317,6 +333,13 @@ static int dosim(
         return 0;
     }
 
+    /* An analysis begins while a run of this circuit is stopped: that run
+       is given up, and with it what is left of the count of a 'step' that
+       something else has cut short (breakp.c). A 'step' that starts a run
+       comes here with no run in progress, and keeps its count. */
+    if (ft_curckt->ci_inprogress)
+        ft_stepclear();
+
     NIresetwarnmsg();
 
     /* From now on until the next prompt, an interrupt will just
@@ -325,6 +348,9 @@ static int dosim(
      */
     ft_setflag = TRUE;  /* Don't allow abort upon interrupt during run.  */
     ft_intrpt = FALSE;
+    /* Nor is a request to stop that a run before this one has left meant
+       for this one (outitf.c). */
+    OUTstopForget();
     /* command "run" is given with rawfile name in wl */
     if (dofile) {
         if (!*wl->wl_word) {

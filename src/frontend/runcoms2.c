@@ -20,6 +20,7 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #include "runcoms2.h"
 #include "runcoms.h"
 #include "variable.h"
+#include "breakp.h"
 #include "breakp2.h"
 #include "plotting/graf.h"
 #include "spiceif.h"
@@ -194,6 +195,11 @@ com_resume(wordlist *wl)
     } else {
         ft_curckt->ci_inprogress = FALSE;
     }
+
+    /* The run is over: what is left of the count of a 'step' was for
+       its points (breakp.c). */
+    if (!ft_curckt->ci_inprogress)
+        ft_stepclear();
 }
 
 
@@ -265,6 +271,13 @@ com_remcirc(wordlist *wl)
         DCtran_step_quit(ft_curckt->ci_ckt);
         OUTendFromOutside(FALSE);
     }
+
+    /* A run of this circuit that is stopped goes with the circuit, and
+       with it what is left of the count of a 'step' that something else
+       has cut short (breakp.c). Behind the lines above: what they do with
+       the plot of the run is as it was. */
+    if (ft_curckt->ci_inprogress)
+        ft_stepclear();
 
     if_cktfree(ft_curckt->ci_ckt, ft_curckt->ci_symtab);
     for (v = ft_curckt->ci_vars; v; v = next) {

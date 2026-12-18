@@ -1,0 +1,4 @@
+# The deck runs to its 'quit 0', and the process ends there normally. A
+# death by a signal, which the driver always calls a failure, is what a
+# second end of the plot of the aborted transient would give.
+0

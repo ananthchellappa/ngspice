@@ -39,9 +39,9 @@
 *      takes the run from the first stop to its last computed timepoint,
 *      and the second stop is met in the rows of that one. The simulator
 *      ends the run there, so the rows behind the stop are added: the plot
-*      has the 101 rows of tran1. The request to stop is still standing
-*      when a run has ended that way (interp-stop-after.cmd, part 6): no
-*      analysis follows this part.
+*      has the 101 rows of tran1. The request to stop of a run that has
+*      ended that way reaches no other analysis (interp-stop-after.cmd,
+*      part 6, has one behind such a run; doc/codex/issues/0130).
 *
 * The checks are counted and not fail-fast.
 

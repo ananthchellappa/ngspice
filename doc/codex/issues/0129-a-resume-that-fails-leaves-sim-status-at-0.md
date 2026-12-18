@@ -410,14 +410,17 @@ and `tests/osdi` (144): no other failure. Run again on the build
   is given up. `tests/regression/pipe/interp-stop-after.cmd`, part 6,
   has the same for a transient behind such a run. A deck of that
   program whose run ends on a target loses the first analysis behind
-  its loop to it.
+  its loop to it. Issue `0130` is the cure: no analysis but the one
+  that the request was made for takes it.
 - **The files of `doc/claude/feedback/xschem_opserver`** are the record
   of an exchange of November 2026 and name `server_version` 1 as it
   was then (`repro/expected_ver54.txt`).
 - **The count of a `step` that the run does not use up stays** and
   stops the next analysis: `step 50` seven rows before the end of a
   run, then `tran 1n 100n`: `Note: Stopped after 50 steps.`, `tran
-  simulation interrupted`, 43 rows. Before and now, by hand.
+  simulation interrupted`, 43 rows. Before and now, by hand. Issue
+  `0130` is the cure: what is left of the count ends with the run that
+  the `step` went on with.
 - **`set noparse` and `source` of a deck end ngspice with a
   segmentation fault**, in the pipe server, with `-p` and in a batch
   run, and upstream 45.2 in a batch run as well (status 139). It was

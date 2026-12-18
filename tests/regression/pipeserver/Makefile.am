@@ -47,11 +47,34 @@
 ## word too many is not run and leaves 1, as such a line of 'run'.
 ## doc/codex/issues/0129; the exit status of a batch run is in
 ## tests/regression/exitstatus, resume-*.cir.
+##
+## serve-stop-ended.srv is what a run leaves behind that did not use it: the
+## request to stop of a stop that is met on the last row, where the
+## simulator ends the run and does not ask whether to pause, and what is
+## left of the count of a 'step' when the run ends, is aborted or is given
+## up before the count is used up. Neither reaches the next analysis: the
+## line of 'endreply', $sim_status and the rows of that analysis. It took
+## the request and was given up, or was stopped behind the rows that were
+## left of the count. The next analysis may be one of the same 'run': a
+## deck with an ac and a tran card, and the stop met on the last row of the
+## ac analysis. It may be one of another circuit: the count that is left in
+## the stopped run of one circuit, and the transient of a second one. The
+## controls, which passed before as they do now: a dc sweep, which asks
+## behind its last row and is stopped there; a 'step' in a run in progress
+## and one that starts the run of the deck, also while the run of another
+## circuit is stopped; the run that goes on behind a 'step' that a stop has
+## cut short, which has the rest of the count; and an ac analysis with
+## .options keepopinfo, whose operating point is a row in a plot of its own
+## that is ended before the analysis asks for the first time: a stop, or the
+## count of a 'step', that this row meets pauses the analysis in front of
+## its first point, because the request is for the analysis and not for the
+## plot of the row. doc/codex/issues/0130; the batch runs are in
+## tests/regression/exitstatus, stop-ended-*.cir.
 
 TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-fatal.srv serve-watch.srv serve-savedeck.srv pipe-noterm.srv \
 	serve-fatal-binmodel.srv serve-accuracy.srv serve-longline.srv \
-	serve-infotimes.srv serve-resume.srv
+	serve-infotimes.srv serve-resume.srv serve-stop-ended.srv
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_server.sh $(top_builddir)/src/ngspice
 
@@ -60,7 +83,7 @@ EXTRA_DIST = \
 	serve-basic.out serve-eof.out serve-errors.out serve-circuit.out \
 	serve-fatal.out serve-watch.out serve-watch.watch \
 	serve-savedeck.out serve-fatal-binmodel.out serve-longline.out \
-	serve-infotimes.out serve-resume.out \
+	serve-infotimes.out serve-resume.out serve-stop-ended.out \
 	pipe-noterm.flags pipe-noterm.lines \
 	serve-accuracy.lines
 

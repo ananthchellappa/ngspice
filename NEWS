@@ -611,6 +611,29 @@ Ngspice-47, June ??, 2026
       were 1, for a program that has to know whether resume says how
       it ended. Upstream ngspice 45.2 leaves the 0.
       doc/codex/issues/0129-a-resume-that-fails-leaves-sim-status-at-0.md
+    + A stop that is met on the last row of a run stops nothing behind
+      that run. The run ended there, and the request to stop that the
+      stop had made stayed for the next analysis: an op behind a
+      transient that ended on the row of its stop after was given up
+      (operating point given up on an interrupt, sim_status 1) and
+      ran when it was given once more. A deck that runs a transient
+      in parts, stop after and resume in a loop, lost the first
+      analysis behind its loop whenever the run ended on a target,
+      with the guard on $sim_status behind the loop passed (delete
+      all removes the stops, not the request). The request is now
+      for the analysis whose row made it: no other analysis takes
+      it, not the next one of the same run command either. What is
+      left of the count of a step ends with its run as well, also
+      where that run is given up for an analysis of another
+      circuit: behind step 50 seven rows before the end of a
+      transient, the next transient was stopped after 43 rows. A stop
+      that pauses a run short of its end, the stops in the list, an
+      interrupt, and a step in a run that goes on are as they were; a
+      dc sweep is still stopped behind its last row. Upstream ngspice
+      45.2 keeps both: it stops a transient behind such a run after
+      its first row (its operating point does not ask), and has the
+      43 rows.
+      doc/codex/issues/0130-a-request-to-stop-outlives-its-run.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

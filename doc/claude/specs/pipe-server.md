@@ -152,6 +152,20 @@ the number of words and the bound. Since issue `0129` such a line of
 `resume` or of `step` leaves 1 as well: the run that was stopped is
 still stopped behind it.
 
+What a run has not used does not reach the next analysis (issue
+`0130`). A stop that the last row of a run meets is said, and the run
+ends there, a dc sweep excepted, which is stopped behind its last row.
+The request to stop that was made for that row is for the analysis of
+the row, and no other analysis takes it; what is left of the count of a
+`step` ends with the run that the `step` went on with or started, also
+where that run is given up for an analysis of another circuit. Before,
+the analysis behind such a run took the request and was given up
+(`operating point given up on an interrupt`, `sim_status` 1, counted),
+or was stopped behind the rows that were left of the count (counted).
+The numbers of section 5 did not go up for it: nothing that `endreply`
+counts means something else. A program cannot ask an executable for
+this change.
+
 ## 3. A load that fails changes nothing
 
 `inp_spsource()` builds a circuit from a deck. Under the guard
@@ -268,6 +282,7 @@ compared line for line):
 | `serve-watch.srv` | the reader gone, the input still open: ends within 5 s |
 | `serve-savedeck.srv` | `savedeck` and `loaddeck` print nothing |
 | `serve-resume.srv` | `resume` and `step`: the line of `endreply` and `sim_status` behind each way in which they end, and behind a line of either that is not run |
+| `serve-stop-ended.srv` | the analysis behind a run that ended on the row of a stop, also the next one of the same `run`, and behind a `step` whose run ended, was aborted or was given up before the count was used up, also for another circuit: not given up and not stopped; a dc sweep, the rest of a count in the run that goes on, `step` itself, and an ac analysis with `keepopinfo` that the row of its operating point stops are as they were |
 | `pipe-noterm.srv` | `ngspice -p` in the same surroundings |
 
 `tests/regression/opserver` (driver `tests/bin/check.sh`):

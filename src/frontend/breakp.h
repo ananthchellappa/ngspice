@@ -13,6 +13,7 @@ void com_step(wordlist *wl);
 void com_sttus(wordlist *wl);
 void com_delete(wordlist *wl);
 void ft_trquery(void);
+void ft_stepclear(void);
 
 
 

@@ -1,0 +1,96 @@
+TRANENDS status=ok errors=0
+srvchk 1 tran that ends on its stop: sim_status 0 rows 137
+OP status=ok errors=0
+srvchk 1 op behind it: sim_status 0
+TRANAGAIN status=ok errors=0
+srvchk 1 the same stop again: sim_status 0 rows 137
+OPAGAIN status=ok errors=0
+srvchk 1 op behind it: sim_status 0
+ACENDS status=ok errors=0
+srvchk 2 ac that ends on its stop: sim_status 0 rows 5
+OPBEHINDAC status=ok errors=0
+srvchk 2 op behind it: sim_status 0
+OPENDS status=ok errors=0
+srvchk 3 op that ends on its stop: sim_status 0
+OPBEHINDOP status=ok errors=0
+srvchk 3 op behind it: sim_status 0
+DCSTOPPED status=fail errors=1
+srvchk 4 dc that is stopped behind its last row: sim_status 0 rows 11
+DCRESUMED status=ok errors=0
+srvchk 4 dc resumed to its end: sim_status 0
+OPBEHINDDC status=ok errors=0
+srvchk 4 op behind it: sim_status 0
+STOPPED5 status=fail errors=1
+STEPENDS status=ok errors=0
+srvchk 5 step 50 behind row 130: sim_status 0 rows 137
+BEHINDSTEP status=ok errors=0
+srvchk 5 tran behind it: sim_status 0 rows 137
+STOPPED6 status=fail errors=1
+STEPABORTED status=fail errors=1
+BEHINDABORTED status=ok errors=0
+srvchk 6 tran behind a step that was aborted: sim_status 0 rows 137
+STOPPED7 status=fail errors=1
+STEPCUT7 status=fail errors=1
+srvchk 7 step 100 behind row 60 with a stop after 70: sim_status 0 rows 70
+RESUMEENDS status=ok errors=0
+srvchk 7 resume to the end: sim_status 0 rows 137
+BEHINDRESUME status=ok errors=0
+srvchk 7 tran behind it: sim_status 0 rows 137
+STOPPED8 status=fail errors=1
+STEPCUT8 status=fail errors=1
+GIVENUP status=ok errors=0
+srvchk 8 tran in place of the stopped run: sim_status 0 rows 137
+STOPPED9 status=fail errors=1
+STEPCUT9 status=fail errors=1
+RESET status=ok errors=0
+BEHINDRESET status=ok errors=0
+srvchk 9 tran of the circuit made anew: sim_status 0 rows 137
+STOPPED10 status=fail errors=1
+STEPCUT10 status=fail errors=1
+RESUMECOUNT status=fail errors=1
+srvchk 10 resume behind a step that a stop cut short: sim_status 0 rows 110
+TOEND10 status=ok errors=0
+srvchk 10 resume to the end: sim_status 0 rows 137
+STOPPED11 status=fail errors=1
+STEP11 status=fail errors=1
+srvchk 11 step 5 behind row 30: sim_status 0 rows 35
+TOEND11 status=ok errors=0
+srvchk 11 resume to the end: sim_status 0 rows 137
+STEPSTARTS status=fail errors=1
+srvchk 12 step 5 with no run in progress: sim_status 0 rows 5
+TOEND12 status=ok errors=0
+srvchk 12 resume to the end: sim_status 0 rows 137
+STEPSTARTSENDS status=ok errors=0
+srvchk 12 step 150 with no run in progress: sim_status 0 rows 137
+BEHINDSTARTED status=ok errors=0
+srvchk 12 tran behind it: sim_status 0 rows 137
+STOPPED13 status=fail errors=1
+STEPLAST status=ok errors=0
+srvchk 13 step 37 behind row 100: sim_status 0 rows 137
+BEHINDLAST status=ok errors=0
+srvchk 13 tran behind it: sim_status 0 rows 137
+TWOCARDS status=fail errors=1
+srvchk 14 run of an ac and a tran card with a stop after 5: sim_status 0 rows 5
+TWOCARDSEND status=ok errors=0
+srvchk 14 resume to the end: sim_status 0 rows 137
+KEEPOPSTOPPED status=fail errors=1
+srvchk 15 ac that the row of its operating point stops: sim_status 0 plots const op1 ac1
+KEEPOPSTEP status=fail errors=1
+srvchk 15 step 1 behind it: sim_status 0 rows 1
+KEEPOPENDS status=ok errors=0
+srvchk 15 resume to the end: sim_status 0 rows 5 plots const op1 ac1
+KEEPOPSTARTS status=fail errors=1
+srvchk 16 step 1 with no run in progress: sim_status 0 plots const op1 ac1
+KEEPOPTOEND status=ok errors=0
+srvchk 16 resume to the end: sim_status 0 rows 5 plots const op1 ac1
+STOPPED17 status=fail errors=1
+STEPCUT17 status=fail errors=1
+srvchk 17 step 50 behind row 60 with a stop after 70: sim_status 0 rows 70
+OTHERCIRCUIT status=ok errors=0
+srvchk 17 tran of another circuit: sim_status 0 rows 137
+STOPPED18 status=fail errors=1
+STEPSTARTS18 status=fail errors=1
+srvchk 18 step 5 with no run in progress and the run of another circuit stopped: sim_status 0 rows 5
+TOEND18 status=ok errors=0
+srvchk 18 resume to the end: sim_status 0 rows 137
+ngspice done

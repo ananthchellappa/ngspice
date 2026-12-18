@@ -47,10 +47,11 @@
 *      row.
 *   6  interp-longstep.cir: a stop after 99 rows, in the rows of the last
 *      computed step. The simulator has reached the stop time and ends
-*      the run: it has all its 101 rows. The request to stop is still
-*      standing when a run has ended that way, as it is without the
-*      option, and stops the next analysis at once: this part is the
-*      last one.
+*      the run: it has all its 101 rows. The request to stop that the
+*      stop has made is not taken by another analysis, with the option
+*      as without it (doc/codex/issues/0130): the operating point behind
+*      the run is solved. The next analysis to ask used to take the
+*      request, and was given up.
 * In parts 1 to 4 the rows right behind a stop are compared on their own:
 * they are the ones that are interpolated from the timepoint before it.
 *
@@ -104,6 +105,7 @@ let n_ref6 = -1
 let n_end6 = -1
 let d_t6 = 1
 let d_v6 = 1
+let s_op6 = 1
 
 * ======================================================================
 * 1. interp-unset.cir, short steps: stops after 10 and after 15 rows
@@ -320,7 +322,7 @@ destroy all
 
 * ======================================================================
 * 6. interp-longstep.cir: a stop after 99 rows, in the rows of the last
-*    computed step
+*    computed step, and an operating point behind the run
 * ======================================================================
 source interp-longstep.cir
 run
@@ -338,6 +340,12 @@ else
     echo "ERROR: 6: the run with a stop in its last rows differs from the run that was not stopped by $&const.d_t6 s in a time and by $&const.d_v6 in v(in), v(out) and the current of v1 together, expected no difference"
     let const.fail_count = const.fail_count + 1
   end
+end
+op
+let const.s_op6 = $sim_status
+if not (const.s_op6 < 1)
+  echo "ERROR: 6: the operating point behind the run that the simulator ended with a stop met in its last rows left sim_status $&const.s_op6, expected 0: the request to stop has outlived the run and the analysis was given up"
+  let const.fail_count = const.fail_count + 1
 end
 delete all
 destroy all

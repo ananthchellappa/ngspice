@@ -88,6 +88,7 @@ int OUTendPlot(runDesc *plotPtr);
 void OUTendFromOutside(bool yes);
 int OUTattributes(runDesc *plotPtr, IFuid varName, int param, IFvalue *value);
 int OUTstopnow(void);
+void OUTstopForget(void);
 void OUTsaveMissClear(void);
 void OUTerror(int flags, char *format, IFuid *names);
 

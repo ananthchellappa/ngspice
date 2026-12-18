@@ -457,6 +457,20 @@ has reached the row count of its `stop after` is safe as it stands: an aborted
 part never has those rows, so the loop ends there and a guard behind it reads
 the 1 (`tests/regression/exitstatus/resume-loop-aborts.cir`).
 
+**A run that ends exactly on a target of that loop needs this build too.** The
+stop of the last row is met and reported, and the run ends there. From
+`doc/codex/issues/0130` on that is all: the guard behind the loop passes and
+the analysis behind the guard runs
+(`tests/regression/exitstatus/stop-ended-loop.cir`). On this branch before that
+issue the guard passed as well, and then the *first* analysis behind it was
+given up — `doAnalyses: operating point given up on an interrupt`,
+`$sim_status` 1 — because the request to stop of that last row was still
+standing; `delete all` did not remove it, and the same analysis given a second
+time ran. Stock `ngspice-45.2` runs an `op` there and stops a `tran` after its
+first row. Nothing under `ngspice --features` tells the two builds apart. The
+count of a `step` that the run did not use up had the same fault, and is cured
+with it.
+
 And **rc=1 does not mean nothing was written**, which is the trap on the other
 side. A deck whose analysis lives only in a `.control` block exits 1 when the
 run fails and still leaves a 570-byte constants file on disk, because the

@@ -1,0 +1,68 @@
+* a stop that is met on the last row of a transient stops nothing behind that run: the operating point behind it is solved
+*
+* A stop is asked for every row of a run. Where one is met the output
+* writer keeps a request to stop, and the simulator takes it when it asks
+* whether to pause, behind the time point. At the last time point of a
+* transient it does not ask: the run is at its end. The request then
+* stayed where it was, and the next analysis that asked took it: an 'op'
+* behind such a transient ended with 'operating point given up on an
+* interrupt', 'op simulation(s) aborted' and $sim_status 1, and the same
+* 'op' given once more ran (doc/codex/issues/0130). The request is for the
+* analysis whose row made it now, and no other one takes it.
+*
+* Three transients that end on a stop, each with an 'op' behind it, and a
+* fourth that does not reach its stop:
+*   1  'stop when time = 100n', a condition that the last row is the
+*      first to meet. The stop is deleted before the 'op', whose plot has
+*      no time.
+*   2  'stop after 137', the number of rows of the run. The stop stays in
+*      the list.
+*   3  the same line again: the stop of part 2 is still there and is met
+*      again, on the last row of this run as well.
+*   4  the control, which passed before the change as it does now:
+*      'stop after 5000', which no row meets.
+*
+* Asserted: status 0, which the end of the batch run takes from
+* $sim_status; behind each transient $sim_status 0 and the 137 rows;
+* behind each 'op' $sim_status 0; and the standard error is the line of
+* each of the three stops that are met and nothing else
+* (stop-ended-op.err): a stop on the last row is said as it always was.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+d1 a k dm
+rk k 0 1k
+.model dm d
+.control
+set num_threads=1
+let const.n = -1
+stop when time = 100n
+tran 1n 100n
+let const.n = length(time)
+echo "WHEN-TRAN sim_status=$sim_status rows=$&const.n"
+delete all
+op
+echo "WHEN-OP sim_status=$sim_status"
+let const.n = -1
+stop after 137
+tran 1n 100n
+let const.n = length(time)
+echo "AFTER-TRAN sim_status=$sim_status rows=$&const.n"
+op
+echo "AFTER-OP sim_status=$sim_status"
+let const.n = -1
+tran 1n 100n
+let const.n = length(time)
+echo "AGAIN-TRAN sim_status=$sim_status rows=$&const.n"
+op
+echo "AGAIN-OP sim_status=$sim_status"
+delete all
+let const.n = -1
+stop after 5000
+tran 1n 100n
+let const.n = length(time)
+echo "NOSTOP-TRAN sim_status=$sim_status rows=$&const.n"
+op
+echo "NOSTOP-OP sim_status=$sim_status"
+.endc
+.end

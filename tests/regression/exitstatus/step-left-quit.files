@@ -1,0 +1,10 @@
+# The driver deletes each path before the run: they are its own captures
+# of the standard output and the standard error, which the run writes
+# anew.
+#
+# The run that the step went on with has reached its end.
+grep step-left-quit.stdout ^STEP-ENDED sim_status=0 rows=137$
+# The transient behind it is aborted in its operating point: the deck has
+# come to the state that it is for.
+grep step-left-quit.stdout ^TRAN-ABORTED sim_status=1$
+grep step-left-quit.stderr ^tran simulation(s) aborted$

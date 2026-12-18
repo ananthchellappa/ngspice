@@ -1,0 +1,20 @@
+# The driver deletes each path before the run: its own capture of the
+# standard output, which the run writes anew, and the two files of the
+# loop, the one that it writes and the name that it gives it.
+#
+# The three targets, the last of them the end of the run.
+grep stop-ended-loop.stdout ^CHECKPOINT rows=57$
+grep stop-ended-loop.stdout ^CHECKPOINT rows=97$
+grep stop-ended-loop.stdout ^CHECKPOINT rows=137$
+# The guard behind the loop passes, as it did before.
+grep stop-ended-loop.stdout ^GUARD-PASSED sim_status=0$
+# The analysis behind the guard runs. It was given up, with $sim_status
+# 1, while the request to stop of the last target outlived the run.
+grep stop-ended-loop.stdout ^OP1 sim_status=0$
+# The one behind that, which ran before as well, and the end of the deck.
+grep stop-ended-loop.stdout ^OP2 sim_status=0$
+grep stop-ended-loop.stdout ^RUN-COMPLETE$
+# The file of the last part has the rows of the whole run, and the loop
+# has given it its name.
+grep stop-ended-loop.ck ^No. Points: 137
+absent stop-ended-loop.raw

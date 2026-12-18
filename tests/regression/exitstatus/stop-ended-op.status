@@ -1,0 +1,3 @@
+# Every analysis of the control section runs: $sim_status is 0 behind the
+# last one, and the batch run, which reads it at its end, ends normally.
+0
