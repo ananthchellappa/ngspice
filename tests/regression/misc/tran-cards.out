@@ -1,0 +1,26 @@
+INFO: cards: two corners of each source are rows of tran1
+INFO: cards: tran2 has the rows of tran1, bit for bit
+INFO: cards: tran3 has the rows of tran1, bit for bit
+INFO: cards: tran4 has the rows of tran1, bit for bit
+INFO: again: two corners of each source are rows of tran1
+INFO: again: tran2 has the rows of tran1, bit for bit
+INFO: again: tran3 has the rows of tran1, bit for bit
+INFO: again: tran4 has the rows of tran1, bit for bit
+INFO: again: tran1 has the rows that it has in 'cards', bit for bit
+INFO: reset: two corners of each source are rows of tran1
+INFO: reset: tran2 has the rows of tran1, bit for bit
+INFO: reset: tran3 has the rows of tran1, bit for bit
+INFO: reset: tran4 has the rows of tran1, bit for bit
+INFO: reset: tran1 has the rows that it has in 'cards', bit for bit
+INFO: alter: two corners of each source are rows of tran1
+INFO: alter: tran2 has the rows of tran1, bit for bit
+INFO: alter: tran3 has the rows of tran1, bit for bit
+INFO: alter: tran4 has the rows of tran1, bit for bit
+INFO: alter: no row of tran1 stands at a corner that was moved away
+INFO: klu: two corners of each source are rows of tran1
+INFO: klu: tran2 has the rows of tran1, bit for bit
+INFO: klu: tran3 has the rows of tran1, bit for bit
+INFO: klu: tran4 has the rows of tran1, bit for bit
+INFO: stop: the second line was stopped behind 30 ns and went on by five rows
+INFO: stop: resumed, it has the rows of the line that was not stopped, bit for bit
+INFO: success

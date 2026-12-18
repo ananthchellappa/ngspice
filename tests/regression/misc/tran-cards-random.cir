@@ -1,0 +1,193 @@
+regression test tran-cards-random.cir, several .tran cards in one deck: the random sources have their samples in each
+
+* As tran-cards.cir, for the two waveforms of a voltage source that draw
+* random numbers. Each has a new sample every so often and asks for a
+* row where the sample is due:
+*   v1  TRNOISE   white, a sample every 5 ns
+*   v2  TRRANDOM  uniform, a sample every 7 ns, which the source holds
+*                 until the next one
+* doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md
+*
+* The deck has three cards '.tran 1n 100n'. 'run' makes the plots tran1,
+* tran2 and tran3 of them, and a line 'tran 1n 100n' behind it makes
+* tran4. Every run draws numbers of its own, so no plot has the voltages
+* of another. What is held for each of the four:
+*   - rows stand where the samples of v1 are due and those of v2 are
+*     not, at 5, 55 and 85 ns, to 1 ps
+*   - rows stand where the samples of v2 are due and those of v1 are
+*     not, at 7, 49 and 91 ns, to 1 ps
+*   - v2 moves over more than 1 mV: the source goes on drawing, and
+*     does not hold the sample that the run before it ended with
+* 1 ps and not less: where the run asks for the row of a sample, it asks
+* 1e-15 s earlier for each sample that has gone before.
+*
+* Two more parts hold that a source takes a run to begin once, and only
+* where one begins. The operating point may be found by a transient with
+* the sources held ('optran', the method that is tried last; 'optran 0 0
+* 0 ...' makes it the only one). A run with such an operating point has
+* two first points, that of optran and, behind it, its own. And optran
+* finds the operating point of a card of another kind as well, which
+* runs behind the .tran cards with the clock at the end of the last one.
+*   draw    two lines 'tran 1n 100n', each behind 'setseed 7': tran5
+*           with the operating point by iteration, tran6 with it by
+*           optran. v2 has the same three numbers in both, in the middle
+*           of its first, its second and its tenth sample (3.5, 10.5 and
+*           66.5 ns), to 1 nV, and the first two are not one number. A
+*           source that began twice in tran6, at both first points or
+*           once more at the last point of optran, would be one number
+*           ahead there. The rows of the two are not held: the first row
+*           differs, since the iteration looks for the operating point
+*           with the number that the source held before the line, and
+*           optran with the first one of the line.
+*   behind  the deck has a .tf card as well, and 'run' makes its plot
+*           behind those of the .tran cards. A second 'run', now with
+*           optran as the only method, makes one more, with a gain of 1
+*           from v1 to a. A source that took the first point of that
+*           optran for the beginning of a run would ask for a row at its
+*           first sample, 5 or 7 ns, with the clock at 100 ns, and the
+*           card would end with "breakpoint in the past" and no plot.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+.options noinit
+
+v1 a1 0 dc 0 trnoise(0.1 5n 0 0)
+r1 a1 a 1k
+c1 a 0 1p
+
+v2 b1 0 dc 0 trrandom(1 7n 0 1 0)
+r2 b1 b 1k
+c2 b 0 1p
+
+.tran 1n 100n
+.tran 1n 100n
+.tran 1n 100n
+.tf v(a) v1
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let n = -1
+let m1 = 1
+let m2 = 1
+let span = -1
+let na = -1
+let nb = -1
+let a1 = 1
+let a2 = 1
+let a3 = 1
+let b1 = 2
+let b2 = 2
+let b3 = 2
+let off = 1
+let apart = -1
+let gain = -1
+
+run
+* the plot that 'run' made last is the one of the .tf card
+set tfa = $curplot
+tran 1n 100n
+
+foreach p tran1 tran2 tran3 tran4
+  let const.n = -1
+  let const.n = length({$p}.time)
+  if not (const.n > 100)
+    echo "ERROR: $p: no plot with more than 100 rows, it has $&const.n"
+    let const.fails = const.fails + 2
+  else
+    let const.m1 = 1
+    let const.m1 = vecmin(abs({$p}.time - 5n)) + vecmin(abs({$p}.time - 55n)) + vecmin(abs({$p}.time - 85n))
+    let const.m2 = 1
+    let const.m2 = vecmin(abs({$p}.time - 7n)) + vecmin(abs({$p}.time - 49n)) + vecmin(abs({$p}.time - 91n))
+    if not (const.m1 < 1e-12 and const.m2 < 1e-12)
+      echo "ERROR: $p: the rows are $&const.m1 s away from 5, 55 and 85 ns together, where samples of v1 are due, and $&const.m2 s from 7, 49 and 91 ns, where samples of v2 are due, expected a row at each"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $p: rows stand where the samples of v1 and of v2 are due"
+    end
+    let const.span = -1
+    let const.span = vecmax({$p}.v(b1)) - vecmin({$p}.v(b1))
+    if not (const.span > 1e-3)
+      echo "ERROR: $p: v2 moves over $&const.span V, expected more than 1 mV: a sample of its own every 7 ns"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $p: v2 goes on drawing"
+    end
+  end
+end
+
+* --- draw
+setseed 7
+tran 1n 100n
+optran 0 0 0 1n 100n 0
+setseed 7
+tran 1n 100n
+
+let const.na = -1
+let const.na = length(tran5.time)
+let const.nb = -1
+let const.nb = length(tran6.time)
+if not (const.na > 100 and const.nb > 100)
+  echo "ERROR: draw: the two lines left no plots tran5 and tran6 with more than 100 rows, they have $&const.na and $&const.nb"
+  let const.fails = const.fails + 1
+else
+* v2 in the middle of a sample: the mean over the rows that are less than
+* 3 ns away from it, which all hold the one number of that sample
+  let const.a1 = 1
+  let const.a1 = mean((abs(tran5.time - 3.5n) lt 3n) * tran5.v(b1)) / mean(abs(tran5.time - 3.5n) lt 3n)
+  let const.a2 = 1
+  let const.a2 = mean((abs(tran5.time - 10.5n) lt 3n) * tran5.v(b1)) / mean(abs(tran5.time - 10.5n) lt 3n)
+  let const.a3 = 1
+  let const.a3 = mean((abs(tran5.time - 66.5n) lt 3n) * tran5.v(b1)) / mean(abs(tran5.time - 66.5n) lt 3n)
+  let const.b1 = 2
+  let const.b1 = mean((abs(tran6.time - 3.5n) lt 3n) * tran6.v(b1)) / mean(abs(tran6.time - 3.5n) lt 3n)
+  let const.b2 = 2
+  let const.b2 = mean((abs(tran6.time - 10.5n) lt 3n) * tran6.v(b1)) / mean(abs(tran6.time - 10.5n) lt 3n)
+  let const.b3 = 2
+  let const.b3 = mean((abs(tran6.time - 66.5n) lt 3n) * tran6.v(b1)) / mean(abs(tran6.time - 66.5n) lt 3n)
+  let const.off = 1
+  let const.off = abs(const.b1 - const.a1) + abs(const.b2 - const.a2) + abs(const.b3 - const.a3)
+  let const.apart = -1
+  let const.apart = abs(const.a2 - const.a1)
+  if not (const.off < 1e-9 and const.apart > 1e-3)
+    echo "ERROR: draw: v2 of tran6, with the operating point by optran, is $&const.off V off that of tran5, with it by iteration, in the middle of three samples together, expected the same numbers behind the same seed; the first two samples of tran5 are $&const.apart V apart, expected more than 1 mV"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: draw: v2 has the same numbers behind the same seed, with the operating point by iteration and by optran"
+  end
+end
+
+* --- behind
+run
+let const.gain = -1
+set kind = 1
+strcmp kind "$curplotname" "Transfer Function"
+set old = 0
+strcmp old "$curplot" "$tfa"
+if $kind eq 0
+  if $old ne 0
+    let const.gain = {$curplot}.Transfer_function
+  end
+end
+if not (abs(const.gain - 1) < 1e-6)
+  echo "ERROR: behind: the second 'run', with optran as the only method, left no new plot of the .tf card with a gain of 1 from v1 to a: the last plot is $curplot, the one of the first 'run' was $tfa, and the gain is $&const.gain where -1 stands for none"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: behind: the .tf card behind the .tran cards has its plot, with optran as the only method"
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

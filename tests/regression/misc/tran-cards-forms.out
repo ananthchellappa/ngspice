@@ -1,0 +1,14 @@
+INFO: the op, the ac and the dc card have their plots
+INFO: limit: tran1 is the plot of the first card of that form
+INFO: limit: two corners of each source are rows of tran1
+INFO: limit: tran2 has the rows of tran1, bit for bit
+INFO: limit: tran7 has the rows of tran1, bit for bit
+INFO: start: tran3 is the plot of the first card of that form
+INFO: start: two corners of each source are rows of tran3
+INFO: start: tran4 has the rows of tran3, bit for bit
+INFO: start: tran8 has the rows of tran3, bit for bit
+INFO: uic: tran5 is the plot of the first card of that form
+INFO: uic: two corners of each source are rows of tran5
+INFO: uic: tran6 has the rows of tran5, bit for bit
+INFO: uic: tran9 has the rows of tran5, bit for bit
+INFO: success

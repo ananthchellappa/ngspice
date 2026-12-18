@@ -1,0 +1,263 @@
+regression test tran-cards.cir, several .tran cards in one deck: the run of each has the rows of the first
+
+* A deck may have several .tran cards, and 'run' makes a plot of each.
+* A source with corners, PULSE or PWL, asks for a row at each corner as
+* the run comes to it, and keeps where its next one stands. That has to
+* start anew with every run: of three equal cards the second and the
+* third have the rows of the first, and so has a 'tran' line with the
+* same values behind them.
+* doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md
+*
+* Five sources, each on 1 kOhm and 10 pF of its own, with corners at
+* instants that no other source has:
+*   v1  PULSE             10, 11, 31, 32, 60, 61, 81 and 82 ns
+*   v2  PWL               14, 15, 35 and 36 ns
+*   v3  PWL that repeats  4, 5, 25, 26 and 40 ns, and 40 ns later again
+*   i4  PULSE             18, 19, 39, 40, 68, 69, 89 and 90 ns
+*   i5  PWL               28, 29, 49 and 50.5 ns
+* The deck has three cards '.tran 1n 100n'. In each part 'run' makes the
+* plots tran1, tran2 and tran3 of them, and a line 'tran 1n 100n' behind
+* it makes tran4:
+*   cards  the deck as it stands
+*   again  a second 'run'
+*   reset  behind 'reset'
+*   alter  behind 'alter' of v1 and of i5 to other corners: 33 and 83 ns
+*          where 31 and 81 were, 53 and 73 ns where 29 and 50.5 were
+*   klu    behind 'reset' and 'option klu'
+* What is held in each part:
+*   - two corners of each source are rows of tran1, to 1e-15 s
+*   - tran2, tran3 and tran4 have as many rows as tran1, at the same
+*     instants and with the same five voltages, nothing allowed for
+*     rounding
+*   - again and reset: tran1 has the rows that it has in 'cards'
+*   - alter: no row of tran1 is within 1 ps of a corner that was moved
+*     away
+* And behind them:
+*   stop   two 'tran' lines. The first has a breakpoint at 30 ns and is
+*          not stopped: the second condition of its 'stop' is never met.
+*          The second is stopped behind 30 ns, goes on by five rows with
+*          'step 5' and is resumed. It has the rows of the first: a run
+*          that goes on keeps what its sources have asked for, and asks
+*          for nothing a second time.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the name of a solver
+* in capitals, or one of the words that the filter of the driver drops.
+
+.options noinit
+
+v1 a1 0 pulse(0 1 10n 1n 1n 20n 50n)
+r1 a1 a 1k
+c1 a 0 10p
+
+v2 b1 0 pwl(0 0 14n 0 15n 1 35n 1 36n 0)
+r2 b1 b 1k
+c2 b 0 10p
+
+v3 c1 0 pwl(0 0 4n 0 5n 1 25n 1 26n 0 40n 0) r=0
+r3 c1 c 1k
+c3 c 0 10p
+
+i4 0 d pulse(0 1m 18n 1n 1n 20n 50n)
+r4 d 0 1k
+c4 d 0 10p
+
+i5 0 e pwl(0 0 28n 0 29n 1m 49n 1m 50.5n 0)
+r5 e 0 1k
+c5 e 0 10p
+
+.tran 1n 100n
+.tran 1n 100n
+.tran 1n 100n
+
+.control
+set num_threads=1
+
+let fails = 0
+let part = 0
+* the corners of v1 and of i5 that are looked for; 'alter' moves them
+let k1a = 31n
+let k1b = 81n
+let k5a = 29n
+let k5b = 50.5n
+* what the checks read, with values that fail
+let n1 = -1
+let n = -2
+let dt = 1
+let dv = 1
+let m1 = 1
+let m2 = 1
+let m3 = 1
+let m4 = 1
+let m5 = 1
+let away = 0
+let nref = -3
+let reft = 0
+let refa = 0
+let refb = 0
+let refc = 0
+let refd = 0
+let refe = 0
+
+foreach what cards again reset alter klu
+  let const.part = const.part + 1
+  if const.part eq 3
+    reset
+  end
+  if const.part eq 4
+    alter @v1[pulse] = [ 0 1 12n 1n 1n 20n 50n ]
+    alter @i5[pwl] = [ 0 0 52n 0 53n 1m 73n 1m 74.5n 0 ]
+    let const.k1a = 33n
+    let const.k1b = 83n
+    let const.k5a = 53n
+    let const.k5b = 73n
+  end
+  if const.part eq 5
+    reset
+    option klu
+    let const.k1a = 31n
+    let const.k1b = 81n
+    let const.k5a = 29n
+    let const.k5b = 50.5n
+  end
+* the plots of the three cards are tran1, tran2 and tran3, the one of
+* the line is tran4
+  destroy all
+  run
+  tran 1n 100n
+
+  let const.n1 = -1
+  let const.n1 = length(tran1.time)
+  if not (const.n1 > 100)
+    echo "ERROR: $what: 'run' left no plot tran1 with more than 100 rows, it has $&const.n1"
+    let const.fails = const.fails + 4
+  else
+
+* --- two corners of each source
+    let const.m1 = 1
+    let const.m1 = vecmin(abs(tran1.time - const.k1a)) + vecmin(abs(tran1.time - const.k1b))
+    let const.m2 = 1
+    let const.m2 = vecmin(abs(tran1.time - 15n)) + vecmin(abs(tran1.time - 35n))
+    let const.m3 = 1
+    let const.m3 = vecmin(abs(tran1.time - 25n)) + vecmin(abs(tran1.time - 65n))
+    let const.m4 = 1
+    let const.m4 = vecmin(abs(tran1.time - 19n)) + vecmin(abs(tran1.time - 89n))
+    let const.m5 = 1
+    let const.m5 = vecmin(abs(tran1.time - const.k5a)) + vecmin(abs(tran1.time - const.k5b))
+    if not (const.m1 < 1e-15 and const.m2 < 1e-15 and const.m3 < 1e-15 and const.m4 < 1e-15 and const.m5 < 1e-15)
+      echo "ERROR: $what: the rows of tran1 are $&const.m1, $&const.m2, $&const.m3, $&const.m4 and $&const.m5 s away from two corners of v1, v2, v3, i4 and i5, expected a row at each corner"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $what: two corners of each source are rows of tran1"
+    end
+
+* --- the two other cards and the line
+    foreach p tran2 tran3 tran4
+      let const.n = -2
+      let const.n = length({$p}.time)
+      let const.dt = 1
+      let const.dv = 1
+      if const.n eq const.n1
+        let const.dt = vecmax(abs({$p}.time - tran1.time))
+        let const.dv = vecmax(abs({$p}.v(a) - tran1.v(a))) + vecmax(abs({$p}.v(b) - tran1.v(b))) + vecmax(abs({$p}.v(c) - tran1.v(c))) + vecmax(abs({$p}.v(d) - tran1.v(d))) + vecmax(abs({$p}.v(e) - tran1.v(e)))
+      end
+      if not (const.n eq const.n1 and const.dt eq 0 and const.dv eq 0)
+        echo "ERROR: $what: $p has $&const.n rows and tran1 has $&const.n1, or the rows differ by $&const.dt s in where they stand and by $&const.dv V in the five nodes together, expected the rows of tran1, bit for bit"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $what: $p has the rows of tran1, bit for bit"
+      end
+    end
+
+* --- again and reset: the rows of 'cards'
+    if const.part eq 1
+      let const.nref = const.n1
+      let const.reft = tran1.time
+      let const.refa = tran1.v(a)
+      let const.refb = tran1.v(b)
+      let const.refc = tran1.v(c)
+      let const.refd = tran1.v(d)
+      let const.refe = tran1.v(e)
+    end
+    if const.part eq 2 or const.part eq 3
+      let const.dt = 1
+      let const.dv = 1
+      if const.nref eq const.n1
+        let const.dt = vecmax(abs(tran1.time - const.reft))
+        let const.dv = vecmax(abs(tran1.v(a) - const.refa)) + vecmax(abs(tran1.v(b) - const.refb)) + vecmax(abs(tran1.v(c) - const.refc)) + vecmax(abs(tran1.v(d) - const.refd)) + vecmax(abs(tran1.v(e) - const.refe))
+      end
+      if not (const.nref eq const.n1 and const.dt eq 0 and const.dv eq 0)
+        echo "ERROR: $what: tran1 has $&const.n1 rows and had $&const.nref in 'cards', or the rows differ by $&const.dt s in where they stand and by $&const.dv V in the five nodes together, expected the rows of 'cards', bit for bit"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $what: tran1 has the rows that it has in 'cards', bit for bit"
+      end
+    end
+
+* --- alter: the corners that were moved away
+    if const.part eq 4
+      let const.away = 0
+      let const.away = (vecmin(abs(tran1.time - 31n)) gt 1e-12) + (vecmin(abs(tran1.time - 81n)) gt 1e-12) + (vecmin(abs(tran1.time - 29n)) gt 1e-12) + (vecmin(abs(tran1.time - 50.5n)) gt 1e-12)
+      if not (const.away eq 4)
+        echo "ERROR: alter: $&const.away of the four corners that were moved away are more than 1 ps from every row of tran1, expected 4"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: alter: no row of tran1 stands at a corner that was moved away"
+      end
+    end
+  end
+end
+
+* --- stop
+reset
+option sparse
+destroy all
+stop when time > 30n when v(a) > 5
+tran 1n 100n
+delete all
+stop when time > 30n
+tran 1n 100n
+let const.n = -2
+let const.n = length(tran2.time)
+delete all
+step 5
+let const.away = -1
+let const.away = length(tran2.time)
+resume
+let const.n1 = -1
+let const.n1 = length(tran1.time)
+let const.nref = -3
+let const.nref = length(tran2.time)
+let const.dt = 1
+let const.dv = 1
+if const.nref eq const.n1
+  let const.dt = vecmax(abs(tran2.time - tran1.time))
+  let const.dv = vecmax(abs(tran2.v(a) - tran1.v(a))) + vecmax(abs(tran2.v(b) - tran1.v(b))) + vecmax(abs(tran2.v(c) - tran1.v(c))) + vecmax(abs(tran2.v(d) - tran1.v(d))) + vecmax(abs(tran2.v(e) - tran1.v(e)))
+end
+let const.m1 = 1
+let const.m1 = vecmin(abs(tran1.time - 30n)) + vecmin(abs(tran1.time - 31n)) + vecmin(abs(tran1.time - 50.5n))
+if not (const.n > 20 and const.n < const.n1 - 20 and const.away eq const.n + 5 and const.m1 < 1e-15)
+  echo "ERROR: stop: the second line had $&const.n rows when it was stopped and $&const.away behind 'step 5', and the first has $&const.n1, expected more than 20 rows fewer and 5 more behind the step, and the first is $&const.m1 s away from 30, 31 and 50.5 ns together, expected a row at each"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: stop: the second line was stopped behind 30 ns and went on by five rows"
+end
+if not (const.nref eq const.n1 and const.dt eq 0 and const.dv eq 0)
+  echo "ERROR: stop: the line that was stopped and resumed has $&const.nref rows and the one that was not has $&const.n1, or the rows differ by $&const.dt s in where they stand and by $&const.dv V in the five nodes together, expected the same rows, bit for bit"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: stop: resumed, it has the rows of the line that was not stopped, bit for bit"
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

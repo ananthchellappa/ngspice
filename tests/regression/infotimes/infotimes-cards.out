@@ -1,0 +1,6 @@
+INFO: first: info1 has the two rows of tran1, which has the corners of both sources
+INFO: tran2 has the rows of tran1, bit for bit
+INFO: info2 has the two rows of info1, bit for bit
+INFO: tran3 has the rows of tran1, bit for bit
+INFO: info3 has the two rows of info1, bit for bit
+INFO: success

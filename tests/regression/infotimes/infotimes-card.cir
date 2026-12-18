@@ -30,10 +30,12 @@ regression test infotimes-card.cir, the word infotimes on the .tran card: every 
 * rounding. tran6 is held against it to 1e-20 s and 1 nV: the product
 * 2.5*t1 is not 25n to the last digit, and the run stands on the product.
 *
-* The card without the word stands twice because the first transient of a
-* 'run' has other rows than those behind it, with the word and without
-* it: a card with the word is held against the second, which runs behind
-* another transient as it does itself.
+* The card without the word stands twice because, when this deck was
+* written, the first transient of a 'run' had other rows than those
+* behind it, with the word and without it: a card with the word is held
+* against the second, which runs behind another transient as it does
+* itself. That is cured since, and the two are the same run
+* (doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md).
 *
 * A check that fails prints a line ERROR and no line INFO. The reference
 * has the INFO lines. No line that is printed has the word itself: the

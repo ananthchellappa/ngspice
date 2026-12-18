@@ -23,7 +23,10 @@
 ## that is stopped, that ends with an error or whose circuit is removed
 ## (plot-ends), the rawfile of 'run <file>' (plot-rawfile), a schedule of
 ## the temperature and an interpolated plot beside it (plot-temp) and
-## code models (plot-xspice). infotimes-2000.cir holds 2000 rows. What a
+## code models (plot-xspice). infotimes-2000.cir holds 2000 rows.
+## infotimes-cards.cir holds that of three equal cards with a list each
+## has the rows of the first, in the plot of the run and in the second
+## plot (doc/codex/issues/0126). What a
 ## batch run prints for the plot, which is nothing, and the file of
 ## 'ngspice -b -r' are in tests/regression/features,
 ## tran-infotimes-*.cli; a Verilog-A instance is in tests/osdi,
@@ -35,7 +38,8 @@ TESTS = infotimes-line.cir infotimes-card.cir infotimes-words.cir \
 	infotimes-break.cir infotimes-resume.cir infotimes-temp.cir \
 	infotimes-klu.cir infotimes-snload.cir \
 	infotimes-plot.cir infotimes-plot-devices.cir infotimes-plot-ends.cir \
-	infotimes-plot-rawfile.cir infotimes-plot-temp.cir
+	infotimes-plot-rawfile.cir infotimes-plot-temp.cir \
+	infotimes-cards.cir
 
 # A circuit with event-driven nodes: the code model is loaded from the
 # build tree.

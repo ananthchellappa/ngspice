@@ -1,0 +1,18 @@
+* tran-cards-raw.cir: a pulse and a current given by points, each on a resistor and a capacitor, three equal .tran cards, and a line that says how many rows such a run has
+.options noinit
+v1 a1 0 pulse(0 1 10n 1n 1n 20n 50n)
+r1 a1 a 1k
+c1 a 0 10p
+i5 0 e pwl(0 0 28n 0 29n 1m 49n 1m 50.5n 0)
+r5 e 0 1k
+c5 e 0 10p
+.tran 1n 100n
+.tran 1n 100n
+.tran 1n 100n
+.control
+set num_threads=1
+tran 1n 100n
+let n = length(tran1.time)
+echo "rows=$&n"
+.endc
+.end

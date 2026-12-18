@@ -1,0 +1,157 @@
+regression test infotimes-cards.cir, three equal .tran cards with a list: the second plot of each has the values of the first card's
+
+* A deck with several .tran cards that have a list has a second plot,
+* 'Infotimes Snapshot', for each card (doc/claude/specs/tran-infotimes.md,
+* section 5). The cards of this deck are equal, so the runs are: each
+* starts with the corners of its sources, whatever ran before it, and the
+* rows that it keeps at the instants of the list have the values of the
+* first card's, nothing allowed for rounding.
+* doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md
+*
+* The circuit: a pulse of 1 V on 1 kOhm and 10 pF, which turns at 10,
+* 11, 31, 32, 60, 61, 81 and 82 ns, and a current that is given by
+* points, with corners at 28, 29, 49 and 50.5 ns, on 1 kOhm and 10 pF.
+* The list is 25 and 70 ns: neither is a corner.
+*
+* 'run' makes the plots tran1, tran2 and tran3 of the three cards, and
+* info1, info2 and info3 beside them. What is held:
+*   first   info1 has two rows, at 25 and 70 ns; the nodes a and e have
+*           the voltages there that tran1 has, and the corners 31 and
+*           81 ns of the pulse and 29 and 50.5 ns of the other source are
+*           rows of tran1, to 1e-15 s
+*   tran2, tran3
+*           the plot has the rows of tran1: as many, at the same
+*           instants, with the same two voltages
+*   info2, info3
+*           the plot has the two rows of info1: the instants, the two
+*           voltages and the values of the resistor r1 and of the
+*           capacitor c5
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 a1 0 pulse(0 1 10n 1n 1n 20n 50n)
+r1 a1 a 1k
+c1 a 0 10p
+
+i5 0 e pwl(0 0 28n 0 29n 1m 49n 1m 50.5n 0)
+r5 e 0 1k
+c5 e 0 10p
+
+.tran 1n 100n infotimes=[25n 70n]
+.tran 1n 100n infotimes=[25n 70n]
+.tran 1n 100n infotimes=[25n 70n]
+
+.control
+set num_threads=1
+
+let fails = 0
+let k = 0
+* what the checks read, with values that fail
+let n1 = -1
+let n = -2
+let rows = -1
+let dt = 1
+let dv = 1
+let m1 = 1
+let m5 = 1
+let it = 0
+let ia = 0
+let ie = 0
+let ir = 0
+let ic = 0
+
+run
+
+* --- first
+let const.n1 = -1
+let const.n1 = length(tran1.time)
+let const.rows = -1
+let const.rows = length(info1.time)
+if not (const.n1 > 100 and const.rows eq 2)
+  echo "ERROR: first: tran1 has $&const.n1 rows, expected more than 100, and info1 has $&const.rows, expected 2"
+  let const.fails = const.fails + 6
+else
+  let const.it = info1.time
+  let const.ia = info1.v(a)
+  let const.ie = info1.v(e)
+  setplot info1
+  let const.ir = @r1[i]
+  let const.ic = @c5[i]
+  let const.dt = 1
+  let const.dt = abs(const.it[0] - 25n) + abs(const.it[1] - 70n)
+  setplot tran1
+  let ix = vector(const.n1)
+  let i25 = vecmin(ix + const.n1 * (time lt (25n - 1e-15)))
+  let i70 = vecmin(ix + const.n1 * (time lt (70n - 1e-15)))
+  let const.dv = 1
+  let const.dv = abs(v(a)[i25] - const.ia[0]) + abs(v(a)[i70] - const.ia[1]) + abs(v(e)[i25] - const.ie[0]) + abs(v(e)[i70] - const.ie[1])
+  let const.m1 = 1
+  let const.m1 = vecmin(abs(time - 31n)) + vecmin(abs(time - 81n))
+  let const.m5 = 1
+  let const.m5 = vecmin(abs(time - 29n)) + vecmin(abs(time - 50.5n))
+  if not (const.dt eq 0 and const.dv eq 0 and const.m1 < 1e-15 and const.m5 < 1e-15)
+    echo "ERROR: first: the rows of info1 are $&const.dt s away from 25 and 70 ns together, a and e differ there by $&const.dv V together from tran1, and tran1 is $&const.m1 and $&const.m5 s away from two corners of v1 and of i5, expected 0 for the first two and a row at each corner"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: first: info1 has the two rows of tran1, which has the corners of both sources"
+  end
+
+  foreach p tran2 tran3
+    let const.k = const.k + 1
+    if const.k eq 1
+      set q = info2
+    else
+      set q = info3
+    end
+
+* --- the plot of the card
+    let const.n = -2
+    let const.n = length({$p}.time)
+    let const.dt = 1
+    let const.dv = 1
+    if const.n eq const.n1
+      let const.dt = vecmax(abs({$p}.time - tran1.time))
+      let const.dv = vecmax(abs({$p}.v(a) - tran1.v(a))) + vecmax(abs({$p}.v(e) - tran1.v(e)))
+    end
+    if not (const.n eq const.n1 and const.dt eq 0 and const.dv eq 0)
+      echo "ERROR: $p has $&const.n rows and tran1 has $&const.n1, or the rows differ by $&const.dt s in where they stand and by $&const.dv V in the two nodes together, expected the rows of tran1, bit for bit"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $p has the rows of tran1, bit for bit"
+    end
+
+* --- the second plot of the card
+    let const.rows = -1
+    let const.rows = length({$q}.time)
+    let const.dt = 1
+    let const.dv = 1
+    if const.rows eq 2
+      setplot $q
+      let const.dt = vecmax(abs(time - const.it))
+      let const.dv = vecmax(abs(v(a) - const.ia)) + vecmax(abs(v(e) - const.ie)) + vecmax(abs(@r1[i] - const.ir)) + vecmax(abs(@c5[i] - const.ic))
+    end
+    if not (const.rows eq 2 and const.dt eq 0 and const.dv eq 0)
+      echo "ERROR: $q has $&const.rows rows, expected 2, or they differ from those of info1 by $&const.dt s in where they stand and by $&const.dv in a, e and what flows in r1 and c5 together, expected the rows of info1, bit for bit"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $q has the two rows of info1, bit for bit"
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

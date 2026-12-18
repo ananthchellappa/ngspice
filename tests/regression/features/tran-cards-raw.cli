@@ -1,0 +1,36 @@
+# What a batch run of a deck with three equal .tran cards writes into
+# its rawfile.
+#
+# 'ngspice -b -r <file>' on tran-cards-raw.cir: a pulse and a current
+# that is given by points, each on a resistor and a capacitor of its own,
+# and three cards '.tran 1n 100n'. The file has three plots of a
+# transient analysis, and the three have the same number of points.
+#
+# This driver holds no line of a file against another one, so the number
+# comes from the run itself: the control section of the deck, which a
+# batch run goes through before it takes the cards, has a line
+# 'tran 1n 100n' and prints the rows of its plot as 'rows=<n>'. That
+# plot is not written into the file. Each of the three plots of the file
+# has that number of points, and so has each of the four lines that say
+# how many rows a run had.
+#
+# The number is that of a run which stands on the corners of both
+# sources: 140 or more. A run that stands on none of them has 108: that
+# is what the second and the third card had while a source kept the
+# corner it had asked for last through the end of a run.
+#
+# That the runs are the same row by row is held by
+# tests/regression/misc/tran-cards.cir.
+# doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md
+args -b -r tran-cards-raw.raw
+deck tran-cards-raw.cir
+writes tran-cards-raw.raw
+
+out once ^rows=1[4-9][0-9]$
+
+file=tran-cards-raw.raw count 3 3 ^Plotname:
+file=tran-cards-raw.raw count 3 3 ^Plotname: Transient Analysis$
+file=tran-cards-raw.raw count 3 3 ^No\. Points:
+file=tran-cards-raw.raw count 3 3 ^No\. Points: @out:rows@ *$
+
+out count 4 4 ^No\. of Data Rows : @out:rows@$

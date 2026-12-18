@@ -498,6 +498,53 @@ Ngspice-47, June ??, 2026
       works out from a voltage, in its analog block, still has a wrong
       sensitivity to it without a message.
       doc/codex/issues/0122-the-sensitivity-to-a-model-parameter-whose-default-reads-an-instance-parameter-is-wrong.md
+    + The second and every later .tran card of a deck has the
+      breakpoints of its independent sources. A deck may hold several
+      .tran cards, and one run, or a batch run, takes them one after
+      the other behind one setup of the circuit. A voltage source
+      keeps the time of its next breakpoint, and only the setup put
+      it back: from the second card on a PULSE or PWL source set no
+      breakpoint before the time of the last one of the card before,
+      which lies at the end of that card or behind it, and the time
+      step went over the corners. Three cards .tran 1n 100n on
+      pulse(0 1 10n 1n 1n 20n 50n) into 1 kOhm and 10 pF gave 136,
+      108 and 108 rows and a peak of 0.877879, 0.868241 and 0.868241
+      V, without a message; a TRNOISE source lost the rows at its
+      samples, and a TRRANDOM source without a delay stood at the
+      last value of the card before for the whole analysis. A tran
+      line was right, since each line has a setup of its own. Not so
+      with a PWL current source: it has no setup, was right in the
+      first analysis by the zero that its memory starts with, and
+      lost its corners in every later one, card or line. Each of the
+      two sources now puts the time back at the first accepted point
+      of a transient analysis. Every card and every tran line with
+      the same values stands on the same breakpoints, with a list of
+      infotimes and with a schedule of the temperature as well (a
+      random source goes on with new numbers, and has its samples as
+      rows). The rows are the same bit for bit in the circuits of
+      the tests, resistors and capacitors on the sources, and were
+      so with a diode, a bipolar and two MOS transistors. They are
+      not where the operating point depends on where its iteration
+      starts, which for a second card is the end of the card before:
+      with a non-linear behavioural source the rows of a second card
+      stood at the same instants and 7e-11 V off those of the first,
+      and where the operating point is found by the transient of
+      optran they were some microvolts off. A run that is stopped
+      and goes on with step or resume keeps its breakpoints. A deck
+      with one .tran card has the rawfile it had, but in one case
+      that had the same defect: with an .op card in front and the
+      operating point found by the transient of optran, the first
+      corner of each source was no row, and is one now. Upstream
+      ngspice 45.2 has the defect of the voltage source (135, 108
+      and 108 rows) and of the .op card; the time of the PWL current
+      source is younger than it. With KLU and with Sparse. Not
+      cured, and in the issue with their decks: the lines txl and
+      cpl have an output of 0 from the second card on, the code
+      models square and triangle go on with the phase that the card
+      before ended with, pwlts has the breakpoints of its corners in
+      the first card only, and a .pss card behind a .tran card has
+      another result than the .pss alone.
+      doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

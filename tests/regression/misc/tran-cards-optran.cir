@@ -1,0 +1,124 @@
+regression test tran-cards-optran.cir, .tran cards behind an .op card when the operating point is found by optran
+
+* As tran-cards.cir, for a run whose operating points are found by the
+* method that is tried last, a transient with the sources held as they
+* are at the start ('optran'; here it is the only method, so that the
+* deck comes to it). That transient lets the sources ask for their first
+* corner, as a run does. What it leaves in them must not keep back the
+* first corner of the run behind it: not where it was looking for the
+* operating point of an .op card, and not where it was looking for the
+* one of the .tran card before.
+* doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md
+*
+* Two sources with corners, each on 1 kOhm and 10 pF of its own:
+*   v1  PULSE  10, 11, 31, 32, 60, 61, 81 and 82 ns
+*   i5  PWL    28, 29, 49 and 50.5 ns
+* The deck has an .op card and two cards '.tran 1n 100n'. 'run' makes
+* the plots tran1 and tran2 of them, behind the one of the .op card, and
+* a line 'tran 1n 100n' makes tran3. What is held:
+*   first  the first corner of each source, 10 ns and 28 ns, and a later
+*          one, 31 ns and 50.5 ns, are rows of tran1, to 1e-15 s
+*   tran2  the same four corners are rows, and the plot has the rows of
+*          tran1 give or take two. Not bit for bit: optran goes on from
+*          where the circuit stands, which is the end of tran1 here, and
+*          100 ns of it leave some microvolts of that on the capacitors.
+*   tran3  behind a setup of its own, the plot has the rows of tran1: as
+*          many, at the same instants, with the same two voltages,
+*          nothing allowed for rounding
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+.options noinit
+
+v1 a1 0 pulse(0 1 10n 1n 1n 20n 50n)
+r1 a1 a 1k
+c1 a 0 10p
+
+i5 0 e pwl(0 0 28n 0 29n 1m 49n 1m 50.5n 0)
+r5 e 0 1k
+c5 e 0 10p
+
+.op
+.tran 1n 100n
+.tran 1n 100n
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let n1 = -1
+let n = -2
+let dt = 1
+let dv = 1
+let m1 = 1
+let m5 = 1
+
+* no iteration, no stepping of gmin or of the sources: optran alone
+optran 0 0 0 1n 100n 0
+run
+tran 1n 100n
+
+let const.n1 = -1
+let const.n1 = length(tran1.time)
+if not (const.n1 > 100)
+  echo "ERROR: first: 'run' left no plot tran1 with more than 100 rows, it has $&const.n1"
+  let const.fails = const.fails + 3
+else
+
+* --- first
+  let const.m1 = 1
+  let const.m1 = vecmin(abs(tran1.time - 10n)) + vecmin(abs(tran1.time - 31n))
+  let const.m5 = 1
+  let const.m5 = vecmin(abs(tran1.time - 28n)) + vecmin(abs(tran1.time - 50.5n))
+  if not (const.m1 < 1e-15 and const.m5 < 1e-15)
+    echo "ERROR: first: the rows of tran1 are $&const.m1 s away from 10 and 31 ns together, corners of v1, and $&const.m5 s from 28 and 50.5 ns, corners of i5, expected a row at each corner"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: first: the first corner of each source and a later one are rows of tran1"
+  end
+
+* --- the second card
+  let const.n = -2
+  let const.n = length(tran2.time)
+  let const.m1 = 1
+  let const.m1 = vecmin(abs(tran2.time - 10n)) + vecmin(abs(tran2.time - 31n))
+  let const.m5 = 1
+  let const.m5 = vecmin(abs(tran2.time - 28n)) + vecmin(abs(tran2.time - 50.5n))
+  if not (const.m1 < 1e-15 and const.m5 < 1e-15 and abs(const.n - const.n1) < 2.5)
+    echo "ERROR: tran2: the rows are $&const.m1 s away from 10 and 31 ns together, corners of v1, and $&const.m5 s from 28 and 50.5 ns, corners of i5, expected a row at each corner, and the plot has $&const.n rows and tran1 has $&const.n1, expected as many give or take two"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: tran2: the same corners are rows, as many rows as tran1 give or take two"
+  end
+
+* --- the line
+  let const.n = -2
+  let const.n = length(tran3.time)
+  let const.dt = 1
+  let const.dv = 1
+  if const.n eq const.n1
+    let const.dt = vecmax(abs(tran3.time - tran1.time))
+    let const.dv = vecmax(abs(tran3.v(a) - tran1.v(a))) + vecmax(abs(tran3.v(e) - tran1.v(e)))
+  end
+  if not (const.n eq const.n1 and const.dt eq 0 and const.dv eq 0)
+    echo "ERROR: tran3 has $&const.n rows and tran1 has $&const.n1, or the rows differ by $&const.dt s in where they stand and by $&const.dv V in the two nodes together, expected the rows of tran1, bit for bit"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: tran3 has the rows of tran1, bit for bit"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

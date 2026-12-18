@@ -41,6 +41,18 @@ ISRCaccept(CKTcircuit *ckt, GENmodel *inModel)
                 /* not transient, so shouldn't be here */
                 return(OK);
             } else {
+                /* The first accept of a transient analysis: it stands
+                 * on the breakpoint at time 0 of the new table that the
+                 * analysis has made, and this source has no breakpoint
+                 * in that table yet. The time of the next one that the
+                 * analysis before has left would keep back every
+                 * breakpoint that is earlier, and no setup puts it back:
+                 * the source has none. For the transient that looks for
+                 * an operating point see VSRCaccept(). */
+                if ((ckt->CKTmode & MODEINITTRAN) && ckt->CKTbreak &&
+                        ckt->CKTtime == 0.0)
+                    here->ISRCbreak_time = -1.0;
+
                 /* use the transient functions */
                 switch(here->ISRCfunctionType) {
 

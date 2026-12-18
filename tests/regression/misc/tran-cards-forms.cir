@@ -1,0 +1,194 @@
+regression test tran-cards-forms.cir, .tran cards with uic, with a start and with a step limit, among cards of other kinds
+
+* As tran-cards.cir, for the other forms of the card and for a deck
+* that has cards of other kinds before the .tran cards and behind them:
+* each run of a deck starts with the corners of its sources, whatever
+* ran before it.
+* doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md
+*
+* Two sources with corners, each on 1 kOhm and 10 pF of its own, which
+* begins at a voltage of its own with uic:
+*   v1  PULSE  10, 11, 31, 32, 60, 61, 81 and 82 ns
+*   i5  PWL    28, 29, 49 and 50.5 ns
+* and 1 V behind 1 kOhm on 10 pF for the .ac and the .dc card.
+*
+* The deck has an .op, an .ac and a .dc card and six .tran cards, two of
+* each form. 'run' makes the card that stands last first, so its plots
+* are, by the card:
+*   tran1, tran2  limit  .tran 1n 100n 0 0.25n: more than 400 rows
+*   tran3, tran4  start  .tran 1n 100n 40n: the rows begin at 40 ns
+*   tran5, tran6  uic    .tran 1n 100n uic: the nodes a and e begin at
+*                        0.3 V and 0.2 V
+* What is held for each form:
+*   - the first plot is of that form
+*   - the corners 60 and 81 ns of v1 and 49 and 50.5 ns of i5 are rows
+*     of the first plot, to 1e-15 s
+*   - the second plot has the rows of the first: as many, at the same
+*     instants, with the same voltages, nothing allowed for rounding
+*   - and so has a 'tran' line of that form behind the 'run'
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+.options noinit
+
+v1 a1 0 pulse(0 1 10n 1n 1n 20n 50n)
+r1 a1 a 1k
+c1 a 0 10p ic=0.3
+
+i5 0 e pwl(0 0 28n 0 29n 1m 49n 1m 50.5n 0)
+r5 e 0 1k
+c5 e 0 10p ic=0.2
+
+vdd s 0 dc 1 ac 1
+r6 s f 1k
+c6 f 0 10p
+
+.op
+.tran 1n 100n uic
+.tran 1n 100n uic
+.ac dec 1 1meg 100meg
+.tran 1n 100n 40n
+.tran 1n 100n 40n
+.dc vdd 0 1 0.5
+.tran 1n 100n 0 0.25n
+.tran 1n 100n 0 0.25n
+
+.control
+set num_threads=1
+
+let fails = 0
+let k = 0
+* what the checks read, with values that fail
+let others = 0
+let n1 = -1
+let n = -2
+let dt = 1
+let dv = 1
+let m1 = 1
+let m5 = 1
+let is = 0
+let t0 = -1
+let a0 = -1
+let e0 = -1
+
+run
+
+* --- the cards of the other kinds
+let const.others = 0
+let const.others = (length(ac1.v(f)) eq 3) + (length(dc1.v(f)) eq 3) + (length(op1.v(f)) eq 1)
+if not (const.others eq 3)
+  echo "ERROR: 'run' left $&const.others of the three plots ac1 with 3 rows, dc1 with 3 rows and op1 with one, expected 3"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: the op, the ac and the dc card have their plots"
+end
+
+foreach form limit start uic
+  let const.k = const.k + 1
+  if const.k eq 1
+    set x = tran1
+    set y = tran2
+  end
+  if const.k eq 2
+    set x = tran3
+    set y = tran4
+  end
+  if const.k eq 3
+    set x = tran5
+    set y = tran6
+  end
+
+  let const.n1 = -1
+  let const.n1 = length({$x}.time)
+  if not (const.n1 > 50)
+    echo "ERROR: $form: 'run' left no plot $x with more than 50 rows, it has $&const.n1"
+    let const.fails = const.fails + 4
+  else
+
+* --- the plot is of that form
+    let const.t0 = -1
+    let const.t0 = {$x}.time[0]
+    let const.a0 = -1
+    let const.a0 = {$x}.v(a)[0]
+    let const.e0 = -1
+    let const.e0 = {$x}.v(e)[0]
+    let const.is = 0
+    if const.k eq 1
+      let const.is = (const.n1 gt 400) and (const.t0 eq 0)
+    end
+    if const.k eq 2
+      let const.is = (const.t0 gt 39.9n) and (const.t0 lt 41.5n)
+    end
+    if const.k eq 3
+      let const.is = (const.t0 gt 0) and (const.t0 lt 1n) and (abs(const.a0 - 0.3) lt 0.01) and (abs(const.e0 - 0.2) lt 0.01)
+    end
+    if not (const.is eq 1)
+      echo "ERROR: $form: $x is no plot of that form: it has $&const.n1 rows, begins at $&const.t0 s, and a and e begin at $&const.a0 V and $&const.e0 V"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $form: $x is the plot of the first card of that form"
+    end
+
+* --- two corners of each source
+    let const.m1 = 1
+    let const.m1 = vecmin(abs({$x}.time - 60n)) + vecmin(abs({$x}.time - 81n))
+    let const.m5 = 1
+    let const.m5 = vecmin(abs({$x}.time - 49n)) + vecmin(abs({$x}.time - 50.5n))
+    if not (const.m1 < 1e-15 and const.m5 < 1e-15)
+      echo "ERROR: $form: the rows of $x are $&const.m1 and $&const.m5 s away from two corners of v1 and of i5, expected a row at each corner"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $form: two corners of each source are rows of $x"
+    end
+
+* --- the second card of that form, and a line of that form
+    set before = "$curplot"
+    if const.k eq 1
+      tran 1n 100n 0 0.25n
+    end
+    if const.k eq 2
+      tran 1n 100n 40n
+    end
+    if const.k eq 3
+      tran 1n 100n uic
+    end
+    set z = "$curplot"
+    set same = 0
+    strcmp same "$z" "$before"
+    if $same eq 0
+      echo "ERROR: $form: the line of that form left no plot"
+      let const.fails = const.fails + 1
+      set z = nix
+    end
+    foreach p $y $z
+      let const.n = -2
+      let const.n = length({$p}.time)
+      let const.dt = 1
+      let const.dv = 1
+      if const.n eq const.n1
+        let const.dt = vecmax(abs({$p}.time - {$x}.time))
+        let const.dv = vecmax(abs({$p}.v(a) - {$x}.v(a))) + vecmax(abs({$p}.v(e) - {$x}.v(e))) + vecmax(abs({$p}.v(f) - {$x}.v(f)))
+      end
+      if not (const.n eq const.n1 and const.dt eq 0 and const.dv eq 0)
+        echo "ERROR: $form: $p has $&const.n rows and $x has $&const.n1, or the rows differ by $&const.dt s in where they stand and by $&const.dv V in the three nodes together, expected the rows of $x, bit for bit"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $form: $p has the rows of $x, bit for bit"
+      end
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

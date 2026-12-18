@@ -1,0 +1,7 @@
+INFO: first sparse: tran1 has a row at each change and at the corners of the pulse
+INFO: tran2 sparse: the plot has the rows of tran1, bit for bit
+INFO: tran3 sparse: the plot has the rows of tran1, bit for bit
+INFO: first klu: tran1 has a row at each change and at the corners of the pulse
+INFO: tran2 klu: the plot has the rows of tran1, bit for bit
+INFO: tran3 klu: the plot has the rows of tran1, bit for bit
+INFO: success

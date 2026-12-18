@@ -1,0 +1,119 @@
+regression test tran-temp-cards.cir, two equal .tran cards with a schedule of the temperature and a source with corners
+
+* A .tran card may have a schedule of the temperature
+* (doc/claude/specs/tran-temperature.md, tran-temp-card.cir): each
+* change is a breakpoint, a row stands at its instant. A source with
+* corners asks for rows of its own. Of two equal cards the second has
+* both, as the first has, and so has a 'tran' line with the same values
+* behind them: each run starts with the corners of its sources and with
+* the first change of its schedule, whatever ran before it.
+* doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md
+*
+* The circuit: a pulse of 2 V, which turns at 10, 11, 31, 32, 60, 61, 81
+* and 82 ns, on a divider of 1 kOhm and a resistor of 1 kOhm with
+* tc1 = 1m, with 10 pF across it; and a behavioural source, v = temper,
+* at t. The schedule: 85 degrees from 25 ns, -10 degrees from 70 ns.
+*
+* With Sparse and with KLU, 'run' makes the plots tran1 and tran2 of the
+* two cards and the line makes tran3. What is held:
+*   first  tran1 has a row at 25 and at 70 ns and at the corners 31 and
+*          81 ns, to 1e-15 s; t has 27 degrees up to and at 25 ns, 85 up
+*          to and at 70 ns and -10 behind it
+*   tran2, tran3
+*          the plot has the rows of tran1: as many, at the same
+*          instants, with the same voltages at a and t, nothing allowed
+*          for rounding
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+.options noinit
+
+v1 in 0 pulse(0 2 10n 1n 1n 20n 50n)
+r1 in a 1k
+r2 a 0 1k tc1=1m
+c1 a 0 10p
+b1 t 0 v = temper
+
+.tran 1n 100n param=temp param_vec=[25n 85 70n -10]
+.tran 1n 100n param=temp param_vec=[25n 85 70n -10]
+
+.control
+set num_threads=1
+
+let fails = 0
+let tiny = 1e-13
+* what the checks read, with values that fail
+let n1 = -1
+let n = -2
+let dt = 1
+let dv = 1
+let dist = 1
+let m1 = 1
+let err = 1
+
+foreach solver sparse klu
+  reset
+  option $solver
+* the plots of the two cards are tran1 and tran2, the one of the line
+* is tran3
+  destroy all
+  run
+  tran 1n 100n param=temp param_vec=[25n 85 70n -10]
+
+  let const.n1 = -1
+  let const.n1 = length(tran1.time)
+  if not (const.n1 > 100)
+    echo "ERROR: first $solver: 'run' left no plot tran1 with more than 100 rows, it has $&const.n1"
+    let const.fails = const.fails + 3
+  else
+
+* --- first
+    setplot tran1
+    let const.dist = 1
+    let const.dist = vecmin(abs(time - 25n)) + vecmin(abs(time - 70n))
+    let const.m1 = 1
+    let const.m1 = vecmin(abs(time - 31n)) + vecmin(abs(time - 81n))
+    let m0 = time lt (25n + const.tiny)
+    let m2 = time gt (70n + const.tiny)
+    let const.err = 1
+    let const.err = vecmax(abs(v(t) - (27*m0 + 85*(1 - m0 - m2) - 10*m2)))
+    if not (const.dist < 1e-15 and const.m1 < 1e-15 and const.err < 1e-9)
+      echo "ERROR: first $solver: the rows of tran1 are $&const.dist s away from 25 and 70 ns together, where the schedule changes, and $&const.m1 s from the corners 31 and 81 ns, expected a row at each, and t is off by $&const.err from 27, 85 and -10 degrees"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: first $solver: tran1 has a row at each change and at the corners of the pulse"
+    end
+
+* --- the second card and the line
+    foreach p tran2 tran3
+      let const.n = -2
+      let const.n = length({$p}.time)
+      let const.dt = 1
+      let const.dv = 1
+      if const.n eq const.n1
+        let const.dt = vecmax(abs({$p}.time - tran1.time))
+        let const.dv = vecmax(abs({$p}.v(a) - tran1.v(a))) + vecmax(abs({$p}.v(t) - tran1.v(t)))
+      end
+      if not (const.n eq const.n1 and const.dt eq 0 and const.dv eq 0)
+        echo "ERROR: $p $solver: the plot has $&const.n rows and tran1 has $&const.n1, or the rows differ by $&const.dt s in where they stand and by $&const.dv in a and t together, expected the rows of tran1, bit for bit"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: $p $solver: the plot has the rows of tran1, bit for bit"
+      end
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

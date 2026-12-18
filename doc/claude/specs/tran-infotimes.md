@@ -1071,8 +1071,15 @@ Not held by a test:
 - What a time near a breakpoint costs, but for the one case of
   `infotimes-break.cir` (4.5).
 
-In one `run` of a deck with several `.tran` cards the transient that
-runs first has other rows than those behind it, with the word and
-without it (137 and 108 rows in `infotimes-card.cir`; so it was before
-this work). The decks with cards therefore hold a card with the word
-against a second card without it.
+When these decks were written, the transient that ran first in one
+`run` of a deck with several `.tran` cards had other rows than those
+behind it, with the word and without it (137 and 108 rows in
+`infotimes-card.cir`; so it was before this work): from the second card
+on the sources set no breakpoint at their corners. The decks with cards
+therefore hold a card with the word against a second card without it.
+That defect is cured
+(`doc/codex/issues/0126-the-second-tran-card-of-a-deck-loses-the-breakpoints-of-the-sources.md`):
+the two cards without the word are the same run now, 137 rows each, and
+holding a card with the word against the second of them is as right as
+it was. `infotimes-cards.cir` holds three cards with a list against
+each other.

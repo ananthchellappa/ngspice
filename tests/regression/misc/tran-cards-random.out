@@ -1,0 +1,11 @@
+INFO: tran1: rows stand where the samples of v1 and of v2 are due
+INFO: tran1: v2 goes on drawing
+INFO: tran2: rows stand where the samples of v1 and of v2 are due
+INFO: tran2: v2 goes on drawing
+INFO: tran3: rows stand where the samples of v1 and of v2 are due
+INFO: tran3: v2 goes on drawing
+INFO: tran4: rows stand where the samples of v1 and of v2 are due
+INFO: tran4: v2 goes on drawing
+INFO: draw: v2 has the same numbers behind the same seed, with the operating point by iteration and by optran
+INFO: behind: the .tf card behind the .tran cards has its plot, with optran as the only method
+INFO: success

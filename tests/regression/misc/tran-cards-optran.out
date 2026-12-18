@@ -1,0 +1,4 @@
+INFO: first: the first corner of each source and a later one are rows of tran1
+INFO: tran2: the same corners are rows, as many rows as tran1 give or take two
+INFO: tran3 has the rows of tran1, bit for bit
+INFO: success

@@ -38,6 +38,24 @@ VSRCaccept(CKTcircuit *ckt, GENmodel *inModel)
                 /* not transient, so shouldn't be here */
                 return(OK);
             } else {
+                /* The first accept of a transient analysis: it stands
+                 * on the breakpoint at time 0 of the new table that the
+                 * analysis has made, and this source has no breakpoint
+                 * in that table yet. The time of the next one that the
+                 * analysis before has left, where no setup lies between
+                 * the two (a deck with several .tran cards), would keep
+                 * back every breakpoint that is earlier.
+                 * The transient that looks for an operating point has
+                 * such a first accept too. Where it looks for that of a
+                 * transient analysis, at time 0, it is the first one
+                 * here, and the one of the analysis itself, behind it,
+                 * stands on no breakpoint: the source has its first one
+                 * in the table by then. Where it looks for that of an
+                 * analysis of another kind, it is no start. */
+                if ((ckt->CKTmode & MODEINITTRAN) && ckt->CKTbreak &&
+                        ckt->CKTtime == 0.0)
+                    here->VSRCbreak_time = -1.0;
+
                 /* use the transient functions */
                 switch(here->VSRCfunctionType) {
 

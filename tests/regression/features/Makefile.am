@@ -47,6 +47,13 @@
 ## limit.tran-words against a run: 'ac' with as many words as the first
 ## says is taken and with one more is refused, with that number in the
 ## error, and 'tran' with more runs (doc/codex/issues/0124).
+##
+## tran-cards-raw.cli holds the rawfile of 'ngspice -b -r' on a deck with
+## three equal .tran cards: three plots, each with as many points as a
+## line 'tran' with the same values in the control section of the deck,
+## which stands on the corners of its sources (doc/codex/issues/0126).
+## That the runs are the same row by row is in tests/regression/misc,
+## tran-cards.cir.
 
 TESTS = format.cli twelve.cli other-options.cli \
 	agree-option.cli agree-build.cli \
@@ -58,7 +65,7 @@ TESTS = format.cli twelve.cli other-options.cli \
 	tran-temp-said.cli tran-temp-option.cli \
 	tran-infotimes-raw.cli tran-infotimes-quiet.cli \
 	tran-infotimes-askquit.cli \
-	limit-words.cli
+	limit-words.cli tran-cards-raw.cli
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_cli.sh $(top_builddir)/src/ngspice
 
@@ -72,12 +79,13 @@ EXTRA_DIST = \
 	tran-temp-said.cmd tran-temp-option.cmd \
 	tran-infotimes-raw.cir tran-infotimes-quiet.cir \
 	tran-infotimes-quiet.cmd tran-infotimes-askquit.cmd \
-	limit-words.cmd
+	limit-words.cmd tran-cards-raw.cir
 
 # what a failing run leaves behind, and the log of the MOS model of
 # level 10 in tran-infotimes-quiet.cir
 CLEANFILES = *.stdout *.stderr *.both *.out2 *.err2 *.seq *.status \
-	tran-infotimes-raw.raw tran-infotimes-askquit.raw b4soiv1check.log
+	tran-infotimes-raw.raw tran-infotimes-askquit.raw b4soiv1check.log \
+	tran-cards-raw.raw
 
 clean-local:
 	rm -rf *.home *.scripts

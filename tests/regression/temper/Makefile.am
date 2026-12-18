@@ -6,7 +6,7 @@ TESTS = temper-1.cir temper-2.cir temper-3.cir temper-res-1.cir \
 	temper-res-behav-noise-subckt.cir temper-res-behav-dup.cir \
 	tran-temp-step.cir tran-temp-ramp.cir tran-temp-card.cir \
 	tran-temp-diode.cir tran-temp-charge.cir tran-temp-fails.cir \
-	tran-temp-current.cir
+	tran-temp-current.cir tran-temp-cards.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check.sh $(top_builddir)/src/ngspice
 
