@@ -1,0 +1,36 @@
+FIRST status=ok errors=0
+srvchk 0 the deck as it was sent: sim_status 0 rows 615 peak 0.804166
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+RESET1 status=ok errors=0
+TRAN1 status=ok errors=0
+srvchk 1 behind reset 1: sim_status 0 rows 615 peak 0.804166 off the first run by 0
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+RESET2 status=ok errors=0
+TRAN2 status=ok errors=0
+srvchk 2 behind reset 2: sim_status 0 rows 615 peak 0.804166 off the first run by 0
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+RESET3 status=ok errors=0
+TRAN3 status=ok errors=0
+srvchk 3 behind reset 3: sim_status 0 rows 615 peak 0.804166 off the first run by 0
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+RESET4 status=ok errors=0
+TRAN4 status=ok errors=0
+srvchk 4 behind reset 4: sim_status 0 rows 615 peak 0.804166 off the first run by 0
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+RESET5 status=ok errors=0
+TRAN5 status=ok errors=0
+srvchk 5 behind reset 5: sim_status 0 rows 615 peak 0.804166 off the first run by 0
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+ngspice done

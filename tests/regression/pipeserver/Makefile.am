@@ -80,12 +80,42 @@
 ## 'step 10' is ten more. The server ended there with a segmentation fault,
 ## or answered with the rows in no plot. doc/codex/issues/0127; the batch
 ## runs are in tests/regression/exitstatus, resume-destroyed*.cir.
+##
+## serve-reset-cpl.srv is a deck with cpl lines (coupled lossy lines, the
+## letter p) that 'reset' builds again, and a new deck with such lines
+## behind 'remcirc': the server answers the line 'tran' behind each with the
+## rows of the deck, and 16 vectors of 35 zeros that were made in between
+## are zeros behind the run. The lines went on with the tree of node names
+## of the circuit that was given back, and the run wrote the address of its
+## first node into the block of one of those vectors: 15 of 16. Whether a
+## block that was given back is handed out again for a vector is the
+## business of the C library; where it is not, the count cannot see the
+## write. The reference holds the three lines 'CPL GC ...' of the lines for
+## every circuit that is given back. doc/codex/issues/0131; the batch run is
+## tests/regression/misc/reset-cpl.cir.
+##
+## serve-reset-cpl-loop.srv is the same deck and five rounds of 'reset' and
+## 'tran' with nothing in between, what a program that keeps one ngspice
+## running sends: the server lives through every 'reset', and each run has
+## as many rows as the first, at the same instants and with the same
+## voltage at the far end, nothing allowed for rounding. 'reset' builds the
+## new circuit before it gives the old one back, and the record that the
+## front end keeps of a circuit is handed a block of the tree that the
+## 'reset' before has given back: the next run wrote the address of a node
+## into it, and the 'reset' behind that run, the third, ended the server
+## (status 134); or the run behind the second 'reset' ended it (status
+## 139). In serve-reset-cpl.srv the vectors take those blocks, and the
+## server lives. Which block the record is handed is the business of the C
+## library, as there.
+## doc/codex/issues/0131; the batch run is
+## tests/regression/misc/reset-cpl-loop.cir.
 
 TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-fatal.srv serve-watch.srv serve-savedeck.srv pipe-noterm.srv \
 	serve-fatal-binmodel.srv serve-accuracy.srv serve-longline.srv \
 	serve-infotimes.srv serve-resume.srv serve-stop-ended.srv \
-	serve-resume-destroyed.srv
+	serve-resume-destroyed.srv serve-reset-cpl.srv \
+	serve-reset-cpl-loop.srv
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_server.sh $(top_builddir)/src/ngspice
 
@@ -95,7 +125,8 @@ EXTRA_DIST = \
 	serve-fatal.out serve-watch.out serve-watch.watch \
 	serve-savedeck.out serve-fatal-binmodel.out serve-longline.out \
 	serve-infotimes.out serve-resume.out serve-stop-ended.out \
-	serve-resume-destroyed.out \
+	serve-resume-destroyed.out serve-reset-cpl.out \
+	serve-reset-cpl-loop.out \
 	pipe-noterm.flags pipe-noterm.lines \
 	serve-accuracy.lines
 

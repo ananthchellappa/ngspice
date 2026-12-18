@@ -151,6 +151,8 @@ void mem_delete(void) {
     sprintf(buf, "CPL GC number of addresses freed: %d entries.\n", mem_freed);
     fputs(buf, stdout);
 #endif
+    /* no static of the device is left pointing at a block that is gone */
     pool_vi = NULL;
+    CPLforget();
     mem_freed = mem_in = mem_out = 0;
 }

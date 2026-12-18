@@ -1,0 +1,19 @@
+FIRST status=ok errors=0
+srvchk 1 the deck as it was sent: sim_status 0 rows 2419 peak 0.804166
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+RESET status=ok errors=0
+SECOND status=ok errors=0
+srvchk 2 behind reset: sim_status 0 rows 2419 peak 0.804166 vectors that are zeros 16 of 16
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+REMOVED status=ok errors=0
+NEWDECK status=ok errors=0
+THIRD status=ok errors=0
+srvchk 3 a new deck behind remcirc: sim_status 0 rows 2419 peak 0.669575 vectors that are zeros 16 of 16
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+ngspice done

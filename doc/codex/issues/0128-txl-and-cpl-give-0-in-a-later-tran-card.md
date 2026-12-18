@@ -530,3 +530,4 @@ unless it says "read".
     passes; those three parts rest on freed memory being left as it
     was. The three other tests of this issue have no report under
     valgrind on the new build.
+    Resolved later, by issue 0131.

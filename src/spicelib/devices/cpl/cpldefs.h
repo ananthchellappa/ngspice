@@ -128,5 +128,6 @@ enum {
 
 #include "cplext.h"
 extern VI_list *pool_vi;
+extern void CPLforget(void);
 
 #endif /*CPL*/

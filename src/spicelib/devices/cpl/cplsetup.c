@@ -392,8 +392,39 @@ CPLunsetup(GENmodel* inModel, CKTcircuit* ckt)
 		}
 	}
 	mem_delete();
-	ndn_btree = NULL;
 	return OK;
+}
+
+
+/* mem_delete() has freed every block that the lines have made, at an
+ * unsetup and where an instance is deleted with its circuit ('reset',
+ * 'remcirc', 'quit'). What the statics of this file point to went with
+ * them, and is forgotten here: the tree of node names and the list of
+ * nodes, which the next setup would walk and hang its own nodes on, and
+ * the work space of coupled(), which every call of it makes anew before
+ * it reads it. */
+void
+CPLforget(void)
+{
+	int i, j, k;
+
+	ndn_btree = NULL;
+	node_tab = NULL;
+
+	for (i = 0; i < MAX_DIM; i++) {
+		W[i] = NULL;
+		for (j = 0; j < MAX_DIM; j++) {
+			SiSv_1[i][j] = NULL;
+			Sip[i][j] = NULL;
+			Si_1p[i][j] = NULL;
+			Sv_1p[i][j] = NULL;
+			SIV[i][j].Poly = NULL;
+			for (k = 0; k < MAX_DIM; k++) {
+				IWI[i][j].Poly[k] = NULL;
+				IWV[i][j].Poly[k] = NULL;
+			}
+		}
+	}
 }
 
 

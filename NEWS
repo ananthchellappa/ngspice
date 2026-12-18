@@ -694,6 +694,42 @@ Ngspice-47, June ??, 2026
       operating point is found by the transient of optran. Upstream
       ngspice 45.2 has the 0 of txl and cpl.
       doc/codex/issues/0128-txl-and-cpl-give-0-in-a-later-tran-card.md
+    + reset of a circuit with cpl lines (letter p), and remcirc with
+      a new deck behind it, no longer leave the lines of the next
+      circuit with memory that was freed. The lines keep the names
+      of their nodes in a tree of their own; reset freed the tree
+      with every other block of the lines and left its root, and
+      the setup of the next circuit read the freed blocks and hung
+      its first node on one of them: 24 invalid reads and 8 invalid
+      writes under valgrind for one instance with tran, reset,
+      tran, and in a plain run 8 bytes written into whatever had
+      been handed that block since. A loop of reset and tran ended
+      ngspice, in most runs at the third reset, status 134 or 139:
+      reset makes the front end's record of the new circuit before
+      it frees the old one, the record was handed a block of the
+      tree, the next run wrote the address of a node over its list
+      of temper expressions, and the reset behind that run freed
+      what it found there. Where vectors of 35 numbers were made
+      behind the reset, one of them was written in its place (of 16
+      vectors of zeros, one was not zeros behind the tran line).
+      The rows that a run printed were right. Now every pointer of
+      the device into those blocks is put back where the blocks are
+      freed, at an unsetup and where the circuit is deleted: the
+      loop runs, in batch and in a pipe server, and valgrind has no
+      report, with Sparse and with KLU. A run of one circuit
+      without reset prints what it printed, byte for byte, the
+      lines "CPL GC ..." with their numbers too. Not cured, and in
+      the issue with their decks: two circuits with cpl lines in
+      one process (the lines have one pool of memory per process: a
+      second run or a remcirc of the circuit that was not set up
+      last frees the blocks of the other, whose next run ends
+      ngspice, status 134); a reset that fails with cpl lines in
+      the deck, which does the same to the circuit that stays; and
+      the error text of a line whose delay is below the maximum
+      step, which is freed twice at quit. Upstream ngspice 45.2 has
+      the reads and writes of freed blocks; the loop did not end
+      it, its reset frees the old circuit first.
+      doc/codex/issues/0131-reset-of-a-circuit-with-cpl-lines-leaves-a-pointer-to-freed-memory.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

@@ -1,0 +1,28 @@
+INFO: first: the plot has 615 rows and a peak of 0.804166 V at the far end
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: round 1: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: round 2: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: round 3: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: round 4: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: round 5: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: round 6: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: round 7: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: round 8: the plot has the rows of 'first', bit for bit
+INFO: success
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.

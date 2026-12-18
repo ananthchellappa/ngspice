@@ -1,0 +1,119 @@
+regression test reset-cpl-loop.cir, a loop of 'reset' and 'tran' on a deck with cpl lines, with nothing in between: every round is run, and its plot has the rows of the first
+
+* The coupled lines cpl (the letter p) keep the names of their nodes in
+* a tree of their own. 'reset' gives every block of the lines back, the
+* tree among them, and the lines of the next run have to begin a new
+* tree. They went on with the one that was given back, and hung their
+* first node on a block of it: 8 bytes written at byte 256 or 264 of a
+* block of 280 bytes that belonged to the lines no more.
+*
+* 'reset' builds the new circuit before it gives the old one back, and
+* the record that the front end keeps of a circuit has 272 bytes: the C
+* library hands it a block of the tree that the 'reset' before has given
+* back. The next run then wrote the address of a node into that record,
+* where it keeps its list of 'temper' expressions, and the 'reset'
+* behind it, which gives that list back, ended ngspice (status 134).
+* Where the loop ended followed from everything the process had
+* allocated before: the third 'reset' in most runs, the run behind the
+* second 'reset', or 'quit' behind the last round.
+* doc/codex/issues/0131-reset-of-a-circuit-with-cpl-lines-leaves-a-pointer-to-freed-memory.md
+*
+* Two coupled lines. A pulse of 20 mA into 50 Ohm at the near end of the
+* first, 200 Ohm at its far end; 50 Ohm at each end of the second.
+*   first   a line 'tran 0.1n 5n': the plot that the others are held
+*           against
+*   round   eight times 'reset' and the line. Held: the round is run,
+*           and its plot has the rows of 'first' at the same instants
+*           with the same voltages at the four ends, nothing allowed for
+*           rounding.
+* reset-cpl.cir, beside this file, makes vectors between 'reset' and the
+* line. They take the blocks that were given back, so it holds what the
+* write does to a vector and does not come to the end told here.
+*
+* Which block the record of a circuit is handed is the business of the C
+* library. Where it is never one of the tree, this test passes with the
+* fault. The driver of this directory does not look at the exit status:
+* a run that ends early is seen by the lines INFO that are missing, those
+* of the rounds behind it and those that were printed and not yet
+* written out. The status is held by
+* tests/regression/pipeserver/serve-reset-cpl-loop.srv.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines, and two lines of the lines themselves for every
+* 'reset' and for 'quit' ('CPL GC ...': how many blocks they held),
+* which the driver does not drop. No line that is printed has a word
+* that the filter of the driver drops.
+
+.options noinit
+
+i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+r1 in 0 50
+ra a 0 50
+rb b 0 50
+p1 in a 0 out b 0 pline
+.model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+r2 out 0 200
+
+.control
+set num_threads=1
+
+let fails = 0
+let round = 0
+let p = 1
+* what the checks read, with values that fail
+let n1 = -1
+let pk1 = -1
+let n = -2
+let pk = -1
+let dt = 1
+let dv = 1
+
+* --- first
+tran 0.1n 5n
+let const.n1 = length(tran1.time)
+let const.pk1 = vecmax(tran1.v(out))
+if not (const.n1 > 500 and const.pk1 > 0.5)
+  echo "ERROR: first: the plot has $&const.n1 rows and a peak of $&const.pk1 V at the far end, expected more than 500 rows and more than 0.5 V"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: first: the plot has $&const.n1 rows and a peak of $&const.pk1 V at the far end"
+end
+
+* --- round
+foreach what 1 2 3 4 5 6 7 8
+  let const.round = const.round + 1
+  let const.p = const.round + 1
+  reset
+  tran 0.1n 5n
+
+* the plot of this round is the one numbered p
+  let const.n = -2
+  let const.n = length(tran{$&const.p}.time)
+  let const.pk = -1
+  let const.pk = vecmax(tran{$&const.p}.v(out))
+  let const.dt = 1
+  let const.dv = 1
+  if const.n eq const.n1
+    let const.dt = vecmax(abs(tran{$&const.p}.time - tran1.time))
+    let const.dv = vecmax(abs(tran{$&const.p}.v(in) - tran1.v(in))) + vecmax(abs(tran{$&const.p}.v(out) - tran1.v(out))) + vecmax(abs(tran{$&const.p}.v(a) - tran1.v(a))) + vecmax(abs(tran{$&const.p}.v(b) - tran1.v(b)))
+  end
+  if not (const.n eq const.n1 and const.dt eq 0 and const.dv eq 0 and const.pk > 0.5)
+    echo "ERROR: round $&const.round: the plot has $&const.n rows and a peak of $&const.pk V at the far end, and 'first' has $&const.n1 rows and $&const.pk1 V; where both have as many, the rows differ by $&const.dt s in where they stand and by $&const.dv V at the four ends together, expected the rows of 'first', bit for bit"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: round $&const.round: the plot has the rows of 'first', bit for bit"
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

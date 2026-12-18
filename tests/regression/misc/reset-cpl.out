@@ -1,0 +1,24 @@
+INFO: first: the plot has 2419 rows and a peak of 0.804166 V at the far end
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: kept, round 1: the 16 vectors are zeros behind the run
+INFO: kept, round 1: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: again, round 2: the 16 vectors are zeros behind the run
+INFO: again, round 2: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: again, round 3: the 16 vectors are zeros behind the run
+INFO: again, round 3: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: again, round 4: the 16 vectors are zeros behind the run
+INFO: again, round 4: the plot has the rows of 'first', bit for bit
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+INFO: klu, round 5: the 16 vectors are zeros behind the run
+INFO: klu, round 5: the plot has as many rows as 'first', and its peak to 1 uV
+INFO: success
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.

@@ -1,0 +1,163 @@
+regression test reset-cpl.cir, 'reset' of a deck with cpl lines: the lines of the next run are made anew, and no vector that was made in between is written
+
+* The coupled lines cpl (the letter p) keep the names of their nodes in
+* a tree of their own. 'reset' gives every block of the lines back, the
+* tree among them, and the lines of the next run have to begin a new
+* tree. They went on with the one that was given back: its blocks were
+* read, and the first node of the next run was hung on one of them, a
+* write of 8 bytes at byte 256 or 264 of a block of 280 bytes that
+* belonged to the lines no more.
+* doc/codex/issues/0131-reset-of-a-circuit-with-cpl-lines-leaves-a-pointer-to-freed-memory.md
+*
+* Two coupled lines. A pulse of 20 mA into 50 Ohm at the near end of the
+* first, 200 Ohm at its far end; 50 Ohm at each end of the second.
+*   first   a line 'tran 0.1n 20n': the plot that the others are held
+*           against
+*   kept    'reset', then 16 vectors of 35 zeros are made, then the
+*           line. A vector of 35 numbers has the 280 bytes of a block of
+*           the tree, and where the blocks that were given back are
+*           handed out again it lies where one of them lay. Held: all 16
+*           are zeros behind the run. The run wrote the address of its
+*           first node into one of them, as number 32 of 0 to 34.
+*   again   the same three more rounds: what the round before has left
+*           is given back in its turn
+*   klu     the same behind 'option klu'
+* In each part the plot of the run is held against 'first' as well: the
+* same rows at the same instants with the same voltages at the four
+* ends, nothing allowed for rounding, and for the other solver the same
+* number of rows and the peak to 1 uV. That passed before the change.
+*
+* Whether a block that was given back is handed out again for a vector
+* is the business of the C library. Where it is not, 'kept' cannot see
+* the write, and passes.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines, and two lines of the lines themselves for every
+* 'reset' and for 'quit' ('CPL GC ...': how many blocks they held),
+* which the driver does not drop. No line that is printed has a word
+* that the filter of the driver drops.
+
+.options noinit
+
+i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+r1 in 0 50
+ra a 0 50
+rb b 0 50
+p1 in a 0 out b 0 pline
+.model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+r2 out 0 200
+
+.control
+set num_threads=1
+
+let fails = 0
+let round = 0
+* what the checks read, with values that fail
+let n1 = -1
+let pk1 = -1
+let n = -2
+let pk = -1
+let dt = 1
+let dv = 1
+let k = 0
+let w = 1
+let zeros = -1
+let reft = 0
+let refi = 0
+let refo = 0
+let refa = 0
+let refb = 0
+
+* --- first
+tran 0.1n 20n
+let const.n1 = length(tran1.time)
+let const.pk1 = vecmax(tran1.v(out))
+if not (const.n1 > 1000 and const.pk1 > 0.5)
+  echo "ERROR: first: the plot has $&const.n1 rows and a peak of $&const.pk1 V at the far end, expected more than 1000 rows and more than 0.5 V"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: first: the plot has $&const.n1 rows and a peak of $&const.pk1 V at the far end"
+end
+let const.reft = tran1.time
+let const.refi = tran1.v(in)
+let const.refo = tran1.v(out)
+let const.refa = tran1.v(a)
+let const.refb = tran1.v(b)
+
+foreach what kept again again again klu
+  let const.round = const.round + 1
+  destroy all
+  reset
+  if const.round eq 5
+    option klu
+  end
+
+* the vectors of this round, in the plot that stays
+  setplot const
+  let k = 0
+  while k < 16
+    let z{$&round}n{$&k} = vector(35)*0
+    let k = k + 1
+  end
+
+  tran 0.1n 20n
+
+* --- the vectors are zeros
+  let const.zeros = 0
+  let const.k = 0
+  while const.k < 16
+    let const.w = 1
+    let const.w = vecmax(abs(const.z{$&const.round}n{$&const.k})) * 1e300
+    if const.w < 1e-100
+      let const.zeros = const.zeros + 1
+    end
+    let const.k = const.k + 1
+  end
+  if const.zeros eq 16
+    echo "INFO: $what, round $&const.round: the 16 vectors are zeros behind the run"
+  else
+    echo "ERROR: $what, round $&const.round: $&const.zeros of the 16 vectors of zeros that were made in front of the run are zeros behind it, expected 16: the run has written into the others"
+    let const.fails = const.fails + 1
+  end
+
+* --- the rows of 'first'
+  let const.n = -2
+  let const.n = length(tran1.time)
+  let const.pk = -1
+  let const.pk = vecmax(tran1.v(out))
+  if const.round eq 5
+*   the other solver has last digits of its own
+    if not (const.n eq const.n1 and abs(const.pk - const.pk1) < 1e-6)
+      echo "ERROR: $what, round $&const.round: the plot has $&const.n rows and a peak of $&const.pk V at the far end, and 'first' has $&const.n1 rows and $&const.pk1 V, expected as many rows and the peak to 1 uV"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $what, round $&const.round: the plot has as many rows as 'first', and its peak to 1 uV"
+    end
+  else
+    let const.dt = 1
+    let const.dv = 1
+    if const.n eq const.n1
+      let const.dt = vecmax(abs(tran1.time - const.reft))
+      let const.dv = vecmax(abs(tran1.v(in) - const.refi)) + vecmax(abs(tran1.v(out) - const.refo)) + vecmax(abs(tran1.v(a) - const.refa)) + vecmax(abs(tran1.v(b) - const.refb))
+    end
+    if not (const.n eq const.n1 and const.dt eq 0 and const.dv eq 0 and const.pk > 0.5)
+      echo "ERROR: $what, round $&const.round: the plot has $&const.n rows and a peak of $&const.pk V at the far end, and 'first' has $&const.n1 rows and $&const.pk1 V; where both have as many, the rows differ by $&const.dt s in where they stand and by $&const.dv V at the four ends together, expected the rows of 'first', bit for bit"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $what, round $&const.round: the plot has the rows of 'first', bit for bit"
+    end
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

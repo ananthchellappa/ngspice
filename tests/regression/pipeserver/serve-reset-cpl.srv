@@ -1,0 +1,87 @@
+* a deck with cpl lines that is built again by reset, and a new one behind remcirc: the lines of the next run are made anew, and no vector that was made in between is written
+set num_threads=1
+circbyline * srv cpl lines
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 200
+circbyline .options noinit
+circbyline .end
+let const.n = -1
+let const.pk = -1
+let const.k = 0
+let const.w = 1
+let const.zeros = -1
+* --- 1. the deck as it was sent
+tran 0.1n 20n
+endreply FIRST
+let const.n = length(tran1.time)
+let const.pk = vecmax(tran1.v(out))
+echo srvchk 1 the deck as it was sent: sim_status $sim_status rows $&const.n peak $&const.pk
+* --- 2. reset, 16 vectors of 35 zeros, and the line again
+reset
+endreply RESET
+setplot const
+let k = 0
+while k < 16
+  let za{$&k} = vector(35)*0
+  let k = k + 1
+end
+tran 0.1n 20n
+endreply SECOND
+let const.n = -1
+let const.n = length(tran2.time)
+let const.pk = -1
+let const.pk = vecmax(tran2.v(out))
+let const.zeros = 0
+let const.k = 0
+while const.k < 16
+  let const.w = 1
+  let const.w = vecmax(abs(const.za{$&const.k})) * 1e300
+  if const.w < 1e-100
+    let const.zeros = const.zeros + 1
+  end
+  let const.k = const.k + 1
+end
+echo srvchk 2 behind reset: sim_status $sim_status rows $&const.n peak $&const.pk vectors that are zeros $&const.zeros of 16
+* --- 3. remcirc, a new deck with 100 Ohm at the far end, 16 vectors, and the line
+remcirc
+endreply REMOVED
+circbyline * srv cpl lines, 100 Ohm
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 100
+circbyline .options noinit
+circbyline .end
+endreply NEWDECK
+setplot const
+let k = 0
+while k < 16
+  let zb{$&k} = vector(35)*0
+  let k = k + 1
+end
+tran 0.1n 20n
+endreply THIRD
+let const.n = -1
+let const.n = length(tran3.time)
+let const.pk = -1
+let const.pk = vecmax(tran3.v(out))
+let const.zeros = 0
+let const.k = 0
+while const.k < 16
+  let const.w = 1
+  let const.w = vecmax(abs(const.zb{$&const.k})) * 1e300
+  if const.w < 1e-100
+    let const.zeros = const.zeros + 1
+  end
+  let const.k = const.k + 1
+end
+echo srvchk 3 a new deck behind remcirc: sim_status $sim_status rows $&const.n peak $&const.pk vectors that are zeros $&const.zeros of 16
+quit

@@ -18,7 +18,8 @@ TESTS = bugs-1.cir bugs-2.cir dollar-1.cir empty-1.cir resume-1.cir log-function
 	meas-when-length.cir meas-when-on-ac.cir meas-margin-length.cir minbreak-default.cir minbreak-pwl-corners.cir \
 	tran-cards.cir tran-cards-forms.cir tran-cards-random.cir \
 	tran-cards-optran.cir tran-cards-txl.cir tran-cards-cpl.cir \
-	tran-cards-lines-optran.cir tran-lines-tra.cir
+	tran-cards-lines-optran.cir tran-lines-tra.cir reset-cpl.cir \
+	reset-cpl-loop.cir
 
 # meas-sp-window.cir runs the .sp analysis, which --disable-sp leaves out.
 if SP_WANTED
