@@ -1,0 +1,5 @@
+INFO: update: four rows, each with the numbers of the row of the run
+INFO: update: the row of an update has the values from before the update
+INFO: plain: two rows, one of them on the edge of the pulse
+INFO: interp: the second plot of an interpolated run has the rows of the points that were computed
+INFO: success

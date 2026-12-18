@@ -1,0 +1,13 @@
+* tests/osdi: a Verilog-A instance in a transient with a list of times
+* pk_chain of pkept.va draws V(a) * fixed^2 at a and V(b) * next^2 at b,
+* with fixed = 2 * w and next = 3 * fixed, and has the two numbers as
+* output variables of the instance, fv and nv. With w = 0.01 on the model
+* card they are 0.02 and 0.06: 0.4 mS at a, behind 1 kOhm from a pulse of
+* 1 V, and 3.6 mS at b beside 1 kOhm.
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in a 1k
+c1 a 0 10p
+rb b 0 1k
+.model km pk_chain w=0.01
+n1 a b km
+.end

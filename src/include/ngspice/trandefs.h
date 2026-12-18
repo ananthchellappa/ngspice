@@ -60,6 +60,13 @@ typedef struct {
     int TRANinfoAt;         /* not 0 where the timepoint that the run
                                stands on is one that a step was shortened
                                for */
+    runDesc *TRANinfoPlot;  /* the second plot of the run, which has a row
+                               of the values of the circuit and its devices
+                               for each timepoint that reached a time of
+                               the list; NULL until the first such row and
+                               behind the end of the run. The job owns it
+                               (OUTinfoRow(), OUTinfoFree() in
+                               frontend/outitf.c) */
 } TRANan;
 
 /* dctran.c: the walk through the updates of a schedule. The run makes it

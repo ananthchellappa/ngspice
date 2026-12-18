@@ -1,0 +1,19 @@
+INFO: saved, klu: of each device a value has the number of the row of the run, bit for bit
+INFO: saved, klu: the nodes and branches that were not saved are there
+INFO: saved, klu: a value that can be given is none of the vectors
+INFO: saved, klu: a value that the device does not give is none of the vectors
+INFO: saved, klu: a value that is an integer has its number
+INFO: saved, klu: a value that 'show' leaves out and a second word for a value are none of the vectors
+INFO: saved, klu: the vector has the name of the saved one of the run
+INFO: saved, sparse: of each device a value has the number of the row of the run, bit for bit
+INFO: saved, sparse: the nodes and branches that were not saved are there
+INFO: saved, sparse: a value that can be given is none of the vectors
+INFO: saved, sparse: a value that the device does not give is none of the vectors
+INFO: saved, sparse: a value that is an integer has its number
+INFO: saved, sparse: a value that 'show' leaves out and a second word for a value are none of the vectors
+INFO: saved, sparse: the vector has the name of the saved one of the run
+INFO: all: as many vectors with nothing saved
+INFO: all: the vectors that are no value of a device are as many as the plot of the run has
+INFO: nix: as many vectors behind 'save none', with the same numbers
+INFO: cards: the nodes and the values that the cards do not name are there
+INFO: success

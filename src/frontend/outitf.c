@@ -27,6 +27,8 @@ Modified: 2000 AlansFixes, 2013/2015 patch by Krzysztof Blaszkowski
 #include <fcntl.h>
 #include "ngspice/cktdefs.h"
 #include "ngspice/stbdefs.h"
+#include "ngspice/trandefs.h"       /* the second plot of infotimes */
+#include "ngspice/devdefs.h"        /* DEVices[]: the values of the devices */
 #include "breakp2.h"
 #include "runcoms.h"
 #include "plotting/graf.h"
@@ -88,6 +90,7 @@ static bool InterpGridStuck(CKTcircuit *ckt, double gridtime);
 static double InterpGridBegin(CKTcircuit *ckt, double reftime);
 static bool InterpBeforeStop(CKTcircuit *ckt, double gridtime);
 static inline int vlength2delta(int len);
+static void info_end(runDesc *tran);
 
 /*Output data to spice module*/
 #ifdef TCL_MODULE
@@ -381,7 +384,9 @@ beginPlot(JOB *analysisPtr, CKTcircuit *circuitPtr, char *cktName, char *analNam
                     if (!(savenosub && strchr(dataNames[i], '.')) &&
                         /* no internals at all, but still #branch */
                         (!(savenointernals && strstr(dataNames[i], "#")) || strstr(dataNames[i], "#branch")) &&
-                        /* created by .probe */
+                        /* created by .probe (the names from here on
+                           are left out of the second plot of infotimes
+                           too: info_node()) */
                         !strstr(dataNames[i], "probe_int_") &&
                         /* don't save internal device nodes */
                         !strstr(dataNames[i], "#internal") &&
@@ -992,6 +997,10 @@ OUTendPlot(runDesc *plotPtr)
             plot_setcur(plotPtr->runPlot->pl_next->pl_typename);
     }
 
+    /* The plot of a transient analysis is complete: the second plot of
+       the run, with the rows of infotimes, ends with it. */
+    info_end(plotPtr);
+
     freeRun(plotPtr);
 
     return (OK);
@@ -1144,6 +1153,16 @@ fileInit(runDesc *run)
     sprintf(buf, "No. Points: ");
     n += strlen(buf);
     fputs(buf, run->fp);
+
+    /* The second plot of a transient with infotimes (info_end()): its
+       rows are all there, so the header has their number at once, in the
+       eight places that fileEnd() fills for a plot that is written row by
+       row, and nothing is said of the plot. */
+    if (run->infoRows) {
+        fprintf(run->fp, "%-8d\n", run->pointCount);
+        fprintf(run->fp, "Variables:\n");
+        return;
+    }
 
     fflush(run->fp);        /* Gotta do this for LATTICE. */
     if (run->fp == stdout || (run->pointPos = ftell(run->fp)) <= 0)
@@ -1515,6 +1534,466 @@ static void
 plotEnd(runDesc *run)
 {
     fprintf(stdout, "\nNo. of Data Rows : %d\n", run->pointCount);
+}
+
+
+/* ---- infotimes: the second plot of a transient analysis
+
+   The line of a transient analysis may list times, infotimes=[...], and
+   the run has a time point at each of them (DCtran()). The values of the
+   circuit and of its devices at these points are the rows of a second
+   plot of the run, INFO_PLOT_TITLE (doc/claude/specs/tran-infotimes.md):
+
+   - its scale is time, and it has one row for each time point of the run
+     that reached a time of the list;
+   - its vectors are the nodes that the plot of a run has when nothing is
+     saved and, for every instance of every device, each value that 'show'
+     prints, that the device only gives and that is one real or integer
+     number, under the name that 'save' takes for it: @m1[gm]. The save
+     list does not count here;
+   - it is made with its first row, so a run that reaches no time of its
+     list has none. The plot of the run stays the current one, and the
+     variable INFO_PLOT_VAR has the name by which 'setplot' takes this one;
+   - a run that writes into a file has one plot open there. Its rows are
+     kept in memory and are written when the plot of the run is complete,
+     as the plot behind it (info_end()).
+
+   The job of the analysis owns the handle, TRANinfoPlot: a run that is
+   stopped goes on with it, and where a run is never ended it is freed
+   with the job. The handle is a runDesc, so that the writers of a file
+   take it. Nothing of it goes through OUTpData(): the plot is not
+   interpolated, no row of it is counted or printed, and the callbacks of
+   the shared library do not see it. */
+
+#define INFO_PLOT_TITLE "Infotimes Snapshot"
+#define INFO_PLOT_VAR   "infotimes_plot"
+
+
+/* A node that the plot of a run has when nothing is saved: what
+   beginPlot() leaves out there is left out here. */
+static bool
+info_node(const char *name)
+{
+    return !strstr(name, "probe_int_") &&
+           !strstr(name, "#internal") &&
+           !strstr(name, "#source") &&
+           !strstr(name, "#drain") &&
+           !strstr(name, "#collector") &&
+           !strstr(name, "#collCX") &&
+           !strstr(name, "#emitter") &&
+           !strstr(name, "#base");
+}
+
+
+/* One value of a device, asked for as INPaName() asks for a saved
+   @device[value], without CKTask() between the two: a value that the
+   device cannot give here is no error of the run, with strict errors
+   neither, and gets no message. */
+static bool
+info_ask(const dataDesc *d, CKTcircuit *ckt, double *value)
+{
+    IFvalue val, selector;
+
+    memset(&val, 0, sizeof(val));
+    memset(&selector, 0, sizeof(selector));
+    if (DEVices[d->specType]->DEVask(ckt, d->specFast, d->specId, &val,
+                                     &selector) != OK) {
+        FREE(errMsg);
+        return FALSE;
+    }
+
+    *value = d->type == IF_INTEGER ? (double) val.iValue : val.rValue;
+    return TRUE;
+}
+
+
+/* The values of one device type that the plot has, as places in the table
+   of the type, and their number. They are those that 'show' prints
+   (param_forall() in device.c) and that the device only gives: it can be
+   asked for them, and they cannot be set. Each is one real or integer
+   number. Where the table has a word twice, a saved @device[word] is the
+   first value of that word that can be asked for (INPaName()): the plot
+   has that one under the name, or none. */
+static int
+info_values(const IFdevice *dev, int **placesp)
+{
+    IFparm *p = dev->instanceParms;
+    int n = (p && dev->numInstanceParms) ? *dev->numInstanceParms : 0;
+    int *places = NULL;
+    int i, j, count = 0;
+
+    for (i = 0; i < n; i++) {
+        int kind = p[i].dataType & IF_VARTYPES;
+
+        if (!(p[i].dataType & IF_ASK) ||
+            (p[i].dataType & (IF_SET | IF_REDUNDANT | IF_UNINTERESTING)))
+            continue;
+        if (kind != IF_REAL && kind != IF_INTEGER)
+            continue;
+        for (j = 0; j < i; j++)
+            /* case-lint: keyword - two words of the table of a device type, compared as INPaName() compares */
+            if ((p[j].dataType & IF_ASK) && cieq(p[i].keyword, p[j].keyword))
+                break;
+        if (j < i)
+            continue;
+        if (!places)
+            places = TMALLOC(int, n);
+        places[count++] = i;
+    }
+
+    *placesp = places;
+    return count;
+}
+
+
+/* The handle of the plot, with what the plot has: the time, the nodes,
+   and the values of the devices. A device is asked for each value here,
+   at the time point of the first row: a value that it cannot give is not
+   in the plot. */
+static runDesc *
+info_begin(CKTcircuit *ckt, runDesc *tran)
+{
+    runDesc *run = TMALLOC(struct runDesc, 1);
+    CKTnode *node;
+    int i, type;
+
+    run->analysis = tran->analysis;
+    run->circuit = ckt;
+    run->name = copy(tran->name);
+    run->type = copy(INFO_PLOT_TITLE);
+    run->writeOut = tran->writeOut;
+
+    addDataDesc(run, "time", IF_REAL, -1, ckt->CKTmaxEqNum);
+
+    /* the place of a node in this list is its place in the values of a
+       time point, as it is for the plot of the run (CKTnames()). A node
+       that has the name of the scale is left out, as beginPlot() leaves
+       it out of the plot of the run: the plot has one vector of that
+       name, and a program that reads 'time' reads the scale */
+    for (node = ckt->CKTnodes->next, i = 0; node; node = node->next, i++)
+        if (info_node(node->name) && !name_eq(node->name, "time"))
+            addDataDesc(run, node->name, IF_REAL, i, 0);
+
+    for (type = 0; type < DEVmaxnum; type++) {
+        GENmodel *model;
+        GENinstance *inst;
+        IFparm *parms;
+        int *places;
+        int count, k;
+
+        if (!DEVices[type] || !DEVices[type]->DEVask || !ckt->CKThead[type])
+            continue;
+
+        parms = DEVices[type]->DEVpublic.instanceParms;
+        count = info_values(&DEVices[type]->DEVpublic, &places);
+        if (!count)
+            continue;
+
+        for (model = ckt->CKThead[type]; model; model = model->GENnextModel)
+            for (inst = model->GENinstances; inst; inst = inst->GENnextInstance)
+                for (k = 0; k < count; k++) {
+                    IFparm *p = &parms[places[k]];
+                    dataDesc ask, *d;
+                    double value;
+                    char *name;
+
+                    memset(&ask, 0, sizeof(ask));
+                    ask.type = p->dataType & IF_VARTYPES;
+                    ask.specType = type;
+                    ask.specFast = inst;
+                    ask.specId = p->id;
+                    if (!info_ask(&ask, ckt, &value))
+                        continue;
+
+                    name = tprintf("@%s[%s]", inst->GENname, p->keyword);
+                    addDataDesc(run, name, ask.type, 0, 0);
+                    tfree(name);
+                    d = &run->data[run->numData - 1];
+                    d->regular = FALSE;
+                    d->specType = type;
+                    d->specFast = inst;
+                    d->specId = p->id;
+                }
+
+        tfree(places);
+    }
+
+    return run;
+}
+
+
+/* The plot in memory. It is put into the list of plots and is not made
+   the current one: the plot of the run stays that, for the commands
+   behind the analysis, for the data callback of the shared library, and
+   for the event data of XSPICE, which belong to the plot of the run
+   (plot_setcur()). So the vectors are linked here and not by vec_new(),
+   which links into the current plot. */
+static void
+info_plot(runDesc *run)
+{
+    struct plot *pl = plot_alloc(run->type);
+    int i;
+
+    pl->pl_title = copy(run->name);
+    pl->pl_name = copy(run->type);
+    pl->pl_date = copy(datestring());
+    pl->pl_ndims = 1;
+    /* 'quit' in a session that has set 'askquit' names the plots that
+       were not written into a file, and asks. It does not ask for this
+       one, which the user did not make: it asks what it asks behind a
+       run without the word */
+    pl->pl_written = TRUE;
+    plot_new(pl);
+    run->runPlot = pl;
+
+    for (i = 0; i < run->numData; i++) {
+        dataDesc *dd = &run->data[i];
+        struct dvec *v;
+        char *name;
+
+        if (isdigit_c(dd->name[0]))
+            name = tprintf("V(%s)", dd->name);
+        else
+            name = copy(dd->name);
+
+        v = dvec_alloc(name, guess_type(name, pl->pl_typename),
+                       VF_REAL | VF_PERMANENT, 0, NULL);
+        v->v_plot = pl;
+        v->v_next = pl->pl_dvecs;
+        pl->pl_dvecs = v;
+        /* the first one is the time */
+        if (!pl->pl_scale)
+            pl->pl_scale = v;
+        dd->vec = v;
+    }
+
+    cp_vset(INFO_PLOT_VAR, CP_STRING, pl->pl_typename);
+}
+
+
+/* The plot of a run that was stopped is still what the run has made: it
+   is in the list of plots, and each vector is in it, real, with the rows
+   of the run. Commands have been run since the stop, and may have
+   destroyed the plot or changed its vectors. The vectors were put in
+   front of the list of the plot one by one, so the list has them in the
+   reverse order, behind and between those that commands have added. */
+static bool
+info_sound(const runDesc *run)
+{
+    struct plot *pl;
+    struct dvec *v;
+    int i;
+
+    for (pl = plot_list; pl; pl = pl->pl_next)
+        if (pl == run->runPlot)
+            break;
+    if (!pl)
+        return FALSE;
+
+    i = run->numData - 1;
+    for (v = pl->pl_dvecs; v && i >= 0; v = v->v_next)
+        if (v == run->data[i].vec) {
+            if (!isreal(v) || v->v_length != run->pointCount ||
+                v->v_alloc_length < v->v_length ||
+                (v->v_length > 0 && !v->v_realdata))
+                return FALSE;
+            i--;
+        }
+
+    return i < 0;
+}
+
+
+/* Room for the row that comes: for twice the rows that there are, and for
+   no more than the run can still have, which is one for each time of its
+   list that it had not reached before this row (left). */
+static void
+info_room(runDesc *run, int left)
+{
+    int room = MAX(2 * run->infoRoom, 4);
+    int i;
+
+    if (room > run->pointCount + left)
+        room = run->pointCount + left;
+    if (room <= run->pointCount)
+        room = run->pointCount + 1;
+
+    if (run->writeOut)
+        run->infoRows = TREALLOC(double, run->infoRows,
+                                 (size_t) room * (size_t) run->numData);
+    else
+        for (i = 0; i < run->numData; i++)
+            dvec_extend(run->data[i].vec, room);
+
+    run->infoRoom = room;
+}
+
+
+/* A transient analysis begins (restart) or goes on behind a stop.
+
+   One that begins has no second plot yet: it gets one with its first row.
+   A handle that is still there is of an earlier run of this job that was
+   stopped and not gone on with: its plot stays as it is, and rows that
+   were kept for a file are given up, as the plot of that run was never
+   completed there.
+
+   One that goes on adds its rows to the plot that it has, if the commands
+   since the stop have left it as it was (info_sound()); if not, the rows
+   to come are the first of a new plot. The variable is set for the plot
+   that the run has and removed where it has none, so that it never names
+   the plot of another run when the command returns. */
+void
+OUTinfoBegin(runDesc **infop, int restart)
+{
+    runDesc *run = *infop;
+
+    if (run && (restart || (!run->writeOut && !info_sound(run)))) {
+        freeRun(run);
+        run = *infop = NULL;
+    }
+
+    if (run && !run->writeOut) {
+        /* the vectors have the room that they say they have */
+        run->infoRoom = run->pointCount;
+        cp_vset(INFO_PLOT_VAR, CP_STRING, run->runPlot->pl_typename);
+    } else {
+        cp_remvar(INFO_PLOT_VAR);
+    }
+}
+
+
+/* The time point that the run stands on has reached a time of its list:
+   its values are a row of the second plot. They are taken where the plot
+   of the run takes its row (CKTdump() in DCtran()), and from the same
+   places: the time, the solution of the time point for the nodes, and
+   the devices, asked as they are for a saved @device[value]. So a vector
+   that both plots have has the same number in both. tran is the plot of
+   the run: it says whether the run writes into a file. */
+void
+OUTinfoRow(runDesc **infop, CKTcircuit *ckt, runDesc *tran, int left)
+{
+    runDesc *run = *infop;
+    int i, row;
+
+    if (!tran)
+        return;
+
+    if (!run) {
+        run = *infop = info_begin(ckt, tran);
+        if (!run->writeOut)
+            info_plot(run);
+    }
+
+    row = run->pointCount;
+    if (row >= run->infoRoom)
+        info_room(run, left);
+
+    for (i = 0; i < run->numData; i++) {
+        dataDesc *d = &run->data[i];
+        double value = 0.0;
+
+        if (d->outIndex == -1)
+            value = ckt->CKTtime;
+        else if (d->regular)
+            value = ckt->CKTrhsOld[d->outIndex + 1];
+        else
+            /* a value that the device gave for the first row and does
+               not give now is 0 */
+            (void) info_ask(d, ckt, &value);
+
+        if (run->writeOut) {
+            run->infoRows[(size_t) row * (size_t) run->numData + (size_t) i] = value;
+        } else {
+            d->vec->v_realdata[row] = value;
+            d->vec->v_length = row + 1;
+            d->vec->v_dims[0] = row + 1;
+        }
+    }
+
+    run->pointCount = row + 1;
+}
+
+
+/* The job is deleted. Where its run was ended, the handle went with the
+   plot of the run (info_end()); this is for a run that was not: one that
+   was stopped and never gone on with, or that an error ended without
+   ending its plot. The plot in memory stays, with the rows that it has. */
+void
+OUTinfoFree(runDesc **infop)
+{
+    if (*infop) {
+        freeRun(*infop);
+        *infop = NULL;
+    }
+}
+
+
+/* A plot leaves the list of plots: it is destroyed ('destroy'), or the
+   circuit that it belongs to is removed with its plots ('removecirc').
+   The variable does not go on naming it. */
+void
+OUTinfoGone(const struct plot *pl)
+{
+    char buf[BSIZE_SP];
+
+    /* case-lint: keyword - the name of a plot against the title that this file gives such a plot */
+    if (!pl->pl_name || !pl->pl_typename || !eq(pl->pl_name, INFO_PLOT_TITLE))
+        return;
+
+    /* case-lint: stored - the name by which a plot is listed against the one that the variable holds */
+    if (cp_getvar(INFO_PLOT_VAR, CP_STRING, buf, sizeof(buf) - 1) && eq(buf, pl->pl_typename))
+        cp_remvar(INFO_PLOT_VAR);
+}
+
+
+/* The plot of a run ends (OUTendPlot()). If it is that of a transient
+   analysis which has a second plot, that one ends with it, whoever ends
+   the run: the simulator at the end or at an error, or the front end for
+   a circuit that it removes.
+
+   The plot in memory is complete as it is. For a run that writes into a
+   file the plot of the run is complete there now, and the rows that were
+   kept are written behind it, as a plot of its own with the header of
+   every plot. Not behind a plot of the run that has no row: the header of
+   that one was left without its variables, and the file is as it is
+   without the word. */
+static void
+info_end(runDesc *tran)
+{
+    JOB *job = tran->analysis;
+    TRANan *tjob;
+    runDesc *run;
+
+    if (!job || !eq(spice_analysis_get_name(job->JOBtype), "TRAN"))
+        return;
+    tjob = (TRANan *) job;
+    run = tjob->TRANinfoPlot;
+    /* tran is the plot of the run itself, and no other plot that is
+       begun and ended while the job runs */
+    if (!run || tjob->TRANplot != tran)
+        return;
+
+    if (run->infoRows && tran->writeOut &&
+        (tran->pointCount > 0 || tran->interpBegun)) {
+        int i, row;
+
+        run->fp = tran->fp;
+        run->binary = tran->binary;
+        fileInit(run);
+        fileInit_pass2(run);
+        for (row = 0; row < run->pointCount; row++) {
+            fileStartPoint(run->fp, run->binary, row + 1);
+            for (i = 0; i < run->numData; i++)
+                fileAddRealValue(run->fp, run->binary,
+                        run->infoRows[(size_t) row * (size_t) run->numData + (size_t) i]);
+            fileEndPoint(run->fp, run->binary);
+        }
+        fflush(run->fp);
+        tfree(rowbuf);
+    }
+
+    freeRun(run);
+    tjob->TRANinfoPlot = NULL;
 }
 
 
@@ -1934,6 +2413,7 @@ freeRun(runDesc *run)
     tfree(run->interpValueNew);
     tfree(run->interpHeld);
     tfree(run->interpHeldSet);
+    tfree(run->infoRows);
 
     tfree(run);
 }

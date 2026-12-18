@@ -1,0 +1,27 @@
+# 'quit' behind a transient with a list of times, infotimes=[...], in a
+# session that has set 'askquit': it asks what it asks without the word.
+#
+# With 'askquit', 'quit' names the plots that were not written into a
+# file and asks whether to quit all the same. The second plot of a run
+# with a list is made by the simulator beside the plot of the run, and
+# 'quit' does not count it: a session that has written the plot of its
+# run quits at once, as it does without the word.
+#
+# The commands set 'askquit', run 'tran 1n 100n infotimes=[10n 25n 80n]'
+# on the circuit of tran-infotimes-raw.cir, say whether the second plot
+# is there, write the plot of the run and quit. Nothing is asked, no
+# plot is named as not saved, and the line of a run that is done stands
+# on a line of its own, not behind a question. A 'quit' that asks takes
+# the end of the commands for its answer here; where it waits for one,
+# the 60 seconds of the run end the test.
+# doc/claude/specs/tran-infotimes.md, section 5
+args -p
+stdin tran-infotimes-askquit.cmd
+writes tran-infotimes-askquit.raw
+seconds 60
+
+out once ^INFO: the second plot is there
+both lacks been saved
+both lacks Are you sure
+both lacks Snapshot
+out once ^ngspice.* done$

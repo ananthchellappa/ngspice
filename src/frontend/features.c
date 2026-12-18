@@ -107,6 +107,7 @@ static const struct {
     { "rebin",          CAPABILITY_REBIN },
     { "defas",          CAPABILITY_DEFAS },
     { "tran-temp",      CAPABILITY_TRAN_TEMP },
+    { "tran-infotimes", CAPABILITY_TRAN_INFOTIMES },
 };
 
 

@@ -1080,6 +1080,8 @@ static void killplot(struct plot *pl)
         fprintf(cp_err, "Error: can't destroy the constant plot\n");
         return;
     }
+    /* the variable infotimes_plot names no plot that is gone */
+    OUTinfoGone(pl);
     /*  pl_dvecs, pl_scale */
     {
         struct dvec *v;

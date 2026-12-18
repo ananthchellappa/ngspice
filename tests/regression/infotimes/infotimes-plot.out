@@ -1,0 +1,22 @@
+INFO: none: a line without the word leaves no variable
+INFO: word: the plot in use behind the line is the one of the run
+INFO: word: the variable names a plot that setplot takes, with the name of the second plot
+INFO: word: three rows, at 10, 25 and 80 ns, a value that stands twice once
+INFO: word: the scale of the plot is the vector of the instants
+INFO: word: each row has the numbers of the row of the run, bit for bit
+INFO: again: a second line has a plot of its own, and the one before stays
+INFO: start: a value before the start is a row, with the voltage it has in a run from 0
+INFO: zero: the row of 0 is the first row of the run
+INFO: pair: two values that one point reaches are one row
+INFO: break: two values beside a breakpoint are one row, at the instant of its point
+INFO: uic: the instant 0 of a run with uic is no row, 10 ns is one
+INFO: drop: the second plot removed by hand: the variable is gone with it
+INFO: after: a line without the word behind the others leaves no variable
+done.
+    @c1[p]              : power, real, 3 long
+    @r1[p]              : power, real, 3 long
+    @v1[p]              : power, real, 3 long
+    v(in)               : voltage, real, 3 long
+INFO: node: a node with the name of the scale is left out, as the plot of the run leaves it out
+INFO: removed: the circuit removed with its plots: the variable is gone with the second plot
+INFO: success

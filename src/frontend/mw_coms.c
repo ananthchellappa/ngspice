@@ -82,17 +82,26 @@ com_removecirc(wordlist *wl)
     }
 
 
+    /* The plots of the circuit are taken out of the list here, without
+       'destroy'. Where one of them is the second plot of a transient
+       with infotimes, the variable that names it goes with it
+       (OUTinfoGone()), as it does when the plot is destroyed. */
+
     /* If the plot is the first one and there are no other plots */
-    if (!plot_list->pl_next && strcmp(plot_list->pl_title, namecircuit) == 0)
+    if (!plot_list->pl_next && strcmp(plot_list->pl_title, namecircuit) == 0) {
+        OUTinfoGone(plot_list);
         plot_list = &constantplot;
+    }
 
     else if (plot_list && plot_list->pl_next) {
         p = plot_list;
         while (p) {
             auxPlot = 1;
             /* If the plot is in the first position */
-            if (plot_list->pl_next && strcmp(plot_list->pl_title, namecircuit) == 0)
+            if (plot_list->pl_next && strcmp(plot_list->pl_title, namecircuit) == 0) {
+                OUTinfoGone(plot_list);
                 plot_list = plot_list->pl_next;
+            }
             /* otherwise we run over the list of plots */
             else {
                 for (; strcmp(p->pl_title, namecircuit) != 0 && p->pl_next; p = p->pl_next)
@@ -101,6 +110,7 @@ com_removecirc(wordlist *wl)
                     paux = plot_list;
                     for (i = 1; i < auxPlot-1; i++)
                         paux = paux->pl_next;
+                    OUTinfoGone(paux->pl_next);
                     paux->pl_next = paux->pl_next->pl_next;
                 }
             }

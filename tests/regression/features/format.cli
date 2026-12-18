@@ -48,7 +48,7 @@ out seq ^option\.maxord\.type=
 out seq ^analysis\.[a-z0-9]+=1$
 out seq ^device\.[A-Za-z0-9]+=.
 
-# the features and the capabilities by name, seven and thirteen
+# the features and the capabilities by name, seven and fourteen
 out once ^feature\.klu=
 out once ^feature\.osdi=
 out once ^feature\.xspice=
@@ -70,7 +70,8 @@ out once ^capability\.opvmax=
 out once ^capability\.rebin=
 out once ^capability\.defas=
 out once ^capability\.tran-temp=
-out count 13 13 ^capability\.
+out once ^capability\.tran-infotimes=1$
+out count 14 14 ^capability\.
 
 # the limits by name, two: a number, or none where there is no bound
 out once ^limit\.command-words=[1-9][0-9]*$

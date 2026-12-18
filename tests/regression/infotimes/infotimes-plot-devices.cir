@@ -1,0 +1,338 @@
+regression test infotimes-plot-devices.cir, the second plot of a run with a list has the values of every device
+
+* A transient with a list of times keeps, at each time that it reaches,
+* the values of the circuit and of its devices as one row of the plot
+* 'Infotimes Snapshot' (doc/claude/specs/tran-infotimes.md, section 5).
+* Its vectors do not follow the saved names: every node and branch that
+* the plot of the run has when nothing is saved, and of every device
+* each value that 'show' prints and that the device only gives, under
+* the name that 'save' takes for it. A row has the numbers of the row of
+* the run at that instant, bit for bit.
+*
+* The circuit: a pulse of 1.8 V behind 1 kOhm on 10 pF, with an inductor
+* and a diode on the same node, a bipolar transistor that a source of
+* 20 uA drives, an inverter of two MOS transistors of level 54 in a
+* subcircuit, a resistor three subcircuits deep, and a MOS transistor
+* of level 10, which has a value in its table that it does not give:
+* its gate charge qg. The diode has a series resistance, and so a node
+* of its own inside, which the plot of a run leaves out when nothing is
+* saved.
+*
+*   saved   after 'option klu' and after 'option sparse': 'save' with one
+*           node and a value of each device, then the line with the list
+*           10, 25 and 80 ns. The plot has three rows
+*           and, in each, of a resistor, a capacitor, an inductor, both
+*           kinds of source, the diode, the bipolar and the MOS
+*           transistor of the subcircuit a value with the number that
+*           the row of the run has, bit for bit; the nodes that were not
+*           saved are there; a value that can be given, a resistance, is
+*           none of its vectors; the value that the device does not give
+*           is none either; a vector has the name that the saved one has
+*           in the plot of the run, letter by letter; a value that is an
+*           integer, the region of the MOS transistor, has the number
+*           of the row of the run too, and is the 1 of a channel that
+*           conducts in the row of 25 ns; of the resistor r1, of the
+*           diode and of the inductor the plot has 2, 5 and 4 values,
+*           so none that 'show' leaves out (the sensitivities of a
+*           device, the power of the diode) and none under a second
+*           word of the table (c of the diode beside id, current and
+*           volt of the inductor beside i and v)
+*   all     the same line with nothing saved: as many vectors, and those
+*           that are no value of a device are as many as the plot of the
+*           run has: its nodes and branches, without the node inside
+*           the diode
+*   nix     the same line behind 'save none': as many vectors, and the
+*           numbers of 'saved'
+*   cards   the same circuit with a .save card, a .probe card and
+*           '.options savecurrents' (infotimes-plot-devices.sp): the
+*           nodes and the values that the cards do not name are there
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself, the
+* name of a solver in capitals or a name of the level of a device: the
+* filter of the driver drops such lines.
+
+.options noinit
+
+v1 in 0 pulse(0 1.8 5n 1n 1n 20n 60n)
+vdd vdd 0 1.8
+i1 0 nb dc 20u
+r1 in out 1k
+c1 out 0 10p
+l1 out nl 1u
+rl nl 0 2k
+d1 out nd dmod
+rd nd 0 5k
+q1 nc nb 0 qmod
+rc vdd nc 10k
+x1 in mo vdd inv
+cm mo 0 5f
+xa out 0 deep1
+ms sd sg 0 0 nsoi w=1u l=0.18u
+vsg sg 0 1
+rsd vdd sd 10k
+
+.subckt inv a y vdd
+m1 y a 0 0 nch w=1u l=0.18u
+m2 y a vdd vdd pch w=2u l=0.18u
+.ends
+.subckt deep1 a b
+x2 a b deep2
+.ends
+.subckt deep2 a b
+x3 a b deep3
+.ends
+.subckt deep3 a b
+r1 a mid 3k
+r2 mid b 4k
+.ends
+
+.model nch nmos level=54 version=4.8.2
+.model pch pmos level=54 version=4.8.2
+.model nsoi nmos level=10
+.model dmod d is=1e-14 rs=5
+.model qmod npn bf=100
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows = -1
+let rowsn = -1
+let hits = -1
+let given = -1
+let refused = -1
+let named = -1
+let reg = -1
+let nr = -1
+let nd = -1
+let nl = -1
+let nvsaved = -1
+let nv = -2
+let nat = -1
+let nt = -3
+let diff = 1
+let it = vector(4)
+let i01 = vector(4)
+let i02 = vector(4)
+let i03 = vector(4)
+let i04 = vector(4)
+let i05 = vector(4)
+let i06 = vector(4)
+let i07 = vector(4)
+let i08 = vector(4)
+let i09 = vector(4)
+let i10 = vector(4)
+let i11 = vector(4)
+let i12 = vector(4)
+let i13 = vector(4)
+let i14 = vector(4)
+let keep = vector(4)
+
+set filetype = ascii
+
+foreach solver klu sparse
+  option $solver
+  delete all
+  save v(out) @r1[i] @c1[i] @l1[i] @v1[i] @i1[v] @d1[id] @q1[ic] @q1[gm] @m.x1.m1[gm] @m.x1.m1[id] @m.x1.m2[vth] @r.xa.x2.x3.r1[i] @ms[gm] @m.x1.m1[region]
+  set got = 0
+  tran 1n 100n infotimes=[10n 25n 80n]
+  if $?infotimes_plot
+    set got = 1
+    set tp = "$curplot"
+    setplot $infotimes_plot
+    let const.rows = -1
+    let const.rows = length(time)
+    let const.rowsn = -1
+    let const.rowsn = length(v(in)) + length(v(mo)) + length(v(nc)) + length(v(xa.x2.x3.mid)) + length(i(l1)) + length(i(vdd))
+    let const.it = time
+    let const.i01 = v(out)
+    let const.i02 = @r1[i]
+    let const.i03 = @c1[i]
+    let const.i04 = @l1[i]
+    let const.i05 = @v1[i]
+    let const.i06 = @i1[v]
+    let const.i07 = @d1[id]
+    let const.i08 = @q1[ic]
+    let const.i09 = @q1[gm]
+    let const.i10 = @m.x1.m1[gm]
+    let const.i11 = @m.x1.m1[id]
+    let const.i12 = @m.x1.m2[vth]
+    let const.i13 = @r.xa.x2.x3.r1[i]
+    let const.i14 = @m.x1.m1[region]
+    let const.reg = -1
+    let const.reg = const.i14[1]
+    let const.given = -1
+    let const.given = length(@r1[resistance])
+    write infotimes-plot-devices-i.raw @m.x1.m1[gm]
+    write infotimes-plot-devices-n.raw
+    setplot $tp
+    write infotimes-plot-devices-t.raw @m.x1.m1[gm]
+    let const.hits = 0
+    foreach k 0 1 2
+      let const.hits = const.hits + vecmax((time eq const.it[$k]) * (v(out) eq const.i01[$k]) * (@r1[i] eq const.i02[$k]) * (@c1[i] eq const.i03[$k]) * (@l1[i] eq const.i04[$k]) * (@v1[i] eq const.i05[$k]) * (@i1[v] eq const.i06[$k]))
+      let const.hits = const.hits + vecmax((time eq const.it[$k]) * (@d1[id] eq const.i07[$k]) * (@q1[ic] eq const.i08[$k]) * (@q1[gm] eq const.i09[$k]) * (@m.x1.m1[gm] eq const.i10[$k]) * (@m.x1.m1[id] eq const.i11[$k]) * (@m.x1.m2[vth] eq const.i12[$k]) * (@r.xa.x2.x3.r1[i] eq const.i13[$k]) * (@m.x1.m1[region] eq const.i14[$k]))
+    end
+  end
+  if $got eq 0
+    echo "ERROR: saved, $solver: the line with the list leaves no variable infotimes_plot"
+    let const.fails = const.fails + 1
+  else
+    if not (const.rows eq 3 and const.hits eq 6)
+      echo "ERROR: saved, $solver: the plot has $&const.rows rows, expected 3; $&const.hits of 6 groups of saved values have the numbers of a row of the run, expected 6"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: saved, $solver: of each device a value has the number of the row of the run, bit for bit"
+    end
+    if not (const.rowsn eq 18)
+      echo "ERROR: saved, $solver: six nodes and branches that were not saved have $&const.rowsn rows together, expected 18"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: saved, $solver: the nodes and branches that were not saved are there"
+    end
+    if not (const.given eq 1)
+      echo "ERROR: saved, $solver: the resistance of r1 has $&const.given rows in the plot, expected the 1 of a value that is asked of the device"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: saved, $solver: a value that can be given is none of the vectors"
+    end
+    set c1 = "`grep -c '@ms.qg]' infotimes-plot-devices-n.raw`"
+    set c2 = "`grep -c '@ms.qb]' infotimes-plot-devices-n.raw`"
+    let const.refused = -1
+    let const.refused = $c1 + 10 * $c2
+    if not (const.refused eq 10)
+      echo "ERROR: saved, $solver: the plot has qg of ms $&const.refused times, counted once for qg and ten times for qb: expected 10, qb and no qg"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: saved, $solver: a value that the device does not give is none of the vectors"
+    end
+    if not (const.reg eq 1)
+      echo "ERROR: saved, $solver: the region of the MOS of the subcircuit is $&const.reg in the row of 25 ns, expected the 1 of a channel that conducts"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: saved, $solver: a value that is an integer has its number"
+    end
+    set c1 = "`grep -c '@r1.' infotimes-plot-devices-n.raw`"
+    set c2 = "`grep -c '@d1.' infotimes-plot-devices-n.raw`"
+    set c3 = "`grep -c '@l1.' infotimes-plot-devices-n.raw`"
+    let const.nr = -1
+    let const.nr = $c1
+    let const.nd = -1
+    let const.nd = $c2
+    let const.nl = -1
+    let const.nl = $c3
+    if not (const.nr eq 2 and const.nd eq 5 and const.nl eq 4)
+      echo "ERROR: saved, $solver: the plot has $&const.nr values of r1, $&const.nd of the diode and $&const.nl of the inductor, expected 2, 5 and 4: none that 'show' leaves out and none under a second word of the table"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: saved, $solver: a value that 'show' leaves out and a second word for a value are none of the vectors"
+    end
+    set c1 = "`grep -h '@m.x1.m1.gm]' infotimes-plot-devices-i.raw infotimes-plot-devices-t.raw | wc -l`"
+    set c2 = "`grep -h '@m.x1.m1.gm]' infotimes-plot-devices-i.raw infotimes-plot-devices-t.raw | uniq | wc -l`"
+    let const.named = -1
+    let const.named = $c1 + 10 * $c2
+    if not (const.named eq 12)
+      echo "ERROR: saved, $solver: the lines that name gm of the MOS in the two written plots count $&const.named, the lines once and those that differ ten times: expected 12, one line in each and both the same"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: saved, $solver: the vector has the name of the saved one of the run"
+    end
+  end
+end
+set c1 = "`grep -i '^no. variables:' infotimes-plot-devices-n.raw | tr -d -c '0-9'`"
+let const.nvsaved = -1
+let const.nvsaved = $c1
+let const.keep = const.i10
+
+* --- all
+delete all
+tran 1n 100n infotimes=[10n 25n 80n]
+if $?infotimes_plot
+  set tp = "$curplot"
+  setplot $infotimes_plot
+  write infotimes-plot-devices-n.raw
+  set c1 = "`grep -i '^no. variables:' infotimes-plot-devices-n.raw | tr -d -c '0-9'`"
+  let const.nv = -2
+  let const.nv = $c1
+  if not (const.nv eq const.nvsaved and const.nv > 100)
+    echo "ERROR: all: the plot has $&const.nv vectors with nothing saved and $&const.nvsaved with a list of saved names, expected as many, and more than 100"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: all: as many vectors with nothing saved"
+  end
+* the lines of the written plot with an @ are its values of devices
+  set c1 = "`grep -c '@' infotimes-plot-devices-n.raw`"
+  let const.nat = -1
+  let const.nat = $c1
+  setplot $tp
+  write infotimes-plot-devices-t.raw
+  set c1 = "`grep -i '^no. variables:' infotimes-plot-devices-t.raw | tr -d -c '0-9'`"
+  let const.nt = -3
+  let const.nt = $c1
+  if not (const.nv - const.nat eq const.nt and const.nt > 10 and const.nat > 100)
+    echo "ERROR: all: of the $&const.nv vectors of the plot $&const.nat are values of devices, and the plot of the run has $&const.nt vectors with nothing saved: expected as many as the others, the nodes and branches of the run"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: all: the vectors that are no value of a device are as many as the plot of the run has"
+  end
+else
+  echo "ERROR: all: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- nix
+save none
+tran 1n 100n infotimes=[10n 25n 80n]
+if $?infotimes_plot
+  setplot $infotimes_plot
+  write infotimes-plot-devices-n.raw
+  set c1 = "`grep -i '^no. variables:' infotimes-plot-devices-n.raw | tr -d -c '0-9'`"
+  let const.nv = -2
+  let const.nv = $c1
+  let const.rows = -1
+  let const.rows = length(@m.x1.m1[gm])
+  let const.diff = 1
+  let const.diff = vecmax(abs(@m.x1.m1[gm] - const.keep))
+  if not (const.nv eq const.nvsaved and const.rows eq 3 and const.diff eq 0)
+    echo "ERROR: nix: the plot has $&const.nv vectors behind 'save none', expected the $&const.nvsaved of the others; gm of the MOS has $&const.rows rows, $&const.diff away from the run with saved names, expected 3 rows with no difference"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: nix: as many vectors behind 'save none', with the same numbers"
+  end
+else
+  echo "ERROR: nix: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+delete all
+
+* --- cards
+source infotimes-plot-devices.sp
+tran 1n 100n infotimes=[10n 25n 80n]
+if $?infotimes_plot
+  setplot $infotimes_plot
+  let const.rowsn = -1
+  let const.rowsn = length(v(in)) + length(v(mo)) + length(i(vdd)) + length(@m.x1.m1[gm]) + length(@q1[gm]) + length(@r1[p])
+  if not (const.rowsn eq 18)
+    echo "ERROR: cards: two nodes, a branch and three values that the cards do not name have $&const.rowsn rows together, expected 18"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: cards: the nodes and the values that the cards do not name are there"
+  end
+else
+  echo "ERROR: cards: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

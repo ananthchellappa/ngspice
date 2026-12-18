@@ -1,0 +1,22 @@
+# What a transient with a list of times, infotimes=[...], prints for its
+# second plot: nothing.
+#
+# The plot has the values of every device that the table of the device
+# has for an instance and that the device only gives. A device is asked
+# for each of them once before the plot is made, and a value that it does
+# not give is left out without a word. The MOS transistor of level 10 in
+# tran-infotimes-quiet.cir has such a value, its gate charge qg: 'show'
+# prints an error for it, and a 'save' of it is a vector without a row.
+#
+# The commands run 'tran 1n 100n infotimes=[10n 25n 80n]' and check that
+# the second plot is there, with three rows and with two other values of
+# the device. No line of what is printed, on the standard output or the
+# standard error, holds qg; the rows of one plot are named, as without the
+# word; and the name of the second plot is on no line.
+# doc/claude/specs/tran-infotimes.md, section 5
+args -p
+stdin tran-infotimes-quiet.cmd
+
+both lacks qg
+both once ^No\. of Data Rows
+both lacks Snapshot

@@ -1,0 +1,29 @@
+* a tran line with a list of times answers as one without it, and the plot of the values at those times is reached through the variable infotimes_plot
+set num_threads=1
+circbyline * srv infotimes
+circbyline v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+circbyline r1 in out 1k
+circbyline c1 out 0 10p
+circbyline .options noinit
+circbyline .end
+tran 1n 100n
+endreply A
+echo srvchk sim_status $sim_status variable $?infotimes_plot plot $curplot
+endreply B
+tran 1n 100n infotimes=[10n 25n 80n]
+endreply C
+echo srvchk sim_status $sim_status variable $?infotimes_plot plot $curplot
+print length(time)
+endreply D
+setplot $infotimes_plot
+endreply E
+echo srvchk plot $curplot name $curplotname
+print length(time) time[0] time[2]
+print v(out)[0]
+print @r1[i][0]
+endreply F
+tran 1n 100n
+endreply G
+echo srvchk sim_status $sim_status variable $?infotimes_plot plot $curplot
+endreply H
+quit

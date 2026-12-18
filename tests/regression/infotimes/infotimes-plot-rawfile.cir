@@ -1,0 +1,145 @@
+regression test infotimes-plot-rawfile.cir, the second plot of a run with a list in a rawfile
+
+* A transient with a list of times keeps the values of the circuit at
+* each time that it reaches as one row of the plot 'Infotimes Snapshot'
+* (doc/claude/specs/tran-infotimes.md, section 5). A run that writes a
+* rawfile, 'run <file>' here and 'ngspice -b -r <file>', writes one plot
+* at a time while the analysis runs: the rows of the second plot are
+* kept until the plot of the transient is complete and are written
+* directly behind it.
+*
+* The circuit is the one of infotimes-line.cir. The deck has an ac
+* analysis and an operating point, which are run before the transient,
+* the transient with the list 80, 10, 25 and 10 ns, and a transfer
+* function, which is run behind it.
+*
+*   binary  'run <file>': five plots in the file, the second plot
+*           directly behind the one of the transient and the transfer
+*           function behind it; no plot is left in memory and no
+*           variable. 'load': the plot has three rows at 10, 25 and
+*           80 ns, with its time as the first vector, and in each row a
+*           node, a branch and a value of a device have the number of
+*           the row of the transient in the same file, bit for bit
+*   ascii   the same with 'set filetype=ascii'
+*   none    the same deck with a list of which the run reaches no value
+*           (infotimes-plot-rawfile.sp: 0.5 fs with 'uic'): the file has
+*           the four plots of the analyses and no other
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines and what 'load' prints. No line that is printed has
+* the word itself: the filter of the driver drops every line with "time"
+* in it. The commands that a shell runs are in lower case, because a
+* deck is read so.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+
+.save all @r1[i]
+.ac dec 1 1k 10k
+.op
+.tran 1n 100n infotimes=[80n 10n 25n 10n]
+.tf v(out) v1
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let plots = -1
+let behind = -1
+let front = -1
+let rows = -1
+let hits = -1
+let off = 1
+let it = vector(4)
+let ia = vector(4)
+let ib = vector(4)
+let ic = vector(4)
+
+foreach kind binary ascii
+  set filetype = $kind
+  shell rm -f infotimes-plot-rawfile.raw
+  run infotimes-plot-rawfile.raw
+  set c1 = "`grep -a -i -c '^plotname:' infotimes-plot-rawfile.raw`"
+  set c2 = "`grep -a -i '^plotname:' infotimes-plot-rawfile.raw | grep -a -i -A1 'transient' | grep -a -i -c 'infotimes snapshot'`"
+  set c3 = "`grep -a -i '^plotname:' infotimes-plot-rawfile.raw | grep -a -i -A1 'infotimes snapshot' | grep -a -i -c 'transfer'`"
+  let const.plots = -1
+  let const.plots = $c1
+  let const.behind = -1
+  let const.behind = $c2 + $c3
+  if $?infotimes_plot or not (const.plots eq 5 and const.behind eq 2)
+    echo "ERROR: $kind: the file has $&const.plots plots, expected 5; the second plot stands directly behind the one of the run and in front of the one of the function in $&const.behind of 2 places, expected 2; or the run into a file leaves the variable"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: $kind: the second plot is in the file, directly behind the plot of the run"
+  end
+  set before = "$curplot"
+  load infotimes-plot-rawfile.raw
+  set same = 0
+  strcmp same "$curplot" "$before"
+  if $same eq 0
+    echo "ERROR: $kind: the file is not loaded"
+    let const.fails = const.fails + 1
+  else
+    setplot previous
+    set named = 5
+    strcmp named "$curplotname" "Infotimes Snapshot"
+    let const.rows = -1
+    let const.rows = length(time)
+    let const.off = 1
+    let const.off = abs(time[0] - 10n) + abs(time[1] - 25n) + abs(time[2] - 80n)
+    let const.it = time
+    let const.ia = v(out)
+    let const.ib = i(v1)
+    let const.ic = i(@r1[i])
+    set c1 = "`grep -a -i -A1 '^variables:' infotimes-plot-rawfile.raw | grep -a -i -c '0.time.time'`"
+    let const.front = -1
+    let const.front = $c1
+    setplot previous
+    set run = 5
+    strcmp run "$curplotname" "Transient Analysis"
+    let const.hits = 0
+    foreach k 0 1 2
+      let const.hits = const.hits + vecmax((time eq const.it[$k]) * (v(out) eq const.ia[$k]) * (i(v1) eq const.ib[$k]) * (i(@r1[i]) eq const.ic[$k]))
+    end
+    if not ($named eq 0 and $run eq 0 and const.rows eq 3 and const.off < 1e-20 and const.hits eq 3 and const.front eq 2)
+      echo "ERROR: $kind: loaded, the plot before the last has $&const.rows rows, $&const.off s away from 10, 25 and 80 ns together, expected the second plot with 3 rows and less than 1e-20 s; $&const.hits rows have the numbers of a row of the plot before it for out, the branch of v1 and the value of r1, expected 3 rows of the plot of the run; $&const.front plots of the file have the scale of the run as their first vector, expected 2"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: $kind: loaded: three rows, each with the numbers of the row of the run in the same file"
+    end
+  end
+end
+
+* --- none
+source infotimes-plot-rawfile.sp
+shell rm -f infotimes-plot-rawfile.raw
+run infotimes-plot-rawfile.raw
+set c1 = "`grep -a -i -c '^plotname:' infotimes-plot-rawfile.raw`"
+set c2 = "`grep -a -i -c 'snapshot' infotimes-plot-rawfile.raw`"
+let const.plots = -1
+let const.plots = $c1
+let const.behind = -1
+let const.behind = $c2
+if $?infotimes_plot or not (const.plots eq 4 and const.behind eq 0)
+  echo "ERROR: none: the file of a run that reaches no value of its list has $&const.plots plots and $&const.behind lines that name the second plot, expected 4 and none; or the run leaves the variable"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: none: a run that reaches no value of its list writes the plots of the deck and no other"
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

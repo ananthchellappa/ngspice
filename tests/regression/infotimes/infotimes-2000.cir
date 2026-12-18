@@ -15,6 +15,10 @@ regression test infotimes-2000.cir, a tran line with a list of 2000 values behin
 * pulse turns on multiples of 50 ps, and a value there has the row that
 * the turn has.
 *
+* The second plot of the run, 'Infotimes Snapshot', has a row for each
+* of the 2000 values: 2000 rows, the row k at k times 50 ps to 1e-19 s,
+* and a node and a value of a device have 2000 rows each.
+*
 * A number in a check is read by the reader of expressions and the one of
 * the list by the reader of the card; 50p, 12350p and 99950p are the same
 * number to both.
@@ -78,6 +82,26 @@ else
   else
     echo "INFO: the line with 2000 values: no more than one row more for each"
   end
+end
+
+* --- the second plot of that line
+let const.rows = -1
+let const.miss = 1
+let const.on = -1
+if $?infotimes_plot
+  setplot $infotimes_plot
+  let const.rows = length(time)
+  let const.miss = vecmax(abs(time - (vector(2000) + 1) * 50p))
+  let const.on = length(v(out)) + length(@r1[i])
+  if not (const.rows eq 2000 and const.miss < 1e-19 and const.on eq 4000)
+    echo "ERROR: the line with 2000 values: the second plot has $&const.rows rows, the row k up to $&const.miss s away from k * 50 ps, and $&const.on rows of a node and of a value of a device together, expected 2000 rows, less than 1e-19 s and 4000"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: the line with 2000 values: the second plot has a row for each"
+  end
+else
+  echo "ERROR: the line with 2000 values leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
 end
 
 * success is the branch that is looked for, so a count that is missing fails

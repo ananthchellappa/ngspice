@@ -1,0 +1,153 @@
+regression test infotimes-plot-temp.cir, the second plot of a run with a list, beside a schedule of the temperature and beside an interpolated plot
+
+* A transient with a list of times keeps the values of the circuit at
+* each time that it reaches as one row of the plot 'Infotimes Snapshot'
+* (doc/claude/specs/tran-infotimes.md, section 5). The row is taken
+* where the run writes its own row: at the time of an update of a
+* schedule of the temperature that is before the temperature changes.
+* And it is taken from the point that the run has computed, also where
+* the plot of the run is interpolated to the grid of its step.
+*
+* The circuit has resistors and a source only: a pulse of 1 V, which is
+* at 1 V from 6 to 26 ns, on a divider of two resistors of 1 kOhm, of
+* which the upper one has tc1 = 1m. out is 0.5 V at 27 degrees and
+* 1/2.058 V, 0.4859 V, at 85 degrees.
+*
+*   update  a step from 27 to 85 degrees at 15 ns, and the list 10, 15,
+*           20 and 80 ns: four rows, each with the numbers of the row of
+*           the run. The row of 15 ns is the one of the update and has
+*           the 0.5 V of 27 degrees, the row of 20 ns the 0.4859 V of 85
+*   plain   the list 5.4 and 12.35 ns, of which the first is on the edge
+*           of the pulse: two rows
+*   interp  the same line behind 'set interp': the plot of the run has
+*           the 101 rows of its grid and none at 5.4 ns; the second plot
+*           has the two rows of 'plain', with the same numbers
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k tc1=1m
+r2 out 0 1k
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows = -1
+let rowsr = -1
+let hits = -1
+let off = 1
+let cold = -1
+let warm = -1
+let away = -1
+let it = vector(5)
+let ia = vector(5)
+let ib = vector(5)
+let ic = vector(5)
+let pt = vector(3)
+let pa = vector(3)
+
+* --- update
+save all @r1[i] @r2[p]
+tran 1n 100n param=temp param_vec=[0 27 15n 85] infotimes=[10n 15n 20n 80n]
+if $?infotimes_plot
+  set tp = "$curplot"
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 10n) + abs(time[1] - 15n) + abs(time[2] - 20n) + abs(time[3] - 80n)
+  let const.cold = -1
+  let const.cold = abs(v(out)[0] - 0.5) + abs(v(out)[1] - 0.5)
+  let const.warm = -1
+  let const.warm = abs(v(out)[2] - 1 / 2.058) + abs(v(out)[3] - 1 / 2.058)
+  let const.it = time
+  let const.ia = v(out)
+  let const.ib = @r1[i]
+  let const.ic = @r2[p]
+  setplot $tp
+  let const.hits = 0
+  foreach k 0 1 2 3
+    let const.hits = const.hits + vecmax((time eq const.it[$k]) * (v(out) eq const.ia[$k]) * (@r1[i] eq const.ib[$k]) * (@r2[p] eq const.ic[$k]))
+  end
+  if not (const.rows eq 4 and const.off < 1e-20 and const.hits eq 4)
+    echo "ERROR: update: the plot has $&const.rows rows, $&const.off s away from 10, 15, 20 and 80 ns together, expected 4 rows and less than 1e-20 s; $&const.hits of them have the numbers of a row of the run, expected 4"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: update: four rows, each with the numbers of the row of the run"
+  end
+  if not (const.cold < 1e-9 and const.warm < 1e-9)
+    echo "ERROR: update: out is $&const.cold V away from 0.5 V in the rows of 10 and 15 ns together and $&const.warm V away from 0.4859 V in those of 20 and 80 ns together, expected less than 1 nV for each"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: update: the row of an update has the values from before the update"
+  end
+else
+  echo "ERROR: update: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+delete all
+
+* --- plain
+tran 1n 100n infotimes=[5.4n 12.35n]
+if $?infotimes_plot
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.pt = time
+  let const.pa = v(out)
+  let const.off = 1
+  let const.off = abs(time[0] - 5.4n) + abs(time[1] - 12.35n) + abs(v(out)[0] - 0.2) + abs(v(out)[1] - 0.5)
+  if not (const.rows eq 2 and const.off < 1e-9)
+    echo "ERROR: plain: the plot has $&const.rows rows, $&const.off away from 5.4 and 12.35 ns, 0.2 and 0.5 V together, expected 2 rows and less than 1e-9"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: plain: two rows, one of them on the edge of the pulse"
+  end
+else
+  echo "ERROR: plain: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- interp
+set interp
+tran 1n 100n infotimes=[5.4n 12.35n]
+unset interp
+if $?infotimes_plot
+  let const.rowsr = -1
+  let const.rowsr = length(time)
+  let const.away = -1
+  let const.away = vecmin(abs(time - 5.4n))
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - const.pt[0]) + abs(time[1] - const.pt[1]) + abs(v(out)[0] - const.pa[0]) + abs(v(out)[1] - const.pa[1])
+  if not (const.rowsr eq 101 and const.away > 0.3n and const.rows eq 2 and const.off eq 0)
+    echo "ERROR: interp: the plot of the run has $&const.rowsr rows, the nearest $&const.away s away from 5.4 ns, expected the 101 of the grid and more than 0.3 ns; the second plot has $&const.rows rows, $&const.off away from those of the run that is not interpolated, expected 2 rows with no difference"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: interp: the second plot of an interpolated run has the rows of the points that were computed"
+  end
+else
+  echo "ERROR: interp: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

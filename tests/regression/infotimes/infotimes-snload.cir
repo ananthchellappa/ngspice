@@ -15,7 +15,11 @@ regression test infotimes-snload.cir, a transient that is loaded from a snapshot
 *   load    the run is saved, the circuit removed, and the snapshot
 *           loaded and resumed: a plot with the rows from the stop to
 *           100 ns, with out in its last row as in 'plain' to 1 mV, and
-*           61.83 ns is no row of it
+*           61.83 ns is no row of it. The run that was loaded has no
+*           list and so no second plot (section 5 of the spec): the
+*           variable infotimes_plot, which named the second plot of the
+*           run before the snapshot, is gone, and that plot is there
+*           with its row of 12.35 ns
 *
 * A number in a check is read by the reader of expressions and the one of
 * the list by the reader of the card; 12.35n is the same number to both.
@@ -43,6 +47,7 @@ let away = -1
 let first = -1
 let last = -1
 let diff = 1
+let kept = -1
 
 * --- plain
 tran 1n 100n
@@ -74,6 +79,11 @@ else
   else
     echo "INFO: stop: stopped behind 30 ns, and 12.35 ns is a row"
   end
+end
+* the name of the second plot of this run, for the check behind 'snload'
+set ip = "none"
+if $?infotimes_plot
+  set ip = "$infotimes_plot"
 end
 delete all
 
@@ -111,6 +121,20 @@ else
   else
     echo "INFO: load: 61.83 ns, which was left of the list, is no row of it"
   end
+end
+* the variable is gone, and the plot it named before is there
+set gone = 1
+if $?infotimes_plot
+  set gone = 0
+end
+setplot $ip
+let const.kept = -1
+let const.kept = length(time)
+if $gone eq 0 or not (const.kept eq 1)
+  echo "ERROR: load: the run that was loaded leaves the variable infotimes_plot, or the second plot of the run before the snapshot has $&const.kept rows, expected 1"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: load: the run that was loaded has no second plot, and the one from before keeps its row"
 end
 
 * success is the branch that is looked for, so a count that is missing fails

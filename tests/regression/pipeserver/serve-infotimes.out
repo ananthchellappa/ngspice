@@ -1,0 +1,19 @@
+A status=ok errors=0
+srvchk sim_status 0 variable 0 plot tran1
+B status=ok errors=0
+C status=ok errors=0
+srvchk sim_status 0 variable 1 plot tran2
+length(time) = 1.400000e+02
+D status=ok errors=0
+E status=ok errors=0
+srvchk plot info2 name Infotimes Snapshot
+length(time) = 3.000000e+00
+time[0] = 1.000000e-08
+time[2] = 8.000000e-08
+v(out)[0] = 3.621947e-01
+@r1[i][0] = 6.378053e-04
+F status=ok errors=0
+G status=ok errors=0
+srvchk sim_status 0 variable 0 plot tran3
+H status=ok errors=0
+ngspice done

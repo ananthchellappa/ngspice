@@ -1,0 +1,398 @@
+regression test infotimes-plot.cir, the values at the instants of the list are a second plot of the run
+
+* A transient with a list of times keeps the values of the circuit at
+* each time of the list that it reaches, as one row of a second plot,
+* 'Infotimes Snapshot' (doc/claude/specs/tran-infotimes.md, section 5).
+* The plot of the run stays the plot that commands work on, and the
+* variable infotimes_plot has the name under which 'setplot' takes the
+* second one.
+*
+* The circuit is the one of infotimes-line.cir: a pulse of 1 V behind
+* 1 kOhm on 10 pF, which turns at 5, 6, 26, 27, 65, 66, 86 and 87 ns.
+* The capacitor begins at 0.3 V with 'uic'.
+*
+*   none    a line without the word, with the variable set by hand
+*           before it: no second plot, and the variable is gone
+*   word    the list 80, 10, 25 and 10 ns: the plot that the line leaves
+*           is the one of the run; the variable names a plot with the
+*           name 'Infotimes Snapshot', three rows at 10, 25 and 80 ns,
+*           in rising order, and in each row every node and every branch
+*           has the number of the row of the run at that instant, bit
+*           for bit; written into a file, the plot has the vector of
+*           the instants as its vector 0, which is where the scale of
+*           a plot is written
+*   again   a second line: a plot of its own, and the one before stays
+*   start   a start of 40 ns and the list 10 and 50 ns: both are rows,
+*           though the run has no row before 40 ns, and the row of 10 ns
+*           has the voltage it has in 'word'
+*   zero    the list 0 and 10 ns: the row of 0 is the first row of the
+*           run, its operating point
+*   pair    40 ns, 0.5 fs behind it, and 80 ns: two rows, because one
+*           point of the run reaches the first two
+*   break   0.5 fs before and 0.5 fs behind 26 ns, where the pulse turns:
+*           one row, at the instant of the point that the run has there
+*   uic     0.5 fs and 10 ns with 'uic': one row, at 10 ns. The instant 0
+*           of such a run is not solved and is no row
+*   drop    a line with a list, and its second plot removed by the
+*           command that removes a plot: the variable is gone with it,
+*           and the plot in use is still the one of the run
+*   after   a line without the word behind them: no plot of its own, and
+*           the variable is gone
+*   node    a second circuit (infotimes-plot-node.sp), in which the node
+*           of the capacitor has the name of the scale: the plot leaves
+*           the node out, as the plot of the run does. Its vectors that
+*           are no value of a device are as many as the plot of the run
+*           has, three, and the plot that is written into a file and
+*           loaded again has its first row at 10 ns
+*   removed that circuit removed with the command that takes its plots
+*           out of the list: the second plot is gone, and the variable
+*           with it
+*
+* A number in a check is read by the reader of expressions and the one of
+* the list by the reader of the card; 10n, 25n, 40n, 50n and 80n are the
+* same number to both.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines and what 'load' prints in the check 'node': of the
+* vectors of the loaded plot those that the filter leaves, a node and
+* the power of each device. No line that is printed has the word itself:
+* the filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p ic=0.3
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows = -1
+let rowsr = -1
+let hits = -1
+let off = 1
+let first = -1
+let v10 = -5
+let isscale = -1
+let nv = -2
+let nt = -3
+let it = vector(4)
+let ia = vector(4)
+let ib = vector(4)
+let ic = vector(4)
+
+set filetype = ascii
+
+* --- none
+set infotimes_plot = "nix"
+tran 1n 100n
+set same = 5
+strcmp same "$curplotname" "Transient Analysis"
+if $?infotimes_plot or $same ne 0
+  echo "ERROR: none: a line without the word leaves the variable, or no plot of the run"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: none: a line without the word leaves no variable"
+end
+
+* --- word
+set before = "$curplot"
+tran 1n 100n infotimes=[80n 10n 25n 10n]
+set tp = "$curplot"
+set same = 0
+strcmp same "$curplot" "$before"
+set named = 5
+strcmp named "$curplotname" "Transient Analysis"
+if $same eq 0 or $named ne 0
+  echo "ERROR: word: the line left no plot, or the plot it left as the one in use is not the plot of the run"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: word: the plot in use behind the line is the one of the run"
+end
+if $?infotimes_plot
+  set first = "$infotimes_plot"
+  setplot $infotimes_plot
+  set same = 5
+  strcmp same "$curplot" "$infotimes_plot"
+  set named = 5
+  strcmp named "$curplotname" "Infotimes Snapshot"
+  if $same ne 0 or $named ne 0
+    echo "ERROR: word: setplot does not take the name of the variable, or the plot has another name than Infotimes Snapshot"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: word: the variable names a plot that setplot takes, with the name of the second plot"
+    let const.rows = -1
+    let const.rows = length(time)
+    let const.off = 1
+    let const.off = abs(time[0] - 10n) + abs(time[1] - 25n) + abs(time[2] - 80n)
+    if not (const.rows eq 3 and const.off eq 0)
+      echo "ERROR: word: the plot has $&const.rows rows, $&const.off s away from 10, 25 and 80 ns together, expected 3 rows with no difference"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: word: three rows, at 10, 25 and 80 ns, a value that stands twice once"
+    end
+    write infotimes-plot-i.raw
+    set c1 = "`grep -c '^.0.time.time' infotimes-plot-i.raw`"
+    let const.isscale = -1
+    let const.isscale = $c1
+    if not (const.isscale eq 1)
+      echo "ERROR: word: the written plot has $&const.isscale lines that name the instants as its vector 0, expected 1: they are its scale"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: word: the scale of the plot is the vector of the instants"
+    end
+    let const.it = time
+    let const.ia = v(out)
+    let const.ib = v(in)
+    let const.ic = i(v1)
+    let const.v10 = v(out)[0]
+    setplot $tp
+    let const.hits = 0
+    foreach k 0 1 2
+      let const.hits = const.hits + vecmax((time eq const.it[$k]) * (v(out) eq const.ia[$k]) * (v(in) eq const.ib[$k]) * (i(v1) eq const.ic[$k]))
+    end
+    if not (const.hits eq 3)
+      echo "ERROR: word: $&const.hits of the 3 rows have the numbers of a row of the run for out, in and the branch of v1, expected 3"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: word: each row has the numbers of the row of the run, bit for bit"
+    end
+  end
+else
+  echo "ERROR: word: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- again
+tran 1n 100n infotimes=[25n]
+if $?infotimes_plot
+  set same = 0
+  strcmp same "$infotimes_plot" "$first"
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  setplot $first
+  let const.rowsr = -1
+  let const.rowsr = length(time)
+  if not ($same ne 0 and const.rows eq 1 and const.rowsr eq 3)
+    echo "ERROR: again: the second line has a plot of $&const.rows rows, expected 1 in a plot of its own, and the plot of the line before has $&const.rowsr rows, expected 3"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: again: a second line has a plot of its own, and the one before stays"
+  end
+else
+  echo "ERROR: again: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- start
+tran 1n 100n 40n infotimes=[10n 50n]
+if $?infotimes_plot
+  let const.first = -1
+  let const.first = time[0]
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 10n) + abs(time[1] - 50n) + abs(v(out)[0] - const.v10)
+  if not (const.rows eq 2 and const.off eq 0 and const.first > 39n)
+    echo "ERROR: start: the plot has $&const.rows rows, $&const.off away from 10 and 50 ns and from the voltage of 10 ns together, expected 2 rows with no difference; the run begins at $&const.first s, expected 40 ns"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: start: a value before the start is a row, with the voltage it has in a run from 0"
+  end
+else
+  echo "ERROR: start: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- zero
+tran 1n 100n infotimes=[0 10n]
+if $?infotimes_plot
+  let const.first = -1
+  let const.first = v(out)[0]
+  let const.off = 1
+  let const.off = abs(time[0])
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = const.off + abs(time[0]) + abs(v(out)[0] - const.first) + abs(time[1] - 10n)
+  if not (const.rows eq 2 and const.off eq 0)
+    echo "ERROR: zero: the plot has $&const.rows rows, $&const.off away from 0 and 10 ns and from the first row of the run together, expected 2 rows with no difference"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: zero: the row of 0 is the first row of the run"
+  end
+else
+  echo "ERROR: zero: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- pair
+tran 1n 100n infotimes=[40n 40.0000005n 80n]
+if $?infotimes_plot
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 40n) + abs(time[1] - 80n)
+  if not (const.rows eq 2 and const.off eq 0)
+    echo "ERROR: pair: the plot has $&const.rows rows, $&const.off s away from 40 and 80 ns together, expected 2 rows with no difference"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: pair: two values that one point reaches are one row"
+  end
+else
+  echo "ERROR: pair: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- break
+tran 1n 100n infotimes=[25.9999995n 26.0000005n]
+if $?infotimes_plot
+  set tp = "$curplot"
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 26n)
+  let const.it = time
+  let const.ia = v(out)
+  setplot $tp
+  let const.hits = 0
+  let const.hits = vecmax((time eq const.it[0]) * (v(out) eq const.ia[0]))
+  if not (const.rows eq 1 and const.off < 1e-18 and const.hits eq 1)
+    echo "ERROR: break: the plot has $&const.rows rows, the first $&const.off s away from 26 ns, expected 1 row less than 1e-18 s away; $&const.hits rows of the run have its instant and its voltage, expected 1"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: break: two values beside a breakpoint are one row, at the instant of its point"
+  end
+else
+  echo "ERROR: break: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- uic
+tran 1n 100n uic infotimes=[0.5f 10n]
+if $?infotimes_plot
+  set tp = "$curplot"
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 10n)
+  let const.it = time
+  let const.ia = v(out)
+  setplot $tp
+  let const.hits = 0
+  let const.hits = vecmax((time eq const.it[0]) * (v(out) eq const.ia[0]))
+  let const.first = -1
+  let const.first = time[0]
+  if not (const.rows eq 1 and const.off eq 0 and const.hits eq 1 and const.first > 0)
+    echo "ERROR: uic: the plot has $&const.rows rows, the first $&const.off s away from 10 ns, expected 1 row with no difference; $&const.hits rows of the run have its instant and its voltage, expected 1; the run begins at $&const.first s, expected behind 0"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: uic: the instant 0 of a run with uic is no row, 10 ns is one"
+  end
+else
+  echo "ERROR: uic: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- drop
+tran 1n 100n infotimes=[10n]
+set tp = "$curplot"
+set had = 0
+if $?infotimes_plot
+  set had = 1
+  destroy $infotimes_plot
+end
+set same = 5
+strcmp same "$curplot" "$tp"
+if $had eq 0 or $?infotimes_plot or $same ne 0
+  echo "ERROR: drop: the line with the list leaves no variable, or the variable is left when the plot that it names is removed, or the plot in use is no longer the one of the run"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: drop: the second plot removed by hand: the variable is gone with it"
+end
+
+* --- after
+set before = "$curplot"
+tran 1n 100n
+set same = 0
+strcmp same "$curplot" "$before"
+set named = 5
+strcmp named "$curplotname" "Transient Analysis"
+if $?infotimes_plot or $same eq 0 or $named ne 0
+  echo "ERROR: after: a line without the word behind the others leaves the variable, or no plot of the run"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: after: a line without the word behind the others leaves no variable"
+end
+
+* --- node
+source infotimes-plot-node.sp
+tran 1n 100n infotimes=[10n 25n 80n]
+set had = 0
+set gone = "nix"
+if $?infotimes_plot
+  set had = 1
+  set gone = "$infotimes_plot"
+  write infotimes-plot-t.raw
+  set c1 = "`grep -i '^no. variables:' infotimes-plot-t.raw | tr -d -c '0-9'`"
+  let const.nt = -3
+  let const.nt = $c1
+  setplot $infotimes_plot
+  write infotimes-plot-i.raw
+  set c1 = "`grep -i '^no. variables:' infotimes-plot-i.raw | tr -d -c '0-9'`"
+  set c2 = "`grep -c '@' infotimes-plot-i.raw`"
+  let const.nv = -2
+  let const.nv = $c1 - $c2
+  load infotimes-plot-i.raw
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 10n)
+  if not (const.nv eq 3 and const.nt eq 3 and const.rows eq 3 and const.off < 1e-18)
+    echo "ERROR: node: the plot has $&const.nv vectors that are no value of a device and the plot of the run $&const.nt, expected 3 in both; loaded from its file it has $&const.rows rows, the first $&const.off s away from 10 ns, expected 3 rows less than 1e-18 s away"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: node: a node with the name of the scale is left out, as the plot of the run leaves it out"
+  end
+else
+  echo "ERROR: node: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- removed
+removecirc
+setplot const
+set there = 0
+foreach p $plots
+  set same = 5
+  strcmp same "$p" "$gone"
+  if $same eq 0
+    set there = 1
+  end
+end
+if $had eq 0 or $?infotimes_plot or $there ne 0
+  echo "ERROR: removed: the circuit removed with its plots: the line before it left no variable, or the second plot is still in the list of plots, or the variable is left and names a plot that is gone"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: removed: the circuit removed with its plots: the variable is gone with the second plot"
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

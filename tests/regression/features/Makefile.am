@@ -32,6 +32,17 @@
 ## stopped steps the temperature and says so once. The values of a
 ## schedule are in tests/regression/temper, tran-temp-*.cir.
 ##
+## The three tran-infotimes-*.cli are here for the driver too. A transient
+## with a list of times has a second plot of the values at those times
+## (doc/claude/specs/tran-infotimes.md, capability.tran-infotimes in
+## format.cli). tran-infotimes-raw.cli holds the rawfile of
+## 'ngspice -b -r' with both plots and that the run prints for the second
+## one nothing, tran-infotimes-quiet.cli that a value which a device does
+## not give is left out of the plot without a word,
+## tran-infotimes-askquit.cli that 'quit' in a session with 'askquit'
+## does not ask for the second plot. The rows and the values of the plot
+## are in tests/regression/infotimes, infotimes-plot*.cir.
+##
 ## limit-words.cli holds the two lines limit.command-words and
 ## limit.tran-words against a run: 'ac' with as many words as the first
 ## says is taken and with one more is refused, with that number in the
@@ -45,6 +56,8 @@ TESTS = format.cli twelve.cli other-options.cli \
 	init-spinit.cli init-spiceinit.cli env-none.cli \
 	help.cli time.cli selftest-checks.cli \
 	tran-temp-said.cli tran-temp-option.cli \
+	tran-infotimes-raw.cli tran-infotimes-quiet.cli \
+	tran-infotimes-askquit.cli \
 	limit-words.cli
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_cli.sh $(top_builddir)/src/ngspice
@@ -57,10 +70,14 @@ EXTRA_DIST = \
 	quit3.init \
 	tran-temp-run.cir tran-temp-tc.cir \
 	tran-temp-said.cmd tran-temp-option.cmd \
+	tran-infotimes-raw.cir tran-infotimes-quiet.cir \
+	tran-infotimes-quiet.cmd tran-infotimes-askquit.cmd \
 	limit-words.cmd
 
-# what a failing run leaves behind
-CLEANFILES = *.stdout *.stderr *.both *.out2 *.err2 *.seq *.status
+# what a failing run leaves behind, and the log of the MOS model of
+# level 10 in tran-infotimes-quiet.cir
+CLEANFILES = *.stdout *.stderr *.both *.out2 *.err2 *.seq *.status \
+	tran-infotimes-raw.raw tran-infotimes-askquit.raw b4soiv1check.log
 
 clean-local:
 	rm -rf *.home *.scripts

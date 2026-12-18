@@ -1,0 +1,10 @@
+INFO: cards: each card has a plot of its own, and the variable names the one of the card that ran last
+INFO: reset: 'run' behind 'reset' has plots of its own, and those before stay
+INFO: stop: stopped behind 30 ns: the plot in use is the one of the run, and the second plot has the row of 12.35 ns
+INFO: stop: resumed: the rows before and behind the stop are one plot, each with the numbers of the row of the run
+INFO: lost: the second plot removed during the stop: the rows behind the stop are a new plot
+INFO: left: a run that is stopped and not resumed keeps its plot with the row it had
+INFO: early: a run that is stopped before the first value of its list has no second plot
+INFO: fail: a run that ends with an error has the rows of the values it has reached
+INFO: gone: the circuit removed during a stop: the plot is there with its row
+INFO: success

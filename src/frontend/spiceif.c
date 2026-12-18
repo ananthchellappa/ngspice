@@ -1796,6 +1796,9 @@ void com_snload(wordlist *wl)
         lname->TRANtempVec = NULL;
         lname->TRANinfoCount = 0;
         lname->TRANinfoTimes = NULL;
+        /* and no second plot: what is there is an address of the run
+           that wrote the snapshot, or nothing */
+        lname->TRANinfoPlot = NULL;
         lname->TRANtemp = ckt->CKTtemp;
         ft_curckt->ci_curTask->jobs = (JOB *)lname;
     }

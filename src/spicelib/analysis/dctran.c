@@ -545,6 +545,12 @@ DCtran(CKTcircuit *ckt,
         g_mif_info.circuit.anal_type = MIF_DC;
         g_mif_info.circuit.anal_init = MIF_TRUE;
 #endif
+        /* The second plot of the run, with a row for each time of
+           infotimes, is made with its first row. Every transient is told
+           here, with a list or without: the variable that names such a
+           plot is that of the transient that ran last. */
+        OUTinfoBegin(&job->TRANinfoPlot, 1);
+
         /* Scan ckt->CKTnodes and create list of node names */
         error = CKTnames(ckt,&numNames,&nameList);
         if(error) return(error);
@@ -741,6 +747,9 @@ DCtran(CKTcircuit *ckt,
             fprintf(stderr, "Couldn't relink rawfile\n");
             return error;
         }
+        /* the second plot of the run, with the rows of infotimes from
+           before the stop: the run goes on with it */
+        OUTinfoBegin(&job->TRANinfoPlot, 0);
         goto resume; /* line 515 */
     }
 
@@ -815,6 +824,23 @@ DCtran(CKTcircuit *ckt,
         || (!(ckt->CKTmode & MODEUIC) && ckt->CKTtime >= ckt->CKTinitTime)) {
         CKTdump(ckt, ckt->CKTtime, job->TRANplot);
     }
+
+    /* The times of infotimes that this timepoint reaches are behind the
+       run, before the run can be stopped here. A timepoint that reaches
+       one is a row of the second plot of the run, with the values that
+       the plot of the run has just been given, and where that plot has no
+       row too: before tstart. With uic the instant 0 is not solved, and
+       it is no row. */
+    if (job->TRANinfoCount > 0) {
+        int info_before = job->TRANinfoNext;
+
+        job->TRANinfoAt = info_save > 0 && info_land;
+        info_reached(ckt, job);
+        if (job->TRANinfoNext > info_before &&
+                !(ckt->CKTmode & MODEUIC && ckt->CKTtime == 0))
+            OUTinfoRow(&job->TRANinfoPlot, ckt, job->TRANplot,
+                       job->TRANinfoCount - info_before);
+    }
 #ifdef XSPICE
     /* Update event queues/data for accepted timepoint */
     /* Note: this must be done AFTER sending results to SI so it can't
@@ -823,13 +849,6 @@ DCtran(CKTcircuit *ckt,
         EVTaccept(ckt, ckt->CKTtime);
 #endif
     ckt->CKTstat->STAToldIter = ckt->CKTstat->STATnumIter;
-
-    /* The times of infotimes that this timepoint reaches are behind the
-       run, before the run can be stopped here. */
-    if (job->TRANinfoCount > 0) {
-        job->TRANinfoAt = info_save > 0 && info_land;
-        info_reached(ckt, job);
-    }
 
     /* The schedule of the temperature: the timepoint is written, and an
        update whose time it is changes the circuit before the run can be

@@ -1,0 +1,28 @@
+# What a batch run of a transient with a list of times, infotimes=[...],
+# writes into its rawfile and what it prints.
+#
+# 'ngspice -b -r <file>' on tran-infotimes-raw.cir, whose card has the
+# list 10, 25 and 80 ns. The file, binary as it is without a word on its
+# form, has two plots: the one of the transient, and the plot of the
+# values at the three times, 'Infotimes Snapshot', with three points and
+# with the current of the resistor among its vectors, which the plot of
+# the transient does not have.
+#
+# For the second plot nothing is printed: the run names the columns and
+# the rows of one plot, as it does without the word, and no line of the
+# standard output or the standard error names the second plot.
+# doc/claude/specs/tran-infotimes.md, section 5
+args -b -r tran-infotimes-raw.raw
+deck tran-infotimes-raw.cir
+writes tran-infotimes-raw.raw
+
+file=tran-infotimes-raw.raw count 2 2 ^Plotname:
+file=tran-infotimes-raw.raw once ^Plotname: Transient Analysis$
+file=tran-infotimes-raw.raw once ^Plotname: Infotimes Snapshot$
+file=tran-infotimes-raw.raw once ^No\. Points: 3 *$
+file=tran-infotimes-raw.raw once ^No\. Points: 1[0-9][0-9] *$
+file=tran-infotimes-raw.raw once @r1\[i\]
+
+both once ^No\. of Data Rows
+both once ^No\. of Data Columns
+both lacks Snapshot|Infotimes

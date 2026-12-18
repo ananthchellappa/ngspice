@@ -1,0 +1,18 @@
+INFO: binary: the second plot is in the file, directly behind the plot of the run
+done.
+Name: Transfer Function
+Name: tf1 (Transfer Function)
+    v(Transfer_function): voltage, real, 1 long [default scale]
+    v(output_impedance_at_V(out)): voltage, real, 1 long
+    v(v1#Input_impedance): voltage, real, 1 long
+INFO: binary: loaded: three rows, each with the numbers of the row of the run in the same file
+INFO: ascii: the second plot is in the file, directly behind the plot of the run
+done.
+Name: Transfer Function
+Name: tf2 (Transfer Function)
+    v(Transfer_function): voltage, real, 1 long [default scale]
+    v(output_impedance_at_V(out)): voltage, real, 1 long
+    v(v1#Input_impedance): voltage, real, 1 long
+INFO: ascii: loaded: three rows, each with the numbers of the row of the run in the same file
+INFO: none: a run that reaches no value of its list writes the plots of the deck and no other
+INFO: success

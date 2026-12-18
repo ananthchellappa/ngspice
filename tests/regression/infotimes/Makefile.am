@@ -14,17 +14,33 @@
 ## for a value that the run does not reach, is on the standard error,
 ## which the driver of this directory does not look at:
 ## tests/regression/exitstatus, tran-infotimes-*.cir.
+##
+## The infotimes-plot*.cir hold the second plot of such a run, 'Infotimes
+## Snapshot', with a row of the values of the circuit and of its devices
+## for each time that the run reaches (section 5 of the spec): its name,
+## its rows and the variable that names it (plot), the values of the
+## devices, whatever is saved, with either solver (plot-devices), a run
+## that is stopped, that ends with an error or whose circuit is removed
+## (plot-ends), the rawfile of 'run <file>' (plot-rawfile), a schedule of
+## the temperature and an interpolated plot beside it (plot-temp) and
+## code models (plot-xspice). infotimes-2000.cir holds 2000 rows. What a
+## batch run prints for the plot, which is nothing, and the file of
+## 'ngspice -b -r' are in tests/regression/features,
+## tran-infotimes-*.cli; a Verilog-A instance is in tests/osdi,
+## infotimes-plot.cmd; the server in tests/regression/pipeserver.
 
 TESTS = infotimes-line.cir infotimes-card.cir infotimes-words.cir \
 	infotimes-2000.cir infotimes-outside.cir \
 	infotimes-exact.cir infotimes-count.cir infotimes-accuracy.cir \
 	infotimes-break.cir infotimes-resume.cir infotimes-temp.cir \
-	infotimes-klu.cir infotimes-snload.cir
+	infotimes-klu.cir infotimes-snload.cir \
+	infotimes-plot.cir infotimes-plot-devices.cir infotimes-plot-ends.cir \
+	infotimes-plot-rawfile.cir infotimes-plot-temp.cir
 
 # A circuit with event-driven nodes: the code model is loaded from the
 # build tree.
 if XSPICE_WANTED
-TESTS += infotimes-event.cir
+TESTS += infotimes-event.cir infotimes-plot-xspice.cir
 endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check.sh $(top_builddir)/src/ngspice
@@ -33,9 +49,18 @@ EXTRA_DIST = \
 	$(TESTS) \
 	$(TESTS:.cir=.out) \
 	infotimes-event.cir infotimes-event.out \
-	infotimes-snload.sp
+	infotimes-plot-xspice.cir infotimes-plot-xspice.out \
+	infotimes-snload.sp \
+	infotimes-plot-devices.sp infotimes-plot-rawfile.sp \
+	infotimes-plot-node.sp
 
-# what infotimes-snload.cir writes
-CLEANFILES = infotimes-snload.snap
+# what infotimes-snload.cir, infotimes-plot.cir,
+# infotimes-plot-devices.cir and infotimes-plot-rawfile.cir write; the
+# log is that of the MOS model of level 10 in infotimes-plot-devices.cir
+CLEANFILES = infotimes-snload.snap \
+	infotimes-plot-i.raw infotimes-plot-t.raw \
+	infotimes-plot-devices-i.raw infotimes-plot-devices-n.raw \
+	infotimes-plot-devices-t.raw infotimes-plot-rawfile.raw \
+	b4soiv1check.log
 
 MAINTAINERCLEANFILES = Makefile.in

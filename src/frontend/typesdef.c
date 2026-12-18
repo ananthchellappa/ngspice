@@ -88,7 +88,11 @@ static struct plotab plotabs[NUMPLOTTYPES] = {
     { "spect", "spect", FALSE, FALSE },
     { "pss", "periodic", FALSE, FALSE },
     { "stb", "stb analysis", FALSE, FALSE },
-    { "stbmargin", "stb margins", FALSE, FALSE }
+    { "stbmargin", "stb margins", FALSE, FALSE },
+    /* the second plot of a transient with infotimes (outitf.c). Its name
+       has no pattern of the lines above in it, and must not get one: the
+       plot would take the short name of that analysis */
+    { "info", "infotimes snapshot", FALSE, FALSE }
 };
 
 

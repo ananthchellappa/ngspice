@@ -10,19 +10,23 @@ Author: 1985 Thomas L. Quarles
 #include "ngspice/iferrmsg.h"
 #include "ngspice/cktdefs.h"
 #include "ngspice/trandefs.h"
+#include "ngspice/fteext.h"         /* OUTinfoFree() */
 
 #include "analysis.h"
 
 extern SPICEanalysis *analInfo[];
 
 /* A job, with what it holds beside itself: a transient analysis has the
- * pairs of its schedule of the temperature and the times of infotimes. */
+ * pairs of its schedule of the temperature, the times of infotimes, and
+ * the handle of the second plot of a run that was not ended (a run that
+ * was stopped and never gone on with). */
 static void
 job_free(JOB *job)
 {
     if (analInfo[job->JOBtype]->an_func == DCtran) {
         tfree(((TRANan *) job)->TRANtempVec);
         tfree(((TRANan *) job)->TRANinfoTimes);
+        OUTinfoFree(&((TRANan *) job)->TRANinfoPlot);
     }
     FREE(job);
 }

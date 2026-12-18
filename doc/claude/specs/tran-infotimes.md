@@ -1,33 +1,42 @@
 # Times of a transient analysis at which the values of the devices are kept: `infotimes`
 
-Status: two parts of the work are built and are described here as they
-are, 2026-12-17. The word is Spectre's: the user lists times on the line
-of a transient analysis, the solver lands on each, and a second plot of
-the run holds the operating-point values of the devices at those times.
+Status: three parts of the work are built and are described here as
+they are, 2026-12-17. The word is Spectre's: the user lists times on the
+line of a transient analysis, the solver lands on each, and a second
+plot of the run, `Infotimes Snapshot`, holds the values of the circuit
+and of its devices at those times.
 
 | | |
 | --- | --- |
 | built | the word `infotimes` on the `.tran` card and on the `tran` line is read, checked and kept in the job of the analysis (sections 1 to 3) |
 | built | the run has a time point at each time of the list, at the time to its last digit, and such a point is no breakpoint (section 4) |
-| not built | no values of the devices are kept at those times |
-| not built | the plot of those values |
-| not built | the line of `ngspice --features` that says an executable has the word |
+| built | the plot `Infotimes Snapshot` of the run: a row for each time point that reached a time of the list, with the nodes and, for every instance of every device, the values that the device only gives; in memory, and in the rawfile of a run that writes one (section 5) |
+| built | the line `capability.tran-infotimes=1` of `ngspice --features` (section 5.10) |
+| not built | a word that names the devices whose values are kept: the plot has those of every instance |
+| not built | a guard on the size of the plot (section 5.9 has what it costs) |
+| not built | a line of the run log (`Run: `) for the list or for the plot |
+| not built | a text report of the values |
+| not built | the word on the periodic steady-state analysis (`pss`) |
 
-So at this commit a line with a list that can be read gives the run of
-the same line without the word with a row more at each listed time,
-within the tolerances of the run, and nothing else: no second plot. A
-list that cannot be read is an error.
+Devices of Verilog-A modules (OSDI) and code models of XSPICE are in the
+plot by the same rule as the built-in devices, with what their tables
+say that they give. One test each holds that such a run ends well and
+that the plot is sound; no more is tested for them (section 5.8).
 
-For a program that writes the deck, such as a schematic editor: do not
-write the word yet. Whether an executable does what the word is for
-will be one line of `ngspice --features` (`features-switch.md`, beside
-this file), and no executable prints it at this commit. An executable of
-this commit takes the word, lands on the times and keeps no values. An
-executable of the first part takes the word and does nothing with it. An
-executable of the commit before that refuses it as it refuses every word
-it does not know: a batch run of a deck whose `.tran` card has the word
-ends with ` Error: unknown parameter on .tran - ignored`, status 1 and
-no rawfile, and a `tran` line with it is not run (measured 2026-12-17).
+For a program that writes the deck, such as a schematic editor: write
+the word when `ngspice --features` of the executable has the line
+`capability.tran-infotimes=1` (`features-switch.md`, beside this file).
+The plot is then found as section 5.5 says: behind `tran`, `run` or
+`resume` the variable `infotimes_plot` is set when the run has such a
+plot, `setplot $infotimes_plot` makes it the current plot, and in a
+rawfile it is the plot with the line `Plotname: Infotimes Snapshot`,
+directly behind the plot of its transient analysis. An executable
+without the line may take the word and make no plot (the two parts
+before this one: it lands on the times, or does nothing with the word),
+or refuse it as it refuses every word it does not know: a batch run of
+a deck whose `.tran` card has the word then ends with ` Error: unknown
+parameter on .tran - ignored`, status 1 and no rawfile, and a `tran`
+line with it is not run (measured 2026-12-17).
 
 ## 1. What the user writes
 
@@ -178,7 +187,7 @@ each tstop. A time that is later than that is outside the run:
 The job keeps the times that are left, in the order written, until the
 run begins (section 4.1). When none is left the job has no list, as if
 the word had not been written, and the run is the one of the line
-without the word, row by row.
+without the word, row by row, with no second plot.
 
 The time of the warning is printed with six digits, as the numbers of
 the errors of the line are. A time that is behind tstop only in its
@@ -211,10 +220,13 @@ in rising order from then on, and a second run of the same card finds it
 so. `infotimes=[80n 10n 25n 10n]` is the run of `infotimes=[10n 25n
 80n]`, row by row.
 
-The tests hold the order. That a time which stands twice is taken once
-is not held by a test at this commit and cannot be through the rows:
-one point reaches both, so a run that kept it twice would have the same
-rows (section 7).
+The tests hold the order through the rows of the run, and the second
+plot shows what the user gets: `infotimes=[80n 10n 25n 10n]` gives
+three rows, in rising order (`infotimes-plot.cir`). That the list of
+the job has a time once which stands in it twice is told by no test,
+and the plot does not tell it either: one point reaches both, and a
+point is one row (section 5.2), so a run that kept the time twice would
+have the same rows in both plots (section 8).
 
 ### 4.2 The time of the point
 
@@ -229,8 +241,9 @@ is not interpolated the vector `time` has it.
   `47000p`, `{2.5*t1}` against `25n`). A check of a deck that needs the
   number of the list takes it from a place the reader of the card has
   read, such as the value of a source.
-- A time before tstart is landed on as every other. The plot begins at
-  tstart and does not have it.
+- A time before tstart is landed on as every other. The plot of the run
+  begins at tstart and does not have it; the second plot has its row
+  (section 5.2).
 - The time 0 of a run without `uic` is the first point of every run,
   and tstop is the last: nothing is done for either, and the last row
   is the one the run has without the word. `infotimes=[0 12.35n 100n]`
@@ -256,10 +269,10 @@ the list:
 - In general: a time that is no further than that distance behind an
   accepted point is reached by that point.
 
-"Reached" here means: the run goes on to the time behind it. The later
-part of the work, which keeps the values of the devices, has to take
-the values of that point for such a time; the point is at most
-`CKTminBreak` away from it.
+"Reached" here means: the run goes on to the time behind it. The row of
+the second plot for such a time is the row of that point, with the time
+of the point (section 5.2); the point is at most `CKTminBreak` away
+from the time.
 
 So `tran 1n 100n infotimes=[26n]` with a source that turns at 26 ns is
 the run of the line without the word, and so are 0.5 fs before 26 ns
@@ -425,12 +438,26 @@ the phase error smaller.
 
 ### 4.7 A line without the word
 
-Every part of the code is behind `TRANinfoCount > 0`. Compared
-2026-12-17: the rawfiles of five decks (a pulse on an RC, a diode
-rectifier, a schedule of the temperature, an XSPICE code model with an
-event node, an LC tank with `uic`), each with Sparse and with KLU,
-written by this build and by the build before the word existed, have
-the same data to the last bit.
+Every part of the code that touches the run is behind
+`TRANinfoCount > 0`. Two calls are made for every transient analysis,
+where it begins and where it goes on behind a stop (`OUTinfoBegin()`):
+without a list they remove the variable `infotimes_plot`, so that it
+never names the plot of an earlier run (section 5.5), and do nothing
+else. Such a run makes no second plot.
+
+Compared 2026-12-17 with the third part built: the rawfiles of
+`ngspice -b -r` of seven decks without the word, each with Sparse and
+with KLU, written by this build and by the build before the word
+existed, are the same byte for byte but for the two lines of each
+header that name the day and the build (`Date:`, `Command:`): a pulse
+on an RC with `.op` and `.ac` beside the `.tran` (three plots), the
+devices of `infotimes-plot-devices.cir` (R, C, L, V and I sources, a
+diode, a bipolar transistor, MOS transistors of level 54 in a
+subcircuit and of level 10), a schedule of the temperature, code models
+of XSPICE with an event node, an LC tank with `uic`, a Verilog-A
+instance, and a chain of 1000 MOS transistors. What the runs print
+differs in the name of the file, the memory that is free and the lines
+of the progress, and in nothing else.
 
 ### 4.8 What the job keeps
 
@@ -439,15 +466,16 @@ the same data to the last bit.
 | `TRANinfoCount`, `TRANinfoTimes` | the list; from the start of the run in rising order, each time once |
 | `TRANinfoNext` | the time that is next; the run has reached those before it |
 | `TRANinfoAt` | not 0 where the time point that the run stands on is one that a step was shortened for (the last item of section 4.4) |
+| `TRANinfoPlot` | the handle of the second plot of the run (section 5): NULL until the first row and behind the end of the run |
 
 So a run that is stopped and resumed goes on with the times that are
-left, also when it is stopped on the point of a time; two `.tran` cards
-of one deck each have their own list and their own place in it; an
-analysis that is run a second time begins with the first time of its
-list; a second `tran` line has nothing of the line before it; and
-`reset` reads the card again. The step that was shortened is not in the
-job: it is chosen and used within one step, and the run cannot be
-stopped between.
+left, also when it is stopped on the point of a time, and with its
+second plot; two `.tran` cards of one deck each have their own list,
+their own place in it and their own plot; an analysis that is run a
+second time begins with the first time of its list and a new plot; a
+second `tran` line has nothing of the line before it; and `reset` reads
+the card again. The step that was shortened is not in the job: it is
+chosen and used within one step, and the run cannot be stopped between.
 
 ### 4.9 With a schedule of the temperature
 
@@ -457,17 +485,385 @@ update (section 4.3), and the run is the one of the line without that
 time. A time beside the updates is a point of its own, and the
 temperature of that point is the one the schedule has there.
 
-## 5. Limits
+The row of the second plot at the time of an update has the values that
+the row of the run has there: those of the temperature before the
+update, which is made behind the point (`tran-temperature.md`).
 
-- No values are kept and no plot is made (the table at the top).
+## 5. The plot `Infotimes Snapshot`
+
+A transient analysis whose job has a list, and whose run reaches at
+least one time of it, has a second plot beside the plot of the run. It
+holds the values of the circuit and of its devices at the time points
+that reached the times of the list. What follows is agreed with the
+maintainer of a schematic editor that reads the plot, and a program may
+rely on it.
+
+### 5.1 One plot for a run
+
+- The name of the plot (`pl_name`, `$curplotname`, the line `Plotname:`
+  of a rawfile) is `Infotimes Snapshot`, with these capitals and
+  nothing else. Programs tell plots apart by words of that name: it has
+  no word of the name of an analysis (`Transient`, `Operating Point`,
+  `AC`, `DC`, ...), and none is to be added to it.
+- The name by which `setplot` takes the plot is `info` and a number,
+  `info2`. Plots are numbered by one counter that goes on where a name
+  is taken, so the number cannot be guessed, and is not always that of
+  the plot of the run: the variable of section 5.5 has the name.
+- The title and the date of the plot are those of the circuit and of
+  the day, as in every plot.
+- The plot is made with its first row. A run that reaches no time of
+  its list has none: a list of which every time is outside the run
+  (section 3), a run that ends or is stopped for good before the first
+  time, a run with `uic` whose list has only times that the instant 0
+  reaches (section 5.2).
+- Each run has its own: two `.tran` cards with lists make two plots in
+  one `run`, an analysis that is run again makes a new one and leaves
+  the old one as it is, and so does a second `tran` line.
+
+### 5.2 Its scale and its rows
+
+The scale of the plot is `time`, of the type time. The plot has one row
+for each time point of the run that reached a time of the list
+(sections 4.2 and 4.3), in rising order.
+
+- The time of a row is the time of its point: the number of the list,
+  to the last digit, where the run made the point for the time; and the
+  time of the other point where a point that the run has for another
+  reason reached the time, a breakpoint no further than `CKTminBreak`
+  from it.
+- Two times of the list that one point reached are one row. A time that
+  stands twice in the list is one row.
+- A time before tstart has its row. The plot of the run has no row
+  there.
+- The time 0 of a run without `uic` is a row with the operating point
+  of the run, the first row of the plot of the run.
+- With `uic` the instant 0 is not solved, and 0 in the list is dropped
+  with the warning of section 3. A time that the instant 0 reaches all
+  the same, one within `CKTminBreak` of 0 such as `0.5f`, has no row:
+  the run has no values there, and the plot of the run has no row at 0
+  either.
+- A run that is stopped has the rows of the times that it reached, and
+  the rows behind a `resume` are added to the same plot.
+
+The rows are those of the time points of the run. With the variable
+`interp`, where the plot of the run has the rows of the grid of tstep,
+the second plot is not interpolated: it has the rows of the points that
+were computed, the same as without the variable.
+
+### 5.3 Its vectors
+
+The plot has the same vectors whatever is saved: `save`, `.save`,
+`.probe`, `save none` and `.options savecurrents` change nothing in it.
+
+- The node voltages and the branch currents that the plot of the run
+  has when nothing is saved, under the same names (`out`, `x1.mid`,
+  `v1#branch`; in a rawfile `v(out)`, `i(v1)`). The nodes that such a
+  plot leaves out are left out here: the inner nodes of devices
+  (`#internal`, `#drain`, `#source`, `#collector`, `#base`, ...), the
+  nodes that `.probe` makes, and a node whose name is that of the
+  scale, `time` in these letters. So the plot has one vector `time`,
+  its scale, also when it is written into a file and loaded again.
+- For every instance of every device of the circuit, each value that
+  the command `show` prints for it and that the device only gives: in
+  the table of the device type it can be asked for and cannot be set,
+  and it is neither redundant nor marked as uninteresting (`IF_ASK`
+  without `IF_SET`, `IF_REDUNDANT` and `IF_UNINTERESTING`; the rule of
+  `param_forall()` in `frontend/device.c` with "cannot be set" added).
+  Only a value that is one real or one integer number: no flag, no
+  string, no complex number, no array. An integer is kept as a real
+  number, as in every plot.
+- The name of such a vector is the name that `save` takes for the
+  value: `@` and the name of the instance as the circuit has it, then
+  the word of the table in brackets. `@r1[i]`, `@m1[gm]`, and in a
+  subcircuit `@m.x1.m1[gm]`, `@r.xa.x2.x3.r1[i]`. `print
+  @m.x1.m1[gm]` finds the vector in the plot, and `save @m.x1.m1[gm]`
+  gives a vector of the same name in the plot of the run. In a rawfile
+  the names are written as the batch writer writes those of the plot of
+  the run: `i(@r1[i])` for a current, `v(@m1[vth])` for a voltage,
+  `@m1[gm]` as it is.
+- Where the table of a device type has a word twice, `save` asks for
+  the first value of that word that can be asked for. The plot has that
+  value under the name, or none where that one is not of the kind
+  above.
+- A value that a device cannot give in this run is not in the plot, and
+  no message says so: the device is asked for each value once, at the
+  first row, and a value for which it has no answer gets no vector. The
+  MOS model of level 10 has the gate charge `qg` in its table and gives
+  no answer for it; `show` prints `<<NAN, error = 7>>` there. A value
+  that a device gave at the first row and does not give at a later one
+  is 0 in that row (no device is known that does so).
+- Nodes of the event simulator of XSPICE (digital nodes) are not in the
+  plot. The plot of the run does not hold them either: they are kept
+  with the circuit, for the plot of the run.
+
+What a device type gives is what its table says. As the plot has them
+(2026-12-17): a resistor, a capacitor and a voltage source `i` and `p`;
+an inductor `flux`, `v`, `i` and `p`; a current source `current`, `v`
+and `p`; a diode `vd`, `id`, `gd`, `cd` and `cdsw`; a bipolar
+transistor `vbe`, `vbc`, `ic`, `ib`, `ie`, `gm`, `go`, `gpi`, `gmu`,
+`gx`, `cpi`, `cmu`, `cbx` and `csub`; a MOS transistor of level 54
+gives 55 values (`id`, `vth`, `vdsat`, `gm`, `gds`, `gmbs`, the
+voltages, the capacitances `cgg` ... `css`, the charges, the gate and
+junction currents, ...). Values that can be set, such as the resistance
+or the width, are not in the plot: they are in the deck.
+
+### 5.4 Its values
+
+The values of a row are those of the accepted time point. They are
+taken where the plot of the run takes its row (`CKTdump()` in
+`DCtran()`), directly behind it and from the same places: the time of
+the point, the solution of the point for the nodes, and the devices,
+which are asked as they are asked for a saved `@device[value]`. So a
+vector that the plot of the run has too (a node, a branch, a saved
+`@device[value]`) has the same number in the row as in the row of the
+run at that time, bit for bit. The tests hold this for the nodes and
+for a value of a resistor, a capacitor, an inductor, a voltage source,
+a current source, a diode, a bipolar transistor and a MOS transistor of
+level 54 in a subcircuit, with Sparse and with KLU; for code models and
+for a Verilog-A instance; and at an update of a schedule of the
+temperature.
+
+### 5.5 The current plot and the variable `infotimes_plot`
+
+The current plot when `tran`, `run` or `resume` returns is the plot of
+the run, as without the word, also while the run is stopped: `.meas`,
+`print`, `write`, `plot` and `let` behind the analysis work on the plot
+of the run. The second plot is in the list of plots and is never made
+the current one by the simulator.
+
+`quit` in a session that has set `askquit` names the plots that were
+not written into a file and asks whether to quit. It does not count the
+second plot, which is marked as written when it is made: the session
+is asked what it is asked behind a run without the word, and one that
+has written the plot of its run quits at once.
+
+The variable `infotimes_plot` is a string, the name by which `setplot`
+takes the plot (`info2`): `echo $infotimes_plot`, `setplot
+$infotimes_plot`, `if $?infotimes_plot`.
+
+- When `tran`, `run` or `resume` returns, the variable is set if the
+  transient analysis that ran last in the command has a second plot in
+  memory, and it is removed if that analysis has none: its line has no
+  list, the run has reached no time of it yet, the job was loaded by
+  `snload` (which has no list), or the run writes into a file.
+- Every transient analysis that begins removes the variable, with a
+  list or without, and the first row sets it. So with two `.tran` cards
+  that have lists the variable names the plot of the last one, and
+  behind a run without the word it is not set, also when the user had
+  set it.
+- A run that goes on behind a stop sets it again for its plot.
+- `destroy` of the plot that the variable names removes the variable,
+  and so does `removecirc`, which takes the plots of the circuit that
+  it removes out of the list of plots. These two are the ways in which
+  a plot leaves the list, so the variable names a plot of the list as
+  long as the user does not set it by hand. (`remcirc` leaves the
+  plots, and the variable.)
+- A command that runs no transient analysis leaves the variable as it
+  is: behind `op` or `ac` it still names the plot of the transient
+  before, if that plot is still there.
+
+### 5.6 A run that ends early
+
+The plot holds the rows of the times that the run reached, and it is a
+plot as any other, whatever ends the run: an error (`Timestep too
+small`), a `stop` that is never resumed, the circuit removed
+(`remcirc`, a new `source`), `reset`, `quit`. With no time reached
+there is no plot. The handle by which the run adds its rows belongs to
+the job of the analysis and is freed with it; the plot stays in the
+list of plots.
+
+While a run is stopped the plot can be used, and it can be changed or
+destroyed. A run that goes on looks whether the plot is still what it
+made: in the list of plots, each vector in it, real, with the rows of
+the run. If so, the rows behind the stop are added to it. If not, the
+plot is left as the user has it, and the rows behind the stop are the
+first of a new plot, which the variable then names.
+
+Tried with valgrind (2026-12-17, a copy of the executable linked with
+its symbols): the decks `infotimes-plot-ends.cir` (two cards, `reset`,
+stop and `resume`, the plot destroyed during a stop, a stop that is
+never resumed, an error end, the circuit removed during a stop),
+`infotimes-plot-rawfile.cir`, `infotimes-plot-devices.cir`,
+`infotimes-plot.cir`, `infotimes-plot-temp.cir`,
+`infotimes-plot-xspice.cir` and the commands of
+`tests/osdi/infotimes-plot.cmd`. No invalid read or write and no use of
+a value that was not set. No block that the code of the plot has
+allocated is lost; what is left of it at the end of the process are the
+vectors of the plots, which are still in the list of plots, and no
+handle. The blocks that are lost in these runs are those of the
+executable without the word: the handle of the plot of a run that is
+stopped and never ended (`beginPlot()`, three in the first deck), and
+blocks of the deck reader, of `load`, of the transfer function analysis
+and of the temperature set-up of two MOS models.
+
+### 5.7 The rawfile
+
+A run that writes its plots into a file (`ngspice -b -r file deck`,
+`run file`) writes one plot at a time, row by row. The rows of the
+second plot are kept in memory while the plot of the run is open, and
+are written when that one is complete: the plot of the run first, whole,
+and the plot `Infotimes Snapshot` directly behind it, whole, with the
+header of every plot. In a binary file (the default) and in an ASCII
+file (`set filetype=ascii`). `load file` reads both plots, the second
+with its rows and values.
+
+- With other analyses in the deck the plots keep the order of the
+  analyses, and the second plot stands directly behind its transient:
+  `.ac`, `.op`, `.tran`, `.tf` give the plots AC Analysis, Operating
+  Point, Transient Analysis, Infotimes Snapshot, Transfer Function.
+- A run that reaches no time of its list writes the file of the line
+  without the word.
+- The header of the second plot has the number of its rows when it is
+  written (`No. Points: 3`, in the eight places that the writer fills
+  in for the other plots when they are complete). Where the file is the
+  standard output (`ngspice -s`), the other plots have 0 there and a
+  line `@@@ <place> <rows>` on the standard error; the second plot has
+  its number and no such line.
+- No plot is made in memory for such a run, and the variable
+  `infotimes_plot` is not set.
+- If the plot of the run has no row (a run that fails before its first
+  row) nothing is written for the second plot: the header of the plot
+  of the run is then without its variables, as without the word, and a
+  plot behind it would not be read.
+
+Nothing else is printed for the second plot, in memory or in a file: no
+second line `No. of Data Columns`, no second `No. of Data Rows`, no
+note, no warning. A program that reads what the run prints reads what
+it read before.
+
+### 5.8 Verilog-A devices and code models
+
+Both are in the plot by the rule of section 5.3, with no code of their
+own.
+
+- An instance of a Verilog-A module (OSDI) has its output variables
+  (opvars) in the plot: in the table of the instance they are the
+  values that can be asked for and not set. Its parameters are not in
+  the plot, and of a value with several names only the first. An output
+  variable that is an array or a string is left out. Held by one test,
+  `tests/osdi/infotimes-plot.cmd`, with a library that is committed
+  (`pkept_compact.osdi`): the run ends at tstop, the plot has its
+  three rows, and the two output variables of the instance have in each
+  row the number of the row of the run, bit for bit. Not tested beyond
+  that: modules with hidden state, with events, with nodes that are
+  joined, or the large models of a process.
+- A code model of XSPICE has its instance variables of the kind real or
+  integer in the plot (`MIFask()`). The code models of the build have
+  few such values; the analog nodes around them are in the plot as
+  every node, the event nodes are not (section 5.3). Held by one test,
+  `infotimes-plot-xspice.cir`, with an analog code model (`gain`) and
+  three with an event node between them (`adc_bridge`, `d_inverter`,
+  `dac_bridge`): the run ends at tstop, the plot has its four rows, and
+  the analog nodes have in each row the number of the row of the run.
+- Numerical devices of CIDER are in the plot by the same rule. Tried
+  once by hand, 2026-12-17, and held by no test: the one-dimensional
+  diode of `examples/cider/diode/diotran.cir` with three times gave a
+  plot with `@d1[vd]`, `@d1[id]`, `@d1[g11]` and `@d1[c11]`, and the
+  current and the node of the diode had in each row the number of the
+  row of the run.
+
+### 5.9 What it costs
+
+Measured 2026-12-17 on a chain of 500 inverters, 1000 MOS transistors
+of level 54, 502 nodes, with Sparse and one thread, one run each
+(`tran 10p 10n`, ten times, one each nanosecond):
+
+| | without the word | with ten times |
+| --- | --- | --- |
+| rows of the plot of the run | 1038 | 1044 |
+| vectors of the second plot | | 55511: the time, 504 nodes and branches, 55 values of each transistor, 6 of the two sources and the capacitor |
+| largest size of the process | 25.8 MB | 47.1 MB |
+| time of the analysis | 10.2 s | 8.8 s |
+
+So the plot takes 21 MB there: about 300 bytes for a vector, with its
+name and what the run keeps to ask for it, and 8 bytes for each of its
+rows. The time of ten rows is below what one run differs from the next
+on the machine these were made on (the run with the word was the
+faster one).
+
+What a row costs was measured with 200 times on the same circuit
+(`tran 10p 2n`, a time every 10 ps): 2.39 s for 0.92 s without the
+word, 253 rows of the run for 214, and 125 MB for 23 MB. Of the 1.47 s
+about 0.17 s are the 39 time points more; the rest is 6 to 7 ms for a
+row, where a time point of this circuit takes 4.3 ms. A row costs that
+because each of its 55511 values is asked of its device by one call and
+is stored in a vector of its own, each a block of memory elsewhere. The
+number of values grows with the devices, not with what the user looks
+at: a word that names the devices whose values are kept, and a guard on
+the size, are not built.
+
+### 5.10 The line of `ngspice --features`
+
+`capability.tran-infotimes=1` (`features-switch.md`). The line means:
+this executable makes the plot of this section for a transient analysis
+whose line has the word. The number goes up when something of this
+section that a program relies on changes.
+
+### 5.11 The shared library
+
+Not built and not run here; read in the code. The second plot never
+becomes the current plot and no row of it passes `OUTpData()`. So the
+callbacks of the library that announce a plot and hand over its rows
+(`sh_vecinit()` in `beginPlot()`, `sh_ExecutePerLoop()` in
+`OUTpData()`, which reads the current plot) see the plot of the run and
+nothing of the second plot: a caller gets no callback for it. It is in
+the list of plots, so `ngSpice_AllPlots()`, `ngSpice_AllVecs()` and
+`ngGet_Vec_Info()` give it and its vectors, and the command `setplot`
+reaches it. The plot is made and grows in the thread of the simulation,
+as the plot of the run does; its vectors grow through `dvec_extend()`,
+which takes the lock that the library has for that. Nothing of the plot
+is static: the handle is in the job, so a reset of the library frees it
+with the task.
+
+## 6. Limits
+
+- The plot has the values of every instance of every device, and no
+  word of the line names fewer. Its size is not guarded (section 5.9).
+- No line of the run log names the list or the plot, and no text report
+  of the values is written.
+- Verilog-A devices and code models are in the plot and are held by one
+  test each; a CIDER device was tried once by hand (section 5.8).
+- Event nodes of XSPICE are not in the plot (section 5.3).
+- A node whose name is `time` is not in the plot, as it is not in the
+  plot of the run when nothing is saved (section 5.3).
+- `quit` with `askquit` does not ask for a second plot that was not
+  written into a file (section 5.5): its rows are lost with the
+  session without a question.
+- Behind `removecirc` the second plot is out of the list of plots and
+  the variable is removed (section 5.5). `$curplot` then still names
+  the plot of the run, which is out of the list too, as it did before
+  this work. Not cured here.
+- A value that a device gave at the first row and does not give later
+  is 0 in the later rows, without a message (section 5.3).
+- The variable `infotimes_plot` is not set for a run that writes into a
+  file, and a command without a transient analysis leaves it as it is
+  (section 5.5).
+- A plot that the user has changed during a stop is not gone on with:
+  the rows behind the stop are a second plot of the same name (section
+  5.6). A plot of which a vector was only read is gone on with.
+- `destroy all` during a stop and `resume` behind it end ngspice with a
+  segmentation fault, with the word and without it (measured on the
+  executable before this part): the plot of the run itself is gone.
+  Not cured here.
+- The handle of the plot of a run that is stopped and never ended is
+  lost, with the word and without it (`beginPlot()`, section 5.6). The
+  handle of the second plot is not: the job frees it. Not cured here.
+- A run into a file that is stopped cannot be seen to stop by a
+  `stop when` (the stop reads a plot in memory, and there is none), so
+  rows that are kept across a stop for a file were not tried; the code
+  keeps them in the job and writes them when the plot of the run is
+  complete.
+- The shared library is not built here (section 5.11).
 - A snapshot (`snsave`) does not hold the list, and `snload` clears the
   list of the job it reads. A run that `snload` brings back goes on to
-  its end without an error and without a point at the times that were
-  left.
+  its end without an error, without a point at the times that were
+  left, and without a second plot; a second plot that the run had
+  before stays as it is.
 - An interpolated plot (the variable `interp`) has the rows of the grid
-  of tstep. The run has its points at the times; the plot has a row at
-  one only where it is on the grid (measured 2026-12-17: 101 rows, and
-  138 accepted points for 137 without the word).
+  of tstep. The run has its points at the times; the plot of the run
+  has a row at one only where it is on the grid (measured 2026-12-17:
+  101 rows, and 138 accepted points for 137 without the word). The
+  second plot has the rows of the points (section 5.2).
 - The periodic steady-state analysis (`pss`) has its own choice of the
   step (`dcpss.c`) and no such word. It is not touched.
 - The build without XSPICE is not built and not tested here. Its code
@@ -500,14 +896,15 @@ temperature of that point is the one the schedule has there.
 - No test tells a time that is kept as tstop from one that is kept as
   it is written (section 3): the end of the run reaches both.
 - That the list is freed with the job rests on reading the code and on
-  a probe of the first part (valgrind).
+  the runs of section 5.6 (valgrind), which show no block of it lost.
 - Not run: the shared library (no tree is configured for it). The job
-  owns the vector of its times and the state of section 4.8, and
-  nothing of the word is static, so a reset of the library frees it
-  with the task. The call by which a caller of the library sets the
-  step (`sharedsync()`) stands before the place where the step is
-  shortened for a time; a step that the caller has redone after it was
-  accepted is tried again as every other step.
+  owns the vector of its times, the state of section 4.8 and the handle
+  of the second plot, and nothing of the word is static, so a reset of
+  the library frees it with the task. The call by which a caller of the
+  library sets the step (`sharedsync()`) stands before the place where
+  the step is shortened for a time; a step that the caller has redone
+  after it was accepted is tried again as every other step. What the
+  second plot does to the callbacks of the library is section 5.11.
 - `param_vec=` and `param_step=` with `uic` behind them on the card are
   as they were: numparam ends the run with `Undefined parameter [uic]`
   (measured 2026-12-17). Only the `=` of `infotimes` is left alone
@@ -516,21 +913,37 @@ temperature of that point is the one the schedule has there.
   error of any line that `if_run()` refuses (`tran-temperature.md`,
   section 5).
 
-## 6. Where the code is
+## 7. Where the code is
 
 | file | what |
 | --- | --- |
-| `src/include/ngspice/trandefs.h` | `TRANan`: the times that are left (`TRANinfoCount`, `TRANinfoTimes`), the time that is next (`TRANinfoNext`), `TRANinfoAt`; `TRAN_INFOTIMES` |
+| `src/include/ngspice/trandefs.h` | `TRANan`: the times that are left (`TRANinfoCount`, `TRANinfoTimes`), the time that is next (`TRANinfoNext`), `TRANinfoAt`, the handle of the second plot (`TRANinfoPlot`); `TRAN_INFOTIMES` |
 | `src/spicelib/analysis/transetp.c` | `TRANsetParm()` takes `infotimes` (the job keeps the vector); `TRANparms[]` |
 | `src/spicelib/parser/inp2dot.c` | `tran_words()`, called by `dot_tran()` with tstop: the word, the checks of section 2, tstop in another spelling, the times outside the run and their warning; `sched_list()`, the values of a list, which reads the list of `param_vec` and this one; `sched_value()` ends a list at `infotimes` |
 | `src/frontend/inpcom.c` | `inp_fix_param_values()` leaves `uic` behind `infotimes=` on a `.tran` card as it is |
-| `src/spicelib/analysis/cktdelt.c` | `job_free()`: `CKTdelTask()` frees the times with the job |
-| `src/frontend/spiceif.c` | `com_snload()` clears the list of the job it reads: the snapshot has the address the vector had in the run that wrote it |
-| `src/spicelib/analysis/dctran.c` | section 4. `info_start()`: the list in rising order, each time once, when the run begins. `info_reached()`: at every accepted point (`nextTime:`), before the run can be stopped there, the times that the point reaches. `info_step()`: the step that ends on the time that is next, the two equal steps in front of it, the breakpoints that come first; called once in `DCtran()` behind the breakpoints and `sharedsync()` of both builds, before the events of XSPICE. In `DCtran()`: the time of the point is the number of the list (top of the loop of a step), the step behind the point (where a point is accepted, and for the first step), in the locals `info_save`, `info_delta`, `info_land` |
+| `src/spicelib/analysis/cktdelt.c` | `job_free()`: `CKTdelTask()` frees the times with the job, and the handle of a second plot whose run was not ended (`OUTinfoFree()`) |
+| `src/frontend/spiceif.c` | `com_snload()` clears the list of the job it reads, and the handle of the second plot: the snapshot has the addresses of the run that wrote it |
+| `src/spicelib/analysis/dctran.c` | section 4. `info_start()`: the list in rising order, each time once, when the run begins. `info_reached()`: at every accepted point (`nextTime:`), before the run can be stopped there, the times that the point reaches. `info_step()`: the step that ends on the time that is next, the two equal steps in front of it, the breakpoints that come first; called once in `DCtran()` behind the breakpoints and `sharedsync()` of both builds, before the events of XSPICE. In `DCtran()`: the time of the point is the number of the list (top of the loop of a step), the step behind the point (where a point is accepted, and for the first step), in the locals `info_save`, `info_delta`, `info_land`. Section 5: `OUTinfoBegin()` where a transient begins and where it goes on behind a stop; `OUTinfoRow()` directly behind `CKTdump()` for a point that reached a time (the block of `info_reached()` was moved up to there, in front of the events of XSPICE, which do not touch what it reads) |
+| `src/frontend/outitf.c` | section 5, the block "infotimes: the second plot of a transient analysis". `info_begin()`: the handle with the time, the nodes (`info_node()`; not a node with the name of the scale) and the values of the devices (`info_values()`, the rule of section 5.3 for one device type; `info_ask()`, one value of one instance, asked of the device itself and not through `CKTask()`, which ends ngspice for a value that cannot be given when strict errors are set). `info_plot()`: the plot in memory, linked by hand so that it does not become the current plot, marked as written for `quit`, and the variable. `OUTinfoRow()`: one row. `info_room()`: room for the rows, doubled and never more than the times that are left. `OUTinfoBegin()`, `info_sound()`: a run that begins or goes on. `OUTinfoFree()`: the handle of a job that is deleted. `OUTinfoGone()`: the variable when a plot is destroyed or taken out of the list. `info_end()`, called by `OUTendPlot()`: the rows into the file of a run that writes one, and the handle freed. `fileInit()` writes the number of rows of this plot at once and prints nothing for it. `freeRun()` frees the rows that were kept |
+| `src/frontend/outitf.h` | `runDesc`: `infoRoom`, `infoRows`; `dataDesc`: `specId` |
+| `src/include/ngspice/fteext.h` | the four functions `OUTinfo...()` |
+| `src/frontend/postcoms.c` | `killplot()` calls `OUTinfoGone()` |
+| `src/frontend/mw_coms.c` | `com_removecirc()` calls `OUTinfoGone()` for each plot that it takes out of the list |
+| `src/frontend/typesdef.c` | `plotabs[]`: the short name `info` for a plot whose name has `infotimes snapshot` |
+| `src/frontend/features.c`, `src/include/ngspice/features.h` | `capability.tran-infotimes`, `CAPABILITY_TRAN_INFOTIMES` |
 
-The list and the time that is next are in the job, as the schedule of
-the temperature is, because a run that is stopped goes on with its job
-and two `.tran` cards of one deck each have their own.
+The list, the time that is next and the handle of the second plot are
+in the job, as the schedule of the temperature is, because a run that
+is stopped goes on with its job and two `.tran` cards of one deck each
+have their own.
+
+The second plot is not made by `beginPlot()` and its rows do not pass
+`OUTpData()`. Those two serve the plot that is the current one, with
+the save list, the interpolation, the breakpoints of `stop`, `iplot`
+and the callbacks of the shared library, each of which is kept in
+statics of `outitf.c` for one plot at a time. The second plot needs
+none of them, and a row of it is written while the plot of the run is
+open.
 
 In `DCtran()` the call of `sharedsync()` of the build without XSPICE
 was moved up, to directly behind the breakpoints of that build, so that
@@ -538,10 +951,23 @@ the code of both builds meets in one place before the events of XSPICE
 are worked off. Nothing lies between the old place and the new one in
 that build.
 
-## 7. Tests
+## 8. Tests
 
 | where | what |
 | --- | --- |
+| `tests/regression/infotimes/infotimes-plot.cir` | section 5 on a pulse behind an RC: a line without the word makes no second plot and removes a variable that was set by hand; the name of the plot, the variable, the plot in use behind the line; `infotimes=[80n 10n 25n 10n]` gives three rows in rising order, each with the numbers of the row of the run, bit for bit; written with `write`, the plot has `time` as its vector 0, where the scale of a plot stands; a second line makes a new plot and the first stays; a time before tstart has a row; the time 0 is a row with the operating point; two times that one point reaches are one row; a time on a breakpoint is the row of the breakpoint; with `uic` a time that the instant 0 reaches has no row; `destroy` of the plot removes the variable and leaves the plot of the run in use; a line without the word behind them removes the variable; in a second circuit whose capacitor is on a node named `time` (`infotimes-plot-node.sp`) the plot leaves the node out, has as many vectors that are no value of a device as the plot of the run, three, and has its first row at 10 ns when it is written and loaded again; `removecirc` of that circuit takes the plot out of the list and removes the variable |
+| `tests/regression/infotimes/infotimes-plot-devices.cir` | sections 5.3 and 5.4 on R, C, L, V and I sources, a diode, a bipolar transistor, an inverter of MOS transistors of level 54 in a subcircuit, a resistor three subcircuits deep and a MOS transistor of level 10, with KLU and with Sparse: behind `save` of one node and a value of each device the plot has every node, and 14 values have in each of the three rows the number of the row of the run, bit for bit, one of them an integer, the `region` of a MOS transistor, which is 1 at 25 ns; a value that can be set is no vector; the value that the device of level 10 does not give is none; the resistor `r1`, the diode and the inductor have 2, 5 and 4 values in the plot, so none that is marked as uninteresting (`sens_dc`, the `p` of the diode) and none under a second word (`c` of the diode, `current` and `volt` of the inductor); `@m.x1.m1[gm]` has the same name in the rawfiles of both plots; the number of vectors is the same with nothing saved and behind `save none`, and the vectors that are no value of a device are as many as the plot of the run has with nothing saved (the diode has a node inside, which both leave out); with `.save`, `.probe` and `.options savecurrents` on cards (`infotimes-plot-devices.sp`) the nodes and values that the cards do not name are there |
+| `tests/regression/infotimes/infotimes-plot-ends.cir` | sections 5.5 and 5.6: two `.tran` cards with lists, a plot each, the variable names the last; `reset` and `run`; a run stopped, with the plot of the run in use and the row of the time before the stop, and resumed, with the rows before and behind the stop in one plot; the plot destroyed during the stop; a stop that is never resumed; a stop before the first time; an error end (`Timestep too small`) with the rows of the times before it; the circuit removed during a stop |
+| `tests/regression/infotimes/infotimes-plot-rawfile.cir` | section 5.7 with `run <file>`, binary and ASCII: five plots for `.ac`, `.op`, `.tran`, `.tf`, the second plot directly behind the transient; loaded again it has three rows with the numbers of the rows of the transient of the same file; a run that reaches no time of its list (`infotimes-plot-rawfile.sp`) writes four plots |
+| `tests/regression/infotimes/infotimes-plot-temp.cir` | a circuit of R and V only, with a schedule of the temperature on the same line: four rows, each with the numbers of the row of the run, and the row at the update has the values from before it; with `set interp` the plot of the run has 101 rows and the second plot the two rows of the run that is not interpolated |
+| `tests/regression/infotimes/infotimes-plot-xspice.cir` | section 5.8: code models, analog and with an event node. Only in a build with XSPICE |
+| `tests/regression/infotimes/infotimes-2000.cir`, its last check | 2000 times: 2000 rows in the second plot, each on its multiple of 50 ps |
+| `tests/osdi/infotimes-plot.cmd` | section 5.8: a Verilog-A instance, with the library `pkept_compact.osdi` that is committed |
+| `tests/regression/features/tran-infotimes-raw.cli` | section 5.7 for `ngspice -b -r`: two plots in the file, the second with three rows and the values of the devices, and the run prints one line `No. of Data Rows`, one `No. of Data Columns` and nothing with the name of the plot |
+| `tests/regression/features/tran-infotimes-quiet.cli` | section 5.3: a value that a device does not give is left out of the plot and nothing is printed for it, on either stream |
+| `tests/regression/features/tran-infotimes-askquit.cli` | section 5.5: with `askquit`, `quit` behind a run with a list whose plot was written asks nothing and names no plot |
+| `tests/regression/features/format.cli` | the line `capability.tran-infotimes=1`, one of fourteen capabilities |
+| `tests/regression/pipeserver/serve-infotimes.srv` | the pipe server: a `tran` line with a list answers as one without, line for line; the variable is set, `setplot $infotimes_plot` reaches the plot with its three rows; a line without the word removes the variable |
 | `tests/regression/infotimes/infotimes-line.cir` | the forms that can be read on the `tran` line: brackets or none, commas, numbers, any order, capitals, the word given twice. The line without the word has no row at 10, 25 and 80 ns; with brackets each is a row; every other form is that run, row by row |
 | `tests/regression/infotimes/infotimes-card.cir` | the same on the `.tran` card, and values that are expressions of `.param` |
 | `tests/regression/infotimes/infotimes-words.cir` | the word before, between and behind `uic` and the words of a schedule of the temperature, and with tstart: within each group one run, row by row, with the times as rows |
@@ -555,7 +981,7 @@ that build.
 | `tests/regression/infotimes/infotimes-temp.cir` | section 4.9 |
 | `tests/regression/infotimes/infotimes-klu.cir` | a diode rectifier with Sparse and with KLU: the times are rows of both, and the runs agree |
 | `tests/regression/infotimes/infotimes-event.cir` | a circuit with event nodes (`adc_bridge`, `d_inverter`, `dac_bridge`): the times are rows, and the output falls and rises within 0.2 ns of where it does without the word. Only in a build with XSPICE |
-| `tests/regression/infotimes/infotimes-snload.cir` | a stopped run saved, the circuit removed, loaded (`infotimes-snload.sp`), resumed: it ends at tstop with the waveform of the run without the word, and the time that was left is no row |
+| `tests/regression/infotimes/infotimes-snload.cir` | a stopped run saved, the circuit removed, loaded (`infotimes-snload.sp`), resumed: it ends at tstop with the waveform of the run without the word, and the time that was left is no row; the run that was loaded has no second plot, the variable is gone, and the second plot of the run before the snapshot keeps its row |
 | `tests/regression/exitstatus/tran-infotimes-refused-line.cir` | every reason of section 2 on `tran` lines, and which reason is given where several apply. Its `.err` is the whole standard error: `Error:` with the one reason of each line and the line behind it, in the order of the lines |
 | `tests/regression/exitstatus/tran-infotimes-refused-*.cir`, the five others | a reason each on the `.tran` card of a batch run: status 1, no rawfile |
 | `tests/regression/exitstatus/tran-infotimes-outside.cir`, `-outside-card.cir` | the warning of section 3 with its numbers, once for a line, on `tran` lines and on the card; the lines that get none, one of them with tstop in other spellings than that of the line; a time just behind tstop beside one that is tstop |
@@ -574,14 +1000,55 @@ number of the list as the time of the point `-exact`; with the second
 step of a run left as short as a first step that was shortened
 `-exact`.
 
+What section 5 rests on was tried in the same way (2026-12-17), each
+line a build with one switch and the tests that fail with it. Each new
+test had failed before on the build without this part, for the reason
+that it names (no variable, no second plot, no line of `--features`).
+
+| with the switch | fail |
+| --- | --- |
+| no row for a time before tstart | `infotimes-plot` (start) |
+| a row for the instant 0 of a run with `uic` | `infotimes-plot` (uic), `infotimes-plot-rawfile` (none) |
+| the variable not removed where a transient begins or goes on | `infotimes-plot` (none), `infotimes-plot-ends` (early), `infotimes-snload` |
+| the variable left when its plot is destroyed | `infotimes-plot` (drop) |
+| a vector for a value that the device does not give | `infotimes-plot-devices` |
+| a line printed for a value that the device does not give | `tran-infotimes-quiet.cli` |
+| the values that can be set in the plot too | `infotimes-plot-devices` |
+| the inner nodes of devices in the plot | `infotimes-plot-devices` (all) |
+| the second plot made the current one | `infotimes-plot`, `infotimes-plot-ends`, `infotimes-plot-temp`, `infotimes-plot-xspice`, `infotimes-2000`, `serve-infotimes.srv`, `tests/osdi/infotimes-plot.cmd` |
+| the short name of the plot not `info` | `serve-infotimes.srv` |
+| the nodes taken from the solution that is being made, not from the one of the point | `infotimes-plot`, `infotimes-plot-devices`, `infotimes-plot-xspice`, `tests/osdi/infotimes-plot.cmd` |
+| nothing written into the file | `infotimes-plot-rawfile`, `tran-infotimes-raw.cli` |
+| a line `No. of Data Columns` for the second plot | `tran-infotimes-raw.cli` |
+| a run that goes on always begins a new plot | `infotimes-plot-ends` (stop) |
+| a run that goes on does not look whether its plot is still there | `infotimes-plot-ends` |
+| an integer value read as a real number | `infotimes-plot-devices` |
+| the values that are marked as uninteresting in the plot too | `infotimes-plot-devices`, `infotimes-plot` (node: what `load` lists) |
+| the second words of a value (redundant) in the plot too | `infotimes-plot-devices` |
+| another vector than the time as the scale of the plot in memory | `infotimes-plot` (word) |
+
+The last four lines were tried on 2026-12-18. On the build of that day
+before the three following were cured, the test named fails: a node
+named `time` as a second vector `time` of the plot, `infotimes-plot`
+(node); the plot not marked as written, `tran-infotimes-askquit.cli`;
+the variable left behind `removecirc`, `infotimes-plot` (removed).
+
 Not held by a test:
 
-- That a time which stands twice in the list is taken once (4.1). With
-  the times in rising order and the equal ones left in the list, all
-  tests pass: one point reaches both, so the rows are the same. It is
-  to be held where the plot of the values is made, which has one row
-  for each time of the job: `infotimes=[80n 10n 25n 10n]` gives three.
-  Until then the tests hold the order only.
+- That the list of the job has a time once which stands in it twice
+  (4.1). With the times in rising order and the equal ones left in the
+  list, the rows of the run are the same, because one point reaches
+  both, and so are the rows of the second plot, which has a row for a
+  point and not for a time of the list (5.2). What the user sees is
+  held: `infotimes=[80n 10n 25n 10n]` gives three rows in rising order
+  (`infotimes-plot.cir`).
+- That the handle of the second plot is freed with a job whose run was
+  not ended (5.6): it rests on the runs with valgrind, not on a test.
+- A value that a device gives at the first row and not at a later one
+  (5.3), rows that are kept for a file across a stop (5.7), and the
+  header of the second plot on the standard output of `ngspice -s`
+  (tried once by hand: the plot is there with its number of rows, and
+  the standard error has the one line `@@@` of the transient).
 - That a step which had been cut to end on a breakpoint and is
   shortened for a time is no longer marked as ending on one (4.4). With
   the mark left on, all tests pass.

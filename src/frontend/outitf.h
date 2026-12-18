@@ -20,6 +20,9 @@ typedef struct dataDesc {
     int specIndex;              /* For sensitivity, if special. */
     int specType;
     GENinstance *specFast;
+    int specId;                 /* In the second plot of a transient
+                                   (infotimes): the number by which the
+                                   device is asked for the value. */
     bool refused;               /* If special: a value that a row cannot
                                    hold. It is a 0 in every row, and the
                                    device is not asked for it again. */
@@ -66,6 +69,13 @@ struct runDesc {
                                    resumed this run. If not, the rows that
                                    wait are from before a stop, and commands
                                    have been typed since (OUTendPlot()) */
+    int infoRoom;               /* infotimes, the second plot of a
+                                   transient: the number of rows that its
+                                   vectors, or infoRows, have room for, */
+    double *infoRows;           /* and, where the run writes into a file,
+                                   the rows, numData values for each: they
+                                   are kept here until the plot of the run
+                                   is complete in the file (OUTendPlot()) */
 };
 
 

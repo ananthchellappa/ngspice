@@ -236,6 +236,39 @@ Ngspice-47, June ??, 2026
       says there that a schedule is followed. ngspice --features has
       capability.tran-temp.
       doc/claude/specs/tran-temperature.md
+    + A transient analysis can list times at which the values of the
+      circuit and of its devices are kept, on the .tran card or the
+      tran command, in the word of Spectre:
+      .tran 1n 100n infotimes=[10n 25n 80n]
+      The brackets may be left out, the times need not rise, and on
+      the card a value may be an expression of .param in braces. The
+      run has a timepoint at each time of the list, at the time to
+      its last digit. Such a point is no breakpoint: the order of the
+      integration is kept, and the waveform is that of the run
+      without the word within its tolerances. A time outside the run
+      is dropped with one warning; a list that cannot be read is an
+      error that says what is wrong, and the analysis is not run. The
+      values are the rows of a second plot of the run, "Infotimes
+      Snapshot", whose scale is the time: the node voltages and the
+      branch currents, and for every instance of every device each
+      value that show prints and that the device only gives, under
+      the name that save takes for it: @m1[gm], @m.x1.m1[vth],
+      @r1[i]. What is saved does not count for this plot, and a row
+      has the numbers that the row of the run has at that time. The
+      plot of the run stays the current plot. The variable
+      infotimes_plot has the name by which setplot takes the second
+      one (setplot $infotimes_plot), and is not set behind a
+      transient that has none. A run into a rawfile (ngspice -b -r)
+      writes the plot directly behind the plot of its transient.
+      Nothing more is printed for it. A transient that is stopped and
+      resumed goes on with its plot, and one that ends early leaves
+      the rows of the times it has reached. Verilog-A modules and
+      code models are in the plot with the values that they give.
+      The plot has the values of every device, so it grows with the
+      circuit: 55511 vectors for 1000 MOS transistors of level 54,
+      about 21 MB with ten times. ngspice --features has
+      capability.tran-infotimes.
+      doc/claude/specs/tran-infotimes.md
     + A lossy line (LTRA) keeps the voltages and currents of the run
       when the temperature update of the circuit is made during a
       transient analysis: altermod in a transient that was stopped

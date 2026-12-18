@@ -1,0 +1,127 @@
+regression test infotimes-plot-xspice.cir, the second plot of a run with a list in a circuit with code models of XSPICE
+
+* A transient with a list of times keeps the values of the circuit at
+* each time that it reaches as one row of the plot 'Infotimes Snapshot'
+* (doc/claude/specs/tran-infotimes.md, section 5). A code model is a
+* device as every other: the values that its table has for an instance
+* are taken as those of a resistor are. The run ends as it does without
+* the word, and the plot is whole.
+*
+* The circuit is the one of infotimes-event.cir, with event-driven nodes
+* between two bridges, and an analog code model beside it, a gain of 2
+* from out to g.
+*
+*   word    the list 12.35, 16, 47 and 80 ns: four rows, each with the
+*           numbers of the row of the run for out, for q behind the
+*           bridges and for g behind the gain; every vector that is
+*           looked at has four rows
+*
+* tests/bin/spinit loads no code models, so the two that are needed are
+* loaded here from the build tree, before the circuit is parsed. The
+* test runs with the build directory tests/regression/infotimes as
+* working directory, so the .cm files sit three levels up. The Makefile
+* names the test only in a build with XSPICE.
+*
+* A number in a check is read by the reader of expressions and the one of
+* the list by the reader of the card; 12.35n, 16n, 47n and 80n are the
+* same number to both.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+
+aadc [out] [d] adc1
+ainv d dn inv1
+adac [dn] [q] dac1
+rq q 0 10k
+
+again out g gain1
+rg g 0 10k
+
+.model adc1 adc_bridge(in_low=0.4 in_high=0.6)
+.model inv1 d_inverter(rise_delay=1n fall_delay=1n)
+.model dac1 dac_bridge(out_low=0 out_high=1 t_rise=0.5n t_fall=0.5n)
+.model gain1 gain(gain=2)
+
+.control
+pre_codemodel ../../../src/xspice/icm/digital/digital.cm
+pre_codemodel ../../../src/xspice/icm/analog/analog.cm
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows = -1
+let rowsn = -1
+let hits = -1
+let off = 1
+let last = -1
+let it = vector(5)
+let ia = vector(5)
+let ib = vector(5)
+let ic = vector(5)
+
+* --- word
+set before = "$curplot"
+tran 1n 100n infotimes=[12.35n 16n 47n 80n]
+set same = 0
+strcmp same "$curplot" "$before"
+if $same eq 0
+  echo "ERROR: word: the line left no plot"
+  let const.fails = const.fails + 1
+else
+  let const.last = -1
+  let const.last = time[length(time) - 1]
+  if not (abs(const.last - 100n) < 1e-18)
+    echo "ERROR: word: the run ends at $&const.last s, expected 100 ns"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: word: the run ends at 100 ns"
+  end
+end
+if $?infotimes_plot
+  set tp = "$curplot"
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.rowsn = -1
+  let const.rowsn = length(v(in)) + length(v(out)) + length(v(q)) + length(v(g)) + length(i(v1)) + length(@r1[i])
+  let const.off = 1
+  let const.off = abs(time[0] - 12.35n) + abs(time[1] - 16n) + abs(time[2] - 47n) + abs(time[3] - 80n)
+  let const.it = time
+  let const.ia = v(out)
+  let const.ib = v(q)
+  let const.ic = v(g)
+  setplot $tp
+  let const.hits = 0
+  foreach k 0 1 2 3
+    let const.hits = const.hits + vecmax((time eq const.it[$k]) * (v(out) eq const.ia[$k]) * (v(q) eq const.ib[$k]) * (v(g) eq const.ic[$k]))
+  end
+  if not (const.rows eq 4 and const.rowsn eq 24 and const.off eq 0 and const.hits eq 4)
+    echo "ERROR: word: the plot has $&const.rows rows, $&const.off s away from the four values together, and six of its vectors have $&const.rowsn rows together: expected 4 rows with no difference and 24; $&const.hits rows have the numbers of a row of the run for out, q and g, expected 4"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: word: four rows, each with the numbers of the row of the run, in a circuit with code models"
+  end
+else
+  echo "ERROR: word: the line with the list leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

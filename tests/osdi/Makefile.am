@@ -738,6 +738,14 @@
 ## parameter is not in the plot, that one line says so for an analysis,
 ## also for one of two frequencies, and none where the words of the
 ## command name no such parameter, and that the circuit is what it was.
+##
+## infotimes-plot.cmd is for the second plot of a transient with a list
+## of times, 'Infotimes Snapshot' (doc/claude/specs/tran-infotimes.md,
+## section 5): the values of an instance of a Verilog-A module in it are
+## its output variables, taken as 'save' takes them. The run ends, the
+## plot has its rows, and the two output variables of pk_chain of
+## pkept.va have in each row the number of the row of the run. It fails
+## on a ngspice that makes no such plot.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -795,7 +803,8 @@ TESTS = \
 	save-flow.cmd \
 	noise-negative.cmd \
 	instparam-default.cmd \
-	sens-kept.cmd sens-kept-leftout.cmd
+	sens-kept.cmd sens-kept-leftout.cmd \
+	infotimes-plot.cmd
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
@@ -974,7 +983,8 @@ EXTRA_DIST = \
 	instparam-default.cir instparam-default.expect \
 	pdep_inst.osdi pkept.va pkept_compact.osdi \
 	sens-kept.cir sens-kept-card.cir sens-kept-given.cir \
-	sens-kept-both.cir sens-kept-pair.cir
+	sens-kept-both.cir sens-kept-pair.cir \
+	infotimes-plot.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

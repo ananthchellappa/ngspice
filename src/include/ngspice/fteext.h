@@ -372,6 +372,14 @@ extern void runlog_rawfile(const char *name);
    shared library, which does not end the process */
 extern void runlog_finish(void);
 
+/* outitf.c: the second plot of a transient analysis whose line has
+   infotimes, see there */
+
+extern void OUTinfoBegin(runDesc **infop, int restart);
+extern void OUTinfoRow(runDesc **infop, CKTcircuit *ckt, runDesc *tran, int left);
+extern void OUTinfoFree(runDesc **infop);
+extern void OUTinfoGone(const struct plot *pl);
+
 /* runcoms.c */
 
 extern int ft_dorun(char *file);

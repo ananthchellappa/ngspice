@@ -1,0 +1,338 @@
+regression test infotimes-plot-ends.cir, the second plot of a run with a list belongs to its run, however the run ends
+
+* A transient with a list of times keeps the values of the circuit at
+* each time that it reaches as one row of the plot 'Infotimes Snapshot'
+* (doc/claude/specs/tran-infotimes.md, section 5). The plot is made at
+* the first such row and is a whole plot behind every row: a run that is
+* stopped, or that ends with an error, leaves it with the rows of the
+* times it has reached, and one that reaches none leaves no plot. Each
+* run has a plot of its own, and the variable infotimes_plot names the
+* one of the transient that ran last.
+*
+* The circuit is the one of infotimes-line.cir, with a source b1 beside
+* it whose value is a square root: of 1 while the source vsw has 0 V,
+* and of 49 ns less the time once 'alter' has given vsw 1 V, which is no
+* number from 49 ns on, so that the run ends there with an error.
+*
+* The deck has two .tran cards. 'run' makes the card that stands last
+* first.
+*
+*   cards   'run': the plot in use is the one of a run; the variable
+*           names a plot with the one row of the card that ran last,
+*           61.5 ns; the plot before the plot before it has the two rows
+*           of the other card, 12.35 and 47 ns
+*   reset   'reset' and 'run': the variable names a new plot, and the one
+*           it named before is there, with its row
+*   stop    the list 12.35, 47, 61.5 and 80 ns with a stop behind 30 ns.
+*           Stopped: the plot in use is the one of the run, and the
+*           second plot has one row. 'resume': the plot in use is the one
+*           of the run, the variable has the name it had, and the plot
+*           has four rows, each with the numbers of a row of the run
+*   lost    the same, and the second plot destroyed while the run is
+*           stopped: the rows behind the stop are a new plot
+*   left    a run that is stopped and not resumed, and a new line behind
+*           it: the plot of the stopped run keeps its row, and the new
+*           line has a plot of its own
+*   early   a run that is stopped before the first value of its list and
+*           not resumed: no plot, and no variable
+*   fail    vsw at 1 V: the run ends with an error at 50 ns. The plot has
+*           the rows of 12.35 and 47 ns and none of 80 ns
+*   gone    a run that is stopped, and the circuit removed: the plot is
+*           there with its row
+*
+* A number in a check is read by the reader of expressions and the one of
+* the list by the reader of the card; 12.35n, 47n, 61.5n and 80n are the
+* same number to both.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines. No line that is printed has the word itself: the
+* filter of the driver drops every line with "time" in it.
+
+.options noinit
+
+v1 in 0 pulse(0 1 5n 1n 1n 20n 60n)
+r1 in out 1k
+c1 out 0 10p
+
+vsw sw 0 dc 0
+b1 bx 0 v = sqrt(1 - v(sw) + v(sw) * (49n - time))
+rb bx 0 1k
+
+.tran 1n 100n infotimes=[61.5n]
+.tran 1n 100n infotimes=[12.35n 47n]
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let rows = -1
+let rowsr = -1
+let hits = -1
+let off = 1
+let last = -1
+let it = vector(5)
+let ia = vector(5)
+
+* --- cards
+run
+set named = 5
+strcmp named "$curplotname" "Transient Analysis"
+if $?infotimes_plot
+  set first = "$infotimes_plot"
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 61.5n)
+  setplot previous
+  setplot previous
+  set other = 5
+  strcmp other "$curplotname" "Infotimes Snapshot"
+  let const.rowsr = -1
+  let const.rowsr = length(time)
+  let const.off = const.off + abs(time[0] - 12.35n) + abs(time[1] - 47n)
+  if not ($named eq 0 and $other eq 0 and const.rows eq 1 and const.rowsr eq 2 and const.off eq 0)
+    echo "ERROR: cards: the plot of the variable has $&const.rows rows and the second plot before it $&const.rowsr, $&const.off s away from 61.5 ns, 12.35 and 47 ns together: expected 1 and 2 rows with no difference, the plot in use behind 'run' one of a run, and the plot before the plot before the named one a second plot too"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: cards: each card has a plot of its own, and the variable names the one of the card that ran last"
+  end
+else
+  echo "ERROR: cards: 'run' leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+  set first = "const"
+end
+
+* --- reset
+reset
+run
+if $?infotimes_plot
+  set same = 0
+  strcmp same "$infotimes_plot" "$first"
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  setplot $first
+  let const.rowsr = -1
+  let const.rowsr = length(time)
+  if not ($same ne 0 and const.rows eq 1 and const.rowsr eq 1)
+    echo "ERROR: reset: the variable names a plot of $&const.rows rows, expected a new one of 1 row, and the plot it named before has $&const.rowsr rows, expected 1"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: reset: 'run' behind 'reset' has plots of its own, and those before stay"
+  end
+else
+  echo "ERROR: reset: 'run' behind 'reset' leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* --- stop
+stop when time > 30n
+tran 1n 100n infotimes=[12.35n 47n 61.5n 80n]
+set tp = "$curplot"
+set named = 5
+strcmp named "$curplotname" "Transient Analysis"
+if $?infotimes_plot
+  set first = "$infotimes_plot"
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 12.35n)
+  setplot $tp
+  let const.last = -1
+  let const.last = time[length(time) - 1]
+  if not ($named eq 0 and const.rows eq 1 and const.off eq 0 and const.last > 30n and const.last < 32n)
+    echo "ERROR: stop: stopped at $&const.last s, expected just behind 30 ns; the second plot has $&const.rows rows, the first $&const.off s away from 12.35 ns, expected 1 row with no difference, and the plot in use the one of the run"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: stop: stopped behind 30 ns: the plot in use is the one of the run, and the second plot has the row of 12.35 ns"
+  end
+  delete all
+  resume
+  set same = 5
+  strcmp same "$curplot" "$tp"
+  set kept = 5
+  if $?infotimes_plot
+    strcmp kept "$infotimes_plot" "$first"
+  end
+  setplot $first
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 12.35n) + abs(time[1] - 47n) + abs(time[2] - 61.5n) + abs(time[3] - 80n)
+  let const.it = time
+  let const.ia = v(out)
+  setplot $tp
+  let const.hits = 0
+  foreach k 0 1 2 3
+    let const.hits = const.hits + vecmax((time eq const.it[$k]) * (v(out) eq const.ia[$k]))
+  end
+  if not ($same eq 0 and $kept eq 0 and const.rows eq 4 and const.off eq 0 and const.hits eq 4)
+    echo "ERROR: stop: behind 'resume' the second plot has $&const.rows rows, $&const.off s away from the four values together, and $&const.hits of them have the numbers of a row of the run: expected 4 rows with no difference and 4, the plot in use the one of the run and the variable as it was"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: stop: resumed: the rows before and behind the stop are one plot, each with the numbers of the row of the run"
+  end
+else
+  echo "ERROR: stop: the run that is stopped leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+  delete all
+end
+
+* --- lost
+stop when time > 30n
+tran 1n 100n infotimes=[12.35n 47n 80n]
+if $?infotimes_plot
+  set first = "$infotimes_plot"
+  destroy $infotimes_plot
+  delete all
+  resume
+  set there = 0
+  if $?infotimes_plot
+    set there = 1
+    setplot $infotimes_plot
+  end
+  set named = 5
+  strcmp named "$curplotname" "Infotimes Snapshot"
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 47n) + abs(time[1] - 80n)
+  if not ($there eq 1 and $named eq 0 and const.rows eq 2 and const.off eq 0)
+    echo "ERROR: lost: behind 'resume' the plot of the variable has $&const.rows rows, $&const.off s away from 47 and 80 ns together, expected a second plot of 2 rows with no difference"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: lost: the second plot removed during the stop: the rows behind the stop are a new plot"
+  end
+else
+  echo "ERROR: lost: the run that is stopped leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+  delete all
+end
+
+* --- left
+stop when time > 30n
+tran 1n 100n infotimes=[12.35n 47n]
+if $?infotimes_plot
+  set first = "$infotimes_plot"
+  delete all
+  tran 1n 100n infotimes=[80n]
+  set same = 0
+  if $?infotimes_plot
+    strcmp same "$infotimes_plot" "$first"
+    setplot $infotimes_plot
+  end
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.off = 1
+  let const.off = abs(time[0] - 80n)
+  setplot $first
+  let const.rowsr = -1
+  let const.rowsr = length(time) + length(v(out)) + length(i(v1))
+  let const.off = const.off + abs(time[0] - 12.35n)
+  if not ($same ne 0 and const.rows eq 1 and const.rowsr eq 3 and const.off eq 0)
+    echo "ERROR: left: the new line has a plot of $&const.rows rows, expected a plot of its own of 1 row; the plot of the stopped run has $&const.rowsr rows in three vectors together, expected 3; both are $&const.off s away from 80 and 12.35 ns together, expected no difference"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: left: a run that is stopped and not resumed keeps its plot with the row it had"
+  end
+else
+  echo "ERROR: left: the run that is stopped leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+  delete all
+end
+
+* --- early
+stop when time > 3n
+set before = "$curplot"
+tran 1n 100n infotimes=[47n]
+set same = 0
+strcmp same "$curplot" "$before"
+let const.last = -1
+let const.last = time[length(time) - 1]
+if $?infotimes_plot or $same eq 0
+  echo "ERROR: early: a run that is stopped at $&const.last s, before the first value of its list, leaves the variable, or no plot of the run"
+  let const.fails = const.fails + 1
+else
+  if not (const.last > 3n and const.last < 10n)
+    echo "ERROR: early: the run stopped at $&const.last s, expected between 3 and 10 ns"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: early: a run that is stopped before the first value of its list has no second plot"
+  end
+end
+delete all
+
+* --- fail
+alter vsw dc = 1
+set before = "$curplot"
+tran 1n 100n infotimes=[12.35n 47n 80n]
+set same = 0
+strcmp same "$curplot" "$before"
+set named = 5
+strcmp named "$curplotname" "Transient Analysis"
+let const.last = -1
+let const.last = time[length(time) - 1]
+if $?infotimes_plot
+  setplot $infotimes_plot
+  let const.rows = -1
+  let const.rows = length(time)
+  let const.rowsr = -1
+  let const.rowsr = length(v(out)) + length(i(v1))
+  let const.off = 1
+  let const.off = abs(time[0] - 12.35n) + abs(time[1] - 47n)
+  if not ($same ne 0 and $named eq 0 and const.last > 48n and const.last < 51n and const.rows eq 2 and const.rowsr eq 4 and const.off eq 0)
+    echo "ERROR: fail: the run ended at $&const.last s, expected near 50 ns; the second plot has $&const.rows rows, $&const.rowsr in two vectors together and $&const.off s away from 12.35 and 47 ns together: expected 2 rows, 4 and no difference, and the plot in use the one of the run"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: fail: a run that ends with an error has the rows of the values it has reached"
+  end
+else
+  echo "ERROR: fail: the run that ends with an error leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+alter vsw dc = 0
+
+* --- gone
+stop when time > 30n
+tran 1n 100n infotimes=[12.35n 47n]
+if $?infotimes_plot
+  set first = "$infotimes_plot"
+  remcirc
+  delete all
+  set there = 0
+  if $?infotimes_plot
+    set there = 1
+  end
+  setplot $first
+  set named = 5
+  strcmp named "$curplotname" "Infotimes Snapshot"
+  let const.rows = -1
+  let const.rows = length(time) + length(v(out)) + length(i(v1))
+  let const.off = 1
+  let const.off = abs(time[0] - 12.35n)
+  if not ($there eq 1 and $named eq 0 and const.rows eq 3 and const.off eq 0)
+    echo "ERROR: gone: with the circuit removed the plot has $&const.rows rows in three vectors together, $&const.off s away from 12.35 ns, expected 3 with no difference, the variable left and the plot under its name"
+    let const.fails = const.fails + 1
+  else
+    echo "INFO: gone: the circuit removed during a stop: the plot is there with its row"
+  end
+else
+  echo "ERROR: gone: the run that is stopped leaves no variable infotimes_plot"
+  let const.fails = const.fails + 1
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

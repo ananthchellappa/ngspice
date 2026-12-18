@@ -27,10 +27,18 @@
 ## is counted as before and leaves $sim_status at 1, as an analysis that
 ## failed does. doc/codex/issues/0124, and for the values of a long
 ## schedule tests/regression/pipe/tran-temp-2000.cmd.
+##
+## serve-infotimes.srv is a 'tran' line with a list of times,
+## infotimes=[...]: the server answers it as it answers the line without
+## the list, the plot in use behind it is the one of the transient, and
+## the plot of the values at those times is reached with
+## 'setplot $infotimes_plot'. A line without a list behind it leaves no
+## such variable. doc/claude/specs/tran-infotimes.md, section 5.
 
 TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-fatal.srv serve-watch.srv serve-savedeck.srv pipe-noterm.srv \
-	serve-fatal-binmodel.srv serve-accuracy.srv serve-longline.srv
+	serve-fatal-binmodel.srv serve-accuracy.srv serve-longline.srv \
+	serve-infotimes.srv
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_server.sh $(top_builddir)/src/ngspice
 
@@ -39,6 +47,7 @@ EXTRA_DIST = \
 	serve-basic.out serve-eof.out serve-errors.out serve-circuit.out \
 	serve-fatal.out serve-watch.out serve-watch.watch \
 	serve-savedeck.out serve-fatal-binmodel.out serve-longline.out \
+	serve-infotimes.out \
 	pipe-noterm.flags pipe-noterm.lines \
 	serve-accuracy.lines
 

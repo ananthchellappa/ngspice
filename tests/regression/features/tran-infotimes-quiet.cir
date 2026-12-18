@@ -1,0 +1,10 @@
+* tran-infotimes-quiet.cir: a MOS transistor of level 10 with a pulse at its gate
+* The table of the device has a gate charge among the values of an
+* instance, which the device does not give.
+.options noinit
+v1 g 0 pulse(0 1.8 5n 1n 1n 20n 60n)
+vdd vdd 0 1.8
+rd vdd d 10k
+ms d g 0 0 nsoi w=1u l=0.18u
+.model nsoi nmos level=10
+.end

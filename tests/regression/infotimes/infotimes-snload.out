@@ -1,4 +1,5 @@
 INFO: stop: stopped behind 30 ns, and 12.35 ns is a row
 INFO: load: the run that was loaded goes on to 100 ns
 INFO: load: 61.83 ns, which was left of the list, is no row of it
+INFO: load: the run that was loaded has no second plot, and the one from before keeps its row
 INFO: success
