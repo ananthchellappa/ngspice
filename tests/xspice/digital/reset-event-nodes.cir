@@ -1,0 +1,73 @@
+* the event nodes behind a 'reset' are those of the circuit that is loaded
+*
+* The commands of the event nodes (edisplay, esave, eprint, eprvcd) work
+* on the circuit that the XSPICE layer names. 'reset' builds the circuit
+* again beside the one that is loaded and gives the old one back, which
+* left the layer with no circuit until the next analysis: behind a reset
+* 'edisplay' answered "no circuit loaded" and listed nothing, and an
+* 'esave' there was lost, so the next run kept the events of every node.
+* A 'reset' that fails builds a circuit too and gives it back: behind it
+* the layer had no circuit either, with the one that stays still loaded
+* (doc/codex/issues/0133).
+*
+* The circuit: a pulse of 1 V that rises at 1 ns goes through a bridge to
+* the event node din, an inverter makes dout of it, and a bridge puts dout
+* on the node out. Within the 3 ns of a run each of the two nodes has its
+* value of the operating point, 'unknown' while the pulse rises, and its
+* new value: 3 events. Beside that a transistor with two model bins, for
+* the reset that fails: no bin covers the length that 'alterparam' has
+* written, as in tests/regression/opserver/reset-keeps-circuit.cir.
+*
+*   1  behind the first run: 3 events at each node, in the plot tran1
+*   2  behind a reset: the two nodes of the new circuit, no event yet
+*   3  'esave din' behind that reset, and a second run: 3 events at din,
+*      and at dout the one of the operating point, which is always kept
+*   4  behind a reset that failed: the same again, the nodes of the
+*      circuit that stays with what the second run left
+*
+* The messages of the reset that fails are on the standard error, which
+* this directory's driver does not compare, and its filter drops every
+* line with 'time', 'est', 'Data' or 'Circuit' in it: the lines of 'echo'
+* are worded for that. A server's answers behind a deck that is refused
+* and behind a reset that fails are in tests/regression/pipeserver,
+* serve-reset-fails-event.srv.
+.options noinit
+.option scale=1u
+.param pl=0.5 pw=1
+.subckt dut d g s b
+.param l=1 w=1
+mn d g s b card l={l} w={w}
+.model card.2 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+.model card.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+.ends dut
+vd d 0 0.9
+vg g 0 0.9
+x1 d g 0 0 dut l={pl} w={pw}
+v1 in 0 pulse(0 1 1n 0.1n 0.1n 3n 10n)
+r1 in 0 1k
+aadc [in] [din] adc1
+ainv din dout inv1
+adac [dout] [out] dac1
+r2 out 0 1k
+.model adc1 adc_bridge(in_low=0.3 in_high=0.7 rise_delay=0.1n fall_delay=0.1n)
+.model inv1 d_inverter(rise_delay=0.1n fall_delay=0.1n)
+.model dac1 dac_bridge(out_low=0 out_high=1)
+.control
+set num_threads=1
+tran 0.1n 3n
+echo "EVENT 1 behind the first run"
+edisplay
+reset
+echo "EVENT 2 behind a reset"
+edisplay
+esave din
+tran 0.1n 3n
+echo "EVENT 3 behind esave din and a second run"
+edisplay
+alterparam pl=30
+reset
+echo "EVENT 4 behind a reset that failed"
+edisplay
+quit 0
+.endc
+.end

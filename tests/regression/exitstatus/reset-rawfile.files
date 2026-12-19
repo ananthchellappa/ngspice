@@ -1,0 +1,21 @@
+# The driver deletes each path before the run: its own capture of the
+# standard output, and the file that the run writes.
+#
+# The control section came to its end, with the sweep before the reset and
+# the one behind it.
+grep reset-rawfile.stdout ^CONTROL rows of the sweep before the reset: 3 behind it: 3$
+
+# The file of the run behind the control section: the sweep of the card,
+# the sweep value, two voltages and the current of the source, 3 points.
+# The number of points is written over eight blanks, so blanks follow it.
+present reset-rawfile.raw
+grep reset-rawfile.raw ^Plotname: DC transfer characteristic$
+grep reset-rawfile.raw ^No\. Variables: 4$
+grep reset-rawfile.raw ^No\. Points: 3  *$
+
+# A value has a line of its own, behind a tab. 0.5 V at the output with 1 V
+# at the source, and the current of the source at 1 V and at 2 V. No other
+# value of the file has one of these lines.
+grep reset-rawfile.raw ^[[:space:]]5\.000000000000000e-01$
+grep reset-rawfile.raw ^[[:space:]]-5\.000000000000000e-04$
+grep reset-rawfile.raw ^[[:space:]]-1\.000000000000000e-03$

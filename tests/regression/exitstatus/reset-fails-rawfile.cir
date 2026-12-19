@@ -1,0 +1,46 @@
+* a batch run into a rawfile whose control section has a 'reset' that fails: the file has the run of the circuit that stays
+*
+* A 'reset' that fails leaves the circuit that was loaded: here no model
+* bin covers the length that 'alterparam' has written, as in
+* tests/regression/opserver/reset-keeps-circuit.cir. The circuit that
+* could not be built was made beside the loaded one and given back, and
+* the XSPICE layer, which had been given the new circuit, was left with
+* none: the run of the cards behind the control section ended there with
+* a segmentation fault and no file (doc/codex/issues/0133). The layer is
+* now as it was before the reset, with the circuit that stays.
+*
+* The divider of reset-rawfile.cir beside a transistor with two model
+* bins. The cards save the output and the length of the transistor.
+*
+* Asserted: status 0; the lines of the reset that failed on the standard
+* error and nothing else (reset-fails-rawfile.err); and the file has the
+* sweep of the card, 3 points, with 0.5 V at the output and the length
+* 0.5 um of the circuit that stays, not the 30 um of the stored deck
+* (reset-fails-rawfile.files).
+.option scale=1u
+.param pl=0.5 pw=1
+.subckt dut d g s b
+.param l=1 w=1
+mn d g s b card l={l} w={w}
+.model card.2 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+.model card.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+.ends dut
+vd d 0 0.9
+vg g 0 0.9
+x1 d g 0 0 dut l={pl} w={pw}
+v1 in 0 dc 2
+r1 in out 1k
+r2 out 0 1k
+.save v(out) @m.x1.mn[l]
+.dc v1 0 2 1
+.control
+set num_threads=1
+set filetype = ascii
+let const.n1 = -1
+dc v1 0 2 1
+let const.n1 = length(dc1.v(out))
+alterparam pl=30
+reset
+echo "CONTROL rows of the sweep before the reset that failed: $&const.n1"
+.endc
+.end

@@ -1,0 +1,104 @@
+* a circuit with code models in a server: behind a deck that is refused and behind a reset that fails the XSPICE layer is as it was, with the circuit that stays, its option autopartial and the kind of its stopped run
+set num_threads=1
+* tests/bin/spinit, which this suite uses, loads no code models, so the two that are needed are loaded here from the build tree: the run has the build directory tests/regression/pipeserver as working directory, and the .cm files sit three levels up
+codemodel ../../../src/xspice/icm/analog/analog.cm
+codemodel ../../../src/xspice/icm/digital/digital.cm
+circbyline * srv code models and a transistor with two bins
+circbyline .option scale=1u
+circbyline .options autopartial noinit
+circbyline .param pl=0.5 pw=1
+circbyline .subckt dut d g s b
+circbyline .param l=1 w=1
+circbyline mn d g s b card l={l} w={w}
+circbyline .model card.2 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+circbyline .model card.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+circbyline .ends dut
+circbyline vd d 0 0.9
+circbyline vg g 0 0.9
+circbyline x1 d g 0 0 dut l={pl} w={pw}
+circbyline vb b 0 pulse(0 1 1n 1n 1n 3n 10n)
+circbyline rb b c 1k
+circbyline rf s c 3k
+circbyline vhi hi 0 10
+circbyline a5 [c 0 hi 0] s 0 mip
+circbyline .model mip multi_input_pwl(x=[0 1 2] y=[0 2 3])
+circbyline a1 [s] [din] adc
+circbyline a2 din dout inv
+circbyline a3 [dout] [out] dac
+circbyline r2 out 0 1k
+circbyline .model adc adc_bridge(in_low=0.5 in_high=1.5 rise_delay=0.1n fall_delay=0.1n)
+circbyline .model inv d_inverter(rise_delay=0.1n fall_delay=0.1n)
+circbyline .model dac dac_bridge(out_low=0 out_high=1 t_rise=0.2n t_fall=0.2n)
+circbyline .end
+let const.n = -1
+let const.pk = -1
+let const.d = 1
+let const.t = -1
+* --- 0. the first run
+tran 0.05n 10n
+endreply FIRST
+let const.n = length(tran1.time)
+let const.pk = vecmax(tran1.v(s))
+echo srvchk 0 the first run: sim_status $sim_status rows $&const.n peak $&const.pk
+edisplay
+endreply NODES0
+* --- 1. a second deck, with other event nodes and a transistor of a length that no model bin covers, is refused
+circbyline * srv other event nodes and a transistor without a bin
+circbyline .option scale=1u
+circbyline .subckt dut d g s b
+circbyline .param l=1 w=1
+circbyline mn d g s b card l={l} w={w}
+circbyline .model card.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+circbyline .ends dut
+circbyline vd d 0 0.9
+circbyline vg g 0 0.9
+circbyline x1 d g 0 0 dut l=30 w=1
+circbyline vb b 0 pulse(0 1 1n 1n 1n 3n 10n)
+circbyline rb b 0 1k
+circbyline a1 [b] [ein] adc
+circbyline a2 ein eout inv
+circbyline .model adc adc_bridge(in_low=0.3 in_high=0.7)
+circbyline .model inv d_inverter(rise_delay=0.1n fall_delay=0.1n)
+circbyline .end
+endreply BADDECK
+edisplay
+endreply NODES1
+tran 0.05n 10n
+endreply TRAN1
+let const.n = -1
+let const.n = length(tran2.time)
+let const.d = 1
+let const.d = vecmax(abs(tran2.time - tran1.time)) + vecmax(abs(tran2.v(s) - tran1.v(s))) + vecmax(abs(tran2.v(out) - tran1.v(out)))
+echo srvchk 1 the run behind a deck that was refused: sim_status $sim_status rows $&const.n off the first run by $&const.d
+* --- 2. a run that is stopped behind 60 rows, and resumed
+stop after 60
+tran 0.05n 10n
+endreply STOPPED2
+let const.t = tran3.time[59]
+echo srvchk 2 stopped at $&const.t
+edisplay
+resume
+endreply RESUMED2
+let const.n = -1
+let const.n = length(tran3.time)
+let const.pk = -1
+let const.pk = vecmax(tran3.v(s))
+echo srvchk 2 the run that was stopped and resumed: sim_status $sim_status rows $&const.n peak $&const.pk
+* --- 3. the run is stopped again; a reset that fails; the nodes; resume
+tran 0.05n 10n
+endreply STOPPED3
+alterparam pl=30
+reset
+endreply BADRESET
+edisplay
+endreply NODES3
+resume
+endreply RESUMED3
+let const.n = -1
+let const.n = length(tran4.time)
+let const.d = 1
+let const.d = vecmax(abs(tran4.time - tran3.time)) + vecmax(abs(tran4.v(s) - tran3.v(s))) + vecmax(abs(tran4.v(out) - tran3.v(out)))
+echo srvchk 3 the run behind a reset that failed and resume: sim_status $sim_status rows $&const.n off the run of 2 by $&const.d
+edisplay
+endreply NODES3B
+quit

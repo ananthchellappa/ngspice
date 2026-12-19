@@ -1,0 +1,18 @@
+* a batch run into a rawfile whose control section has no 'reset': the control of reset-rawfile.cir
+*
+* The deck of reset-rawfile.cir without the 'reset' and the sweep behind
+* it. It passed before the change of doc/codex/issues/0133 as it does
+* now: status 0, and the file with the same plot and the same values.
+v1 in 0 dc 2
+r1 in out 1k
+r2 out 0 1k
+.dc v1 0 2 1
+.control
+set num_threads=1
+set filetype = ascii
+let const.n1 = -1
+dc v1 0 2 1
+let const.n1 = length(dc1.v(out))
+echo "CONTROL rows of the sweep: $&const.n1"
+.endc
+.end

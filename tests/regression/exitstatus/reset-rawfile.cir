@@ -1,0 +1,39 @@
+* a batch run into a rawfile whose control section has a 'reset': the run ends with status 0 and writes the file
+*
+* 'ngspice -b -r <file> <deck>' runs the control section of the deck and
+* then the analyses of its cards, into the file; a schematic editor
+* starts a simulation so. Before that run the event data of the XSPICE
+* layer is switched off for the circuit that the layer names. 'reset'
+* builds the circuit again beside the one that is loaded and gives the
+* old one back, and the layer was left with no circuit at all: the run
+* ended there with a segmentation fault and no file, whatever the deck
+* (doc/codex/issues/0133). The layer now names the circuit that 'reset'
+* has built.
+*
+* The circuit is a divider of two equal resistors, so every value of the
+* file is known: a sweep of v1 over 0, 1 and 2 V gives 0, 0.5 and 1 V at
+* the output and 0, -0.5 and -1 mA through the source.
+*
+* Asserted: status 0; nothing on the standard error (reset-rawfile.err);
+* the sweep of the control section has 3 rows before the reset and behind
+* it; and the file has the plot of the sweep of the card, 3 points of 4
+* variables, with 0.5 V at the output and -0.5 mA and -1 mA through the
+* source (reset-rawfile.files). reset-rawfile-plain.cir is the control:
+* the same deck without the reset, which passed before as it does now.
+v1 in 0 dc 2
+r1 in out 1k
+r2 out 0 1k
+.dc v1 0 2 1
+.control
+set num_threads=1
+set filetype = ascii
+let const.n1 = -1
+let const.n2 = -1
+dc v1 0 2 1
+let const.n1 = length(dc1.v(out))
+reset
+dc v1 0 2 1
+let const.n2 = length(dc2.v(out))
+echo "CONTROL rows of the sweep before the reset: $&const.n1 behind it: $&const.n2"
+.endc
+.end

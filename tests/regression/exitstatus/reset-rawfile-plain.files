@@ -1,0 +1,10 @@
+# The driver deletes each path before the run. The lines are those of
+# reset-rawfile.files.
+grep reset-rawfile-plain.stdout ^CONTROL rows of the sweep: 3$
+present reset-rawfile-plain.raw
+grep reset-rawfile-plain.raw ^Plotname: DC transfer characteristic$
+grep reset-rawfile-plain.raw ^No\. Variables: 4$
+grep reset-rawfile-plain.raw ^No\. Points: 3  *$
+grep reset-rawfile-plain.raw ^[[:space:]]5\.000000000000000e-01$
+grep reset-rawfile-plain.raw ^[[:space:]]-5\.000000000000000e-04$
+grep reset-rawfile-plain.raw ^[[:space:]]-1\.000000000000000e-03$

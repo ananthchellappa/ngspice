@@ -1,0 +1,24 @@
+* a batch run into a rawfile whose control section removes the circuit: the run ends with its message and status 1
+*
+* 'remcirc' as the last command leaves no circuit, and the XSPICE layer
+* names none. The run of the cards behind the control section switches
+* the event data of the layer's circuit off first, and did so without
+* looking whether there is one: a segmentation fault where the run has to
+* say that no circuit is loaded (doc/codex/issues/0133).
+*
+* Asserted: status 1, the one line on the standard error
+* (remcirc-rawfile.err), the line of the control section, and no file.
+v1 in 0 dc 2
+r1 in out 1k
+r2 out 0 1k
+.dc v1 0 2 1
+.control
+set num_threads=1
+set filetype = ascii
+let const.n1 = -1
+dc v1 0 2 1
+let const.n1 = length(dc1.v(out))
+remcirc
+echo "CONTROL rows of the sweep before the circuit was removed: $&const.n1"
+.endc
+.end

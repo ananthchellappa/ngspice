@@ -1,0 +1,54 @@
+Reducing trtol to 1 for xspice 'A' devices
+FIRST status=ok errors=0
+srvchk 0 the first run: sim_status 0 rows 232 peak 2.33333
+
+List of event nodes in plot tran1
+    node name           : type , number of events
+
+    din                 : d    ,     5
+    dout                : d    ,     5
+NODES0 status=ok errors=0
+BADDECK status=fail errors=1
+
+List of event nodes in plot tran1
+    node name           : type , number of events
+
+    din                 : d    ,     5
+    dout                : d    ,     5
+NODES1 status=ok errors=0
+Reducing trtol to 1 for xspice 'A' devices
+TRAN1 status=ok errors=0
+srvchk 1 the run behind a deck that was refused: sim_status 0 rows 232 off the first run by 0
+Reducing trtol to 1 for xspice 'A' devices
+STOPPED2 status=fail errors=1
+srvchk 2 stopped at 2.075E-09
+
+List of event nodes in plot tran3
+    node name           : type , number of events
+
+    din                 : d    ,     3
+    dout                : d    ,     3
+Reducing trtol to 1 for xspice 'A' devices
+RESUMED2 status=ok errors=0
+srvchk 2 the run that was stopped and resumed: sim_status 0 rows 232 peak 2.33333
+Reducing trtol to 1 for xspice 'A' devices
+STOPPED3 status=fail errors=1
+BADRESET status=fail errors=1
+
+List of event nodes in plot tran4
+    node name           : type , number of events
+
+    din                 : d    ,     3
+    dout                : d    ,     3
+NODES3 status=ok errors=0
+Reducing trtol to 1 for xspice 'A' devices
+RESUMED3 status=ok errors=0
+srvchk 3 the run behind a reset that failed and resume: sim_status 0 rows 232 off the run of 2 by 0
+
+List of event nodes in plot tran4
+    node name           : type , number of events
+
+    din                 : d    ,     5
+    dout                : d    ,     5
+NODES3B status=ok errors=0
+ngspice done

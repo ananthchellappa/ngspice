@@ -1,0 +1,32 @@
+Reducing trtol to 1 for xspice 'A' devices
+EVENT 1 behind the first run
+
+List of event nodes in plot tran1
+    node name           : type , number of events
+
+    din                 : d    ,     3
+    dout                : d    ,     3
+Reset re-loads circuit * the event nodes behind a 'reset' are those of the circuit that is loaded
+EVENT 2 behind a reset
+
+List of event nodes
+    node name           : type , number of events
+
+    din                 : d    ,     0
+    dout                : d    ,     0
+Reducing trtol to 1 for xspice 'A' devices
+EVENT 3 behind esave din and a second run
+
+List of event nodes in plot tran2
+    node name           : type , number of events
+
+    din                 : d    ,     3
+    dout                : d    ,     1
+Reset re-loads circuit * the event nodes behind a 'reset' are those of the circuit that is loaded
+EVENT 4 behind a reset that failed
+
+List of event nodes in plot tran2
+    node name           : type , number of events
+
+    din                 : d    ,     3
+    dout                : d    ,     1

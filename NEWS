@@ -766,6 +766,43 @@ Ngspice-47, June ??, 2026
       has the fault for the deck that is sent and removed; its
       reset frees the old circuit first.
       doc/codex/issues/0132-a-reset-that-fails-frees-the-cpl-lines-of-the-circuit-that-stays.md
+    + Behind a reset the XSPICE layer has its circuit. reset builds
+      the new circuit beside the one that is loaded and frees that
+      one after it, and the free of a circuit left the layer, which
+      had been given the new one, without any. "ngspice -b -r
+      file.raw deck" with a reset in the control section of the
+      deck, any deck, ended with status 139 and no rawfile where
+      the run of the cards begins (that is how a schematic editor
+      starts a simulation), and behind a reset edisplay, eprint,
+      eprvcd and esave answered "Error: no circuit loaded.", so
+      that an esave was lost. Behind a reset that fails (a size
+      that no model bin covers), and behind a deck that a pipe
+      server gives back or that loaddeck cannot build, the circuit
+      that stays had lost more: its event nodes for these
+      commands, its option autopartial (the next run of a circuit
+      whose code model leaves its partial derivatives to the option
+      was another run, 0.24 V off in the circuit of the test), and
+      the kind of a run that was stopped, so that resume ended
+      ngspice in the code model, status 139. Now a reset that goes
+      through leaves the layer with the new circuit, as upstream's
+      does: the -r run ends with status 0 and its rawfile, with
+      Sparse and with KLU, and the commands list the event nodes;
+      a reset that fails and a deck that is given back leave the
+      layer as it was when the load began: the commands show the
+      events of the circuit that stays, its next run is off the run
+      before by 0, a stopped run goes on, and valgrind has no
+      report. A -r run whose control section ends with remcirc
+      says that no circuit is loaded and ends with status 1, as
+      upstream ngspice 45.2 does, where it ended with status 139. A
+      deck without a reset prints and writes what it did, byte for
+      byte. Not changed, and in the issue: after remcirc of one of
+      several circuits the layer has none until the next analysis,
+      and setcirc does not tell the layer, so that a stopped run
+      with event-driven code models that is resumed behind the
+      load of another deck ends ngspice, status 139; upstream 45.2
+      has both. It has neither fault of the reset: its reset frees
+      the old circuit first.
+      doc/codex/issues/0133-behind-a-reset-the-xspice-layer-has-no-circuit.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

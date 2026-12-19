@@ -1,0 +1,4 @@
+# The driver deletes each path before the run.
+grep remcirc-rawfile.stdout ^CONTROL rows of the sweep before the circuit was removed: 3$
+# No circuit, no run, no file.
+absent remcirc-rawfile.raw

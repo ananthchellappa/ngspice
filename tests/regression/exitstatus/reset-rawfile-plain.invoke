@@ -1,0 +1,3 @@
+# -r: the analyses of the cards are run behind the control section, into
+# the file, as in reset-rawfile.cir.
+flags -r reset-rawfile-plain.raw

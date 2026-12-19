@@ -1,0 +1,15 @@
+# The driver deletes each path before the run: its own capture of the
+# standard output, and the file that the run writes.
+grep reset-fails-rawfile.stdout ^CONTROL rows of the sweep before the reset that failed: 3$
+
+# The file of the run behind the control section: the sweep of the card,
+# the sweep value and the two saved names, 3 points.
+present reset-fails-rawfile.raw
+grep reset-fails-rawfile.raw ^Plotname: DC transfer characteristic$
+grep reset-fails-rawfile.raw ^No\. Variables: 3$
+grep reset-fails-rawfile.raw ^No\. Points: 3  *$
+
+# 0.5 V at the output with 1 V at the source, and the length of the
+# transistor of the circuit that stays.
+grep reset-fails-rawfile.raw ^[[:space:]]5\.000000000000000e-01$
+grep reset-fails-rawfile.raw ^[[:space:]]5\.000000000000000e-07$

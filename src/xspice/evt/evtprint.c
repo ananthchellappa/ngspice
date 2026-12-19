@@ -965,7 +965,14 @@ static void set_all(CKTcircuit *ckt, Mif_Boolean_t val)
         node_table[i]->save = val;
 }
 
-void EVTdiscard(void) {set_all(g_mif_info.ckt, MIF_FALSE);}
+/* A batch run into a rawfile comes here behind its control section
+ * (main.c), whatever that did: behind a 'remcirc' the layer names no
+ * circuit, and there is nothing to mark. */
+void EVTdiscard(void)
+{
+    if (g_mif_info.ckt)
+        set_all(g_mif_info.ckt, MIF_FALSE);
+}
 
 void
 EVTsave(wordlist *wl)

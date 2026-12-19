@@ -1,0 +1,4 @@
+# -r: the analyses of the cards are run behind the control section, into
+# the file. That run is the subject: without the line the deck ends with
+# "Simulation executed from .control section" and never comes to it.
+flags -r reset-rawfile.raw

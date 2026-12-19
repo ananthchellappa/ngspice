@@ -151,6 +151,30 @@
 ## positive'), and goes through behind one, on what that one left.
 ## doc/codex/issues/0132; the batch run is
 ## tests/regression/opserver/reset-keeps-cpl.cir.
+##
+## serve-reset-fails-event.srv is a circuit with code models, event nodes
+## behind two bridges and an analog model that leaves its partial
+## derivatives to .options autopartial, and what the XSPICE layer keeps
+## for the circuit in use: the circuit itself, which the commands of the
+## event nodes read, that option, and the kind of the analysis that is
+## going on, which a run that goes on behind a stop does not set again.
+## The build of a circuit sets all three anew. A deck that the server
+## refuses and a 'reset' that fails build a circuit beside the loaded one
+## and give it back, and the layer was left with what the build had set:
+## 'edisplay' answered that no circuit is loaded, the next run of the
+## circuit that stayed was made without its option (0.24 V off the run
+## before), and 'resume' of its stopped run called the code models as an
+## operating point does and ended the server (status 139). Now the layer
+## is as it was before the build: the server lists the nodes of the
+## circuit that stays, with the events of its last run or of its stopped
+## run, the run behind a refused deck is the run before, and the run that
+## goes on behind a reset that failed has the rows and the values of one
+## that was stopped and resumed with nothing in between, nothing allowed
+## for rounding. The test loads analog.cm and digital.cm from the build
+## tree, which a build without XSPICE (--disable-xspice) does not have.
+## doc/codex/issues/0133; the batch runs are
+## tests/xspice/digital/reset-event-nodes.cir and, into a rawfile,
+## tests/regression/exitstatus/reset-rawfile.cir.
 
 TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-fatal.srv serve-watch.srv serve-savedeck.srv pipe-noterm.srv \
@@ -160,6 +184,11 @@ TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-reset-cpl-loop.srv serve-reset-cpl-fails.srv \
 	serve-remcirc-cpl-unrun.srv serve-cpl-setup-fails.srv \
 	serve-reset-cpl-fails-stopped.srv serve-deck-cpl-fails.srv
+
+# A circuit with code models: they are loaded from the build tree.
+if XSPICE_WANTED
+TESTS += serve-reset-fails-event.srv
+endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_server.sh $(top_builddir)/src/ngspice
 
@@ -173,6 +202,7 @@ EXTRA_DIST = \
 	serve-reset-cpl-loop.out serve-reset-cpl-fails.out \
 	serve-remcirc-cpl-unrun.out serve-cpl-setup-fails.out \
 	serve-reset-cpl-fails-stopped.out serve-deck-cpl-fails.out \
+	serve-reset-fails-event.srv serve-reset-fails-event.out \
 	pipe-noterm.flags pipe-noterm.lines \
 	serve-accuracy.lines
 

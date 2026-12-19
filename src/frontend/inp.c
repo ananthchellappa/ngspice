@@ -42,6 +42,7 @@ Author: 1985 Wayne A. Christopher
 #ifdef XSPICE
 #include "ngspice/ipctiein.h"
 #include "ngspice/enh.h"
+#include "ngspice/mif.h"
 #endif
 
 #include "numparam/numpaif.h"
@@ -87,7 +88,8 @@ void eval_opt(struct card *deck);
  * A deck that is made into a circuit under the guard either becomes the
  * current circuit or changes nothing: when the deck has an error, what was
  * built of it is taken apart, and the circuit that was the current one is
- * that again, with its models, its saves and its parameters.  Without the
+ * that again, with its models, its saves and its parameters, and with what
+ * the XSPICE layer holds for it.  Without the
  * guard a deck with an error on a card leaves a circuit with no ckt as the
  * current one ('run' then says "circuit not parsed"); that is how 'source'
  * has always behaved outside the pipe server, and it stays.
@@ -104,7 +106,10 @@ void eval_opt(struct card *deck);
 static struct load_guard_t {
     bool active;            /* a guarded load is going on */
     struct circ *prev;      /* the current circuit when it began */
-} load_guard = { FALSE, NULL };
+#ifdef XSPICE
+    Mif_Info_t mif;         /* what the XSPICE layer held when it began */
+#endif
+} load_guard = { .active = FALSE, .prev = NULL };
 
 /* the next deck is loaded under the guard, whatever the mode */
 static bool load_guard_wanted = FALSE;
@@ -496,14 +501,22 @@ inp_source_recent(void) {
 
 /* Remove a circuit that is not the current one; the current circuit stays
  * the current one.  It is 'setcirc' to the victim, 'remcirc', and 'setcirc'
- * back, without their output. */
+ * back, without their output.  The circuit of the XSPICE layer stays too. */
 static void
 inp_remove_circ(struct circ *victim)
 {
     struct circ *keep = ft_curckt;
+#ifdef XSPICE
+    CKTcircuit *named, *gone;
+#endif
 
     if (!victim || victim == keep)
         return;
+
+#ifdef XSPICE
+    named = g_mif_info.ckt;
+    gone = victim->ci_ckt;
+#endif
 
     keep->ci_devices = cp_kwswitch(CT_DEVNAMES, victim->ci_devices);
     keep->ci_nodes = cp_kwswitch(CT_NODENAMES, victim->ci_nodes);
@@ -514,6 +527,14 @@ inp_remove_circ(struct circ *victim)
     nupa_set_dicoslist(victim->ci_dicos);
 
     com_remcirc(NULL);
+
+#ifdef XSPICE
+    /* CKTdestroy() leaves the XSPICE layer without a circuit, whichever
+       circuit it frees.  The layer named another one, which CKTinit() gave
+       it when 'reset' built that beside the victim: it names it again. */
+    if (named != gone)
+        g_mif_info.ckt = named;
+#endif
 
     /* com_remcirc() has left the names of the victim in place */
     cp_kwfree(cp_kwswitch(CT_DEVNAMES, keep->ci_devices));
@@ -798,6 +819,9 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
     if (guarded) {
         load_guard.active = TRUE;
         load_guard.prev = ft_curckt;
+#ifdef XSPICE
+        load_guard.mif = g_mif_info;
+#endif
     }
 
     /* a deck that is read again: the terminal probes of the stb analysis
@@ -1623,7 +1647,8 @@ inp_spsource(FILE *fp, bool comfile, char *filename, bool intfile)
 
 
 /* The global tables that belong to the current circuit, after a guarded
- * load has failed: the parameters of numparam, the models, the saves.
+ * load has failed: the parameters of numparam, the models, the saves, and
+ * what the XSPICE layer holds.
  * prev is the circuit that was the current one when the load began; it may
  * be NULL. */
 static void
@@ -1631,6 +1656,16 @@ load_guard_restore(struct circ *prev)
 {
     /* the parameters of the deck that failed are not those of any circuit */
     nupa_abort();
+
+#ifdef XSPICE
+    /* CKTinit() has given the circuit that could not be built to the XSPICE
+       layer and has set the kind of the analysis and the option autopartial
+       anew, and CKTdestroy() has left the layer without a circuit.  The
+       commands of the event nodes, the next analysis and a run that goes on
+       behind a stop read these for the circuit that stays: the layer is as
+       it was when the load began. */
+    g_mif_info = load_guard.mif;
+#endif
 
     if (prev) {
         modtab = prev->ci_modtab;

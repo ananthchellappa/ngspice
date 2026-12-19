@@ -1,0 +1,3 @@
+# A reset that fails is no analysis: the control section runs to its end,
+# and the sweep of the card is run on the circuit that stays.
+0

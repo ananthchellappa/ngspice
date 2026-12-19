@@ -1,0 +1,4 @@
+Error on line 24 or its substitute:
+  m.x1.mn d g 0 0 x1:card l=    3.000000000000000e+01     w=    1.000000000000000e+00
+could not find a valid modelname
+Error: reset failed, the circuit is as it was before the reset.

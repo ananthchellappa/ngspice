@@ -336,6 +336,27 @@
 ## The answers on a pipe are in tests/regression/pipeserver,
 ## serve-resume-destroyed.srv, and an iplot across such a resume in
 ## tests/regression/pipe, resume-destroyed-iplot.cmd.
+##
+## The four *-rawfile decks named for a reset or a remcirc are a batch run
+## into a rawfile, 'ngspice -b -r <file> <deck>', which is how a schematic
+## editor starts a simulation: behind the control section the analyses of
+## the cards are run into the file, and before that the event data of the
+## circuit that the XSPICE layer names is switched off. 'reset' builds the
+## new circuit beside the loaded one and gives the old one back, which
+## left the layer with no circuit: that run ended with a segmentation
+## fault and no file, with any deck (doc/codex/issues/0133).
+## reset-rawfile.cir has a 'reset' that goes through, and
+## reset-fails-rawfile.cir one that fails, where the circuit that stays is
+## run: status 0, the lines of the control section, and the plot and the
+## values of the file. remcirc-rawfile.cir removes the circuit, so the
+## layer rightly names none: the run says that no circuit is loaded and
+## ends with status 1, where it ended with the same fault.
+## reset-rawfile-plain.cir is the control, the deck without the reset,
+## which passed before as it does now. Their .invoke is load-bearing: no
+## -r, no run behind the control section. What the commands of the event
+## nodes answer behind a reset is in tests/xspice/digital,
+## reset-event-nodes.cir, and a server in tests/regression/pipeserver,
+## serve-reset-fails-event.srv.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -371,7 +392,9 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	stop-ended-op.cir stop-ended-loop.cir step-left-quit.cir \
 	resume-destroyed.cir resume-destroyed-interp.cir \
 	resume-destroyed-infotimes.cir resume-destroyed-rawfile.cir \
-	resume-changed.cir resume-destroyed-ac.cir
+	resume-changed.cir resume-destroyed-ac.cir \
+	reset-rawfile.cir reset-rawfile-plain.cir \
+	reset-fails-rawfile.cir remcirc-rawfile.cir
 
 # A numerical device, which a build has with --enable-cider.
 if CIDER_WANTED
@@ -570,7 +593,22 @@ EXTRA_DIST = \
 	resume-changed.files \
 	resume-destroyed-ac.status \
 	resume-destroyed-ac.err \
-	resume-destroyed-ac.files
+	resume-destroyed-ac.files \
+	reset-rawfile.status \
+	reset-rawfile.invoke \
+	reset-rawfile.err \
+	reset-rawfile.files \
+	reset-rawfile-plain.status \
+	reset-rawfile-plain.invoke \
+	reset-rawfile-plain.files \
+	reset-fails-rawfile.status \
+	reset-fails-rawfile.invoke \
+	reset-fails-rawfile.err \
+	reset-fails-rawfile.files \
+	remcirc-rawfile.status \
+	remcirc-rawfile.invoke \
+	remcirc-rawfile.err \
+	remcirc-rawfile.files
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -592,7 +630,10 @@ EXTRA_DIST = \
 # that its loop gives it, or under the one it is written with if the run
 # ends between the two.  resume-destroyed-rawfile.cir leaves the file that
 # its run writes, and resume-destroyed.cir the one that it writes the plot
-# of a stopped run into, to load it.
+# of a stopped run into, to load it.  reset-rawfile.cir,
+# reset-rawfile-plain.cir and reset-fails-rawfile.cir each leave the file
+# that their 'flags -r' line causes; remcirc-rawfile.cir leaves none, and
+# its name is here for a run that goes wrong.
 #
 # 'core' and 'core.*' are here for five of the six op-empty-* decks -- every
 # one but op-empty-raw.cir, whose whole subject is that its route never
@@ -766,6 +807,15 @@ CLEANFILES = \
 	resume-changed.stderr.filtered resume-changed.stderr.expected \
 	resume-destroyed-ac.stdout resume-destroyed-ac.stderr \
 	resume-destroyed-ac.stderr.filtered resume-destroyed-ac.stderr.expected \
+	reset-rawfile.stdout reset-rawfile.stderr \
+	reset-rawfile.stderr.filtered reset-rawfile.stderr.expected \
+	reset-rawfile-plain.stdout reset-rawfile-plain.stderr \
+	reset-fails-rawfile.stdout reset-fails-rawfile.stderr \
+	reset-fails-rawfile.stderr.filtered reset-fails-rawfile.stderr.expected \
+	remcirc-rawfile.stdout remcirc-rawfile.stderr \
+	remcirc-rawfile.stderr.filtered remcirc-rawfile.stderr.expected \
+	reset-rawfile.raw reset-rawfile-plain.raw \
+	reset-fails-rawfile.raw remcirc-rawfile.raw \
 	resume-destroyed-rawfile.raw resume-destroyed.raw \
 	mtai_if.cir mtai_bad.cir \
 	op-empty-raw.raw \
