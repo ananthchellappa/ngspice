@@ -203,7 +203,8 @@ get_double_value(
 
 /* Entry point for .meas evaluation.
    Called in fcn dosim() from runcoms.c:335, after simulation is finished
-   with chk_only set to FALSE.
+   with chk_only set to FALSE, and so in fcn resume_measure() from
+   runcoms2.c, behind a resume that has brought the simulation to its end.
    Called from fcn check_autostop(),
    with chk_only set to TRUE (no printouts, no params set).
    This function returns TRUE if all measurements are ready and complete;
@@ -476,6 +477,15 @@ do_measure(
         }
 
         if (!chk_only) {
+            /* nupa_eval() writes the number of each expression into the
+               line, over the marker that stands there for it, and a line
+               without its markers cannot be evaluated again. The .measure
+               lines are evaluated more than once: at the end of every run
+               of the circuit, of a run that is stopped, and behind the
+               'resume' that brings such a run to its end. So the line is
+               put back as it was, below. */
+            char *marked = copy(meas_card->line);
+
             ok = nupa_eval(meas_card);
 
             if (ok) {
@@ -500,6 +510,19 @@ do_measure(
                     if (measout)
                         fprintf(measout, "   failed\n");
                 }
+            }
+
+            /* The markers again. A number is as long as its marker and
+               is written in its place: the line is where it was, which
+               numparam still points at, and gets its text back. Only
+               where a longer text was put in has numparam made a new
+               line, which is given up for the copy. */
+            if (strlen(meas_card->line) == strlen(marked)) {
+                strcpy(meas_card->line, marked);
+                txfree(marked);
+            } else {
+                txfree(meas_card->line);
+                meas_card->line = marked;
             }
         }
         txfree(an_type);

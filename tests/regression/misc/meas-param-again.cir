@@ -1,0 +1,50 @@
+regression test meas-param-again.cir, a .measure line with param= has a value each time the .measure lines are evaluated
+
+* The result of a .measure line is a parameter of the deck, which a later
+* .measure line of the kind param reads: vtwo is twice vmax. The .measure
+* lines are evaluated at the end of every run, of a run that is stopped,
+* and behind the 'resume' that brings such a run to its end. Each time the
+* param line is an expression of the results that the other lines have
+* then, so vtwo is twice the vmax that stands in the line above it:
+*   first    'run': the measures of the full run
+*   second   'run' once more: the same two lines
+*   parts    stopped after 65 rows: vmax of these rows and twice that;
+*            'resume' to the end: the two lines of the full run
+* doc/codex/issues/0134-a-resume-that-reaches-the-end-prints-no-measure.md
+*
+* The reference has the lines of the measures as they are printed, without
+* their heading, which the filter of the driver drops, between the lines
+* that this deck prints. No line that is printed has one of the words
+* that the filter of the driver drops.
+
+.options noinit
+
+v1 in 0 pulse(0 1 1n 1n 1n 5n 20n)
+r1 in out 1k
+c1 out 0 1p
+
+.tran 0.1n 20n
+.meas tran vmax max v(out)
+.meas tran vtwo param='2*vmax'
+
+.control
+set num_threads=1
+
+echo "first: run"
+run
+echo "first: end"
+
+echo "second: run"
+run
+echo "second: end"
+
+stop after 65
+echo "parts: run"
+run
+echo "parts: stopped, resume"
+resume
+echo "parts: end"
+
+quit
+.endc
+.end

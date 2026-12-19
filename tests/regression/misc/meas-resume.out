@@ -1,0 +1,52 @@
+full: run
+vmax                =  9.95756e-01 at=  7.00000e-09
+tfall               =   8.23303e-09
+vavg                =  3.00000e-01 from=  0.00000e+00 to=  2.00000e-08
+full: end
+one stop: run
+vmax                =  9.72970e-01 at=  5.15000e-09
+vavg                =  5.19831e-01 from=  0.00000e+00 to=  5.15000e-09
+one stop: stopped, resume
+vmax                =  9.95756e-01 at=  7.00000e-09
+tfall               =   8.23303e-09
+vavg                =  3.00000e-01 from=  0.00000e+00 to=  2.00000e-08
+one stop: end
+INFO: one stop: the run in parts has the rows of the full run, bit for bit
+two stops: run
+vmax                =  9.72970e-01 at=  5.15000e-09
+vavg                =  5.19831e-01 from=  0.00000e+00 to=  5.15000e-09
+two stops: stopped, resume
+two stops: stopped again, resume
+vmax                =  9.95756e-01 at=  7.00000e-09
+tfall               =   8.23303e-09
+vavg                =  3.00000e-01 from=  0.00000e+00 to=  2.00000e-08
+two stops: end
+INFO: two stops: the run in parts has the rows of the full run, bit for bit
+plot: run
+vmax                =  9.72970e-01 at=  5.15000e-09
+vavg                =  5.19831e-01 from=  0.00000e+00 to=  5.15000e-09
+plot: stopped, another plot in use, resume
+plot: stopped again, resume
+vmax                =  9.95756e-01 at=  7.00000e-09
+tfall               =   8.23303e-09
+vavg                =  3.00000e-01 from=  0.00000e+00 to=  2.00000e-08
+plot: end, plot in use const
+INFO: plot: the run in parts has the rows of the full run, bit for bit
+step: run
+vmax                =  9.72970e-01 at=  5.15000e-09
+vavg                =  5.19831e-01 from=  0.00000e+00 to=  5.15000e-09
+step: stopped, step
+vmax                =  9.95756e-01 at=  7.00000e-09
+tfall               =   8.23303e-09
+vavg                =  3.00000e-01 from=  0.00000e+00 to=  2.00000e-08
+step: end
+INFO: step: the run in parts has the rows of the full run, bit for bit
+tran: tran line
+vmax                =  9.72970e-01 at=  5.15000e-09
+vavg                =  5.19831e-01 from=  0.00000e+00 to=  5.15000e-09
+tran: stopped, resume
+vmax                =  9.95756e-01 at=  7.00000e-09
+tfall               =   8.23303e-09
+vavg                =  3.00000e-01 from=  0.00000e+00 to=  2.00000e-08
+tran: end
+INFO: tran: the run in parts has the rows of the full run, bit for bit

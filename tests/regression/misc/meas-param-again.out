@@ -1,0 +1,15 @@
+first: run
+vmax                =  9.95756e-01 at=  7.00000e-09
+vtwo                =  1.99151e+00
+first: end
+second: run
+vmax                =  9.95756e-01 at=  7.00000e-09
+vtwo                =  1.99151e+00
+second: end
+parts: run
+vmax                =  9.72970e-01 at=  5.15000e-09
+vtwo                =  1.94594e+00
+parts: stopped, resume
+vmax                =  9.95756e-01 at=  7.00000e-09
+vtwo                =  1.99151e+00
+parts: end

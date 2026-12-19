@@ -132,6 +132,12 @@ static bool endfromoutside = FALSE;
 
 static bool savenone = FALSE;
 
+/* The plot of the analysis that the circuit has as its last one
+   (ci_last_an): the number (pl_serial) of the plot that the analysis which
+   has begun or gone on last writes its rows into, and 0 where it writes
+   them into a file. See OUTmeasPlot(). */
+static unsigned long long lastanserial = 0;
+
 
 /* A row of this run asks the simulator to stop: it has met a stop or has
    used up the count of a 'step', or its write has failed. The request is
@@ -275,6 +281,15 @@ beginPlot(JOB *analysisPtr, CKTcircuit *circuitPtr, char *cktName, char *analNam
                         run->runPlot->pl_typename, run->pointCount + 1);
             }
         }
+
+        /* The analysis that goes on is the last one of the circuit again,
+           as it was when it began. The run has gone through its analyses
+           once more before it came here, and each one that had reached
+           its end was done again and named itself the last. The .measure
+           lines are for the last analysis, see OUTmeasPlot(). */
+        an_name = spice_analysis_get_name(((JOB *) run->analysis)->JOBtype);
+        if (!eq(an_name, "STB"))
+            ft_curckt->ci_last_an = an_name;
 
     } else {
         /*end saj*/
@@ -623,6 +638,10 @@ beginPlot(JOB *analysisPtr, CKTcircuit *circuitPtr, char *cktName, char *analNam
 #endif
         }
     }
+
+    /* where the analysis that is the last one of the circuit has its rows */
+    if (!eq(an_name, "STB"))
+        lastanserial = run->writeOut ? 0 : run->plotSerial;
 
     /* define storage for old and new data, to allow interpolation. It is
        that of the run, and freeRun() frees it with the run. A run that is
@@ -1516,6 +1535,29 @@ run_plot_listed(const runDesc *run)
     for (pl = plot_list; pl; pl = pl->pl_next)
         if (pl == run->runPlot)
             return pl->pl_serial == run->plotSerial ? pl : NULL;
+
+    return NULL;
+}
+
+
+/* The plot on which the .measure lines of the circuit are evaluated behind
+   a run that 'resume' has brought to its end (com_resume(), runcoms2.c):
+   the plot of the analysis that is the last one of the circuit, the one
+   that ci_last_an names, if it is in the list of plots. NULL if that
+   analysis has written its rows into a file. The plot is told by its
+   number: the run that has made it is over when this is asked. It need not
+   be the plot in use. Commands have been run while the run was stopped,
+   and an analysis of the run that was done again when the run went on has
+   a new plot, which is in use then. */
+struct plot *
+OUTmeasPlot(void)
+{
+    struct plot *pl;
+
+    if (lastanserial)
+        for (pl = plot_list; pl; pl = pl->pl_next)
+            if (pl->pl_serial == lastanserial)
+                return pl;
 
     return NULL;
 }

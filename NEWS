@@ -803,6 +803,45 @@ Ngspice-47, June ??, 2026
       has both. It has neither fault of the reset: its reset frees
       the old circuit first.
       doc/codex/issues/0133-behind-a-reset-the-xspice-layer-has-no-circuit.md
+    + resume prints the .measure lines where it brings a run to its
+      end. A deck that was run in parts (stop after 65, run, resume)
+      printed its measures once, behind the run that was stopped,
+      for the rows it had then, and never those of the run: the
+      resume that reached the end evaluated none, and the parameters
+      that the measures make kept the values of the part (listing
+      param). Now that resume, and a step that reaches the end,
+      evaluates and prints the lines as run does at the end of a
+      run that is not stopped: the same lines, once, and with stops
+      that ask for no time point of their own (stop after) the
+      values of the full run to the last digit. A resume that is
+      stopped again prints none, and a run that is stopped prints
+      the measures of its rows as before. The lines are those of
+      the analysis that comes last in the run, evaluated on its
+      plot, whichever plot is in use, and the plot in use stays:
+      setplot during the stop does not change them, and in a deck
+      with an .ac or .op card in front of the .tran card, where
+      resume does the earlier analysis once more in a new plot, the
+      transient is measured. A .measure line with param= has a
+      value every time the lines are evaluated, as long as no
+      other deck has been loaded behind its own: it had one the
+      first time only, which in a run in parts is at the stop, and
+      "failed" with "insertnumber: fails." every time after it, in
+      the second run of a deck too. A deck without .measure lines
+      prints what it printed, byte for byte, in a batch run, on
+      the input of ngspice -p and in a pipe server. Not changed,
+      and in the issue: a run whose rows go into a file has no
+      measures behind resume; stop when time > 10n stays met, so
+      the resume behind it is stopped again one row later until the
+      stop is deleted; a transient that goes on does not look at
+      autostop; a param line fails as before once a deck with
+      fewer expressions in braces or quotes has been loaded behind
+      its own; the resume ends ngspice, status 139, in a deck with
+      a .dc card in front of the .tran card, in a deck whose .ac
+      card was stopped while the .tran card behind it reached its
+      end, and in a circuit with event-driven code models that has
+      an .op or .ac card in front of the .tran card. Upstream
+      ngspice 45.2 has the two faults that are cured.
+      doc/codex/issues/0134-a-resume-that-reaches-the-end-prints-no-measure.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

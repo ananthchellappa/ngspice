@@ -166,6 +166,14 @@ The numbers of section 5 did not go up for it: nothing that `endreply`
 counts means something else. A program cannot ask an executable for
 this change.
 
+A `resume` or `step` that brings the run of a deck with `.measure` lines
+to its end prints those lines (issue `0134`), as the command that began
+the run does at the end of a run that is not stopped: the block stands
+on the standard output behind `No. of Data Rows` and in front of the
+line of `endreply`, which does not count a measure that fails. A deck
+without `.measure` lines prints what it printed, and no number of
+section 5 went up.
+
 ## 3. A load that fails changes nothing
 
 `inp_spsource()` builds a circuit from a deck. Under the guard

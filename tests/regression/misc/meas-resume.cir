@@ -1,0 +1,132 @@
+regression test meas-resume.cir, the .measure lines behind a resume that brings a run to its end
+
+* A deck with .measure lines is run in parts: a 'stop' stops the run and
+* 'resume' goes on with it. The run that is stopped prints the measures of
+* the rows that it has. The 'resume' that brings the run to its end prints
+* the measures as a run that was not stopped prints them at its end: the
+* same lines, once, with the values of the full run. A 'resume' that is
+* stopped again prints none.
+* doc/codex/issues/0134-a-resume-that-reaches-the-end-prints-no-measure.md
+*
+* The stops are 'stop after <rows>'. Such a stop asks the run for no time
+* point of its own, so the run in parts has the rows of the full run, bit
+* for bit, and its measures are those of the full run to the last digit.
+* The deck checks that itself in every part.
+*
+* The parts, each a new run:
+*   full       'run', not stopped: the three measures of the full run
+*   one stop   stopped after 65 rows: the measures of these rows (the
+*              output has not fallen yet, so tfall has no line); 'resume'
+*              to the end: the measures of the full run
+*   two stops  stopped after 65 and after 130 rows: the measures of 65
+*              rows; the 'resume' that is stopped again: none; the
+*              'resume' to the end: the measures of the full run
+*   plot       as 'two stops', and another plot is made the plot in use
+*              while the run is stopped: the measures are those of the
+*              run, and the plot in use stays what it was made
+*   step       stopped after 65 rows; 'step' with more rows than the run
+*              has left brings it to its end: the measures of the full run
+*   tran       a 'tran' line in place of 'run', stopped after 65 rows and
+*              resumed: as 'one stop'
+*
+* The reference has the lines of the measures as they are printed, without
+* their heading, which the filter of the driver drops, between the lines
+* that this deck prints. A check of the rows that fails prints a line
+* ERROR in place of its line INFO. No line that is printed has one of the
+* words that the filter of the driver drops.
+
+.options noinit
+
+v1 in 0 pulse(0 1 1n 1n 1n 5n 20n)
+r1 in out 1k
+c1 out 0 1p
+
+.tran 0.1n 20n
+.meas tran vmax max v(out)
+.meas tran tfall when v(out)=0.5 fall=1
+.meas tran vavg avg v(out) from=0 to=20n
+
+.control
+set num_threads=1
+
+echo "full: run"
+run
+echo "full: end"
+
+stop after 65
+echo "one stop: run"
+run
+echo "one stop: stopped, resume"
+resume
+echo "one stop: end"
+let const.d = 1
+let const.d = vecmax(abs(tran2.v(out) - tran1.v(out))) + vecmax(abs(tran2.time - tran1.time))
+if const.d eq 0
+  echo "INFO: one stop: the run in parts has the rows of the full run, bit for bit"
+else
+  echo "ERROR: one stop: the run in parts has other rows than the full run"
+end
+
+stop after 130
+echo "two stops: run"
+run
+echo "two stops: stopped, resume"
+resume
+echo "two stops: stopped again, resume"
+resume
+echo "two stops: end"
+let const.d = 1
+let const.d = vecmax(abs(tran3.v(out) - tran1.v(out))) + vecmax(abs(tran3.time - tran1.time))
+if const.d eq 0
+  echo "INFO: two stops: the run in parts has the rows of the full run, bit for bit"
+else
+  echo "ERROR: two stops: the run in parts has other rows than the full run"
+end
+
+echo "plot: run"
+run
+setplot const
+echo "plot: stopped, another plot in use, resume"
+resume
+echo "plot: stopped again, resume"
+resume
+echo "plot: end, plot in use $curplot"
+let const.d = 1
+let const.d = vecmax(abs(tran4.v(out) - tran1.v(out))) + vecmax(abs(tran4.time - tran1.time))
+if const.d eq 0
+  echo "INFO: plot: the run in parts has the rows of the full run, bit for bit"
+else
+  echo "ERROR: plot: the run in parts has other rows than the full run"
+end
+
+delete all
+stop after 65
+echo "step: run"
+run
+echo "step: stopped, step"
+step 1000
+echo "step: end"
+let const.d = 1
+let const.d = vecmax(abs(tran5.v(out) - tran1.v(out))) + vecmax(abs(tran5.time - tran1.time))
+if const.d eq 0
+  echo "INFO: step: the run in parts has the rows of the full run, bit for bit"
+else
+  echo "ERROR: step: the run in parts has other rows than the full run"
+end
+
+echo "tran: tran line"
+tran 0.1n 20n
+echo "tran: stopped, resume"
+resume
+echo "tran: end"
+let const.d = 1
+let const.d = vecmax(abs(tran6.v(out) - tran1.v(out))) + vecmax(abs(tran6.time - tran1.time))
+if const.d eq 0
+  echo "INFO: tran: the run in parts has the rows of the full run, bit for bit"
+else
+  echo "ERROR: tran: the run in parts has other rows than the full run"
+end
+
+quit
+.endc
+.end

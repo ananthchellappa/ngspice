@@ -74,6 +74,44 @@ extern void exec_controls(wordlist *newcontrols);
 bool resumption = FALSE;
 
 
+/* The .measure lines of the circuit behind a 'resume' that has brought
+ * the run to its end: they are evaluated and printed as they are at the
+ * end of a run that was not stopped (dosim(), runcoms.c), the lines of
+ * the analysis that came last, on all the rows of its plot. The part
+ * that was stopped has printed them for the rows it had, and a part that
+ * is stopped again prints none.
+ *
+ * They are evaluated on the plot of that analysis, which the output
+ * writer knows (OUTmeasPlot(), outitf.c). At the end of a run that was
+ * not stopped it is the plot in use. Here it need not be: a command may
+ * have made another plot the one in use while the run was stopped, and an
+ * analysis that stands in front of the stopped one in the run is done
+ * again when the run goes on, in a new plot. So that plot is put in use
+ * for the lines, and the plot that was in use is put back. Where the
+ * analysis has written its rows into a file there is no plot of it, and
+ * no line is evaluated.
+ * doc/codex/issues/0134
+ */
+static void
+resume_measure(void)
+{
+    struct plot *cur = plot_cur, *pl;
+
+    if (!ft_curckt->ci_last_an || !ft_curckt->ci_meas)
+        return;
+
+    pl = OUTmeasPlot();
+    if (!pl)
+        return;
+
+    if (pl != cur)
+        plot_setcur(pl->pl_typename);
+    do_measure(ft_curckt->ci_last_an, FALSE);
+    if (pl != cur)
+        plot_setcur(cur->pl_typename);
+}
+
+
 void
 com_resume(wordlist *wl)
 {
@@ -200,6 +238,10 @@ com_resume(wordlist *wl)
        its points (breakp.c). */
     if (!ft_curckt->ci_inprogress)
         ft_stepclear();
+
+    /* the run has reached its end */
+    if (err == 0)
+        resume_measure();
 }
 
 

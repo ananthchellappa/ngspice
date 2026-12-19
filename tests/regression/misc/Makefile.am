@@ -19,7 +19,8 @@ TESTS = bugs-1.cir bugs-2.cir dollar-1.cir empty-1.cir resume-1.cir log-function
 	tran-cards.cir tran-cards-forms.cir tran-cards-random.cir \
 	tran-cards-optran.cir tran-cards-txl.cir tran-cards-cpl.cir \
 	tran-cards-lines-optran.cir tran-lines-tra.cir reset-cpl.cir \
-	reset-cpl-loop.cir
+	reset-cpl-loop.cir meas-resume.cir meas-resume-cards.cir \
+	meas-param-again.cir
 
 # meas-sp-window.cir runs the .sp analysis, which --disable-sp leaves out.
 if SP_WANTED

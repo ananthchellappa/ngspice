@@ -1,0 +1,63 @@
+regression test meas-resume-cards.cir, the .measure lines behind a resume in a deck with an .ac card in front of the .tran card
+
+* 'run' does the ac analysis and then the transient analysis, and the
+* .measure lines of the deck are for the analysis that comes last: the
+* .meas tran lines are evaluated on the plot of the transient, the .meas
+* ac line is not.
+*
+* Where the transient is stopped and resumed, the run goes through its
+* analyses once more: the ac analysis, which had reached its end, is done
+* again in a new plot, and the transient goes on in the plot that it has.
+* Behind the 'resume' the plot in use is that new ac plot. The transient
+* is still the analysis that comes last: the 'resume' that brings it to
+* its end prints the .meas tran lines with the values of the full run,
+* evaluated on the plot of the transient, and the plot in use stays the
+* ac plot.
+* doc/codex/issues/0134-a-resume-that-reaches-the-end-prints-no-measure.md
+*
+* The stop is 'stop after 65': it stops the ac analysis nowhere, which
+* has 7 rows, and the transient after 65 rows, and asks for no time point
+* of its own, so the run in parts has the rows of the full run.
+*
+* The reference has the lines of the measures as they are printed, without
+* their heading, which the filter of the driver drops, between the lines
+* that this deck prints. No line that is printed has one of the words
+* that the filter of the driver drops.
+
+.options noinit
+
+v1 in 0 dc 0 ac 1 pulse(0 1 1n 1n 1n 5n 20n)
+r1 in out 1k
+c1 out 0 1p
+
+.ac dec 2 1e6 1e9
+.tran 0.1n 20n
+.meas tran vmax max v(out)
+.meas tran tfall when v(out)=0.5 fall=1
+.meas tran vavg avg v(out) from=0 to=20n
+.meas ac alow find vm(out) at=1e6
+
+.control
+set num_threads=1
+
+echo "full: run"
+run
+echo "full: end, plot in use $curplot"
+
+stop after 65
+echo "one stop: run"
+run
+echo "one stop: stopped, plot in use $curplot, resume"
+resume
+echo "one stop: end, plot in use $curplot"
+let const.d = 1
+let const.d = vecmax(abs(tran2.v(out) - tran1.v(out))) + vecmax(abs(tran2.time - tran1.time))
+if const.d eq 0
+  echo "INFO: one stop: the run in parts has the rows of the full run, bit for bit"
+else
+  echo "ERROR: one stop: the run in parts has other rows than the full run"
+end
+
+quit
+.endc
+.end

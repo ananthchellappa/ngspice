@@ -98,6 +98,7 @@ int OUTattributes(runDesc *plotPtr, IFuid varName, int param, IFvalue *value);
 int OUTstopnow(void);
 void OUTstopForget(void);
 void OUTsaveMissClear(void);
+struct plot *OUTmeasPlot(void);
 void OUTerror(int flags, char *format, IFuid *names);
 
 #ifdef __GNUC__
