@@ -1,0 +1,89 @@
+* a second deck with cpl lines that is sent and removed without a run, while the first is set up: the server answers the line tran of the first deck behind it with the rows of the run before, at the same instants and with the same voltage at the far end
+set num_threads=1
+circbyline * srv cpl lines
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 200
+circbyline .options noinit
+circbyline .end
+let const.n = -1
+let const.pk = -1
+let const.d = 1
+* --- 0. the first deck
+tran 0.1n 5n
+endreply FIRST
+let const.n = length(tran1.time)
+let const.pk = vecmax(tran1.v(out))
+echo srvchk 0 the first deck: sim_status $sim_status rows $&const.n peak $&const.pk
+* --- 1. a second deck, 100 Ohm at the far end, is sent and removed without a run; then the line
+circbyline * srv cpl lines, 100 Ohm
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 100
+circbyline .options noinit
+circbyline .end
+endreply SENT1
+remcirc
+endreply REMOVED1
+tran 0.1n 5n
+endreply TRAN1
+let const.n = -1
+let const.n = length(tran2.time)
+let const.pk = -1
+let const.pk = vecmax(tran2.v(out))
+let const.d = 1
+let const.d = vecmax(abs(tran2.time - tran1.time)) + vecmax(abs(tran2.v(out) - tran1.v(out)))
+echo srvchk 1 the first deck behind a second that was sent and removed: sim_status $sim_status rows $&const.n peak $&const.pk off the first run by $&const.d
+* --- 2. the same once more
+circbyline * srv cpl lines, 100 Ohm
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 100
+circbyline .options noinit
+circbyline .end
+endreply SENT2
+remcirc
+endreply REMOVED2
+tran 0.1n 5n
+endreply TRAN2
+let const.n = -1
+let const.n = length(tran3.time)
+let const.pk = -1
+let const.pk = vecmax(tran3.v(out))
+let const.d = 1
+let const.d = vecmax(abs(tran3.time - tran1.time)) + vecmax(abs(tran3.v(out) - tran1.v(out)))
+echo srvchk 2 the same once more: sim_status $sim_status rows $&const.n peak $&const.pk off the first run by $&const.d
+* --- 3. the first deck is removed, which was run; the second is sent, and run alone
+remcirc
+endreply REMOVED3
+circbyline * srv cpl lines, 100 Ohm
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 100
+circbyline .options noinit
+circbyline .end
+endreply SENT3
+tran 0.1n 5n
+endreply TRAN3
+let const.n = -1
+let const.n = length(tran4.time)
+let const.pk = -1
+let const.pk = vecmax(tran4.v(out))
+echo srvchk 3 the second deck alone: sim_status $sim_status rows $&const.n peak $&const.pk
+quit

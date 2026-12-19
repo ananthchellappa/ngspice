@@ -1,0 +1,16 @@
+STOPPED0 status=fail errors=1
+srvchk 0 the run is stopped: sim_status 0 rows 250
+RESUMED0 status=ok errors=0
+srvchk 0 the run behind resume: sim_status 0 rows 614 peak 0.804166 length 5E-07
+CPL GC memory allocated 532 times, freed 402 times
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+STOPPED1 status=fail errors=1
+srvchk 1 the run is stopped again: sim_status 0 rows 250
+BADRESET status=fail errors=1
+RESUMED1 status=ok errors=0
+srvchk 1 the run behind a reset that failed and resume: sim_status 0 rows 614 peak 0.804166 off the first run by 0 length 5E-07
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+ngspice done

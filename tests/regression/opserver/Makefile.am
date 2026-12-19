@@ -2,7 +2,8 @@
 
 ## What a program that keeps one ngspice running needs from the commands:
 ## an end of reply with a status (endreply), a reset that fails without
-## taking the circuit away, the stored deck on disk (savedeck, loaddeck),
+## taking the circuit away or the blocks of its cpl lines (issue 0132),
+## the stored deck on disk (savedeck, loaddeck),
 ## an alter of w or l that finds the model bin or changes nothing, a
 ## circbyline that keeps the case of a file name, an op that does not take
 ## a solution with a node at a voltage of no circuit (opvmax), an option
@@ -16,7 +17,7 @@
 TESTS = endreply-count.cir reset-keeps-circuit.cir alter-rebin-scale.cir \
 	circbyline-include-case.cir savedeck-loaddeck.cir \
 	capability-variables.cir opvmax.cir option-in-script.cir \
-	print-all-precision.cir
+	print-all-precision.cir reset-keeps-cpl.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check.sh $(top_builddir)/src/ngspice
 

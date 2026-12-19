@@ -730,6 +730,42 @@ Ngspice-47, June ??, 2026
       the reads and writes of freed blocks; the loop did not end
       it, its reset frees the old circuit first.
       doc/codex/issues/0131-reset-of-a-circuit-with-cpl-lines-leaves-a-pointer-to-freed-memory.md
+    + A reset that fails on a deck with cpl lines (letter p) leaves
+      the lines of the circuit that stays. reset builds the new
+      circuit beside the one that is loaded and gives it back when
+      the build fails (a size that no model bin covers), and the
+      lines keep their blocks in one table per process: the delete
+      of a line of the circuit that was given back, which no setup
+      had seen, freed the table, the blocks of the circuit that
+      stayed. ngspice answered "reset failed, the circuit is as it
+      was before the reset", and the next analysis, which takes the
+      lines apart before it sets them up again, freed 30 of those
+      blocks a second time and ended ngspice, status 134 (16
+      invalid reads, 8 invalid writes and 24 invalid frees under
+      valgrind). The same for a second deck with cpl lines that
+      was sent and removed without a run while the first was set
+      up, and for one that could not be built: sent to a pipe
+      server, which gives such a deck back, or loaded by loaddeck;
+      and a run that was stopped went on in the freed blocks at
+      resume (status 139). Now the delete of a line frees the
+      table only where the line has blocks in it, one that was set
+      up and not taken apart since, or where the table holds none:
+      the run behind a reset that failed has the rows of the run
+      before, bit for bit, in batch and in a pipe server, with
+      Sparse and with KLU, a stopped run goes on, and valgrind has
+      no report. A run of one circuit prints what it printed, byte
+      for byte, the lines "CPL GC ..." with their numbers too, also
+      where its line has no conductor. txl, the lossless line and
+      ltra do not have the fault. Not cured, and in the issue with
+      their decks: two circuits with cpl lines that were both set
+      up, as before; a deck whose cpl model lacks r, l, g, c or
+      length, where the analysis is refused and the next one ends
+      ngspice, status 139; and a line without a conductor, which
+      is taken, and whose setup ends ngspice or goes through, by
+      what the process has set up before. Upstream ngspice 45.2
+      has the fault for the deck that is sent and removed; its
+      reset frees the old circuit first.
+      doc/codex/issues/0132-a-reset-that-fails-frees-the-cpl-lines-of-the-circuit-that-stays.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

@@ -1,0 +1,125 @@
+* opserver: a reset that fails leaves the cpl lines of the circuit that was loaded
+*
+* The deck of reset-keeps-circuit.cir, with two coupled lossy lines (cpl,
+* the letter p) beside the transistor. alterparam changes the stored deck,
+* reset builds the circuit again from it, beside the circuit that is
+* loaded. A length that no model bin covers stops that build, and the
+* circuit that was begun is given back. Its lines had no setup, so they
+* hold no block, and the blocks of the lines that are loaded stay: the
+* line 'tran' behind the reset has the rows of the run before, bit for bit.
+*
+* The lines keep their blocks in one table per process, and the delete
+* of a line gave the whole table back, whichever circuit the line was of:
+* the blocks of the circuit that stayed went with the circuit that was
+* begun, and the next run, which takes its lines apart before it sets
+* them up again, gave them back a second time and ended ngspice (status
+* 134 where the C library looks for that).
+* doc/codex/issues/0132-a-reset-that-fails-frees-the-cpl-lines-of-the-circuit-that-stays.md
+*
+* A pulse of 20 mA into 50 Ohm at the near end of the first line, 200 Ohm
+* at its far end; 50 Ohm at each end of the second. The transistor stands
+* beside them, with the size that reset changes: l = 0.5 has the bin
+* card.1, l = 5 has card.3, l = 30 has none.
+*   1  the deck as loaded
+*   2  alterparam pl=30, reset (fails), and the line again
+*   3  reset once more (fails the same way), and the line again
+*   4  alterparam pl=5, reset (goes through), and the line
+* Each line 'opsrvchk' has the rows of its plot, the peak at the far end,
+* how far the instants and the voltages at the four ends are off the
+* plot of 1 (0: nothing is allowed for rounding) and the length of the
+* channel that the circuit has.
+*
+* The reference also has what the lines print when their table is given
+* back ('CPL GC ...', two of the three, the driver drops the first): 130
+* blocks where a run takes the lines of the circuit apart that is loaded,
+* 160 where a reset that went through gives the old circuit back, and
+* nothing behind a reset that failed. There the fault printed 160, the
+* blocks of the circuit that stays, whatever the C library does with a
+* block that is given back twice. The driver does not look at the exit
+* status: a run that ends early is seen by the lines that are missing,
+* and the status is held by
+* tests/regression/pipeserver/serve-reset-cpl-fails.srv.
+* No line that is printed has a word that the filter of the driver drops.
+.option scale=1u
+.param pl=0.5 pw=1
+.subckt dut d g s b
+.param l=1 w=1
+mn d g s b card l={l} w={w}
+.model card.4 nmos level=54 version=4.5 lmin=1e-6 lmax=2.02e-5 wmin=3e-6 wmax=1.01e-3
+.model card.3 nmos level=54 version=4.5 lmin=1e-6 lmax=2.02e-5 wmin=4.2e-7 wmax=3e-6
+.model card.2 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+.model card.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+.ends dut
+vd d 0 0.9
+vg g 0 0.9
+x1 d g 0 0 dut l={pl} w={pw}
+i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+r1 in 0 50
+ra a 0 50
+rb b 0 50
+p1 in a 0 out b 0 pline
+.model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+r2 out 0 200
+.options noinit
+.control
+set num_threads=1
+* what the checks read, with values that fail
+let n = -1
+let pk = -1
+let d = 1
+let len = -1
+* --- 1
+tran 0.1n 5n
+let const.n = length(tran1.time)
+let const.pk = vecmax(tran1.v(out))
+let const.len = @m.x1.mn[l]
+echo opsrvchk 1 as loaded: rows $&const.n peak $&const.pk length $&const.len
+endreply Loaded
+* --- 2: no bin covers l = 30
+alterparam pl=30
+reset
+endreply BadLength
+tran 0.1n 5n
+endreply StillRuns
+let const.n = -1
+let const.n = length(tran2.time)
+let const.pk = -1
+let const.pk = vecmax(tran2.v(out))
+let const.d = 1
+let const.d = vecmax(abs(tran2.time - tran1.time)) + vecmax(abs(tran2.v(in) - tran1.v(in))) + vecmax(abs(tran2.v(out) - tran1.v(out))) + vecmax(abs(tran2.v(a) - tran1.v(a))) + vecmax(abs(tran2.v(b) - tran1.v(b)))
+let const.len = -1
+let const.len = @m.x1.mn[l]
+echo opsrvchk 2 behind a reset that failed: rows $&const.n peak $&const.pk off the first run by $&const.d length $&const.len
+* --- 3: a second reset on the same stored deck fails the same way
+reset
+endreply BadLengthAgain
+tran 0.1n 5n
+endreply StillRunsAgain
+let const.n = -1
+let const.n = length(tran3.time)
+let const.pk = -1
+let const.pk = vecmax(tran3.v(out))
+let const.d = 1
+let const.d = vecmax(abs(tran3.time - tran1.time)) + vecmax(abs(tran3.v(in) - tran1.v(in))) + vecmax(abs(tran3.v(out) - tran1.v(out))) + vecmax(abs(tran3.v(a) - tran1.v(a))) + vecmax(abs(tran3.v(b) - tran1.v(b)))
+let const.len = -1
+let const.len = @m.x1.mn[l]
+echo opsrvchk 3 behind a second reset that failed: rows $&const.n peak $&const.pk off the first run by $&const.d length $&const.len
+* --- 4: back to a length that has a bin, another one
+alterparam pl=5
+reset
+endreply GoodLength
+tran 0.1n 5n
+endreply RunsAnew
+let const.n = -1
+let const.n = length(tran4.time)
+let const.pk = -1
+let const.pk = vecmax(tran4.v(out))
+let const.d = 1
+let const.d = vecmax(abs(tran4.time - tran1.time)) + vecmax(abs(tran4.v(in) - tran1.v(in))) + vecmax(abs(tran4.v(out) - tran1.v(out))) + vecmax(abs(tran4.v(a) - tran1.v(a))) + vecmax(abs(tran4.v(b) - tran1.v(b)))
+let const.len = -1
+let const.len = @m.x1.mn[l]
+echo opsrvchk 4 behind a reset that went through: rows $&const.n peak $&const.pk off the first run by $&const.d length $&const.len
+* one circuit is loaded, not two
+setcirc
+.endc
+.end

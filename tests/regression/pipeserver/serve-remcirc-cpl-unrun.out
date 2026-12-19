@@ -1,0 +1,27 @@
+FIRST status=ok errors=0
+srvchk 0 the first deck: sim_status 0 rows 615 peak 0.804166
+SENT1 status=ok errors=0
+REMOVED1 status=ok errors=0
+CPL GC memory allocated 532 times, freed 402 times
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+TRAN1 status=ok errors=0
+srvchk 1 the first deck behind a second that was sent and removed: sim_status 0 rows 615 peak 0.804166 off the first run by 0
+SENT2 status=ok errors=0
+REMOVED2 status=ok errors=0
+CPL GC memory allocated 532 times, freed 402 times
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+TRAN2 status=ok errors=0
+srvchk 2 the same once more: sim_status 0 rows 615 peak 0.804166 off the first run by 0
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+REMOVED3 status=ok errors=0
+SENT3 status=ok errors=0
+TRAN3 status=ok errors=0
+srvchk 3 the second deck alone: sim_status 0 rows 615 peak 0.669575
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+ngspice done

@@ -1,0 +1,18 @@
+FIRST status=ok errors=0
+srvchk 0 the first deck: sim_status 0 rows 615 peak 0.804166
+BADDECK1 status=fail errors=1
+CPL GC memory allocated 532 times, freed 402 times
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+TRAN1 status=ok errors=0
+srvchk 1 the first deck behind a second that could not be built: sim_status 0 rows 615 peak 0.804166 off the first run by 0
+BADDECK2 status=fail errors=1
+CPL GC memory allocated 532 times, freed 402 times
+CPL GC size of hash table to be freed: 130 entries.
+CPL GC number of addresses freed: 130 entries.
+TRAN2 status=ok errors=0
+srvchk 2 the same once more: sim_status 0 rows 615 peak 0.804166 off the first run by 0
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+ngspice done

@@ -1,0 +1,55 @@
+* a deck with cpl lines whose model gives no r: the setup of the lines ends before it comes to a line, and the table that it made, which holds no block, goes with the circuit; and a deck whose line has no conductor: the line is set up, has two blocks in the table and no vector of node numbers, and the table goes with the circuit
+set num_threads=1
+circbyline * srv cpl lines, a model without r
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 200
+circbyline .options noinit
+circbyline .end
+let const.n = -1
+let const.pk = -1
+* --- 0. the line is refused
+tran 0.1n 5n
+endreply REFUSED
+echo srvchk 0 a model without r: sim_status $sim_status
+* --- 1. the deck is removed
+remcirc
+endreply REMOVED
+* --- 2. the deck with r, and the line
+circbyline * srv cpl lines
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 200
+circbyline .options noinit
+circbyline .end
+endreply SENT
+tran 0.1n 5n
+endreply TRAN
+let const.n = length(tran1.time)
+let const.pk = vecmax(tran1.v(out))
+echo srvchk 2 the deck with r: sim_status $sim_status rows $&const.n peak $&const.pk
+* --- 3. the deck is removed; a deck whose line has no conductor is sent, set up by an op, and removed
+remcirc
+endreply REMOVED2
+circbyline * srv a cpl line without a conductor
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline p1 0 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline .options noinit
+circbyline .end
+endreply SENT3
+op
+endreply OP3
+echo srvchk 3 a line without a conductor: sim_status $sim_status
+remcirc
+endreply REMOVED3
+quit

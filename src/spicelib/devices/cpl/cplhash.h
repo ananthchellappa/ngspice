@@ -8,5 +8,6 @@ Author: 2021 Holger Vogt
 /* cplhash.c */
 extern void mem_init(void);
 extern void mem_delete(void);
+extern int mem_held(void);
 extern int memsaved(void *ptr);
 extern void memdeleted(const void *ptr);

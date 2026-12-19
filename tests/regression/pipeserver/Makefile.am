@@ -109,13 +109,57 @@
 ## library, as there.
 ## doc/codex/issues/0131; the batch run is
 ## tests/regression/misc/reset-cpl-loop.cir.
+##
+## serve-reset-cpl-fails.srv is a deck with cpl lines and a transistor
+## with model bins, and a 'reset' that fails because no bin covers the
+## length that 'alterparam' has written: the server says that the reset
+## failed, and answers the line 'tran' behind it with the rows of the run
+## before, at the same instants and with the same voltage at the far end.
+## 'reset' builds the new circuit beside the one that is loaded and gives
+## it back when the build fails. The lines keep their blocks in one table
+## per process, and the delete of a line of the circuit that was given
+## back, which no setup had seen, gave the table back: the blocks of the
+## circuit that stayed. The next run, which takes the lines apart before
+## it sets them up again, gave them back once more and ended the server
+## (status 134 where the C library looks for that). The reference holds
+## the lines 'CPL GC ...': none behind a reset that failed, where the
+## fault printed 160 entries whatever the C library does, and 130 where
+## the next run takes the lines of the loaded circuit apart.
+## serve-remcirc-cpl-unrun.srv is the same for a second deck with cpl
+## lines that is sent and removed without a run while the first is set
+## up. serve-deck-cpl-fails.srv is the same for a second deck with cpl
+## lines that cannot be built, a transistor of a length that no model
+## bin covers: a server gives back every deck that it could not build,
+## as 'reset' gives back the circuit that it could not build.
+## serve-reset-cpl-fails-stopped.srv is a run that is stopped, a
+## 'reset' that fails, and 'resume': the run goes on with the blocks of
+## its lines, and has the rows that it has where nothing comes between
+## the stop and the 'resume'. The blocks were given back by then, and the
+## 'resume' ended the server (status 139).
+## serve-cpl-setup-fails.srv is the control on the other side, a table
+## that goes with its circuit as it always did. A deck whose model of
+## the lines gives no r: the setup of the lines ends before it comes to
+## a line, and the table that it made, which holds no block, goes
+## (three lines 'CPL GC ...' with 0), although no line of that circuit
+## has a block. And a deck whose line has no conductor, 'p1 0 0 pline':
+## the line is set up and has two blocks in the table, but none of the
+## vectors of a line with conductors, a request for 0 bytes is answered
+## with no block; the table goes with the circuit (three lines with 2).
+## That deck stands behind one with lines that was run and removed,
+## because the setup of a line without a conductor ends the simulator in
+## a process that has set up no line before ('A mode frequency is not
+## positive'), and goes through behind one, on what that one left.
+## doc/codex/issues/0132; the batch run is
+## tests/regression/opserver/reset-keeps-cpl.cir.
 
 TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-fatal.srv serve-watch.srv serve-savedeck.srv pipe-noterm.srv \
 	serve-fatal-binmodel.srv serve-accuracy.srv serve-longline.srv \
 	serve-infotimes.srv serve-resume.srv serve-stop-ended.srv \
 	serve-resume-destroyed.srv serve-reset-cpl.srv \
-	serve-reset-cpl-loop.srv
+	serve-reset-cpl-loop.srv serve-reset-cpl-fails.srv \
+	serve-remcirc-cpl-unrun.srv serve-cpl-setup-fails.srv \
+	serve-reset-cpl-fails-stopped.srv serve-deck-cpl-fails.srv
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/check_server.sh $(top_builddir)/src/ngspice
 
@@ -126,7 +170,9 @@ EXTRA_DIST = \
 	serve-savedeck.out serve-fatal-binmodel.out serve-longline.out \
 	serve-infotimes.out serve-resume.out serve-stop-ended.out \
 	serve-resume-destroyed.out serve-reset-cpl.out \
-	serve-reset-cpl-loop.out \
+	serve-reset-cpl-loop.out serve-reset-cpl-fails.out \
+	serve-remcirc-cpl-unrun.out serve-cpl-setup-fails.out \
+	serve-reset-cpl-fails-stopped.out serve-deck-cpl-fails.out \
 	pipe-noterm.flags pipe-noterm.lines \
 	serve-accuracy.lines
 

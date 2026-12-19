@@ -1,0 +1,21 @@
+REFUSED status=fail errors=1
+srvchk 0 a model without r: sim_status 1
+CPL GC memory allocated 0 times, freed 0 times
+CPL GC size of hash table to be freed: 0 entries.
+CPL GC number of addresses freed: 0 entries.
+REMOVED status=ok errors=0
+SENT status=ok errors=0
+TRAN status=ok errors=0
+srvchk 2 the deck with r: sim_status 0 rows 615 peak 0.804166
+CPL GC memory allocated 532 times, freed 372 times
+CPL GC size of hash table to be freed: 160 entries.
+CPL GC number of addresses freed: 160 entries.
+REMOVED2 status=ok errors=0
+SENT3 status=ok errors=0
+OP3 status=ok errors=0
+srvchk 3 a line without a conductor: sim_status 0
+CPL GC memory allocated 36 times, freed 2 times
+CPL GC size of hash table to be freed: 2 entries.
+CPL GC number of addresses freed: 2 entries.
+REMOVED3 status=ok errors=0
+ngspice done

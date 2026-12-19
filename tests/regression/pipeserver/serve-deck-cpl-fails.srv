@@ -1,0 +1,84 @@
+* a deck with cpl lines that cannot be built, sent while a circuit with cpl lines is set up: the server says that the deck failed, and answers the line tran of the circuit that stays with the rows of the run before, at the same instants and with the same voltage at the far end
+set num_threads=1
+circbyline * srv cpl lines
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 200
+circbyline .options noinit
+circbyline .end
+let const.n = -1
+let const.pk = -1
+let const.d = 1
+* --- 0. the first deck
+tran 0.1n 5n
+endreply FIRST
+let const.n = length(tran1.time)
+let const.pk = vecmax(tran1.v(out))
+echo srvchk 0 the first deck: sim_status $sim_status rows $&const.n peak $&const.pk
+* --- 1. a second deck, 100 Ohm at the far end and a transistor of a length that no model bin covers, cannot be built; then the line
+circbyline * srv cpl lines, 100 Ohm, and a transistor without a bin
+circbyline .option scale=1u
+circbyline .subckt dut d g s b
+circbyline .param l=1 w=1
+circbyline mn d g s b card l={l} w={w}
+circbyline .model card.2 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+circbyline .model card.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+circbyline .ends dut
+circbyline vd d 0 0.9
+circbyline vg g 0 0.9
+circbyline x1 d g 0 0 dut l=30 w=1
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 100
+circbyline .options noinit
+circbyline .end
+endreply BADDECK1
+tran 0.1n 5n
+endreply TRAN1
+let const.n = -1
+let const.n = length(tran2.time)
+let const.pk = -1
+let const.pk = vecmax(tran2.v(out))
+let const.d = 1
+let const.d = vecmax(abs(tran2.time - tran1.time)) + vecmax(abs(tran2.v(out) - tran1.v(out)))
+echo srvchk 1 the first deck behind a second that could not be built: sim_status $sim_status rows $&const.n peak $&const.pk off the first run by $&const.d
+* --- 2. the same once more
+circbyline * srv cpl lines, 100 Ohm, and a transistor without a bin
+circbyline .option scale=1u
+circbyline .subckt dut d g s b
+circbyline .param l=1 w=1
+circbyline mn d g s b card l={l} w={w}
+circbyline .model card.2 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+circbyline .model card.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+circbyline .ends dut
+circbyline vd d 0 0.9
+circbyline vg g 0 0.9
+circbyline x1 d g 0 0 dut l=30 w=1
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 100
+circbyline .options noinit
+circbyline .end
+endreply BADDECK2
+tran 0.1n 5n
+endreply TRAN2
+let const.n = -1
+let const.n = length(tran3.time)
+let const.pk = -1
+let const.pk = vecmax(tran3.v(out))
+let const.d = 1
+let const.d = vecmax(abs(tran3.time - tran1.time)) + vecmax(abs(tran3.v(out) - tran1.v(out)))
+echo srvchk 2 the same once more: sim_status $sim_status rows $&const.n peak $&const.pk off the first run by $&const.d
+quit

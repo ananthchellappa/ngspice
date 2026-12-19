@@ -554,6 +554,7 @@ size`, `double free or corruption (out)`, `double free or corruption
    A cure needs `CPLDelete()` to leave the table alone for an instance
    that no setup has seen; for an instance that was set up before
    another circuit it needs the cure of 1.
+   The part that concerns a circuit no setup has seen was resolved later, by issue 0132.
 3. **The error text of a line whose delay is below the maximum
    step.** `ReadCpL()` makes the text `tau of coupled lines is larger
    than max time step` as a block of the table and sets the global

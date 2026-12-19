@@ -34,6 +34,7 @@ CPLunsetup() calls mem_delete(). */
 
 void mem_init(void);
 void mem_delete(void);
+int mem_held(void);
 
 int memsaved(void *ptr);
 void memdeleted(const void *ptr);
@@ -120,6 +121,11 @@ void my_key_free(void * key)
         mem_freed++;
 #endif
     }
+}
+
+/* the number of blocks in the table, 0 where there is no table */
+int mem_held(void) {
+    return memory_table ? nghash_get_size(memory_table) : 0;
 }
 
 /* free hash table, all entries and then the table itself */

@@ -1,0 +1,63 @@
+* a run of a deck with cpl lines that is stopped, a reset that fails, and resume: the server says that the reset failed, and answers the resume with the rows that the run has where nothing comes between the stop and the resume
+set num_threads=1
+circbyline * srv cpl lines and a transistor with four bins
+circbyline .option scale=1u
+circbyline .param pl=0.5 pw=1
+circbyline .subckt dut d g s b
+circbyline .param l=1 w=1
+circbyline mn d g s b card l={l} w={w}
+circbyline .model card.4 nmos level=54 version=4.5 lmin=1e-6 lmax=2.02e-5 wmin=3e-6 wmax=1.01e-3
+circbyline .model card.3 nmos level=54 version=4.5 lmin=1e-6 lmax=2.02e-5 wmin=4.2e-7 wmax=3e-6
+circbyline .model card.2 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=3e-6 wmax=1.01e-3
+circbyline .model card.1 nmos level=54 version=4.5 lmin=1.5e-7 lmax=1e-6 wmin=4.2e-7 wmax=3e-6
+circbyline .ends dut
+circbyline vd d 0 0.9
+circbyline vg g 0 0.9
+circbyline x1 d g 0 0 dut l={pl} w={pw}
+circbyline i1 0 in pulse(0 20m 1n 0.1n 0.1n 3n 10n)
+circbyline r1 in 0 50
+circbyline ra a 0 50
+circbyline rb b 0 50
+circbyline p1 in a 0 out b 0 pline
+circbyline .model pline cpl r=1 0 1 l=1e-9 0.2e-9 1e-9 g=0 0 0 c=1e-12 -0.2e-12 1e-12 length=0.3
+circbyline r2 out 0 200
+circbyline .options noinit
+circbyline .end
+let const.n = -1
+let const.pk = -1
+let const.d = 1
+let const.len = -1
+stop after 250
+* --- 0. the run is stopped behind 250 rows, and goes on
+tran 0.1n 5n
+endreply STOPPED0
+let const.n = length(tran1.time)
+echo srvchk 0 the run is stopped: sim_status $sim_status rows $&const.n
+resume
+endreply RESUMED0
+let const.n = -1
+let const.n = length(tran1.time)
+let const.pk = vecmax(tran1.v(out))
+let const.len = @m.x1.mn[l]
+echo srvchk 0 the run behind resume: sim_status $sim_status rows $&const.n peak $&const.pk length $&const.len
+* --- 1. the run is stopped again; no bin covers a length of 30, and the reset fails; the run goes on
+tran 0.1n 5n
+endreply STOPPED1
+let const.n = -1
+let const.n = length(tran2.time)
+echo srvchk 1 the run is stopped again: sim_status $sim_status rows $&const.n
+alterparam pl=30
+reset
+endreply BADRESET
+resume
+endreply RESUMED1
+let const.n = -1
+let const.n = length(tran2.time)
+let const.pk = -1
+let const.pk = vecmax(tran2.v(out))
+let const.d = 1
+let const.d = vecmax(abs(tran2.time - tran1.time)) + vecmax(abs(tran2.v(out) - tran1.v(out)))
+let const.len = -1
+let const.len = @m.x1.mn[l]
+echo srvchk 1 the run behind a reset that failed and resume: sim_status $sim_status rows $&const.n peak $&const.pk off the first run by $&const.d length $&const.len
+quit
