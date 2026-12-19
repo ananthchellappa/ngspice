@@ -105,6 +105,8 @@ on in `tran2`. So behind such a `resume` the plot in use is not the one
 the measures belong to, and the last analysis that named itself to the
 front end is the ac analysis.
 
+Changed later by issue 0135: the ac analysis is not done again at the `resume`, and the plot in use behind it is that of the transient, `tran2`.
+
 Upstream 45.2 (`/usr/bin/ngspice`), batch runs: A with `stop when time
 > 10n`, `run`, `delete all`, `resume`: no block behind the `resume`. B:
 `vtwo = failed` and `insertnumber: fails.` in the second evaluation. C
@@ -241,9 +243,9 @@ Run on the build with the change:
 | `setplot const` while stopped | the three lines; the plot in use is still `const` |
 | `step 1000` behind the stop | the three lines |
 | a `tran` line in place of `run` | the three lines |
-| `.ac` and `.tran` cards (C) | the three lines; the plot in use is `ac3` |
-| `.op` and `.tran` cards, in a circuit without event-driven instances as C is ("Not Changed" 7) | the lines of the full run; the plot in use is `op3` |
-| `.tran` and `.stb` cards | the lines of the full run, evaluated on the plot of the transient; the plot in use is `stb3` |
+| `.ac` and `.tran` cards (C) | the three lines; the plot in use is `ac3`. Changed later by issue 0135: the plot in use is `tran2`, that of the transient; no `ac3` is made |
+| `.op` and `.tran` cards, in a circuit without event-driven instances as C is ("Not Changed" 7) | the lines of the full run; the plot in use is `op3`. Changed later by issue 0135: the plot in use is that of the transient, no `op3` is made, and the row holds with event-driven instances too |
+| `.tran` and `.stb` cards | the lines of the full run, evaluated on the plot of the transient; the plot in use is `stb3`. Changed later by issue 0135: the loop-gain analysis is begun by the `resume` and not at the stop, and the plot in use is `stb2` |
 | `.tran` and `.noise` cards | the heading and no line, as at the end of the full run: the noise analysis is the last one and has no `.measure` line |
 | an `.ac` card alone, stopped after 10 of 41 rows, and a `.dc` card alone, stopped after 5 of 21 | the lines of the full sweep |
 | `.tran ... infotimes=[5n 12n]` | the lines of the full run; the plot of the transient stays in use |
@@ -328,9 +330,11 @@ before `ngSpice_Reset()` is never read.
    both; behind the `resume` the sweep has its 21 rows and the
    transient ends with `Timestep too small; time = 1, timestep = -2`,
    status 0. Run on the build before and on this one.
+   Changed later by issue 0135: a stop holds the run at the analysis that is stopped; `resume` leaves the analyses in front of it alone and begins those behind it, a noise analysis behind a transient once, and the deck with the sweep and the transient reaches its end.
 7. **Decks in which the `resume` ends ngspice** with a segmentation
    fault, status 139. All three are older than this issue, and none is
    cured here.
+   Changed later by issue 0135: the three are cured there; the `resume` reaches the end with status 0.
    - **A `.dc` card in front of the `.tran` card**, stopped in the
      transient (upstream 45.2: status 134). `DCtrCurv()` takes the
      sweep, which had reached its end, for one that was stopped. Run

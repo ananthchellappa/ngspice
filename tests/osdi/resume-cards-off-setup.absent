@@ -1,0 +1,14 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The card behind the stopped analysis is not begun in the circuit that
+# is not what the module is: no operating point is sought there. One
+# that is begun has every load refused, and goes through gmin stepping,
+# source stepping and the transient operating point to its end in the
+# step control. (The patterns begin where a line begins: the log repeats
+# the comment of the test, which names these messages.)
+^Note: Starting dynamic gmin stepping
+^Note: Starting source stepping
+^Note: Transient op started
+^doAnalyses: OP:
+^DC solution failed

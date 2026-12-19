@@ -1,0 +1,61 @@
+* an .ac card that is stopped, with a .tran card behind it: the stop holds the run at the ac analysis, and the resume ends it and begins the transient
+*
+* 'run' does the cards of a deck one after the other on one circuit. A
+* stop did not hold the run: the cards behind the stopped analysis were
+* done in the stopped part, here the whole transient, and a 'resume'
+* called every card again as an analysis that goes on (CKTdoJob()). The
+* ac analysis went on to its end, and the transient, which had reached
+* its end long before, took the time that it had left in the circuit for
+* that of a stopped run and followed a plot that it no longer had: a
+* segmentation fault (doc/codex/issues/0135).
+*
+* A run is a sequence, and a stop holds it at the analysis that is
+* stopped: the cards behind it are not begun in the stopped part. The
+* 'resume' goes on with the stopped analysis and then begins those
+* behind it, each as a card of a run is begun.
+*
+* The deck: an RC stage behind a pulse, an ac analysis of 301 rows and a
+* transient of 220. First the whole run. Then 'stop after 250', which the
+* ac analysis meets and the transient does not, 'run' and 'resume'.
+*
+* Asserted: status 0; behind the stop the run has left the plot of the
+* ac analysis with 250 rows, which is the plot in use, and no plot of
+* the transient; behind the 'resume' $sim_status 0, one more plot, that
+* of the transient, which is the plot in use; the ac analysis in parts
+* has the 301 rows of the whole one with the same numbers (differ=0),
+* and so has the transient its 220; and the standard error is the lines
+* of the one stop and nothing else (resume-cards-ac.err).
+v1 in 0 dc 0 ac 1 pulse(0 1 1n 1n 1n 5n 20n)
+r1 in out 1k
+c1 out 0 1p
+.ac dec 100 1e6 1e9
+.tran 0.1n 20n
+.control
+set num_threads=1
+let const.ms = -1
+let const.m1 = -1
+let const.m2 = -1
+let const.e = -1
+let const.n1 = -1
+let const.n2 = -1
+let const.d = -1
+run
+echo WHOLE sim_status: $sim_status plots: $plots curplot: $curplot
+stop after 250
+run
+echo STOPPED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.ms = length(ac2.frequency)
+echo "STOPPED-ROWS ac=$&const.ms"
+resume
+echo RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.m1 = length(ac1.frequency)
+let const.m2 = length(ac2.frequency)
+let const.e = vecmax(abs(ac2.v(out) - ac1.v(out))) + vecmax(abs(ac2.frequency - ac1.frequency))
+echo "AC-ROWS whole=$&const.m1 parts=$&const.m2 differ=$&const.e"
+let const.n1 = length(tran1.time)
+let const.n2 = length(tran2.time)
+let const.d = vecmax(abs(tran2.v(out) - tran1.v(out))) + vecmax(abs(tran2.time - tran1.time))
+echo "TRAN-ROWS whole=$&const.n1 behind=$&const.n2 differ=$&const.d"
+quit 0
+.endc
+.end

@@ -1302,10 +1302,15 @@ ends in the step control, with 'Timestep too small' behind that error
 (tieres_up.osdi and tie-source-hot.cir at 127 degrees with
 param_vec=[0.5m 27], on 2026-12-15; no test holds it). tie_temp of
 that library follows a schedule down and up.
-sched-switch-param.cmd needs the pair of a and n of col_res in
-coltemp_up.osdi, which a parameter switches, and sched-switch-ahead.cmd
-the two modules of swtable_cur.osdi, of which sw_ttab has its table
-written by the setup code, of the temperature.
+sched-switch-param.cmd and resume-cards-off-setup.cmd need the pair of
+a and n of col_res in coltemp_up.osdi, which a parameter switches, and
+sched-switch-ahead.cmd the two modules of swtable_cur.osdi, of which
+sw_ttab has its table written by the setup code, of the temperature.
+resume-cards-setup.cmd needs the pair of a and b of tie_hot in
+tieres_cur.osdi as sweep-switch.cmd does, and of cross_hs.osdi that
+crossor keeps its two counts from one point to the next and puts
+neither back itself, so that the loader does where an analysis starts:
+with a module that sets them at its initial step part S holds nothing.
 sens-collapse.cmd needs that pair of col_res too, with no current of
 its own for it, and that the module has r Ohm between a and n as a
 current, I(a, n) <+ V(a, n) / r, whose entries the setup code leaves in
@@ -1385,6 +1390,22 @@ it.
                               temperature of the circuit again; a sweep
                               of the temperature ends with that error
                               too
+    resume-cards-off-setup.cmd  an .ac card that is stopped and an .op
+                              card behind it, and 'alter' gives an
+                              instance of col_res a resistance during
+                              the stop: the resume is refused with the
+                              one error of the module, for the stopped
+                              analysis and for the card behind it,
+                              which is not begun; a new run sets the
+                              circuit up for what the module is
+    resume-cards-setup.cmd    a card that a resume begins behind a
+                              stopped analysis is begun as a card of a
+                              run: a second .tran card of crossor
+                              starts with the variables of the setup,
+                              and the circuit is set up once more for a
+                              sweep and for a schedule of the
+                              temperature behind a stopped .ac card
+                              that switch the wire of tie_hot
     sched-switch-threads.cmd  the step up and down with three instances
                               of tie_hot, two of them between the same
                               two nodes, and two of col_temp, evaluated

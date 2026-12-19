@@ -84,10 +84,10 @@ bool resumption = FALSE;
  * They are evaluated on the plot of that analysis, which the output
  * writer knows (OUTmeasPlot(), outitf.c). At the end of a run that was
  * not stopped it is the plot in use. Here it need not be: a command may
- * have made another plot the one in use while the run was stopped, and an
- * analysis that stands in front of the stopped one in the run is done
- * again when the run goes on, in a new plot. So that plot is put in use
- * for the lines, and the plot that was in use is put back. Where the
+ * have made another plot the one in use while the run was stopped, and a
+ * loop-gain analysis that the run begins behind the stopped one, which
+ * takes no .measure lines, has a plot of its own. So that plot is put in
+ * use for the lines, and the plot that was in use is put back. Where the
  * analysis has written its rows into a file there is no plot of it, and
  * no line is evaluated.
  * doc/codex/issues/0134

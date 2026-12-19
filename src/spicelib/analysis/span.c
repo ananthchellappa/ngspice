@@ -674,10 +674,11 @@ SPan(CKTcircuit* ckt, int restart)
         int activePort = 0;
         //
         if (SPfrontEnd->IFpauseTest()) {
-            /* user asked us to pause via an interrupt. The other cards
-             * of the run are done before this one is resumed, so the
-             * devices are bound back; the resumed analysis binds them
-             * again above */
+            /* user asked us to pause via an interrupt. The devices are
+             * bound back, as on every way out of this loop: nothing
+             * that is done while the run is stopped finds them bound to
+             * the complex values. The resumed analysis binds them again
+             * above */
             job->SPsaveFreq = freq;
             error = E_PAUSE;
             goto bindreal;

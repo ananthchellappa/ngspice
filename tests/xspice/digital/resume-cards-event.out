@@ -1,0 +1,18 @@
+Reducing trtol to 1 for xspice 'A' devices
+EVENT full run plots: const op1 tran1 in use: tran1 status: 0
+Reducing trtol to 1 for xspice 'A' devices
+EVENT stopped plots: const op1 tran1 op2 tran2 in use: tran2 status: 0
+EVENT stopped with 65 rows
+Reducing trtol to 1 for xspice 'A' devices
+EVENT resumed plots: const op1 tran1 op2 tran2 in use: tran2 status: 0
+EVENT rows: 233 in the full run, 233 in the run in parts, differ=0
+EVENT values of db: 10 in the full run, 10 in the run in parts
+Time or Step
+db
+0.000000000e+00    1s
+3.270000000e-09    Us
+3.750000000e-09    0s
+9.270000000e-09    Us
+9.750000000e-09    1s
+**** Messages ****
+**** Statistics ****

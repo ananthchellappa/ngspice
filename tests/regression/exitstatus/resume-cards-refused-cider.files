@@ -1,0 +1,13 @@
+# The driver deletes its own capture of the standard output before the
+# run, which writes it anew.
+#
+# The run is stopped in the ac analysis, with 10 rows. The stop holds the
+# run there: the transient behind it has not begun, so nothing is refused
+# yet and the status of the run is that of a stop.
+grep resume-cards-refused-cider.stdout ^STOPPED sim_status: 0 plots: const ac1 curplot: ac1$
+grep resume-cards-refused-cider.stdout ^STOPPED-ROWS ac=10$
+# The 'resume' takes the ac analysis to its end and begins the transient,
+# which is refused where it begins: the run has failed and has left no
+# plot of a transient.
+grep resume-cards-refused-cider.stdout ^RESUMED sim_status: 1 plots: const ac1 curplot: ac1$
+grep resume-cards-refused-cider.stdout ^RESUMED-ROWS ac=20$

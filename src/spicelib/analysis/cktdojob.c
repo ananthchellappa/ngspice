@@ -208,6 +208,8 @@ int
 CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
 {
     JOB* job;
+    JOB* held = NULL;   /* a run that goes on: the job that the stop holds */
+    int held_seen = 0;  /* the loop over the jobs has come to it */
     double	startTime;
     int		error, i, error2;
 
@@ -388,6 +390,27 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
 
     error2 = OK;
 
+    /* The run of a task is a sequence, and a stop holds it at the job
+     * that is stopped: the loop below is left there, so the jobs behind
+     * it are not begun in the stopped part. A run that goes on (reset 0)
+     * goes on with that job, which is the one that the circuit names,
+     * leaves the jobs in front of it alone, which have ended, and begins
+     * those behind it, each as a job of a run is begun.
+     *
+     * That is so because the jobs share the circuit. A job that has ended
+     * and is called as one that goes on takes what another job has left
+     * in the circuit for its own (DCtrCurv() the sweep that it has
+     * finished, DCtran() a time that is not 0), and one that is done
+     * again from its start writes over the state that the stopped job
+     * goes on from.
+     *
+     * Where the circuit names no job of this task, every job is called
+     * as one that goes on. */
+    if (!reset)
+        for (job = task->jobs; job; job = job->JOBnextJob)
+            if (job == ckt->CKTcurJob)
+                held = job;
+
     /* Analysis order is important */
     for (i = 0; i < ANALmaxnum; i++) {
 
@@ -398,21 +421,37 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
 
         for (job = task->jobs; job; job = job->JOBnextJob) {
             if (job->JOBtype == i) {
+                /* the job begins, or it goes on behind a stop */
+                int begin = reset;
+
+                if (held) {
+                    if (!held_seen) {
+                        /* a job in front of the stopped one: it has ended */
+                        if (job != held)
+                            continue;
+                        held_seen = 1;
+                    } else {
+                        /* a job behind the stopped one: it begins now */
+                        begin = 1;
+                    }
+                }
                 ckt->CKTcurJob = job;
                 error = OK;
 #ifdef OSDI
                 /* a sweep of the temperature may need a setup of its own */
-                if (reset && analInfo[i]->an_func == DCtrCurv)
+                if (begin && analInfo[i]->an_func == DCtrCurv)
                     error = sweep_setup(ckt, (TRCV *) job);
                 /* An analysis that was stopped goes on in the setup that
-                 * it has. A Verilog-A module is told what 'alter' has
-                 * given its instances since, and the analysis ends here
-                 * if the module then joins two nodes otherwise than the
-                 * circuit was set up for. A transient that ends so has
-                 * ended as one that has run: the circuit is given the
-                 * temperature of the task again, which a schedule may
+                 * it has, and one that begins behind it when the run
+                 * goes on has that setup too: no setup is made for it,
+                 * but for a sweep above. A Verilog-A module is told what
+                 * 'alter' has given its instances since, and the analysis
+                 * ends here if the module then joins two nodes otherwise
+                 * than the circuit was set up for. A transient that ends
+                 * so has ended as one that has run: the circuit is given
+                 * the temperature of the task again, which a schedule may
                  * have changed. */
-                if (!reset) {
+                if (!error && !reset) {
                     error = OSDIresume(ckt);
                     if (error && analInfo[i]->an_func == DCtran)
                         (void) tran_temp_take_off(ckt, task);
@@ -420,7 +459,7 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
 #endif
                 /* a schedule of the temperature in a circuit with a
                  * numerical device is refused before anything is run */
-                if (!error && reset && analInfo[i]->an_func == DCtran &&
+                if (!error && begin && analInfo[i]->an_func == DCtran &&
                         ((TRANan *) job)->TRANtempPairs > 0) {
                     const char *fixed = numerical_device(ckt);
 
@@ -436,7 +475,7 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
 #ifdef OSDI
                 /* a transient with a schedule of the temperature may need
                  * a setup of its own, as a sweep of the temperature may */
-                if (!error && reset && analInfo[i]->an_func == DCtran &&
+                if (!error && begin && analInfo[i]->an_func == DCtran &&
                         ((TRANan *) job)->TRANtempPairs > 0)
                     error = sched_setup(ckt, (TRANan *) job);
 #endif
@@ -446,7 +485,7 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                     error = CKTic(ckt);
                 if (!error) {
 #ifdef XSPICE
-                    if (reset) {
+                    if (begin) {
                         /* gtri - begin - 6/10/91 - wbk - Setup event-driven data */
                         error = EVTsetup(ckt);
                         if (error) {
@@ -462,19 +501,19 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                      * Verilog-A module that keeps variables from one point
                      * to the next starts each analysis with the values of
                      * the setup, not with what the analysis before left. */
-                    if (reset)
+                    if (begin)
                         error = OSDIanalysisStart(ckt);
 #endif
                     if (!error) {
                         int preset = analInfo[i]->an_func == DCtran &&
                             task->TSKaccuracy != ACCURACY_MODERATE;
                         if (preset)
-                            accuracy_put_on(ckt, task, reset);
+                            accuracy_put_on(ckt, task, begin);
                         /* the run log: the settings the analysis is
                            run with, and what it took */
                         runlog_begin(ckt, analInfo[i]->if_analysis.name,
                             analInfo[i]->an_func == DCtran);
-                        error = analInfo[i]->an_func(ckt, reset);
+                        error = analInfo[i]->an_func(ckt, begin);
                         runlog_end(ckt, error);
                         if (preset)
                             accuracy_take_off(ckt, task);
@@ -490,9 +529,14 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                 }
                 if (error)
                     error2 = error;
+                /* the stop holds the run at this job: those behind it
+                 * begin when the run goes on */
+                if (error == E_PAUSE)
+                    goto stopped;
             }
         }
     }
+stopped:
 
     ckt->CKTstat->STATtotAnalTime += SPfrontEnd->IFseconds() - startTime;
 

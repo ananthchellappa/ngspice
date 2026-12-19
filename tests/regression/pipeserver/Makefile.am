@@ -175,6 +175,18 @@
 ## doc/codex/issues/0133; the batch runs are
 ## tests/xspice/digital/reset-event-nodes.cir and, into a rawfile,
 ## tests/regression/exitstatus/reset-rawfile.cir.
+##
+## serve-resume-cards.srv is a deck with a .dc and a .tran card whose run
+## is stopped in the transient. 'resume' called every card of the run
+## again, the sweep that had ended among them, and ended the server
+## (status 139). Now it goes on with the analysis that is stopped and
+## leaves those in front of it alone: the server answers the endreply
+## behind the 'resume' with status=ok, the transient in parts has the
+## rows and the numbers of the whole run, and there is no third plot of
+## the sweep. Its last part is a 'resume' with no run in progress, which
+## starts the cards of the deck as 'run' does, before and now.
+## doc/codex/issues/0135; the batch runs are
+## tests/regression/exitstatus/resume-cards-*.cir.
 
 TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-fatal.srv serve-watch.srv serve-savedeck.srv pipe-noterm.srv \
@@ -183,7 +195,8 @@ TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-resume-destroyed.srv serve-reset-cpl.srv \
 	serve-reset-cpl-loop.srv serve-reset-cpl-fails.srv \
 	serve-remcirc-cpl-unrun.srv serve-cpl-setup-fails.srv \
-	serve-reset-cpl-fails-stopped.srv serve-deck-cpl-fails.srv
+	serve-reset-cpl-fails-stopped.srv serve-deck-cpl-fails.srv \
+	serve-resume-cards.srv
 
 # A circuit with code models: they are loaded from the build tree.
 if XSPICE_WANTED
@@ -202,6 +215,7 @@ EXTRA_DIST = \
 	serve-reset-cpl-loop.out serve-reset-cpl-fails.out \
 	serve-remcirc-cpl-unrun.out serve-cpl-setup-fails.out \
 	serve-reset-cpl-fails-stopped.out serve-deck-cpl-fails.out \
+	serve-resume-cards.out \
 	serve-reset-fails-event.srv serve-reset-fails-event.out \
 	pipe-noterm.flags pipe-noterm.lines \
 	serve-accuracy.lines

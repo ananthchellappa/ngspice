@@ -1,0 +1,62 @@
+* an .op card in front of the .tran card of a diode stage, the transient stopped and resumed: the run in parts is the whole run
+*
+* A 'resume' called every card of the run again (CKTdoJob()), and one
+* that had reached its end was done again from its start: here the
+* operating point, on the circuit in which the stopped transient stood.
+* It wrote its solution over the state that the transient goes on from.
+* In a linear circuit nothing showed. In this one, a diode with a
+* junction capacitance and a transit time behind a pulse of 2 V, the
+* transient went on from a wrong state, with no message and status 0:
+* 225 rows and a peak of 1.5791 V at the output, where the whole run has
+* 220 rows and 1.27533 V (doc/codex/issues/0135).
+*
+* A stop holds the run at the analysis that is stopped, and the 'resume'
+* goes on with that one and leaves the analyses in front of it alone.
+*
+* First the whole run. Then 'stop after 65', which the transient meets,
+* 'run' and 'resume'. 'stop after' asks for no time point of its own, so
+* the run in parts has the rows of the whole run.
+*
+* Asserted: status 0; behind the stop the plots of the list and the 65
+* rows of the transient; behind the 'resume' $sim_status 0, no new plot,
+* the plot of the transient in use; the rows and the peak of the whole
+* run and of the run in parts, and the largest difference between the
+* two, which is 0; and the standard error is the lines of the one stop
+* and nothing else (resume-cards-op.err).
+.options noinit
+v1 in 0 dc 0 pulse(0 2 1n 1n 1n 5n 20n)
+r1 in a 1k
+d1 a out dmod
+c1 out 0 1p
+r2 out 0 10k
+.model dmod d(is=1e-14 cjo=2p tt=1n)
+.op
+.tran 0.1n 20n
+.control
+set num_threads=1
+let const.ns = -1
+let const.n1 = -1
+let const.n2 = -1
+let const.p1 = -1
+let const.p2 = -1
+let const.d = -1
+run
+echo WHOLE sim_status: $sim_status plots: $plots curplot: $curplot
+stop after 65
+run
+echo STOPPED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.ns = length(tran2.time)
+echo "STOPPED-ROWS tran=$&const.ns"
+resume
+echo RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.n1 = length(tran1.time)
+let const.n2 = length(tran2.time)
+let const.p1 = vecmax(tran1.v(out))
+let const.p2 = vecmax(tran2.v(out))
+echo "TRAN-WHOLE rows=$&const.n1 peak=$&const.p1"
+echo "TRAN-PARTS rows=$&const.n2 peak=$&const.p2"
+let const.d = vecmax(abs(tran2.v(out) - tran1.v(out))) + vecmax(abs(tran2.time - tran1.time))
+echo "TRAN-DIFFER differ=$&const.d"
+quit 0
+.endc
+.end

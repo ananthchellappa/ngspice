@@ -1,0 +1,19 @@
+# The driver deletes its own capture of the standard output before the
+# run, which writes it anew.
+#
+# The whole run: a plot of the operating point and one of the transient.
+grep resume-cards-op.stdout ^WHOLE sim_status: 0 plots: const op1 tran1 curplot: tran1$
+# The second run is stopped in the transient, with 65 rows.
+grep resume-cards-op.stdout ^STOPPED sim_status: 0 plots: const op1 tran1 op2 tran2 curplot: tran2$
+grep resume-cards-op.stdout ^STOPPED-ROWS tran=65$
+# The 'resume' reaches the end. The operating point is not done again:
+# there is no third plot of it, and the plot in use is that of the
+# transient.
+grep resume-cards-op.stdout ^RESUMED sim_status: 0 plots: const op1 tran1 op2 tran2 curplot: tran2$
+# The transient of the whole run, and the transient in parts, which is
+# the same: 220 rows and a peak of 1.27533 V, and no difference in any
+# row. With the operating point done again at the 'resume' the run in
+# parts had 225 rows and a peak of 1.5791 V.
+grep resume-cards-op.stdout ^TRAN-WHOLE rows=220 peak=1.27533$
+grep resume-cards-op.stdout ^TRAN-PARTS rows=220 peak=1.27533$
+grep resume-cards-op.stdout ^TRAN-DIFFER differ=0$

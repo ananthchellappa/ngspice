@@ -1,0 +1,68 @@
+* a .dc card and a .tran card that one stop stops one after the other: each 'resume' goes on with the analysis that is stopped, and the transient begins when the sweep has ended
+*
+* 'stop after 5' is met by every analysis of the run that has 5 rows. A
+* stop did not hold the run (CKTdoJob()): the sweep was stopped after 5
+* rows, the transient behind it was begun in the same part and stopped
+* after 5 rows as well, and the run knew of one stopped analysis, the
+* last. The 'resume' called both again as analyses that go on: the sweep
+* went on to its end, and the transient went on from a circuit that the
+* sweep had left, and was aborted, "Timestep too small; time = 1,
+* timestep = -2" (doc/codex/issues/0135).
+*
+* A run is a sequence, and a stop holds it at the analysis that is
+* stopped. The first 'resume' takes the sweep to its end and begins the
+* transient, which the same stop stops after 5 rows; the second takes
+* the transient to its end.
+*
+* The deck: an RC stage behind a pulse, a sweep of 21 rows and a
+* transient of 220. First the whole run, then the run in three parts.
+*
+* Asserted: status 0; behind the stop the run has left the plot of the
+* sweep with 5 rows and no plot of the transient; behind the first
+* 'resume' $sim_status 0, the sweep has its 21 rows, the plot of the
+* transient is there with 5 rows and is the plot in use; behind the
+* second $sim_status 0 and no new plot; the sweep and the transient in
+* parts have the rows of the whole run with the same numbers (differ=0);
+* and the standard error is the lines of the two stops and nothing else
+* (resume-cards-two.err).
+v1 in 0 dc 0 pulse(0 1 1n 1n 1n 5n 20n)
+r1 in out 1k
+c1 out 0 1p
+.dc v1 0 1 0.05
+.tran 0.1n 20n
+.control
+set num_threads=1
+let const.ms = -1
+let const.mr = -1
+let const.nr = -1
+let const.m1 = -1
+let const.m2 = -1
+let const.e = -1
+let const.n1 = -1
+let const.n2 = -1
+let const.d = -1
+run
+echo WHOLE sim_status: $sim_status plots: $plots curplot: $curplot
+stop after 5
+run
+echo STOPPED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.ms = length(dc2.v(out))
+echo "STOPPED-ROWS dc=$&const.ms"
+resume
+echo RESUMED-1 sim_status: $sim_status plots: $plots curplot: $curplot
+let const.mr = length(dc2.v(out))
+let const.nr = length(tran2.time)
+echo "RESUMED-1-ROWS dc=$&const.mr tran=$&const.nr"
+resume
+echo RESUMED-2 sim_status: $sim_status plots: $plots curplot: $curplot
+let const.m1 = length(dc1.v(out))
+let const.m2 = length(dc2.v(out))
+let const.e = vecmax(abs(dc2.v(out) - dc1.v(out)))
+echo "DC-ROWS whole=$&const.m1 parts=$&const.m2 differ=$&const.e"
+let const.n1 = length(tran1.time)
+let const.n2 = length(tran2.time)
+let const.d = vecmax(abs(tran2.v(out) - tran1.v(out))) + vecmax(abs(tran2.time - tran1.time))
+echo "TRAN-ROWS whole=$&const.n1 parts=$&const.n2 differ=$&const.d"
+quit 0
+.endc
+.end

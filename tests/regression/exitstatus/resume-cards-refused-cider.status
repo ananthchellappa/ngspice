@@ -1,0 +1,3 @@
+# The deck runs to its 'quit 0': the card that is refused ends the run,
+# not ngspice.
+0

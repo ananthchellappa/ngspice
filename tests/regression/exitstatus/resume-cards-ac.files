@@ -1,0 +1,17 @@
+# The driver deletes its own capture of the standard output before the
+# run, which writes it anew.
+#
+# The whole run: a plot of the ac analysis and one of the transient.
+grep resume-cards-ac.stdout ^WHOLE sim_status: 0 plots: const ac1 tran1 curplot: tran1$
+# The second run is stopped in the ac analysis, with 250 rows. The stop
+# holds the run there: the transient behind it has not begun and has no
+# plot, and the plot in use is that of the ac analysis.
+grep resume-cards-ac.stdout ^STOPPED sim_status: 0 plots: const ac1 tran1 ac2 curplot: ac2$
+grep resume-cards-ac.stdout ^STOPPED-ROWS ac=250$
+# The 'resume' takes the ac analysis to its end and begins the
+# transient, in a plot of its own, which is the plot in use.
+grep resume-cards-ac.stdout ^RESUMED sim_status: 0 plots: const ac1 tran1 ac2 tran2 curplot: tran2$
+# The ac analysis in parts is the ac analysis of the whole run.
+grep resume-cards-ac.stdout ^AC-ROWS whole=301 parts=301 differ=0$
+# The transient that the 'resume' began is the transient of the whole run.
+grep resume-cards-ac.stdout ^TRAN-ROWS whole=220 behind=220 differ=0$

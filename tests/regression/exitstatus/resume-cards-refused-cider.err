@@ -1,0 +1,8 @@
+1 : condition met: stop  after 10
+doAnalyses: pause requested
+
+run simulation interrupted
+Error: the schedule of the temperature is refused: the numerical device d1 (CIDER) cannot follow a change of the temperature during a transient analysis
+doAnalyses: operation not supported
+
+simulation aborted

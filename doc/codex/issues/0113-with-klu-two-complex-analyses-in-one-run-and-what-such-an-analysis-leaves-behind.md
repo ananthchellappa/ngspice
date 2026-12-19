@@ -452,6 +452,9 @@ that ended early left no plot". Nothing in `distoan.c` is changed.
   change the run did not come that far). One stopped `.sp` card is
   resumed without trouble. Not looked into; the test of the
   S-parameter analysis does not resume.
+  Changed later by issue `0135`: the stop holds the run at the first
+  of the two cards, the `resume` takes it to its end and begins the
+  second, and ngspice ends with status 0, with either solver.
 - **The integrated noise of a noise analysis that was stopped and
   resumed is not that of one that was not.** The stage with
   `.noise v(c) vin dec 2 1k 100k`, `run`, then `stop after 2`, `run`,
@@ -534,7 +537,10 @@ that ended early left no plot". Nothing in `distoan.c` is changed.
   of its run: `.ac dec 2 1k 100k` and `.sens v(c)`, `stop after 2`,
   `run`, `resume` ends with a signal with Sparse (134 in one session,
   139 in another), before the change and after it, and with KLU now
-  (Resolution 2). For this reason
+  (Resolution 2). Changed later by issue `0135`: the sensitivity
+  analysis begins when the resumed ac analysis has ended, status 0
+  with either solver, and the noise arm of the test resumes. For
+  this reason, when this issue was written,
   no deck of the tests has a `.sens` card with an `.sp` or a `.stb`
   card, and the noise arm of `klu-complex-pause.cmd` does not resume.
 - The ac sensitivity analysis leaves the devices bound to the complex

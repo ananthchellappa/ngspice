@@ -1,0 +1,76 @@
+* event nodes, an .op card in front of the .tran card, the run stopped in the second and resumed: the resume goes on and leaves the first alone
+*
+* 'run' does the cards of a deck one after the other on one circuit. A
+* 'resume' called every card again (CKTdoJob()): the one that was
+* stopped went on, and one that had ended was done again from its
+* start. The operating point of a circuit with event-driven instances
+* was so done again on the event data of the stopped run, and ngspice
+* ended with a segmentation fault (doc/codex/issues/0135; the decks
+* without event nodes are in tests/regression/exitstatus,
+* resume-cards-*.cir).
+*
+* A stop holds the run at the card that is stopped, and the 'resume'
+* goes on with that one and leaves the cards in front of it alone.
+*
+* The circuit: an RC stage behind a pulse, a bridge to the event node da,
+* an inverter that makes db of it, and a bridge that puts db on the node
+* o. First the full run. Then 'stop after 65', which the second card
+* meets, 'run' and 'resume'. 'stop after' asks for no point of its own,
+* so the run in parts has the rows of the full run.
+*
+* Asserted: behind the stop the plots of the list and the 65 rows;
+* behind the 'resume' the status, no new plot, the plot of the second
+* card in use; the run in parts has the 233 rows of the full run with
+* the same numbers at the node o, and the event node db has what it has
+* in the full run: the 10 points of its vector, and the 5 events that
+* 'eprint' lists.
+*
+* A run that ends ngspice prints none of the lines behind the 'resume',
+* which is what this directory's driver sees of it: it does not compare
+* the status. The lines of the stop are on the standard error, which it
+* does not compare either, and its filter drops every line with 'time',
+* 'est', 'ole', 'trans', 'nalysis' or 'Data' in it: the lines of 'echo'
+* are worded for that.
+.options noinit
+v1 in 0 pulse(0 1 1n 1n 1n 5n 20n)
+r1 in a 1k
+c1 a 0 1p
+aadc [a] [da] adc1
+.model adc1 adc_bridge(in_low=0.4 in_high=0.6)
+ainv da db inv1
+.model inv1 d_inverter(rise_delay=0.2n fall_delay=0.2n)
+adac [db] [o] dac1
+.model dac1 dac_bridge(out_low=0 out_high=1 t_rise=0.1n t_fall=0.1n)
+ro o 0 1k
+.op
+.tran 0.1n 20n
+.control
+set num_threads=1
+let const.ns = -1
+let const.n1 = -1
+let const.n2 = -1
+let const.d = -1
+let const.k1 = -1
+let const.k2 = -1
+run
+echo EVENT full run plots: $plots in use: $curplot status: $sim_status
+stop after 65
+run
+echo EVENT stopped plots: $plots in use: $curplot status: $sim_status
+let const.ns = length(tran2.o)
+echo "EVENT stopped with $&const.ns rows"
+resume
+echo EVENT resumed plots: $plots in use: $curplot status: $sim_status
+let const.n1 = length(tran1.o)
+let const.n2 = length(tran2.o)
+let const.d = vecmax(abs(tran2.o - tran1.o)) + vecmax(abs(tran2.a - tran1.a))
+echo "EVENT rows: $&const.n1 in the full run, $&const.n2 in the run in parts, differ=$&const.d"
+setplot tran1
+let const.k1 = length(db)
+setplot tran2
+let const.k2 = length(db)
+echo "EVENT values of db: $&const.k1 in the full run, $&const.k2 in the run in parts"
+eprint db
+quit 0
+.endc
+.end

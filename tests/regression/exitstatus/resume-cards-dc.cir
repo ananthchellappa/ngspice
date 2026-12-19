@@ -1,0 +1,60 @@
+* a .dc card in front of the .tran card, the transient stopped and resumed: the resume goes on with the transient and leaves the sweep alone
+*
+* 'run' does the cards of a deck one after the other on one circuit. A
+* 'resume' called every one of them again, as an analysis that goes on
+* (CKTdoJob()): the one that was stopped went on, and one that had
+* reached its end was called as if it could go on as well. The dc sweep
+* took its own finished sweep for a stopped one, and ngspice ended with a
+* segmentation fault (doc/codex/issues/0135).
+*
+* A run is a sequence, and a stop holds it at the analysis that is
+* stopped: the 'resume' goes on with that one and leaves the analyses in
+* front of it alone.
+*
+* The deck: an RC stage behind a pulse, a sweep of 3 rows and a transient
+* of 220. First the whole run. Then 'stop after 65', which the sweep does
+* not meet and the transient does, 'run' and 'resume'. 'stop after' asks
+* for no time point of its own, so the run in parts has the rows of the
+* whole run.
+*
+* Asserted: status 0; behind the stop the plots of the list, the plot in
+* use and the 65 rows of the transient; behind the 'resume' $sim_status
+* 0, no new plot and the plot of the transient in use; the transient in
+* parts has the 220 rows of the whole run with the same numbers
+* (differ=0), and the sweep of the second run its 3 rows with those of
+* the first; and the standard error is the lines of the one stop and
+* nothing else (resume-cards-dc.err).
+v1 in 0 dc 0 pulse(0 1 1n 1n 1n 5n 20n)
+r1 in out 1k
+c1 out 0 1p
+.dc v1 0 1 0.5
+.tran 0.1n 20n
+.control
+set num_threads=1
+let const.ns = -1
+let const.n1 = -1
+let const.n2 = -1
+let const.d = -1
+let const.m1 = -1
+let const.m2 = -1
+let const.e = -1
+run
+echo WHOLE sim_status: $sim_status plots: $plots curplot: $curplot
+stop after 65
+run
+echo STOPPED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.ns = length(tran2.time)
+echo "STOPPED-ROWS tran=$&const.ns"
+resume
+echo RESUMED sim_status: $sim_status plots: $plots curplot: $curplot
+let const.n1 = length(tran1.time)
+let const.n2 = length(tran2.time)
+let const.d = vecmax(abs(tran2.v(out) - tran1.v(out))) + vecmax(abs(tran2.time - tran1.time))
+echo "TRAN-ROWS whole=$&const.n1 parts=$&const.n2 differ=$&const.d"
+let const.m1 = length(dc1.v(out))
+let const.m2 = length(dc2.v(out))
+let const.e = vecmax(abs(dc2.v(out) - dc1.v(out)))
+echo "DC-ROWS first=$&const.m1 second=$&const.m2 differ=$&const.e"
+quit 0
+.endc
+.end

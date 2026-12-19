@@ -1,0 +1,84 @@
+* event nodes and two .tran cards, the run stopped in the one that is done first and resumed: the card that the resume begins has event data of its own
+*
+* A stop holds the run at the card that is stopped, and the 'resume'
+* goes on with that card and then begins the cards behind it
+* (doc/codex/issues/0135). A card that is begun so gets what a card of a
+* run gets (CKTdoJob()), and for a circuit with event-driven instances
+* that is the event data set up anew, EVTsetup(): the card does not go
+* on in the event data that the card in front of it has left.
+*
+* The circuit of resume-cards-event.cir: an RC stage behind a pulse, a
+* bridge to the event node da, an inverter that makes db of it, and a
+* bridge that puts db on the node o. Two .tran cards. The cards of one
+* kind are done from the last to the first: the card of 20 ns first, in
+* 233 rows, then the card of 8 ns, in 104. First the full run. Then 'stop
+* after 150', which the card of 20 ns meets, 'run' and 'resume'. 'stop
+* after' asks for no point of its own, so each card of the run in parts
+* has the rows of the full run.
+*
+* Asserted: behind the stop the plots of the list, the plot of the
+* stopped card in use and its 150 rows, and no plot of the card behind
+* it; behind the 'resume' the status, one more plot, that of the card
+* behind, in use; each card of the run in parts has the rows of the full
+* run with the same numbers at the nodes a and o; and the event node db
+* of the card that the 'resume' began has the 6 points of the full run
+* and its three events, where a card that goes on in the event data of
+* the card in front of it has 14 points.
+*
+* A run that ends ngspice prints none of the lines behind the 'resume',
+* which is what this directory's driver sees of it: it does not compare
+* the status. The lines of the stop are on the standard error, which it
+* does not compare either, and its filter drops every line with 'time',
+* 'est', 'ole', 'trans', 'nalysis' or 'Data' in it: the lines of 'echo'
+* are worded for that.
+.options noinit
+v1 in 0 pulse(0 1 1n 1n 1n 5n 20n)
+r1 in a 1k
+c1 a 0 1p
+aadc [a] [da] adc1
+.model adc1 adc_bridge(in_low=0.4 in_high=0.6)
+ainv da db inv1
+.model inv1 d_inverter(rise_delay=0.2n fall_delay=0.2n)
+adac [db] [o] dac1
+.model dac1 dac_bridge(out_low=0 out_high=1 t_rise=0.1n t_fall=0.1n)
+ro o 0 1k
+.tran 0.1n 8n
+.tran 0.1n 20n
+.control
+set num_threads=1
+let const.n1 = -1
+let const.n2 = -1
+let const.ns = -1
+let const.m1 = -1
+let const.m2 = -1
+let const.d1 = -1
+let const.d2 = -1
+let const.k1 = -1
+let const.k2 = -1
+run
+echo TWO full run plots: $plots in use: $curplot status: $sim_status
+let const.n1 = length(tran1.o)
+let const.n2 = length(tran2.o)
+echo "TWO full run rows: $&const.n1 in the card done first, $&const.n2 in the card behind it"
+stop after 150
+run
+echo TWO stopped plots: $plots in use: $curplot status: $sim_status
+let const.ns = length(tran3.o)
+echo "TWO stopped with $&const.ns rows"
+resume
+echo TWO resumed plots: $plots in use: $curplot status: $sim_status
+let const.m1 = length(tran3.o)
+let const.d1 = vecmax(abs(tran3.o - tran1.o)) + vecmax(abs(tran3.a - tran1.a))
+echo "TWO card done first: $&const.m1 rows in the run in parts, differ=$&const.d1"
+let const.m2 = length(tran4.o)
+let const.d2 = vecmax(abs(tran4.o - tran2.o)) + vecmax(abs(tran4.a - tran2.a))
+echo "TWO card behind it: $&const.m2 rows in the run in parts, differ=$&const.d2"
+setplot tran2
+let const.k1 = length(db)
+setplot tran4
+let const.k2 = length(db)
+echo "TWO points of db in the card behind it: $&const.k1 in the full run, $&const.k2 in the run in parts"
+eprint db
+quit 0
+.endc
+.end

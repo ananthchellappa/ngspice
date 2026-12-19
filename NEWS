@@ -842,6 +842,57 @@ Ngspice-47, June ??, 2026
       an .op or .ac card in front of the .tran card. Upstream
       ngspice 45.2 has the two faults that are cured.
       doc/codex/issues/0134-a-resume-that-reaches-the-end-prints-no-measure.md
+    + The run of a deck with more than one analysis card is a
+      sequence that a stop holds. A resume ended ngspice, status
+      139, in a deck with a .dc card in front of a stopped .tran
+      card, in a deck whose .ac card was stopped with a .tran card
+      behind it, and in a circuit with event-driven code models and
+      an .op or .ac card in front of the .tran card. Worse, with an
+      .op card in front of the transient of a nonlinear circuit (a
+      diode stage: stop after 65, run, resume) it went through with
+      status 0 and no message and gave another transient, 225 rows
+      and a peak of 1.5791 V for the 220 rows and 1.27533 V of the
+      deck; and where a transient with a schedule of the temperature
+      was stopped, a .tf card behind it was computed at the
+      temperature of the schedule (0.333 for 0.5) and the rest of
+      the transient at that of the circuit. One cause: a stop did
+      not hold the cards behind the stopped analysis, which ran in
+      the stopped part, and resume called every card of the deck
+      again, one that had ended too, on the one circuit that they
+      share. Now a stop holds the run at the analysis that is
+      stopped, and the cards behind it are not begun; resume and
+      step go on with that analysis, leave the cards in front of it
+      alone, and then begin the cards behind it. Each analysis of a
+      run in parts has the rows of the deck run whole, and its
+      values bit for bit where that was measured with stop after: a
+      transient, an ac analysis with Sparse and a sweep of a linear
+      circuit, also where one stop stops two analyses one after the
+      other; and valgrind has no report.
+      This is not what upstream ngspice 45.2 does, also where that
+      works: there the cards behind a stopped analysis are done at
+      the stop, and a resume does a card that had ended once more,
+      in a new plot. So at a stop a program finds the plot of the
+      stopped analysis in use, the .measure lines of that analysis
+      for the rows it has, and no plot yet of a card behind it; and
+      behind the resume no second plot of a card in front of it. In
+      a batch run, which nothing resumes, the cards behind a
+      transient that a Verilog-A $stop has suspended are not run. A
+      deck with one analysis card, a resume with no run in progress
+      and a resume behind an analysis command print and write what
+      they did, byte for byte. Not changed, and in the issue: a
+      transient that is stopped on its first row starts over in a
+      new plot; the total noise of a noise analysis that is resumed
+      is not that of the whole run; option temp while an ac analysis
+      is stopped does not reach the cards behind it; the rawfile of
+      run <file> keeps No. Points: 0 for every analysis that a
+      resume has written; a dc sweep that is itself stopped in a
+      nonlinear circuit differs from the whole one in the rows
+      behind the stop, within the tolerances of the iteration (0.43
+      mV in a diode stage, upstream too), and an ac analysis that
+      is stopped with KLU in its last digits (this branch alone),
+      both with one card as well and as before. Upstream ngspice
+      45.2 has the faults that are cured.
+      doc/codex/issues/0135-a-resume-with-more-than-one-analysis-card-ends-ngspice.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

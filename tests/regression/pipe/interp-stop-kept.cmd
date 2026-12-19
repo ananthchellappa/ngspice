@@ -14,10 +14,14 @@
 *   with;
 *   the variable interp is unset while the run is stopped, and another
 *   analysis begins before the transient goes on, which reads the
-*   variable: the operating point that a deck has in front of its
-*   transient, computed anew at each 'resume'. The transient then goes on
-*   with one row for each computed timepoint, and the rows that wait come
-*   first, right behind the row of the stop.
+*   variable. When this file was written that was the operating point
+*   that a deck has in front of its transient, computed anew at each
+*   'resume': the transient then went on with one row for each computed
+*   timepoint, and the rows that waited came first, right behind the row
+*   of the stop. Since issue 0135 a 'resume' leaves the operating point
+*   alone, so the variable is not read again and the transient goes on
+*   with the rows it began with (part 2: the 101 rows of the run that is
+*   not stopped).
 *
 * 'destroy all' behind each part begins the numbers of the plots anew.
 *   1  interp-longstep.cir, .tran 1n 100n 0 5n, computed steps of five

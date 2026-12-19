@@ -1,0 +1,7 @@
+INFO: stop sparse: the run is held in the tran card, which has 150 rows, and the card behind it has not begun
+INFO: parts sparse: the run in parts has the rows, the degrees and the values of the full run
+INFO: behind sparse: the tf card behind it has run once, at the 27 degrees of the deck
+INFO: stop klu: the run is held in the tran card, which has 150 rows, and the card behind it has not begun
+INFO: parts klu: the run in parts has the rows, the degrees and the values of the full run
+INFO: behind klu: the tf card behind it has run once, at the 27 degrees of the deck
+INFO: success

@@ -282,11 +282,11 @@ beginPlot(JOB *analysisPtr, CKTcircuit *circuitPtr, char *cktName, char *analNam
             }
         }
 
-        /* The analysis that goes on is the last one of the circuit again,
-           as it was when it began. The run has gone through its analyses
-           once more before it came here, and each one that had reached
-           its end was done again and named itself the last. The .measure
-           lines are for the last analysis, see OUTmeasPlot(). */
+        /* The analysis that goes on names itself the last one of the
+           circuit, as it did when it began: the .measure lines are for
+           the last analysis, see OUTmeasPlot(). A card behind it, which
+           the run begins when this one has ended, names itself in its
+           turn. */
         an_name = spice_analysis_get_name(((JOB *) run->analysis)->JOBtype);
         if (!eq(an_name, "STB"))
             ft_curckt->ci_last_an = an_name;
@@ -1547,8 +1547,8 @@ run_plot_listed(const runDesc *run)
    analysis has written its rows into a file. The plot is told by its
    number: the run that has made it is over when this is asked. It need not
    be the plot in use. Commands have been run while the run was stopped,
-   and an analysis of the run that was done again when the run went on has
-   a new plot, which is in use then. */
+   and a loop-gain analysis that the run has begun behind it, which takes
+   no .measure lines, has a plot of its own, which is in use then. */
 struct plot *
 OUTmeasPlot(void)
 {

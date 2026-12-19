@@ -1,0 +1,15 @@
+# The driver deletes its own capture of the standard output before the
+# run, which writes it anew.
+#
+# The whole run: a plot of the sweep and one of the transient.
+grep resume-cards-dc.stdout ^WHOLE sim_status: 0 plots: const dc1 tran1 curplot: tran1$
+# The second run is stopped in the transient, with 65 rows.
+grep resume-cards-dc.stdout ^STOPPED sim_status: 0 plots: const dc1 tran1 dc2 tran2 curplot: tran2$
+grep resume-cards-dc.stdout ^STOPPED-ROWS tran=65$
+# The 'resume' reaches the end. The sweep is not done again: there is no
+# third plot of it, and the plot in use is that of the transient.
+grep resume-cards-dc.stdout ^RESUMED sim_status: 0 plots: const dc1 tran1 dc2 tran2 curplot: tran2$
+# The transient in parts is the transient of the whole run.
+grep resume-cards-dc.stdout ^TRAN-ROWS whole=220 parts=220 differ=0$
+# The sweep of the second run has its 3 rows, those of the first run.
+grep resume-cards-dc.stdout ^DC-ROWS first=3 second=3 differ=0$

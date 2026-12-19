@@ -10,5 +10,5 @@ one stop: stopped, plot in use tran2, resume
 vmax                =  9.95756e-01 at=  7.00000e-09
 tfall               =   8.23303e-09
 vavg                =  3.00000e-01 from=  0.00000e+00 to=  2.00000e-08
-one stop: end, plot in use ac3
+one stop: end, plot in use tran2
 INFO: one stop: the run in parts has the rows of the full run, bit for bit

@@ -774,6 +774,31 @@
 ## that is stopped and resumed, a second line, 'reset', 'alter' and
 ## 'altermod' between two runs, and a run into a file, binary and in
 ## letters, whose second plot has what its header says.
+##
+## resume-cards-off-setup.cmd is a deck with an .ac card and an .op card
+## whose run is stopped in the first, and an instance of col_res that
+## 'alter' gives a resistance during the stop, which takes its inner net
+## off its terminal. A stop holds the run at the analysis that is
+## stopped, and the 'resume' begins the cards behind it
+## (doc/codex/issues/0135): in the setup that the run has, so the
+## operating point is refused as the ac analysis is, with the one error
+## of the module. It fails on a ngspice that does the card behind in the
+## stopped part, and on one that begins it in the circuit that is not
+## what the module is, where it ends in the step control. With KLU and
+## with Sparse.
+##
+## resume-cards-setup.cmd holds what a card gets that the 'resume' begins
+## behind the stopped one: the calls of a card of a run. Three decks,
+## each stopped in the card that is done first and resumed. Two .tran
+## cards of crossor, which keeps its counts from one point to the next:
+## the second starts with the variables of the setup, 3 and 1 at its end,
+## where it has 9 and 3 if it starts with what the first one left. An .ac
+## card with a sweep of the temperature behind it, and one with a
+## transient that has a schedule of the temperature, both across the
+## 350 K at which tie_hot switches its wire: the circuit is set up once
+## more for the card that begins, which has the values of both
+## temperatures, where the module ends it with an error if it is not.
+## With KLU and with Sparse.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -833,7 +858,8 @@ TESTS = \
 	instparam-default.cmd \
 	sens-kept.cmd sens-kept-leftout.cmd \
 	infotimes-plot.cmd infotimes-values.cmd infotimes-temp.cmd \
-	infotimes-kinds.cmd infotimes-runs.cmd
+	infotimes-kinds.cmd infotimes-runs.cmd \
+	resume-cards-off-setup.cmd resume-cards-setup.cmd
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
@@ -997,6 +1023,7 @@ EXTRA_DIST = \
 	sched-switch-hand.absent \
 	sched-switch-param.once sched-switch-param.expect \
 	sched-switch-param.absent \
+	resume-cards-off-setup.once resume-cards-off-setup.absent \
 	instance-net.cir instance-net-card.cir instance-net-tied.cir \
 	instance-net-alter.cir instance-net.once \
 	simstr.va simstr_hs.osdi simstr_compact.osdi \

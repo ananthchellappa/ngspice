@@ -11,7 +11,9 @@ TESTS = \
 	save-event-node.cir \
 	stb-term-digital.cir \
 	resume-destroyed-event.cir \
-	reset-event-nodes.cir
+	reset-event-nodes.cir \
+	resume-cards-event.cir \
+	resume-cards-event-two.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) ngspice_scripts=. $(SHELL) $(top_srcdir)/tests/bin/check.sh "$(top_builddir)/src/ngspice -r foobaz"
 
@@ -33,6 +35,20 @@ TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) ngspice_scripts=. $(SHELL) $(top_src
 # 'edisplay' said that no circuit is loaded and an 'esave' was lost. The
 # end of a batch run into a rawfile behind a 'reset' is in
 # tests/regression/exitstatus, reset-rawfile.cir.
+#
+# resume-cards-event.cir is a deck with an .op card in front of the .tran
+# card, stopped in the second and resumed (doc/codex/issues/0135; the
+# decks without event nodes are in tests/regression/exitstatus,
+# resume-cards-*.cir): the 'resume' goes on with the stopped card and
+# leaves the operating point alone, where it was done again on the event
+# data of the stopped run and ended ngspice. This driver does not compare
+# the status: a run that ends there prints none of the lines behind the
+# 'resume'. resume-cards-event-two.cir has two .tran cards and is stopped
+# in the one that is done first: the 'resume' begins the card behind it
+# as a card of a run is begun, with event data of its own (EVTsetup()),
+# so its event node has the points and the events of the full run. It
+# fails on a ngspice that begins that card in the event data that the
+# card in front of it has left: 14 points of the node for 6.
 CLEANFILES = sen_*.cir sen_*.txt *.stberr
 
 EXTRA_DIST = \

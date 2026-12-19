@@ -1,0 +1,12 @@
+WHOLE status=ok errors=0
+srvchk 0 the whole run: sim_status 0 plots const dc1 tran1 in use tran1
+STOPPED status=fail errors=1
+srvchk 1 stopped: sim_status 0 plots const dc1 tran1 dc2 tran2 in use tran2
+srvchk 1 stopped: the transient has 65 rows
+RESUMED status=ok errors=0
+srvchk 2 resumed: sim_status 0 plots const dc1 tran1 dc2 tran2 in use tran2
+srvchk 2 the transient: 220 rows in the whole run and 220 in parts and they differ by 0
+srvchk 2 the sweep: 3 rows in the first run and 3 in the second and they differ by 0
+NORUN status=ok errors=0
+srvchk 3 resume with no run in progress: sim_status 0 plots const dc1 tran1 dc2 tran2 dc3 tran3 in use tran3
+ngspice done

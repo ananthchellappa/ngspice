@@ -180,7 +180,11 @@ covered").
   on with the schedule; after a resume `temper` expressions and devices
   are at the run's temperature, never half and half. The rows of a run
   that was stopped and resumed, before and behind a change, are those of
-  the run that was not stopped (tested within 1e-9).
+  the run that was not stopped (tested within 1e-9). An analysis card
+  that stands behind the transient in the deck is begun when the
+  transient has ended and has given the temperature back, not in the
+  stopped part at the temperature of the schedule (issue `0135`,
+  `tests/regression/temper/tran-temp-stop-card.cir`).
 
 ## 3. What is printed
 

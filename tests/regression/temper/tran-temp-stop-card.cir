@@ -1,0 +1,142 @@
+regression test tran-temp-stop-card.cir, a .tran card with a schedule of the temperature that is stopped, and a card behind it
+
+* A deck with a .tran card that has a schedule of the temperature and a
+* .tf card, which 'run' does behind the transient. The run is stopped in
+* the transient, behind the change of the temperature, and resumed.
+* doc/claude/specs/tran-temperature.md
+* doc/codex/issues/0135-a-resume-with-more-than-one-analysis-card-ends-ngspice.md
+*
+* The circuit: v1 holds a at 1 V, and t reads the temperature. m is the
+* tap of a divider of 1 kOhm over 1 kOhm whose upper resistor has
+* tc1 = 10m: 0.5 V at 27 degrees and 1/3 V at 127. The schedule is one
+* step, to 127 degrees at 1 ms. The whole run has 27 degrees up to 1 ms
+* and 127 behind it. The transient gives the circuit its own temperature
+* back where it ends, so the transfer function from v1 to m, which is
+* computed behind it, is the one of 27 degrees, 0.5.
+* With Sparse and with KLU:
+*   stop    'stop after 150' holds the run in the transient, at 127
+*           degrees. The card behind the transient is not begun there:
+*           the plot in use is that of the transient, with 150 rows.
+*   parts   'resume' goes on with the transient at the temperature that
+*           it has: its rows, and the temperature and the voltage of m
+*           in each, are those of the whole run.
+*   behind  the .tf card is begun when the transient has ended and has
+*           given the temperature back: 0.5, in the one plot that is new.
+*
+* The test fails on a ngspice that does the cards behind a stopped
+* analysis in the stopped part. There the .tf card runs at the 127
+* degrees of the schedule and has 1/3. And the circuit then names that
+* card, not the transient, as the analysis that was last begun: the
+* transient that goes on is not known as one with a schedule, is given
+* the temperature of the circuit, and reads 27 degrees in every row
+* behind the stop.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+v1 a 0 dc 1
+c1 a 0 1n tc1=1m
+r1 a 0 1k
+r2 a m 1k tc1=10m
+r3 m 0 1k
+b1 t 0 v = temper
+
+.options noinit
+
+.tran 10u 2m param=temp param_vec=[1m 127]
+.tf v(m) v1
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let err = 1
+let rows = -1
+let full = -2
+let tfull = -1
+let tparts = -2
+
+foreach solver sparse klu
+  reset
+  option $solver
+* the plots of the whole run are tran1 and tf1
+  destroy all
+  run
+  let const.full = -2
+  let const.full = length(tran1.time)
+  let const.tfull = -1
+  let const.tfull = tf1.transfer_function
+  let const.err = 1
+  let const.err = abs(const.tfull - 0.5) + abs(tran1.v(t)[0] - 27) + abs(tran1.v(t)[const.full - 1] - 127)
+  if not (const.err < 1e-9 and const.full > 160)
+    echo "ERROR: full $solver: the run that is not stopped has $&const.full rows, or its tf card and the first and the last row of t are off by $&const.err together from 0.5, 27 and 127"
+    let const.fails = const.fails + 3
+  else
+
+* --- stop
+    stop after 150
+    run
+    set same = 1
+    strcmp same "$curplot" tran2
+    if $same eq 0
+      let const.rows = -1
+      let const.rows = length(tran2.time)
+      let const.err = 1
+      let const.err = abs(tran2.v(t)[const.rows - 1] - 127)
+      if not (abs(const.rows - 150) < 0.5 and const.err < 1e-9)
+        echo "ERROR: stop $solver: the tran card that is stopped has $&const.rows rows, expected 150, or its last row is off 127 degrees by $&const.err"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: stop $solver: the run is held in the tran card, which has 150 rows, and the card behind it has not begun"
+      end
+    else
+      echo "ERROR: stop $solver: the plot in use behind the stopped run is $curplot, expected tran2, that of the tran card"
+      let const.fails = const.fails + 1
+    end
+
+* --- parts
+    resume
+    let const.rows = -1
+    let const.rows = length(tran2.time)
+    let const.err = 1
+    let const.err = vecmax(abs(tran2.time - tran1.time))/2m + vecmax(abs(tran2.v(t) - tran1.v(t))) + vecmax(abs(tran2.v(m) - tran1.v(m)))
+    if not (abs(const.rows - const.full) < 0.5 and const.err < 1e-12)
+      echo "ERROR: parts $solver: the run in parts has $&const.rows rows of the tran card for $&const.full, or the rows, the degrees and the values of m are off by $&const.err together"
+      let const.fails = const.fails + 1
+    else
+      echo "INFO: parts $solver: the run in parts has the rows, the degrees and the values of the full run"
+    end
+
+* --- behind
+    set same = 1
+    strcmp same "$curplot" tf2
+    if $same eq 0
+      let const.tparts = -2
+      let const.tparts = tf2.transfer_function
+      if not (abs(const.tparts - const.tfull) < 1e-12)
+        echo "ERROR: behind $solver: the tf card behind the resumed tran card has $&const.tparts, expected $&const.tfull, as in the full run"
+        let const.fails = const.fails + 1
+      else
+        echo "INFO: behind $solver: the tf card behind it has run once, at the 27 degrees of the deck"
+      end
+    else
+      echo "ERROR: behind $solver: the plot in use behind the resume is $curplot, expected tf2, the one new plot of the tf card"
+      let const.fails = const.fails + 1
+    end
+    delete all
+  end
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

@@ -1,44 +1,58 @@
-* With KLU, an ac or a noise analysis that is stopped inside its sweep
-* leaves the devices bound to the real values
+* With KLU as with Sparse, an ac or a noise analysis that is stopped
+* inside its sweep is resumed, and the card behind it is done then
 *
 * KLU keeps two sets of values for the matrix of a circuit, real ones and
 * complex ones, and a device loads through pointers that are bound to one
 * of the two (see klu-complex-left-real.cmd). An analysis that solves a
-* complex matrix binds them to the complex ones. When an interrupt or a
-* 'stop' condition stops such an analysis inside its sweep, 'run' goes on
-* with the other cards of the deck. The ac and the noise analysis
-* returned from there with the pointers bound to the complex values: the
-* operating point of the card behind ended with "singular matrix", the
-* run was aborted and not interrupted, and 'resume' started it anew with
-* the same end. Both bind them back now (ACan() and NOISEan() in
+* complex matrix binds them to the complex ones, and binds them back on
+* every way out of its sweep, its end and the stop by an interrupt or a
+* 'stop' condition among them (ACan() and NOISEan() in
 * src/spicelib/analysis). The S-parameter analysis is in
 * klu-complex-pause-sp.cmd.
 *
+* When this test was written a stop did not hold the run: 'run' went on
+* with the other cards of the deck in the stopped part. The ac and the
+* noise analysis returned from the stop with the pointers bound to the
+* complex values: the operating point of the card behind ended with
+* "singular matrix", and the run was aborted and not interrupted. Now a
+* stop holds the run at the analysis that is stopped
+* (doc/codex/issues/0135): the card behind it is begun by the 'resume',
+* behind the sweep that this has taken to its end, and finds the devices
+* as the end of the sweep leaves them. Nothing comes to the devices as
+* the stop leaves them: a command that is given while the run is stopped
+* sets the circuit up anew. So this test does not fail any more on a
+* ngspice that leaves them bound to the complex values at the stop, and
+* no deck was found that does. It holds what a stopped ac or noise
+* analysis and the card behind it do with either solver.
+*
 *   ac      a transistor stage with an .ac card and an .op card. 'stop
-*           after 2' stops the ac analysis inside its sweep, the
-*           operating point behind it is found, and 'resume' takes the
-*           sweep to its end
+*           after 2' stops the ac analysis inside its sweep, 'resume'
+*           takes the sweep to its end, and the operating point behind
+*           it is found
 *   noise   the same stage with a .noise card and a .sens card. The
-*           noise analysis is stopped, the sensitivity analysis behind
-*           it runs. The run is not resumed: a resumed noise analysis
-*           has troubles of its own with either solver (issue 0113)
+*           noise analysis is stopped and resumed, and the sensitivity
+*           analysis behind it runs. The values of the resumed noise
+*           analysis are not looked at: its integrated noise is not
+*           that of one that was not stopped (issue 0113)
 *
 * With each solver the card behind is first done by a command of its own
 * ('op', 'sens v(c)'), and the whole sweep by 'ac'. Then 'stop after 2'
 * and 'run', whose lines for the user go into a file, kcp_msg.txt, which
 * is read back: "doAnalyses: pause requested" is there once and "run
-* simulation(s) aborted" is not, and $sim_status is 0. The run leaves two
-* plots, that of the stopped analysis and that of the card behind, and
-* the card behind has the value it has alone (the voltage of the
-* collector within 1e-6, a second operating point starts from the first
-* one; the sensitivity to vin within 1e-9). In the arm ac the stopped plot
-* has fewer rows than the sweep, and behind 'resume' it has them all,
-* with the values of the sweep that was not stopped (1e-9), and with KLU
-* those of Sparse (1e-9).
+* simulation(s) aborted" is not, and $sim_status is 0. The run leaves one
+* plot, that of the stopped analysis, with fewer rows than the sweep, and
+* none of the card behind. Behind 'resume' $sim_status is 0, the stopped
+* plot has all its rows, and the plot of the card behind is the last of
+* the plots that the run has made: the card behind has the value it has
+* alone (the voltage of the collector within 1e-6, a second operating
+* point starts from the first one; the sensitivity to vin within 1e-9).
+* In the arm ac the rows are those of the sweep that was not stopped
+* (1e-9), and with KLU those of Sparse (1e-9).
 *
-* It fails on a ngspice whose ac or noise analysis returns from the stop
-* with the devices bound to the complex values: with KLU $sim_status is
-* 1 behind the run.
+* It fails on a ngspice that does the card behind in the stopped part,
+* and on one whose ac or noise analysis ends with the devices bound to
+* the complex values: with KLU the card behind is aborted, and
+* $sim_status is 1 behind the 'resume'.
 *
 * Every check is fail-fast with 'quit 1'. That a command or the run left
 * a plot of its own is checked before a value is read, and the plots are
@@ -165,7 +179,8 @@ foreach how ac noise
       quit 1
     end
 
-* the plots that the run left: the stopped analysis and the card behind
+* the plot that the run left: the stopped analysis, with fewer rows than
+* the sweep. The stop holds the run there: the card behind has no plot
     set new = ( )
     let const.seen = 0
     foreach pl $plots
@@ -174,22 +189,64 @@ foreach how ac noise
         set new = ( $new $pl )
       end
     end
-    if $#new ne 2
-      echo "ERROR: $how, $solver: the run left $#new plots ( $new ), expected 2"
+    if $#new ne 1
+      echo "ERROR: $how, $solver: the stopped run left $#new plots ( $new ), expected 1, that of the stopped analysis"
       quit 1
     end
     set stopped = $new[1]
-    set behind = $new[2]
     set pos = -1
     strstr pos "$stopped" "$how"
     if $pos ne 0
-      echo "ERROR: $how, $solver: the first plot of the run is $stopped"
+      echo "ERROR: $how, $solver: the plot of the stopped run is $stopped"
+      quit 1
+    end
+    let const.rows = -1
+    let const.rows = length({$stopped}.frequency)
+    if not (abs(const.rows - 2.5) < 2)
+      echo "ERROR: $how, $solver, $stopped: the stopped sweep has $&const.rows rows, expected 1 to 4 of the 5"
+      quit 1
+    end
+
+* the run goes on: the stopped sweep is taken to its end, and the card
+* behind it is begun
+    resume
+    if $sim_status ne 0
+      echo "ERROR: $how, $solver: sim_status is $sim_status behind resume, expected 0"
+      quit 1
+    end
+
+* the plots that the run has left now: the stopped analysis first, which
+* has gone on in its plot, and the card behind last. Between them is the
+* integrated noise of a noise analysis that has come to its end
+    set new = ( )
+    set behind = none
+    let const.seen = 0
+    foreach pl $plots
+      let const.seen = const.seen + 1
+      if const.seen > const.before
+        set new = ( $new $pl )
+        set behind = $pl
+      end
+    end
+    set want = 2
+    if $isnoise eq 0
+      set want = 3
+    end
+    if $#new ne $want
+      echo "ERROR: $how, $solver: behind resume the run has left $#new plots ( $new ), expected $want"
+      quit 1
+    end
+    set first = $new[1]
+    set same = 1
+    strcmp same "$first" "$stopped"
+    if $same ne 0
+      echo "ERROR: $how, $solver: behind resume the first plot of the run is $first, not the plot $stopped of the stopped analysis"
       quit 1
     end
     set pos = -1
     strstr pos "$behind" "$kindbehind"
     if $pos ne 0
-      echo "ERROR: $how, $solver: the card behind the stopped analysis left no plot, the second plot of the run is $behind"
+      echo "ERROR: $how, $solver: the card behind the stopped analysis left no plot, the last plot of the run is $behind"
       quit 1
     end
 
@@ -236,25 +293,14 @@ foreach how ac noise
       end
     end
 
-* the stopped sweep is taken to its end
+* the stopped sweep was taken to its end
+    let const.rows = -1
+    let const.rows = length({$stopped}.frequency)
+    if not (abs(const.rows - 5) < 0.5)
+      echo "ERROR: $how, $solver, $stopped: the resumed sweep has $&const.rows rows, expected 5"
+      quit 1
+    end
     if $isnoise ne 0
-      let const.rows = -1
-      let const.rows = length({$stopped}.frequency)
-      if not (abs(const.rows - 2.5) < 2)
-        echo "ERROR: $how, $solver, $stopped: the stopped sweep has $&const.rows rows, expected 1 to 4 of the 5"
-        quit 1
-      end
-      resume
-      if $sim_status ne 0
-        echo "ERROR: $how, $solver: sim_status is $sim_status behind resume, expected 0"
-        quit 1
-      end
-      let const.rows = -1
-      let const.rows = length({$stopped}.frequency)
-      if not (abs(const.rows - 5) < 0.5)
-        echo "ERROR: $how, $solver, $stopped: the resumed sweep has $&const.rows rows, expected 5"
-        quit 1
-      end
       let const.ref = 0
       let const.ref = vecmin(abs({$ref_sweep}.c))
       if not (0 < const.ref)
@@ -295,9 +341,9 @@ shell rm -f kcp_msg.txt
 
 * the rounds are counted: a loop that was left early fails here
 if not (abs(const.rounds - 4) < 0.5)
-  echo "ERROR: $&const.rounds of the 4 rounds (an ac and a noise analysis that are stopped, two solvers) came to their end"
+  echo "ERROR: $&const.rounds of the 4 rounds (an ac and a noise analysis that are stopped and resumed, two solvers) came to their end"
   quit 1
 end
 
-echo "INFO: with KLU the card behind an ac or a noise analysis that was stopped inside its sweep runs, and the resumed ac sweep has the values of one that was not stopped"
+echo "INFO: with KLU as with Sparse an ac or a noise analysis that was stopped inside its sweep is resumed, the card behind it runs then, and the resumed ac sweep has the values of one that was not stopped"
 quit 0

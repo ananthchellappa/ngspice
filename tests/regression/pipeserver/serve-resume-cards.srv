@@ -1,0 +1,46 @@
+* a deck with a .dc and a .tran card in a server: the run is stopped in the transient, and resume goes on with it, leaves the sweep alone, and the server answers every endreply
+set num_threads=1
+circbyline * srv dc and tran cards
+circbyline v1 in 0 dc 0 pulse(0 1 1n 1n 1n 5n 20n)
+circbyline r1 in out 1k
+circbyline c1 out 0 1p
+circbyline .options noinit
+circbyline .dc v1 0 1 0.5
+circbyline .tran 0.1n 20n
+circbyline .end
+let const.ns = -1
+let const.n1 = -1
+let const.n2 = -1
+let const.d = -1
+let const.m1 = -1
+let const.m2 = -1
+let const.e = -1
+* --- 0. the whole run
+run
+endreply WHOLE
+echo srvchk 0 the whole run: sim_status $sim_status plots $plots in use $curplot
+* --- 1. the run is stopped in the transient: the sweep has 3 rows and does not meet the stop
+stop after 65
+run
+endreply STOPPED
+echo srvchk 1 stopped: sim_status $sim_status plots $plots in use $curplot
+let const.ns = length(tran2.time)
+echo srvchk 1 stopped: the transient has $&const.ns rows
+* --- 2. resume goes on with the transient and does not do the sweep again
+resume
+endreply RESUMED
+echo srvchk 2 resumed: sim_status $sim_status plots $plots in use $curplot
+let const.n1 = length(tran1.time)
+let const.n2 = length(tran2.time)
+let const.d = vecmax(abs(tran2.v(out) - tran1.v(out))) + vecmax(abs(tran2.time - tran1.time))
+echo srvchk 2 the transient: $&const.n1 rows in the whole run and $&const.n2 in parts and they differ by $&const.d
+let const.m1 = length(dc1.v(out))
+let const.m2 = length(dc2.v(out))
+let const.e = vecmax(abs(dc2.v(out) - dc1.v(out)))
+echo srvchk 2 the sweep: $&const.m1 rows in the first run and $&const.m2 in the second and they differ by $&const.e
+* --- 3. with no run in progress resume starts the cards of the deck as run does
+delete all
+resume
+endreply NORUN
+echo srvchk 3 resume with no run in progress: sim_status $sim_status plots $plots in use $curplot
+quit

@@ -380,9 +380,10 @@ NOISEan(CKTcircuit* ckt, int restart)
             job->NsavFstp = step;   /* save our results */
             job->NsavOnoise = data->outNoiz; /* up until now     */
             job->NsavInoise = data->inNoise;
-            /* the other cards of the run are done before this one is
-             * resumed, so the devices are bound back; the resumed
-             * analysis binds them again above */
+            /* the devices are bound back, as on every way out of this
+             * loop: nothing that is done while the run is stopped finds
+             * them bound to the complex values. The resumed analysis
+             * binds them again above */
             error = E_PAUSE;
             goto bindreal;
         }

@@ -35,10 +35,13 @@
 *      not have (@r9[resistance]) is a vector without values, and stays
 *      one when rows are kept back behind a stop.
 *   4  interp-stop-op.cir, the circuit of part 1 with an operating point
-*      in front of the transient: a stop after 10 rows. 'resume' goes
-*      through the analyses of the deck again, so the operating point is
-*      computed anew and its plot ends while the transient is stopped.
-*      That end freed the values the writer keeps of the transient.
+*      in front of the transient: a stop after 10 rows. When this part
+*      was written, 'resume' went through the analyses of the deck again,
+*      so the operating point was computed anew and its plot ended while
+*      the transient was stopped. That end freed the values the writer
+*      keeps of the transient. Since issue 0135 a 'resume' leaves the
+*      operating point alone; the part holds that the resumed transient
+*      has the rows of the one that is not stopped.
 *   5  interp-unset.cir into a rawfile ('run <file>'): a stop after 10
 *      rows. A resumed run appends its rows to the file, with the option
 *      and without it, and does not bring the header up to date, so the

@@ -1,0 +1,18 @@
+Reducing trtol to 1 for xspice 'A' devices
+TWO full run plots: const tran1 tran2 in use: tran2 status: 0
+TWO full run rows: 233 in the card done first, 104 in the card behind it
+Reducing trtol to 1 for xspice 'A' devices
+TWO stopped plots: const tran1 tran2 tran3 in use: tran3 status: 0
+TWO stopped with 150 rows
+Reducing trtol to 1 for xspice 'A' devices
+TWO resumed plots: const tran1 tran2 tran3 tran4 in use: tran4 status: 0
+TWO card done first: 233 rows in the run in parts, differ=0
+TWO card behind it: 104 rows in the run in parts, differ=0
+TWO points of db in the card behind it: 6 in the full run, 6 in the run in parts
+Time or Step
+db
+0.000000000e+00    1s
+3.270000000e-09    Us
+3.750000000e-09    0s
+**** Messages ****
+**** Statistics ****

@@ -174,6 +174,16 @@ line of `endreply`, which does not count a measure that fails. A deck
 without `.measure` lines prints what it printed, and no number of
 section 5 went up.
 
+In a deck with more than one analysis card a stop holds the run at the
+analysis that is stopped (issue `0135`): the cards behind it are not
+begun in that part, so at the stop the plot in use is that of the
+stopped analysis and no plot of a later card is there yet. `resume` and
+`step` go on with the stopped analysis, leave the cards in front of it
+alone and then begin the cards behind it; the count of a `step` runs on
+from one analysis into the next. A deck with one analysis card, and a
+`resume` with no run in progress, are as they were, and no number of
+section 5 went up: a program cannot ask an executable for this change.
+
 ## 3. A load that fails changes nothing
 
 `inp_spsource()` builds a circuit from a deck. Under the guard

@@ -357,6 +357,36 @@
 ## nodes answer behind a reset is in tests/xspice/digital,
 ## reset-event-nodes.cir, and a server in tests/regression/pipeserver,
 ## serve-reset-fails-event.srv.
+##
+## The four resume-cards-* decks have more than one analysis card and a
+## run that is stopped and resumed (doc/codex/issues/0135). A 'resume'
+## called every card of the run again, on the circuit that the stopped
+## one stood in, and a stop did not hold the run: the cards behind the
+## stopped one were done in the stopped part. Now a stop holds the run at
+## the analysis that is stopped, and the 'resume' goes on with that one,
+## leaves those in front of it alone and begins those behind it. Each
+## deck does the whole run first and then the run in parts, with 'stop
+## after', which asks for no point of its own, and asserts that the parts
+## have the rows and the numbers of the whole. resume-cards-dc.cir is a
+## .dc card in front of the stopped .tran card, and resume-cards-ac.cir
+## an .ac card that is stopped with a .tran card behind it: both ended
+## with a segmentation fault at the 'resume'. resume-cards-op.cir is a
+## diode stage with an .op card in front of the stopped .tran card,
+## where the status was 0 and the transient went on with wrong values,
+## 225 rows and a peak of 1.5791 V for 220 and 1.27533 V.
+## resume-cards-two.cir is a .dc and a .tran card that one stop stops one
+## after the other, with two 'resume': the transient was aborted,
+## "Timestep too small". A circuit with event nodes is in
+## tests/xspice/digital, resume-cards-event.cir, and a server in
+## tests/regression/pipeserver, serve-resume-cards.srv.
+## resume-cards-refused-cider.cir, of a build with CIDER, holds one of
+## the things that a card gets where the 'resume' begins it behind the
+## stopped one: an .ac card that is stopped, and behind it a .tran card
+## with a schedule of the temperature in a circuit with a numerical
+## device. The transient is refused at the 'resume', with the one error
+## that names the device, and is not run. The other calls of a card that
+## begins so are in tests/xspice/digital, resume-cards-event-two.cir, and
+## in tests/osdi, resume-cards-setup.cmd.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -394,11 +424,13 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	resume-destroyed-infotimes.cir resume-destroyed-rawfile.cir \
 	resume-changed.cir resume-destroyed-ac.cir \
 	reset-rawfile.cir reset-rawfile-plain.cir \
-	reset-fails-rawfile.cir remcirc-rawfile.cir
+	reset-fails-rawfile.cir remcirc-rawfile.cir \
+	resume-cards-dc.cir resume-cards-ac.cir \
+	resume-cards-op.cir resume-cards-two.cir
 
 # A numerical device, which a build has with --enable-cider.
 if CIDER_WANTED
-TESTS += tran-temp-refused-cider.cir
+TESTS += tran-temp-refused-cider.cir resume-cards-refused-cider.cir
 endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) \
@@ -608,7 +640,23 @@ EXTRA_DIST = \
 	remcirc-rawfile.status \
 	remcirc-rawfile.invoke \
 	remcirc-rawfile.err \
-	remcirc-rawfile.files
+	remcirc-rawfile.files \
+	resume-cards-dc.status \
+	resume-cards-dc.err \
+	resume-cards-dc.files \
+	resume-cards-ac.status \
+	resume-cards-ac.err \
+	resume-cards-ac.files \
+	resume-cards-op.status \
+	resume-cards-op.err \
+	resume-cards-op.files \
+	resume-cards-two.status \
+	resume-cards-two.err \
+	resume-cards-two.files \
+	resume-cards-refused-cider.cir \
+	resume-cards-refused-cider.status \
+	resume-cards-refused-cider.err \
+	resume-cards-refused-cider.files
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -814,6 +862,17 @@ CLEANFILES = \
 	reset-fails-rawfile.stderr.filtered reset-fails-rawfile.stderr.expected \
 	remcirc-rawfile.stdout remcirc-rawfile.stderr \
 	remcirc-rawfile.stderr.filtered remcirc-rawfile.stderr.expected \
+	resume-cards-dc.stdout resume-cards-dc.stderr \
+	resume-cards-dc.stderr.filtered resume-cards-dc.stderr.expected \
+	resume-cards-ac.stdout resume-cards-ac.stderr \
+	resume-cards-ac.stderr.filtered resume-cards-ac.stderr.expected \
+	resume-cards-op.stdout resume-cards-op.stderr \
+	resume-cards-op.stderr.filtered resume-cards-op.stderr.expected \
+	resume-cards-two.stdout resume-cards-two.stderr \
+	resume-cards-two.stderr.filtered resume-cards-two.stderr.expected \
+	resume-cards-refused-cider.stdout resume-cards-refused-cider.stderr \
+	resume-cards-refused-cider.stderr.filtered \
+	resume-cards-refused-cider.stderr.expected \
 	reset-rawfile.raw reset-rawfile-plain.raw \
 	reset-fails-rawfile.raw remcirc-rawfile.raw \
 	resume-destroyed-rawfile.raw resume-destroyed.raw \

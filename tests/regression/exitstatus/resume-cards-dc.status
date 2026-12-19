@@ -1,0 +1,3 @@
+# The deck runs to its 'quit 0'. The 'resume' ended ngspice with a
+# segmentation fault where the dc sweep was called again.
+0

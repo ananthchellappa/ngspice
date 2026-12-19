@@ -1,0 +1,10 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The instance is given a resistance with 'alter' while the run is
+# stopped, and the 'resume' is refused: one line in the round with KLU
+# and one, of an instance with another name, in the round with Sparse.
+# The card behind the stopped analysis is refused by the same question
+# and says nothing more.
+^Error: nklu: module col_res: does not join a and n now, and did in the setup\.$
+^Error: nsparse: module col_res: does not join a and n now, and did in the setup\.$

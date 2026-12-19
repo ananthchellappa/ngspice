@@ -5,14 +5,13 @@ regression test meas-resume-cards.cir, the .measure lines behind a resume in a d
 * .meas tran lines are evaluated on the plot of the transient, the .meas
 * ac line is not.
 *
-* Where the transient is stopped and resumed, the run goes through its
-* analyses once more: the ac analysis, which had reached its end, is done
-* again in a new plot, and the transient goes on in the plot that it has.
-* Behind the 'resume' the plot in use is that new ac plot. The transient
-* is still the analysis that comes last: the 'resume' that brings it to
-* its end prints the .meas tran lines with the values of the full run,
-* evaluated on the plot of the transient, and the plot in use stays the
-* ac plot.
+* Where the transient is stopped and resumed, the 'resume' goes on with
+* the transient in the plot that it has and leaves the ac analysis alone,
+* which had reached its end (doc/codex/issues/0135; it was done again in
+* a new plot, which was the plot in use behind the 'resume'). The
+* transient is the analysis that comes last: the 'resume' that brings it
+* to its end prints the .meas tran lines with the values of the full
+* run, evaluated on the plot of the transient, which is the plot in use.
 * doc/codex/issues/0134-a-resume-that-reaches-the-end-prints-no-measure.md
 *
 * The stop is 'stop after 65': it stops the ac analysis nowhere, which
