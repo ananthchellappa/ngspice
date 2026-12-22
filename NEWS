@@ -983,6 +983,41 @@ Ngspice-47, June ??, 2026
       point analysis whose passes do not end loses one block of 192
       bytes, as before.
       doc/codex/issues/0137-an-above-event-of-an-earlier-analog-pass-stays-at-the-operating-point.md
+    + OSDI: a Verilog-A module writes files. $fopen, $fclose and the
+      file tasks $fdisplay, $fwrite, $fstrobe, $fmonitor and $fdebug
+      work with a library whose compiler has them (OpenVAF-Reloaded
+      of the fork does); such a library has three entries beside
+      osdi_log, osdi_fopen, osdi_fclose and osdi_fwrite, which
+      ngspice now fills. Before, $fopen was 0 in such a module and
+      nothing was written. $fopen(name) gives a multichannel
+      descriptor, one of the bits 1 to 30, whose file is made anew;
+      several can be or-ed, and bit 0 is the standard output.
+      $fopen(name, type), with a type r, w or a, with b and + or
+      without, gives a file descriptor from 32'h8000_0003 on;
+      32'h8000_0001 and 32'h8000_0002 are the standard output and
+      error. A name has one descriptor for all instances for the
+      length of a run, which is the 'run' command with all the
+      analysis cards of the deck or one analysis command: a second
+      card appends to the files of the first, a new run makes them
+      anew, and a run that is stopped has its files whole and closed
+      and appends to them when it is resumed. $fdisplay, $fwrite,
+      $fstrobe and $fmonitor write one line for each point that an
+      analysis accepts, as $strobe prints one, and none for an
+      operating point that is not found; $fdebug writes in every
+      iteration. A module may open in every evaluation, as a compact
+      model does whose statement under @(initial_step) runs in each:
+      the file is opened once. $fclose takes effect where the point
+      is accepted, behind the lines of all instances of that point,
+      and a later $fopen of the name gives the same descriptor and
+      appends. $fopen gives 0, with one warning for the name in the
+      run, for a file that cannot be opened, for a 31st multichannel
+      file, for a type that is none and for a name that the run has
+      as the other kind of descriptor; a line for the descriptor 0
+      or for a closed file goes nowhere. A relative name is relative
+      to the directory that ngspice runs in. Not there: a task that
+      reads a file, and $fflush. A run has 128 names of files at
+      most.
+      doc/claude/specs/osdi-file-tasks.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

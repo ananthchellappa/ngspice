@@ -1,0 +1,11 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# A text for a descriptor that is 0 goes nowhere: not to a file, which the
+# test looks at, and not to the standard output or the standard error.
+B[N0T] [0-9]\.[0-9]*e
+K2 [0-9]\.[0-9]*e
+ML [0-9]\.[0-9]*e
+# No other file of ft_many is named than the 31st.
+^Warning: .*filetask-many-[012]
+^Warning: .*filetask-many-30

@@ -1,0 +1,15 @@
+* tests/osdi: modules that close their file
+*   n1  ft_close  again=0: opens, writes C1, closes, writes C2
+*   n2  ft_close  again=1: and then opens once more and writes C3
+*   n3  ft_keep   keeps its descriptor; closes the file at 2 ns and opens
+*                 it again at 4 ns
+* A sine of 1 V at 50 MHz in a circuit that is linear. Used by
+* filetask-close.cmd.
+.model cm ft_close again=0 fname="filetask-close.tmp"
+.model cn ft_close again=1 fname="filetask-close-again.tmp"
+.model km ft_keep tclose=2n topen=4n fname="filetask-close-keep.tmp"
+vin a 0 dc 0 sin(0 1 50meg)
+n1 a cm
+n2 a cn
+n3 a km
+.end

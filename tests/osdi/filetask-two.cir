@@ -1,0 +1,11 @@
+* tests/osdi: two instances that write to one file, behind a sine
+*   n1  ft_dio  id 1, 100 Ohm before the branch like a diode
+*   n2  ft_dio  id 2, 220 Ohm
+* Both open filetask-two.tmp and filetask-two-dbg.tmp in every evaluation.
+* Used by filetask-two.cmd.
+.model dm ft_dio id=1 fname="filetask-two.tmp" dname="filetask-two-dbg.tmp"
+.model dn ft_dio id=2 r=220 fname="filetask-two.tmp" dname="filetask-two-dbg.tmp"
+vin a 0 dc 0 sin(0 5 50meg)
+n1 a 0 dm
+n2 a 0 dn
+.end

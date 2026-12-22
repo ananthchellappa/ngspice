@@ -1,0 +1,9 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# n3 of filetask-close.cir is ft_keep, see filekeep.va: KV is the
+# descriptor that it has, at each accepted timepoint. It is never 0, also
+# not while the file is closed: $fclose leaves the variable alone.
+^OSDI n3: KV [^ ]* fd=0$
+# and no file was refused
+^Warning: n[123]: \$fopen

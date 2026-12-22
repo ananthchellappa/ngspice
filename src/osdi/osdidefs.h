@@ -173,6 +173,27 @@ typedef struct OsdiTie {
   bool leant;
 } OsdiTie;
 
+/* One thing that an instance holds of its last evaluation until the point
+ * of that evaluation is accepted, see "When a display task prints" and
+ * "The files of a run" in osdicallbacks.c: the text of a display task,
+ * the text of a file task with the descriptor that it is for, or what the
+ * evaluation did with a file, which the texts behind it are held
+ * against. */
+enum {
+  OSDI_HELD_DISPLAY, /* a text of $strobe, $display, $write, $monitor */
+  OSDI_HELD_WRITE,   /* a text of $fstrobe, $fdisplay, $fwrite, $fmonitor */
+  OSDI_HELD_CLOSE,   /* $fclose */
+  OSDI_HELD_OPEN,    /* $fopen that gave a descriptor */
+  OSDI_HELD_REOPEN   /* the same, of a file that a module had closed */
+};
+
+typedef struct OsdiHeld {
+  char *text;    /* the module's, see free_text() there; NULL where the
+                  * evaluation closed or opened */
+  uint32_t fd;   /* the descriptor; 0 with the text of a display task */
+  uint32_t what; /* OSDI_HELD_... */
+} OsdiHeld;
+
 typedef struct OsdiExtraInstData {
   double dt;
   double temp;
@@ -346,11 +367,15 @@ typedef struct OsdiExtraInstData {
    * module handed the texts over. osdi_log() holds them here: they are
    * printed when the point that the evaluation was made for is accepted,
    * and dropped where the instance is evaluated again first, see "When a
-   * display task prints" in osdicallbacks.c. The array is the loader's and
-   * stays, with room for cap_held texts, for the evaluations that follow;
-   * a text is the module's, see free_text() there. NULL and 0 in an
-   * instance whose module has handed over no such text. */
-  char **held;
+   * display task prints" in osdicallbacks.c. What the file tasks said in
+   * that evaluation is in the same list, between the texts of the
+   * display tasks where the module made it, and so is each $fclose and
+   * each $fopen of the evaluation, see "The files of a run" there. The
+   * array is the loader's and stays, with room for cap_held entries, for
+   * the evaluations that follow; a text is the module's, see free_text()
+   * there. NULL and 0 in an instance whose module has handed over nothing
+   * of the kind. */
+  OsdiHeld *held;
   uint32_t num_held;
   uint32_t cap_held;
 
@@ -723,6 +748,31 @@ static inline void osdi_simparams_inst(OsdiSimParas *paras,
 
 typedef void (*osdi_log_ptr)(void *handle, char *msg, uint32_t lvl);
 void osdi_log(void *handle_, char *msg, uint32_t lvl);
+
+/* osdicallbacks.c: the simulator's half of $fopen, $fclose and the file
+ * tasks ($fdisplay, $fwrite, $fstrobe, $fmonitor, $fdebug), see "The
+ * files of a run" there. A library in which one of them can run has an
+ * entry for each of the three beside osdi_log, and load_object_file()
+ * fills it. */
+typedef uint32_t (*osdi_fopen_ptr)(void *handle, const char *name,
+                                   const char *type);
+typedef void (*osdi_fclose_ptr)(void *handle, uint32_t descriptor);
+typedef void (*osdi_fwrite_ptr)(void *handle, uint32_t descriptor, char *msg,
+                                uint32_t lvl);
+uint32_t osdi_fopen(void *handle_, const char *name, const char *type);
+void osdi_fclose(void *handle_, uint32_t descriptor);
+void osdi_fwrite(void *handle_, uint32_t descriptor, char *msg, uint32_t lvl);
+
+/* osdicallbacks.c, the files of a run. osdi_file_closes() is for
+ * OSDIload(): each $fclose that the point before has accepted is carried
+ * out, ahead of the first evaluation behind that point.
+ * osdi_file_forget() is for the registry: the device table is taken
+ * down, and no name of a run is kept. osdi_file_gone() is for
+ * OSDIdelete(): an instance goes with its circuit, and the names of a
+ * run of that circuit go with it. */
+extern void osdi_file_closes(void);
+extern void osdi_file_forget(void);
+extern void osdi_file_gone(const OsdiExtraInstData *extra);
 
 /* osdicallbacks.c: the texts of the display tasks that an instance holds,
  * see "When a display task prints" there. Dropped ahead of an evaluation

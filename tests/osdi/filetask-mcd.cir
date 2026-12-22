@@ -1,0 +1,8 @@
+* tests/osdi: a module that writes to multichannel descriptors and to the standard streams
+*   n1  ft_mcd  1 mS to ground
+* A sine of 1 V at 50 MHz in a circuit that is linear. Used by
+* filetask-mcd.cmd.
+.model mm ft_mcd name1="filetask-mcd-1.tmp" name2="filetask-mcd-2.tmp"
+vin a 0 dc 0 sin(0 1 50meg)
+n1 a mm
+.end

@@ -390,6 +390,15 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
 
     error2 = OK;
 
+#ifdef OSDI
+    /* The files that the Verilog-A modules write are those of a run: one
+     * that begins here knows no name of the run before, so that its first
+     * open of a name makes the file anew, and one that goes on appends
+     * (src/osdi/osdicallbacks.c). Every return behind this has OSDIrunEnd(),
+     * which writes the files out and closes them. */
+    OSDIrunBegin(ckt, reset);
+#endif
+
     /* The run of a task is a sequence, and a stop holds it at the job
      * that is stopped: the loop below is left there, so the jobs behind
      * it are not begun in the stopped part. A run that goes on (reset 0)
@@ -491,6 +500,9 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
                         if (error) {
                             ckt->CKTstat->STATtotAnalTime +=
                                 SPfrontEnd->IFseconds() - startTime;
+#ifdef OSDI
+                            OSDIrunEnd(ckt);
+#endif
                             return(error);
                         }
                         /* gtri - end - 6/10/91 - wbk - Setup event-driven data */
@@ -537,6 +549,11 @@ CKTdoJob(CKTcircuit* ckt, int reset, TSKtask* task)
         }
     }
 stopped:
+
+#ifdef OSDI
+    /* the run has ended, or it is stopped: the files of the modules */
+    OSDIrunEnd(ckt);
+#endif
 
     ckt->CKTstat->STATtotAnalTime += SPfrontEnd->IFseconds() - startTime;
 

@@ -1,0 +1,11 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# n1 is ft_dio, see filetask.va: every text of it is for a file. None is on
+# the standard output or the standard error of the run, with the name of
+# the instance or without it.
+^OSDI n1: F[SDWM]
+^OSDI(debug) n1: FG
+^F[SDWMG] 1
+# and no file was refused
+^Warning: n1: \$fopen

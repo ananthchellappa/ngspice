@@ -1,0 +1,8 @@
+* tests/osdi: a module that opens, writes and closes its file in every evaluation
+*   n1  ft_cycle  100 Ohm and a branch like a diode with 1 pF
+* 5 V at 50 MHz, as filetask-tran.cir: the transient rejects timepoints.
+* Used by filetask-cycle.cmd.
+.model cm ft_cycle id=1 fname="filetask-cycle.tmp"
+vin a 0 dc 0 sin(0 5 50meg)
+n1 a 0 cm
+.end

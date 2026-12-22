@@ -1,0 +1,10 @@
+* tests/osdi: the file tasks of two modules in a transient that is stopped
+*   n1  ft_dio   opens its files in every evaluation
+*   n2  ft_keep  opens its file under @(initial_step) and keeps the descriptor
+* 5 V at 50 MHz, as filetask-tran.cir. Used by filetask-resume.cmd.
+.model dm ft_dio fname="filetask-resume.tmp" dname="filetask-resume-dbg.tmp"
+.model km ft_keep fname="filetask-resume-keep.tmp"
+vin a 0 dc 0 sin(0 5 50meg)
+n1 a 0 dm
+n2 a km
+.end

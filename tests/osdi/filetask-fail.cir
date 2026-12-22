@@ -1,0 +1,9 @@
+* tests/osdi: the file tasks of a module at an operating point that is not there
+*   n1  ft_dio  without its capacitance
+* The source asks for 1 mA against the branch that is like a diode, which
+* lets 1e-14 A through: the matrix is singular in every search. Used by
+* filetask-points.cmd.
+.model dm ft_dio cj=0 fname="filetask-points.tmp" dname="filetask-points-dbg.tmp"
+i1 a 0 dc 1m
+n1 a 0 dm
+.end

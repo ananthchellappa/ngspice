@@ -850,6 +850,10 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
   OsdiSimInfo sim_info_swept = sim_info;
   sim_info_swept.flags &= ~(uint32_t)INITIAL_STEP;
 
+  /* A $fclose that the point before has accepted is carried out ahead of
+   * the first evaluation behind that point (osdicallbacks.c). */
+  osdi_file_closes();
+
 #ifdef USE_OMP
   int ret = OK;
   OsdiExtraInstData *array = load_insts(entry, inModel);

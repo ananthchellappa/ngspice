@@ -1,0 +1,12 @@
+* tests/osdi: opens that give no descriptor
+*   n1  ft_bad  first=0: its file without a type, then with one
+*   n2  ft_bad  first=1: its file with a type, then without one
+* Both open a name in a directory that is not there and
+* filetask-refused-ty.tmp with a type that is none. A sine of 1 V at
+* 50 MHz in a circuit that is linear. Used by filetask-refused.cmd.
+.model bm ft_bad first=0 kname="filetask-refused-k1.tmp" tname="filetask-refused-ty.tmp"
+.model bn ft_bad first=1 kname="filetask-refused-k2.tmp" tname="filetask-refused-ty.tmp"
+vin a 0 dc 0 sin(0 1 50meg)
+n1 a bm
+n2 a bn
+.end

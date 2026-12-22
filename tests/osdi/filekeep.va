@@ -1,0 +1,79 @@
+// Modules that keep the descriptor of their file from one point to the
+// next, for the tests of what the simulator does with the files of a
+// module (filetask.va has the modules that open their file in every
+// evaluation). Not devices.
+//
+// Build (see README), with -s:
+//   openvaf-r --target_cpu generic -s -o filekeep_hs.osdi filekeep.va
+
+`include "disciplines.vams"
+
+// 1 mS from a to ground. It opens the file fname under @(initial_step)
+// and keeps the descriptor in a variable, closes the file at the time
+// tclose and opens it again at the time topen, both beyond the end of
+// every run unless a deck gives them, and writes to the descriptor it
+// has in every evaluation:
+//   KP  $fstrobe  the time and the input
+//   KV  $strobe   the descriptor, on the standard output
+// The variable keeps the descriptor from one point to the next, and the
+// file is opened where an analysis begins and at topen, nowhere else.
+module ft_keep(a);
+    inout a;
+    electrical a;
+    parameter real tclose = 1 from (0:inf);
+    parameter real topen = 1 from (0:inf);
+    parameter string fname = "filetask.out";
+    integer fd;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        @(initial_step)
+            fd = $fopen(fname, "w");
+        $fstrobe(fd, "KP %.15e in=%.6e", $abstime, V(a));
+        $strobe("KV %.15e fd=%d", $abstime, fd);
+        @(timer(tclose))
+            $fclose(fd);
+        @(timer(topen))
+            fd = $fopen(fname, "w");
+    end
+endmodule
+
+// 1 mS from a to ground, with a named event behind the close of its
+// file. It opens the file fname under @(initial_step) and keeps the
+// descriptor as ft_keep does, and in every evaluation it writes, each
+// with the time and the variable n, which is 0 from the start:
+//   EG  $fdebug   to the descriptor
+//   ES  $fstrobe  to the descriptor
+//   EV  $strobe   on the standard output
+// Behind them, under @(timer(tclose)), it closes the file, sets n to 1
+// and triggers the event more, so that the instance is evaluated once
+// more at that timepoint, behind its own close. The statement of the
+// event sets n to 2 and, with again = 1, opens the file again.
+module ft_event(a);
+    inout a;
+    electrical a;
+    parameter real tclose = 1 from (0:inf);
+    parameter integer again = 0 from [0:1];
+    parameter string fname = "filetask.out";
+    event more;
+    integer fd, n;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        @(initial_step) begin
+            fd = $fopen(fname, "w");
+            n = 0;
+        end
+        $fdebug(fd, "EG %.15e n=%d", $abstime, n);
+        $fstrobe(fd, "ES %.15e n=%d", $abstime, n);
+        $strobe("EV %.15e n=%d", $abstime, n);
+        @(timer(tclose)) begin
+            $fclose(fd);
+            n = 1;
+            -> more;
+        end
+        @(more) begin
+            n = 2;
+            if (again == 1)
+                fd = $fopen(fname, "w");
+        end
+    end
+endmodule

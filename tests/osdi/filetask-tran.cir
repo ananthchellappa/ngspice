@@ -1,0 +1,10 @@
+* tests/osdi: the file tasks of a module behind a sine
+*   n1  ft_dio  100 Ohm and a branch like a diode with 1 pF
+* 5 V at 50 MHz: the branch begins to conduct in the first quarter of the
+* period, where the transient solves timepoints that it then rejects. The
+* module writes four lines to the first file where a timepoint is
+* accepted and one line of $fdebug to the second in every evaluation.
+.model dm ft_dio fname="filetask-tran.tmp" dname="filetask-tran-dbg.tmp"
+vin a 0 dc 0 sin(0 5 50meg)
+n1 a 0 dm
+.end

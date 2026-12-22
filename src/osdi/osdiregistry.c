@@ -348,8 +348,10 @@ static int num_loaded_entries = 0;
  * a file that is loaded already, and no device would be made of its
  * modules: a model card for one of them would name an unknown type. The
  * object files stay mapped, and dlopen() gives the handle it gave before
- * for a file that is named again. */
+ * for a file that is named again. The names of the files that the modules
+ * wrote in the last run go as well (osdicallbacks.c). */
 void osdi_forget_object_files(void) {
+  osdi_file_forget();
   if (known_object_files) {
     nghash_free(known_object_files, NULL, NULL);
     known_object_files = NULL;
@@ -540,6 +542,10 @@ extern OsdiObjectFile load_object_file(const char *input) {
   GET_PTR(OSDI_DESCRIPTORS, OsdiDescriptor);
 
   INIT_CALLBACK(osdi_log, osdi_log_ptr)
+  /* the three of the file tasks, in a library in which one can run */
+  INIT_CALLBACK(osdi_fopen, osdi_fopen_ptr)
+  INIT_CALLBACK(osdi_fclose, osdi_fclose_ptr)
+  INIT_CALLBACK(osdi_fwrite, osdi_fwrite_ptr)
 
   uint32_t lim_table_len = 0;
   sym = GET_SYM(handle, "OSDI_LIM_TABLE_LEN");

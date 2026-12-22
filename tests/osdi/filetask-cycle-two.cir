@@ -1,0 +1,10 @@
+* tests/osdi: two instances that each open, write and close one file in every evaluation
+*   n1  ft_cycle  id 1, 100 Ohm before the branch like a diode
+*   n2  ft_cycle  id 2, 220 Ohm
+* Both name filetask-cycle.tmp. Used by filetask-cycle.cmd.
+.model cm ft_cycle id=1 fname="filetask-cycle.tmp"
+.model cn ft_cycle id=2 r=220 fname="filetask-cycle.tmp"
+vin a 0 dc 0 sin(0 5 50meg)
+n1 a 0 cm
+n2 a 0 cn
+.end

@@ -1,0 +1,12 @@
+* tests/osdi: the file tasks of two modules in a deck with two analysis cards
+*   n1  ft_dio   opens its files in every evaluation
+*   n2  ft_keep  opens its file under @(initial_step) and keeps the descriptor
+* Two transients in one 'run'. Used by filetask-runs.cmd.
+.model dm ft_dio fname="filetask-runs.tmp" dname="filetask-runs-dbg.tmp"
+.model km ft_keep fname="filetask-runs-keep.tmp"
+vin a 0 dc 0 sin(0 5 50meg)
+n1 a 0 dm
+n2 a km
+.tran 1n 3n 0 1n
+.tran 1n 5n 0 1n
+.end

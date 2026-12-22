@@ -1,0 +1,11 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# n1 and n2 of filetask-event.cir are ft_event, see filekeep.va: EV is the
+# line of $strobe, with the variable n. It is 1 between the statement of
+# the timer, which closes the file, and the statement of the named event
+# that it triggers: in the one evaluation for that event, at the timepoint
+# of the close. So each instance was evaluated once behind its own close,
+# which is what filetask-event.cmd looks for in the files.
+^OSDI n1: EV [^ ]* n=1$
+^OSDI n2: EV [^ ]* n=1$

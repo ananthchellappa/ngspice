@@ -1,0 +1,8 @@
+* tests/osdi: a module that opens 31 files without a type
+*   n1  ft_many  1 mS to ground
+* The files are filetask-many-01.tmp to filetask-many-31.tmp. Used by
+* filetask-refused.cmd.
+.model fm ft_many
+vin a 0 dc 0 sin(0 1 50meg)
+n1 a fm
+.end

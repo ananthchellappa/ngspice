@@ -1,0 +1,12 @@
+* tests/osdi: a module with a named event behind the close of its file
+*   n1  ft_event  again=0: closes its file at 1 ns and triggers the event
+*   n2  ft_event  again=1: and the statement of the event opens the file
+*                 again
+* A sine of 1 V at 50 MHz in a circuit that is linear. Used by
+* filetask-event.cmd.
+.model em ft_event tclose=1n again=0 fname="filetask-event.tmp"
+.model en ft_event tclose=1n again=1 fname="filetask-event-again.tmp"
+vin a 0 dc 0 sin(0 1 50meg)
+n1 a em
+n2 a en
+.end

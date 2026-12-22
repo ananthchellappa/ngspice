@@ -1,0 +1,253 @@
+// File tasks in the analog block, for the tests of what the simulator does
+// with the files of a module: $fopen, $fclose, and $fstrobe, $fdisplay,
+// $fwrite, $fmonitor and $fdebug. A module hands every call to the
+// simulator in the evaluation that made it: the open and the close with
+// the name or the descriptor, a text with its descriptor and its level,
+// display for the first four tasks and debug for the last. Every text here
+// has the time or a voltage in it, which are not known before the
+// evaluation. Not devices.
+//
+// Build (see README), without -s:
+//   openvaf-r --target_cpu generic -o filetask_compact.osdi filetask.va
+
+`include "disciplines.vams"
+
+// r Ohm from a to the inner net x, and from x to c a branch like a diode
+// with a capacitance, as dispdio of disptask.va. In every evaluation it
+// opens the file fname with the type "w" and writes four lines to it, one
+// of each task that waits for an accepted point, and it opens the file
+// dname and writes one line of $fdebug to it:
+//   FS  $fstrobe   the parameter id, the time in 16 digits and the
+//                  voltage across the module
+//   FD  $fdisplay  the same
+//   FW  $fwrite    the same; it prints no end of line of its own
+//   FM  $fmonitor  the same
+//   FG  $fdebug    id and the time, into the other file
+module ft_dio(a, c);
+    inout a, c;
+    electrical a, c, x;
+    parameter real r = 100 from (0:inf);
+    parameter real is = 1e-14 from (0:inf);
+    parameter real cj = 1p from [0:inf);
+    parameter integer id = 1 from [0:9];
+    parameter string fname = "filetask.out";
+    parameter string dname = "filetask.dbg";
+    integer fd, dg;
+    analog begin
+        I(a, x) <+ V(a, x) / r;
+        I(x, c) <+ is * (limexp(V(x, c) / $vt) - 1) + ddt(cj * V(x, c));
+        fd = $fopen(fname, "w");
+        $fstrobe(fd, "FS %d %.15e v=%.6e", id, $abstime, V(a, c));
+        $fdisplay(fd, "FD %d %.15e v=%.6e", id, $abstime, V(a, c));
+        $fwrite(fd, "FW %d %.15e v=%.6e\n", id, $abstime, V(a, c));
+        $fmonitor(fd, "FM %d %.15e v=%.6e", id, $abstime, V(a, c));
+        dg = $fopen(dname, "w");
+        $fdebug(dg, "FG %d %.15e", id, $abstime);
+    end
+endmodule
+
+// The same branches. In every evaluation it opens the file fname, writes
+// one line to it and closes it:
+//   CY  $fstrobe  id, the time and the voltage across the module
+module ft_cycle(a, c);
+    inout a, c;
+    electrical a, c, x;
+    parameter real r = 100 from (0:inf);
+    parameter real is = 1e-14 from (0:inf);
+    parameter real cj = 1p from [0:inf);
+    parameter integer id = 1 from [0:9];
+    parameter string fname = "filetask.out";
+    integer fd;
+    analog begin
+        I(a, x) <+ V(a, x) / r;
+        I(x, c) <+ is * (limexp(V(x, c) / $vt) - 1) + ddt(cj * V(x, c));
+        fd = $fopen(fname, "w");
+        $fstrobe(fd, "CY %d %.15e v=%.6e", id, $abstime, V(a, c));
+        $fclose(fd);
+    end
+endmodule
+
+// 1 mS from a to ground. In every evaluation it opens the file fname,
+// writes C1, closes the file and writes C2 behind the close; with
+// again = 1 it then opens the file once more and writes C3:
+//   C1  $fstrobe  the time, before the close
+//   C2  $fstrobe  the time, behind the close
+//   C3  $fstrobe  the time, behind the second open
+module ft_close(a);
+    inout a;
+    electrical a;
+    parameter integer again = 0 from [0:1];
+    parameter string fname = "filetask.out";
+    integer fd;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        fd = $fopen(fname, "w");
+        $fstrobe(fd, "C1 %.15e", $abstime);
+        $fclose(fd);
+        $fstrobe(fd, "C2 %.15e", $abstime);
+        if (again == 1) begin
+            fd = $fopen(fname, "w");
+            $fstrobe(fd, "C3 %.15e", $abstime);
+        end
+    end
+endmodule
+
+// 1 mS from a to ground. In every evaluation it opens name1 and name2
+// without a type, which asks for two multichannel descriptors, and
+// writes to them, to both at once, to the standard output beside a file
+// and to the descriptors of the standard streams:
+//   M1  $fstrobe  to name1
+//   MB  $fstrobe  to name1 and name2, the two descriptors or-ed
+//   MS  $fstrobe  to name2 and the standard output, the descriptor | 1
+//   SO  $fstrobe  to the file descriptor of the standard output
+//   SE  $fstrobe  to the file descriptor of the standard error
+//   SI  $fstrobe  to the file descriptor of the standard input
+//   DO  $fdebug   to the standard output, bit 0
+//   DE  $fdebug   to the file descriptor of the standard error
+//   MV  $strobe   the two descriptors
+// The file descriptors of the standard streams are 32'h8000_0000 (input),
+// 32'h8000_0001 (output) and 32'h8000_0002 (error), written here as the
+// integers that they are.
+module ft_mcd(a);
+    inout a;
+    electrical a;
+    parameter string name1 = "filetask.out";
+    parameter string name2 = "filetask.dbg";
+    integer m1, m2;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        m1 = $fopen(name1);
+        m2 = $fopen(name2);
+        $fstrobe(m1, "M1 %.15e", $abstime);
+        $fstrobe(m1 | m2, "MB %.15e", $abstime);
+        $fstrobe(m2 | 1, "MS %.15e", $abstime);
+        $fstrobe(-2147483647, "SO %.15e", $abstime);
+        $fstrobe(-2147483646, "SE %.15e", $abstime);
+        $fstrobe(-2147483647 - 1, "SI %.15e", $abstime);
+        $fdebug(1, "DO %.15e", $abstime);
+        $fdebug(-2147483646, "DE %.15e", $abstime);
+        $strobe("MV %.15e m1=%d m2=%d", $abstime, m1, m2);
+    end
+endmodule
+
+// 1 mS from a to ground, and what $fopen returns where it does not open:
+//   none  a name in a directory that does not exist
+//   k1    kname, opened first; without a type if first = 0, with the
+//         type "w" if first = 1
+//   k2    kname once more, the other way
+//   ty    tname with a type that is none
+// It writes a line to each of them and to the descriptor 0:
+//   BN  $fstrobe  to none
+//   B0  $fstrobe  to the descriptor 0
+//   K1  $fstrobe  to k1
+//   K2  $fstrobe  to k2
+//   BT  $fstrobe  to ty
+//   BV  $strobe   the four descriptors
+module ft_bad(a);
+    inout a;
+    electrical a;
+    parameter integer first = 0 from [0:1];
+    parameter string kname = "filetask.out";
+    parameter string tname = "filetask.dbg";
+    integer none, k1, k2, ty;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        none = $fopen("filetask-no-such-dir/filetask.out", "w");
+        $fstrobe(none, "BN %.15e", $abstime);
+        $fstrobe(0, "B0 %.15e", $abstime);
+        if (first == 0) begin
+            k1 = $fopen(kname);
+            k2 = $fopen(kname, "w");
+        end else begin
+            k1 = $fopen(kname, "w");
+            k2 = $fopen(kname);
+        end
+        $fstrobe(k1, "K1 %.15e", $abstime);
+        $fstrobe(k2, "K2 %.15e", $abstime);
+        ty = $fopen(tname, "x");
+        $fstrobe(ty, "BT %.15e", $abstime);
+        $strobe("BV %.15e none=%d k1=%d k2=%d ty=%d", $abstime, none, k1, k2,
+                ty);
+    end
+endmodule
+
+// 1 mS from a to ground. In every evaluation it opens 31 files without a
+// type, filetask-many-01.tmp to filetask-many-31.tmp, and writes a line
+// to the thirtieth and to the last:
+//   MT  $fstrobe  to the thirtieth
+//   ML  $fstrobe  to the last
+//   MN  $strobe   how many of the first thirty have a descriptor that is
+//                 not 0, the thirtieth descriptor and the last
+module ft_many(a);
+    inout a;
+    electrical a;
+    integer d, n, last;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        n = 0;
+        d = $fopen("filetask-many-01.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-02.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-03.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-04.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-05.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-06.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-07.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-08.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-09.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-10.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-11.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-12.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-13.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-14.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-15.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-16.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-17.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-18.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-19.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-20.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-21.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-22.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-23.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-24.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-25.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-26.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-27.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-28.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-29.tmp");
+        if (d != 0) n = n + 1;
+        d = $fopen("filetask-many-30.tmp");
+        if (d != 0) n = n + 1;
+        last = $fopen("filetask-many-31.tmp");
+        $fstrobe(d, "MT %.15e", $abstime);
+        $fstrobe(last, "ML %.15e", $abstime);
+        $strobe("MN %.15e n=%d d=%d last=%d", $abstime, n, d, last);
+    end
+endmodule

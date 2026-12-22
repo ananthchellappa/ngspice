@@ -1347,6 +1347,117 @@ instance, and its text comes through the handle of the setup, which the
 loader prints at once. $monitor comes as $strobe does: the compiler
 makes no difference between the four.
 
+filetask_compact.osdi is the library of nine of the ten filetask-*.cmd,
+built of filetask.va with the compiler of the fork, without '-s':
+
+    openvaf-r --target_cpu generic -o filetask_compact.osdi filetask.va
+
+and filekeep_hs.osdi, which filetask-runs.cmd, filetask-resume.cmd and
+filetask-close.cmd load beside it and filetask-event.cmd alone, is built
+of filekeep.va with '-s':
+
+    openvaf-r --target_cpu generic -s -o filekeep_hs.osdi filekeep.va
+
+Both are built here with a binary that was given as a build of that
+compiler's commit 9f824550 (it prints "OpenVAF-Reloaded
+20260616-368-g9f824550" for --version) and has the sha256
+3aa4be1d3ac292fd390d7e36e63a690828d55f3dd215cb5666c4945e84bb8031; it
+compiles the file tasks $fopen, $fclose, $fdisplay, $fwrite, $fstrobe,
+$fmonitor and $fdebug. Two
+builds of each, in two directories of different names, are the same
+bytes: filetask_compact.osdi 66272 (sha256
+7d61bb7c5b834880dd3b1baecd35c1a4abe4ae254e02a02ab7a89a1a553d1884) and
+filekeep_hs.osdi 37416 (sha256
+02d08c7c42fdc010287e1d2c68dd3d5462eec42fd5d5a2913e8b59421819ffce), and
+the compiler has no warning for either source. The files have the mode
+755 and say OSDI 0.5, the first with six descriptors of 416 bytes and
+the second with two; filetask_compact.osdi needs exp, free, malloc,
+realloc and snprintf of the C library and filekeep_hs.osdi free,
+malloc, memcpy, realloc and snprintf, and nothing of another library
+(nm -D --undefined-only); strings -a finds no name of a directory in
+them, and objdump finds no VEX- or EVEX-encoded instruction.
+
+No other library of this directory has a file task. Each of the two
+has four entries for the simulator where the others have one (nm -D
+--defined-only): osdi_fopen, osdi_fclose and osdi_fwrite beside
+osdi_log, eight zero bytes each that the loader fills by name. A
+ngspice that leaves the three alone has $fopen give 0 and writes no
+file (doc/claude/specs/osdi-file-tasks.md). The modules of
+filetask.va, each of which does in every evaluation what is said of it:
+
+    ft_dio    the branches of dispdio. It opens fname with the type "w"
+              and writes FS ($fstrobe), FD ($fdisplay), FW ($fwrite,
+              with an end of line in its text) and FM ($fmonitor) to
+              it, each with the parameter id, the time in 16 digits and
+              the voltage across the module; it opens dname and writes
+              FG ($fdebug) with id and the time
+    ft_cycle  the same branches. It opens fname, writes CY ($fstrobe)
+              with id, the time and the voltage, and closes the file
+    ft_close  1 mS. It opens fname, writes C1, closes the file and
+              writes C2; with again = 1 it opens the file once more
+              and writes C3
+    ft_mcd    1 mS. It opens name1 and name2 without a type, m1 and
+              m2, and writes M1 to m1, MB to m1 | m2, MS to m2 | 1, SO
+              to the file descriptor of the standard output, SE to
+              that of the standard error and SI to that of the
+              standard input with $fstrobe, DO to the descriptor 1 and
+              DE to that of the standard error with $fdebug, and MV
+              with m1 and m2 with $strobe
+    ft_bad    1 mS. It opens a name in a directory that is not there
+              (none), kname without a type and then with the type "w",
+              or the other way with first = 1 (k1, k2), and tname with
+              the type "x" (ty); it writes BN to none, B0 to the
+              descriptor 0, K1 to k1, K2 to k2 and BT to ty, and BV
+              with the four descriptors with $strobe
+    ft_many   1 mS. It opens filetask-many-01.tmp to
+              filetask-many-31.tmp without a type and writes MT to the
+              thirtieth, ML to the last, and MN with $strobe: how many
+              of the first thirty are not 0, the thirtieth and the
+              last
+
+ft_keep of filekeep.va is 1 mS that opens fname under @(initial_step),
+keeps the descriptor in the variable fd, writes KP ($fstrobe) with the
+time and its input to it and KV ($strobe) with the descriptor in every
+evaluation, closes the file under @(timer(tclose)) and opens it again
+under @(timer(topen)). It is a source of its own because it has to be
+built with '-s': without it the compiler warns that fd does not keep
+the value that the statement of an event assigns to it. With '-s' the
+variable is kept from one point to the next, and the file is opened
+where an analysis begins and at topen, nowhere else: this is the module
+that writes to a descriptor which it got at an earlier point, also
+behind a stop of the run and behind its own close.
+
+ft_event of the same source is 1 mS with a named event behind the close
+of its file. It opens fname under @(initial_step) and keeps the
+descriptor as ft_keep does, and in every evaluation it writes EG
+($fdebug) and ES ($fstrobe) to it and EV ($strobe) to the standard
+output, each with the time and the variable n, which is 0 from the
+start. Behind them, under @(timer(tclose)), it closes the file, sets n
+to 1 and triggers the event more, whose statement sets n to 2 and, with
+again = 1, opens the file again. An event that occurs at a timepoint
+has its instance evaluated once more there, and a named event that its
+statement triggers once more again: so this module is evaluated behind
+the accept of its own close, at the timepoint of that close, and a line
+with n=1 is one of that evaluation.
+
+What the tests need of the files: that every open, close and text is
+made in the evaluation and handed over there, so that the loader has
+one call for each in every iteration. Each text has the time or a
+voltage in it for that, as those of disptask.va have. The five tasks
+come with two levels, that of the display tasks for $fstrobe,
+$fdisplay, $fwrite and $fmonitor, between which the compiler makes no
+difference, and that of $debug for $fdebug. A descriptor is an integer
+of the module, which the compiler hands over as it is: the file
+descriptors of the standard streams, 32'h8000_0000 to 32'h8000_0002,
+are written in filetask.va as the negative integers that they are.
+
+The tests write their files into the directory that ngspice runs in,
+which under 'make check' is this directory of the build tree, and read
+them back from there with the fopen and fread commands of the control
+language. Every one is named filetask-*.tmp, is removed by its test
+when the test has read it, and is in CLEANFILES for a test that fails
+first.
+
 What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
 is what each says of the pairs of its modules, read as the list of
 collapse_compact.osdi above; R is the reference node:
@@ -2808,6 +2919,92 @@ What the tests hold
                               loads digital.cm from the build tree and
                               is run in a build with XSPICE only
 
+    filetask-tran.cmd         $fstrobe, $fdisplay, $fwrite and $fmonitor
+                              of a module that opens its file in every
+                              evaluation: the file has one line of each
+                              for each accepted timepoint of a
+                              transient that has rejected timepoints,
+                              in the order of the module and with the
+                              time and the voltage of the row; the file
+                              of $fdebug one line for every iteration;
+                              no such line on the standard output
+    filetask-points.cmd       four lines for an operating point, for
+                              each point of a DC sweep with the voltage
+                              of the row, and for the operating point
+                              of an ac analysis; the three are commands
+                              in one circuit, and each makes the file
+                              anew that the one before it left; an
+                              operating point that is not found leaves
+                              the file there and empty, and the file of
+                              $fdebug with the lines of its iterations
+    filetask-two.cmd          two instances that name one file: the
+                              four lines of one and then of the other
+                              at every accepted timepoint, the same
+                              instance first; with the two given to two
+                              threads the same file, line for line, and
+                              in the file of $fdebug one whole line of
+                              each instance for every iteration
+    filetask-cycle.cmd        a module that opens, writes and closes in
+                              every evaluation: one line for each
+                              accepted timepoint, and with two
+                              instances on one file one of each at
+                              every timepoint
+    filetask-runs.cmd         'run' of a deck with two transient cards:
+                              the lines of the second behind those of
+                              the first, for a module that opens in
+                              every evaluation and for one that opens
+                              under @(initial_step) and keeps the
+                              descriptor; the same transient command
+                              twice, and once more behind 'reset': the
+                              lines of the last alone
+    filetask-resume.cmd       a transient that 'stop after 12' stops:
+                              the files have the lines of its 12 rows
+                              at the stop; behind 'resume' they are the
+                              files of the same transient that was not
+                              stopped, line for line, also that of the
+                              module which only writes to the
+                              descriptor it has kept; and 'quit' with a
+                              run stopped
+    filetask-mcd.cmd          two multichannel descriptors, 2 and 4: a
+                              line for one, for both or-ed, and for one
+                              with the standard output beside it; a
+                              line that each file had before the run is
+                              gone, the first open makes the file anew;
+                              the file descriptors of the standard
+                              output and the standard error, whose
+                              lines have the name of the instance, held
+                              for $fstrobe and in every iteration for
+                              $fdebug; nothing for the standard input
+    filetask-refused.cmd      $fopen that gives 0: a name in a
+                              directory that is not there, a name asked
+                              for as the other kind of descriptor (the
+                              first kind stands and is written to), a
+                              type that is none, the 31st multichannel
+                              file of a run; one warning for each name
+                              in the run, each held with its reason, so
+                              that a refusal by the C library does not
+                              pass for the loader's; a text for the
+                              descriptor 0 is nowhere; the first file
+                              descriptor is 32'h8000_0003 and the
+                              thirtieth multichannel descriptor bit 30
+    filetask-close.cmd        a line behind $fclose in the same
+                              evaluation is not written, one behind a
+                              second open is; a module that closes its
+                              file at 2 ns and opens it at 4 ns has the
+                              lines of the rows up to 2 ns and of those
+                              behind 4 ns in its file, and the same
+                              descriptor throughout
+    filetask-event.cmd        a module that closes its file in the
+                              statement of a timer and triggers a named
+                              event there: the evaluation for that
+                              event, at the timepoint of the close,
+                              writes nothing to the file, with $fstrobe
+                              or with $fdebug, and the file ends with
+                              the row of the close; with an open in the
+                              statement of the named event the file has
+                              the line of every row, and no line of
+                              that evaluation from ahead of the open
+
 A message that is not freed
 ---------------------------
 
@@ -2852,6 +3049,32 @@ would be seen: a run that a signal ends behind an ac analysis, while
 the two instances hold the four texts of the load that linearized the
 operating point, has them in its report with eval_0 of the library in
 the stack, 238 bytes in 8 blocks, and the two arrays, 128 bytes.
+
+The texts of the file tasks are the module's in the same way, and the
+loader has more to free for them: the name of each file of a run, the
+table of the names, and the stream of each file that is open
+(doc/claude/specs/osdi-file-tasks.md). They were looked for as above
+on 2026-12-21, with --show-leak-kinds=all and a command file with an
+instance of each module of filetask.va but ft_many and one of ft_keep:
+a transient twice, an op, an ac analysis, 'reset', a transient, one
+that 'stop after 5' stops and 'resume', one that is left stopped,
+'remcirc', an operating point that fails with the search by a
+transient off, 'reset' and that op again, the first deck once more
+with a transient, and 'quit 0'. valgrind has no invalid read, write or
+free; no block that is left has a frame of one of the two libraries or
+of fopen() in its stack; and the blocks that are left are those of the
+same command file on a loader that does not fill the three entries,
+where no file is opened: 572 bytes in 32 blocks lost and 563 bytes in
+8 blocks indirectly, ngspice's own. A second run, ft_many alone with a
+transient, a second one that is left stopped and 'quit 0', has no
+block of the 31 names in its report either: the table goes with the
+circuit of its run. A third, the two instances of ft_event of
+filetask-event.cir with a transient, 'reset', the transient again, one
+that 'stop after 40' leaves stopped and 'quit 0', has no invalid read,
+write or free and no such block either, and what is left is what the
+same command file leaves on a loader that does not fill the three
+entries: 280 bytes in 5 blocks lost and 372 bytes in 6 blocks
+indirectly.
 
 What a circuit leaves behind
 ----------------------------

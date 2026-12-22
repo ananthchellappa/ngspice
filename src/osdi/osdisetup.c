@@ -3131,6 +3131,9 @@ extern int OSDIdelete(GENinstance *gen_inst) {
   /* also the pairs that were kept for a setup which does not come */
   extra->sw_pending = false;
   tfree(extra->sw_pairs);
+  /* and the names of the files of a run of this circuit
+   * (osdicallbacks.c) */
+  osdi_file_gone(extra);
   return (OK);
 }
 

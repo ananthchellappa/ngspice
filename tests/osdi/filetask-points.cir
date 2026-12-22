@@ -1,0 +1,8 @@
+* tests/osdi: the file tasks of a module at an operating point
+*   n1  ft_dio  100 Ohm and a branch like a diode with 1 pF
+* 0.7 V across the module. Used by filetask-points.cmd for an operating
+* point, a sweep of vin and an ac analysis.
+.model dm ft_dio fname="filetask-points.tmp" dname="filetask-points-dbg.tmp"
+vin a 0 dc 0.7 ac 1
+n1 a 0 dm
+.end

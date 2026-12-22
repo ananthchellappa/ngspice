@@ -851,6 +851,48 @@
 ## none. It fails on a loader that prints where the first analog pass
 ## returns, with the voltage of that pass. It loads digital.cm from the
 ## build tree and is run in a build with XSPICE only.
+##
+## The ten filetask-*.cmd hold what the loader does with the files of a
+## module: $fopen, $fclose and the file tasks $fstrobe, $fdisplay,
+## $fwrite, $fmonitor and $fdebug (doc/claude/specs/osdi-file-tasks.md).
+## filetask.va has the modules that open their file in every evaluation,
+## and filekeep.va two, compiled with hidden state, that open their file
+## under @(initial_step) and keep the descriptor. Each test reads the
+## files back that its modules have written in the directory of the run,
+## which is the build directory, and holds their lines against the rows
+## of its plots; each fails on a ngspice that does not fill the three
+## entries of the library, where $fopen is 0 and no file is written.
+## filetask-tran.cmd: a transient with rejected timepoints: one line of
+## each of the four tasks for each row, with the time and the voltage of
+## the row, and one of $fdebug for every iteration.
+## filetask-points.cmd: an operating point, a DC sweep and an ac
+## analysis, one line for each point, and an operating point that is not
+## found: the file is there and empty.
+## filetask-two.cmd: two instances that write to one name, with one
+## thread and with two: the lines of both at every row, the same bytes,
+## and whole lines of $fdebug.
+## filetask-cycle.cmd: a module that opens, writes and closes in every
+## evaluation, one instance and two: one line for each row and instance.
+## filetask-runs.cmd: two analysis cards in one 'run', where the second
+## appends; an analysis command given twice and one behind 'reset',
+## where the file is made anew.
+## filetask-resume.cmd: a transient that is stopped and resumed: the
+## files are whole at the stop, and at the end they are the files of the
+## run that was not stopped, also for the module that only writes to the
+## descriptor it has kept.
+## filetask-mcd.cmd: multichannel descriptors, two of them or-ed, one
+## with the standard output beside it, and the file descriptors of the
+## standard streams.
+## filetask-refused.cmd: what gives 0, with one warning for the name in
+## the run: a file that cannot be opened, a name that is asked for as the
+## other kind, a type that is none, and the 31st multichannel file.
+## filetask-close.cmd: a write behind $fclose goes nowhere until the
+## module opens the name again, in one evaluation and from one timepoint
+## to the next, and that open appends.
+## filetask-event.cmd: a module that closes its file in the statement of
+## a timer and triggers a named event there: what the evaluation for that
+## event writes, at the timepoint of the close, goes nowhere until it has
+## opened the name again.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -914,7 +956,11 @@ TESTS = \
 	resume-cards-off-setup.cmd resume-cards-setup.cmd \
 	display-accept-tran.cmd display-accept-points.cmd \
 	display-accept-again.cmd display-accept-threads.cmd \
-	display-accept-events.cmd
+	display-accept-events.cmd \
+	filetask-tran.cmd filetask-points.cmd filetask-two.cmd \
+	filetask-cycle.cmd filetask-runs.cmd filetask-resume.cmd \
+	filetask-mcd.cmd filetask-refused.cmd filetask-close.cmd \
+	filetask-event.cmd
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
@@ -1123,7 +1169,18 @@ EXTRA_DIST = \
 	display-accept-mixed.expect \
 	above-mixed.cmd above-mixed.cir above-mixed-ref.cir \
 	above-mixed-ring.cir above-mixed-finish.cir \
-	above-mixed.expect above-mixed.once above-mixed.absent
+	above-mixed.expect above-mixed.once above-mixed.absent \
+	filetask.va filetask_compact.osdi filekeep.va filekeep_hs.osdi \
+	filetask-tran.cir filetask-tran.absent \
+	filetask-points.cir filetask-fail.cir \
+	filetask-two.cir \
+	filetask-cycle.cir filetask-cycle-two.cir \
+	filetask-runs.cir filetask-resume.cir \
+	filetask-mcd.cir filetask-mcd.absent \
+	filetask-refused.cir filetask-many.cir \
+	filetask-refused.once filetask-refused.absent \
+	filetask-close.cir filetask-close.absent \
+	filetask-event.cir filetask-event.once filetask-event.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
@@ -1137,7 +1194,9 @@ EXTRA_DIST = \
 # infotimes-plot.cmd read what 'display' and 'show' print from a file, and
 # infotimes-runs.cmd writes a rawfile. display-accept-tran.cmd reads the
 # reports of 'rusage rejected' and 'rusage totiter' from a file, and
-# display-accept-threads.cmd that of 'rusage totiter'.
+# display-accept-threads.cmd that of 'rusage totiter'. The ten
+# filetask-*.cmd read the files that their modules write, all of them
+# named filetask-*.tmp.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	save-text-array.raw threads-results.raw \
 	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp \
@@ -1148,7 +1207,8 @@ CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	sens-kept.tmp sens-kept-leftout-*.tmp \
 	infotimes-values.tmp infotimes-temp.tmp infotimes-kinds.tmp \
 	infotimes-runs.tmp infotimes-runs.raw \
-	display-accept-tran.tmp display-accept-threads.tmp
+	display-accept-tran.tmp display-accept-threads.tmp \
+	filetask-*.tmp
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

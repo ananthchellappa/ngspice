@@ -1,0 +1,11 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# n1 and n2 of filetask-event.cir are ft_event, see filekeep.va.
+
+# No file was refused, also not where n2 opens its name behind its close.
+^Warning: n[12]: \$fopen
+# A line for a file is in its file and not on the standard output.
+^OSDI n[12]: E[GS]
+^OSDI(debug) n[12]: E[GS]
+^E[GS] [0-9]

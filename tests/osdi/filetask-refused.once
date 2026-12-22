@@ -1,0 +1,23 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# n1 and n2 of filetask-refused.cir are ft_bad and n1 of filetask-many.cir
+# is ft_many, see filetask.va. Each of them opens in every evaluation of a
+# transient. A name that gives no descriptor is named once in the run.
+# Each expression has the reason of its warning: the loader's own, and not
+# what the C library says of a file that the loader should not have tried
+# to open.
+
+# The directory is not there. Two instances ask for the name: one warning.
+# What the C library says of it stands behind the colon.
+^Warning: n[12]: \$fopen cannot open the file "filetask-no-such-dir/filetask\.out":
+# A multichannel file that is then asked for with a type, and a file with
+# a type that is then asked for without one.
+^Warning: n1: \$fopen with a type gives 0 for the file "filetask-refused-k1\.tmp", which the run has opened without one:
+^Warning: n2: \$fopen without a type gives 0 for the file "filetask-refused-k2\.tmp", which the run has opened with one:
+# "x" is no type. Two instances ask for the name: one warning. The loader
+# refuses the string itself and does not hand it to the C library, which
+# would refuse this one and take others that are no type either.
+^Warning: n[12]: \$fopen gives 0 for the file "filetask-refused-ty\.tmp": "x" is no type of a file
+# The 31st multichannel file of a run.
+^Warning: n1: \$fopen gives 0 for the file "filetask-many-31\.tmp": the run has its 30 multichannel files

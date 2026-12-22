@@ -127,7 +127,15 @@ extern void osdi_forget_object_files(void);
  * and its imaginary part: `sol` is read at DC as well, where it is the
  * operating point. OSDIsensLoad() returns 1 where it has no number for
  * the parameter and has loaded nothing, so that the parameter has 0 and
- * the analysis can say so, and 0 otherwise. */
+ * the analysis can say so, and 0 otherwise.
+ *
+ * osdicallbacks.c, for CKTdoJob(): the files that the modules write ($fopen,
+ * $fclose and the file tasks) are those of a run. A run begins, with
+ * `reset` not 0, and no name of the run before is known: the first open
+ * of a name makes its file anew. Or a run that was stopped goes on, with
+ * the names and the descriptors that it stopped with, and appends. And
+ * the run ends or stops, whichever way CKTdoJob() returns behind the
+ * first call: every file is written out and closed. */
 extern void OSDIopBegin(CKTcircuit *ckt);
 extern int OSDIopEvents(CKTcircuit *ckt);
 extern void OSDIopEnd(CKTcircuit *ckt, long firstmode, int converged);
@@ -144,6 +152,8 @@ extern int OSDItempAhead(CKTcircuit *ckt,
                          int (*next)(void *walk, double *temp), void *walk,
                          int *again);
 extern int OSDIoffSetup(CKTcircuit *ckt, int hand);
+extern void OSDIrunBegin(CKTcircuit *ckt, int reset);
+extern void OSDIrunEnd(CKTcircuit *ckt);
 extern double *OSDIsensKeep(GENmodel *model);
 extern int OSDIsensApart(GENmodel *model);
 extern int OSDIsensLoad(GENmodel *model, CKTcircuit *ckt, const double *jac,

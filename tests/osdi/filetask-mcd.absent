@@ -1,0 +1,17 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# n1 is ft_mcd, see filetask.va.
+
+# A write to the file descriptor of the standard input goes nowhere.
+^OSDI n1: SI
+^OSDI(debug) n1: SI
+^SI [0-9]
+# A line for a file alone is in its file and not on the standard output,
+# and a line for the standard output has the name of its instance.
+^OSDI n1: M[1B]
+^M[1BS] [0-9]
+^S[OE] [0-9]
+^D[OE] [0-9]
+# and no file was refused
+^Warning: n1: \$fopen
