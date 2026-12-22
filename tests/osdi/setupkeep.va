@@ -1,0 +1,63 @@
+// Messages that a module with hidden state issues where it is set up, for
+// the test of how often the simulator prints them (setup-once-keep.cmd,
+// doc/codex/issues/0138). setupmsg.va says where the compiler puts such a
+// message. A module that keeps a variable from one timepoint to the next
+// has the code that sets it up called once more than another one where an
+// analysis starts, and where a DC sweep starts, to put the variable back
+// to its first value. Not a device.
+//
+// Build (see README), with -s:
+//   openvaf-r --target_cpu generic -s -o setupkeep_hs.osdi setupkeep.va
+
+`include "disciplines.vams"
+
+// The conductance 1/r between a and c, and n, which a timer counts up
+// with every nanosecond of a transient: the variable that the instance
+// keeps.
+//
+// From the set-up of the model, behind the name of the model:
+//   MF  $strobe in the function that the value of the parameter q calls,
+//       with r
+// From the set-up of the instance, behind the name of the instance:
+//   HF  $strobe in the function that the first value of the variable v0
+//       calls, with r
+//   HK  $strobe, a text without arguments
+//   HP  $strobe with the parameters r and q
+//   HT  $strobe with $temperature, in K
+//   HN  $warning with r, which goes to the standard error
+// From the evaluation, in every one:
+//   HV  $strobe with the voltage across the module, n and v0
+module setupkeep(a, c);
+    inout a, c;
+    electrical a, c;
+    parameter real r = 1k from (0:inf);
+    analog function real twice;
+        input x;
+        real x;
+        begin
+            $strobe("MF twice of %g", x);
+            twice = 2 * x;
+        end
+    endfunction
+    analog function real half;
+        input x;
+        real x;
+        begin
+            $strobe("HF half of %g", x);
+            half = x / 2;
+        end
+    endfunction
+    parameter real q = twice(r);
+    real v0 = half(r);
+    integer n;
+    analog begin
+        @(initial_step) n = 0;
+        $strobe("HK fixed text");
+        $strobe("HP r=%g q=%g", r, q);
+        $strobe("HT temp=%g", $temperature);
+        $warning("HN warning %g", r);
+        @(timer(1n, 1n)) n = n + 1;
+        I(a, c) <+ V(a, c) / r;
+        $strobe("HV v=%g n=%d v0=%g", V(a, c), n, v0);
+    end
+endmodule

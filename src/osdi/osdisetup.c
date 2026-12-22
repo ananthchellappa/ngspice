@@ -35,8 +35,22 @@ static int live_switches = 0;
 
 /*
  * Handles any errors raised by the setup_instance and setup_model functions
+ *
+ * `handle` is the handle of the call. Where what the module says through
+ * it is kept back (osdicallbacks.c, "What a set-up says once") and the
+ * call ends the set-up, which is every return below but the one with
+ * (OK), the list is printed here, ahead of what is said of the error:
+ * what this call said and what the calls before it left there. A call
+ * that is in order leaves the list to its caller.
  */
-static int handle_init_info(OsdiInitInfo info, const OsdiDescriptor *descr) {
+static int handle_init_info(OsdiInitInfo info, const OsdiDescriptor *descr,
+                            const OsdiNgspiceHandle *handle) {
+  if (handle->keeps &&
+      ((info.flags & (EVAL_RET_FLAG_FATAL | EVAL_RET_FLAG_FINISH)) != 0 ||
+       info.num_errors != 0)) {
+    osdi_setup_said(handle->keeps, true);
+  }
+
   /* The module has called $fatal or $finish in the code that sets it up,
    * and has printed what it had to say. The error names the task: this is
    * the doing of the module, no internal error. */
@@ -1261,8 +1275,19 @@ static void list_instances(const OsdiRegistryEntry *entry, GENmodel *inModel) {
 }
 #endif
 
-int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
-              int *states) {
+/* Has OSDIsetup() set the instances of this model up? In the set-up of a
+ * circuit none is. The sensitivity analysis comes for another matrix
+ * with one instance in the lists, which is. */
+static bool model_is_setup(const OsdiRegistryEntry *entry,
+                           const GENmodel *gen_model) {
+  GENinstance *first = gen_model->GENinstances;
+  return first && osdi_extra_instance_data(entry, first)->is_setup;
+}
+
+/* The set-up of the models and the instances of one module: OSDIsetup()
+ * below, which has the list `said` for what the module says in it. */
+static int setup_module(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
+                        int *states, OsdiSaidList *said) {
   OsdiInitInfo init_info;
   OsdiNgspiceHandle handle;
   GENmodel *gen_model;
@@ -1307,12 +1332,20 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   for (gen_model = inModel; gen_model; gen_model = gen_model->GENnextModel) {
     void *model = osdi_model_data(gen_model);
 
-    /* setup model parameter (setup_model)*/
-    handle = (OsdiNgspiceHandle){.kind = 1, .name = gen_model->GENmodName};
+    /* setup model parameter (setup_model). What the model says here is
+     * kept back for the temperature update behind this set-up to say, see
+     * "What a set-up says once" in osdicallbacks.c. Not where its
+     * instances are set up: that is the sensitivity analysis, which comes
+     * for another matrix with one instance in the lists, and what the
+     * model says there is printed as it comes. */
+    handle = (OsdiNgspiceHandle){
+        .kind = 1,
+        .name = gen_model->GENmodName,
+        .keeps = model_is_setup(entry, gen_model) ? NULL : said};
     init_info = new_init_info(0, 0);
     osdi_simparams_inst(sim_params, NULL);
     descr->setup_model((void *)&handle, model, sim_params, &init_info);
-    res = handle_init_info(init_info, descr);
+    res = handle_init_info(init_info, descr, &handle);
     if (res) {
         fprintf(stderr, "Error in model %s\n", gen_model->GENmodName);
         errRtn = "OSDI setup_model";
@@ -1365,15 +1398,17 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
       }
 
       /* calculate op independent data, init instance parameters and determine
-       which collapsing occurs*/
-      handle = (OsdiNgspiceHandle){.kind = 2, .name = gen_inst->GENname};
+       which collapsing occurs. What the instance says here is kept back,
+       as what its model says above. */
+      handle = (OsdiNgspiceHandle){
+          .kind = 2, .name = gen_inst->GENname, .keeps = said};
       /* a setup starts an analysis: the hidden state starts over with it */
       init_info =
           new_init_info(INIT_HIDDEN_STATE, entity_seed(gen_inst->GENname));
       osdi_simparams_inst(sim_params, gen_inst);
       descr->setup_instance((void *)&handle, inst, model, temp,
                             connected_terminals, sim_params, &init_info);
-      res = handle_init_info(init_info, descr);
+      res = handle_init_info(init_info, descr, &handle);
       if (res) {
           fprintf(stderr, "Error in instance (or model for instance) %s\n", gen_inst->GENname);
           errRtn = "OSDI setup_instance";
@@ -1561,6 +1596,22 @@ int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
   list_instances(entry, inModel);
 #endif
 
+  return res;
+}
+
+/* For CKTsetup(), and for the sensitivity analysis where it comes for
+ * another matrix. What the module says in the calls of this set-up is
+ * kept back, see "What a set-up says once" in osdicallbacks.c. A set-up
+ * that is in order has the temperature update behind it, which says all
+ * of it again, and the list is dropped. One that is given up has not:
+ * the list is printed, here if handle_init_info() has not printed it
+ * ahead of an error of the module. */
+int OSDIsetup(SMPmatrix *matrix, GENmodel *inModel, CKTcircuit *ckt,
+              int *states) {
+  OsdiSaidList said = {NULL, 0, 0};
+  int res = setup_module(matrix, inModel, ckt, states, &said);
+
+  osdi_setup_said(&said, res != (OK));
   return res;
 }
 
@@ -2042,7 +2093,11 @@ static void note_apart(const OsdiDescriptor *descr, void *inst,
  *
  * `inst_flags` is what setup_instance is told: 0 for a temperature update,
  * which keeps the hidden state of the instances, INIT_HIDDEN_STATE to put it
- * back to what OSDIsetup made it.
+ * back to what OSDIsetup made it. That call comes behind a temperature
+ * update with the same parameters and the same temperature, which has
+ * printed what the module says of them: what the module says in it is
+ * kept back, and printed only if the call ends with an error
+ * (osdicallbacks.c, "What a set-up says once").
  *
  * A branch of the module among the ties of an instance, see make_ties(),
  * was a tie when the circuit was set up, and every load looks at its
@@ -2093,6 +2148,10 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
   bool *before = NULL;
   /* and, in a look ahead, as they were when it came here */
   bool *as_found = NULL;
+  /* what one call says where the hidden state is put back, which is kept
+   * back; NULL in every other update, which prints */
+  OsdiSaidList said = {NULL, 0, 0};
+  OsdiSaidList *keeps = (inst_flags & INIT_HIDDEN_STATE) ? &said : NULL;
 
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
@@ -2105,12 +2164,17 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
        gen_model = gen_model->GENnextModel) {
     void *model = osdi_model_data(gen_model);
 
-    handle = (OsdiNgspiceHandle){
-        .kind = 4, .name = gen_model->GENmodName, .quiet = look != NULL};
+    handle = (OsdiNgspiceHandle){.kind = 4,
+                                 .name = gen_model->GENmodName,
+                                 .quiet = look != NULL,
+                                 .keeps = keeps};
     init_info = new_init_info(0, 0);
     osdi_simparams_inst(sim_params, NULL);
     descr->setup_model((void *)&handle, model, sim_params, &init_info);
-    res = handle_init_info(init_info, descr);
+    res = handle_init_info(init_info, descr, &handle);
+    /* what a call that is in order has kept back, the update ahead of
+     * this one has printed */
+    osdi_setup_said(&said, false);
     if (res) {
       /* a look ahead leaves the error to the update that the sweep makes */
       if (look) {
@@ -2136,8 +2200,10 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
         temp += extra_inst_data->dt;
       }
 
-      handle = (OsdiNgspiceHandle){
-          .kind = 2, .name = gen_inst->GENname, .quiet = look != NULL};
+      handle = (OsdiNgspiceHandle){.kind = 2,
+                                   .name = gen_inst->GENname,
+                                   .quiet = look != NULL,
+                                   .keeps = keeps};
       /* find number of connected ports to allow evaluation of $port_connected
        * and to handle node collapsing correctly later
        * */
@@ -2249,7 +2315,9 @@ static int setup_again(GENmodel *inModel, CKTcircuit *ckt,
         memcpy(collapsed, as_found, sizeof(bool) * descr->num_collapsible);
       }
 
-      res = handle_init_info(init_info, descr);
+      res = handle_init_info(init_info, descr, &handle);
+      /* as behind the call of the model above */
+      osdi_setup_said(&said, false);
       if (res) {
         if (look) {
           res = (OK);
@@ -2959,7 +3027,8 @@ int OSDIsensLoad(GENmodel *inModel, CKTcircuit *ckt, const double *jac,
 
 /* The variables of every instance of one module are put back to what
  * OSDIsetup made them. It is a temperature update that says so: the nodes,
- * the matrix and the states of the instances are left as they are. */
+ * the matrix and the states of the instances are left as they are. What
+ * the module says in it is not printed, see setup_again(). */
 int osdi_reset_hidden_state(GENmodel *inModel, CKTcircuit *ckt) {
   return setup_again(inModel, ckt, INIT_HIDDEN_STATE, NULL);
 }

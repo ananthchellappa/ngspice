@@ -1,0 +1,13 @@
+* tests/osdi: a module with hidden state that issues messages where it is
+* set up
+*   n1  setupkeep of the model mk, 1 kOhm
+* behind 100 Ohm and a source of 1 V: 10/11 V at a.
+* The two cards are what 'run' runs in setup-once-keep.cmd: one set-up of
+* the circuit for an operating point and a transient analysis.
+.model mk setupkeep r=1k
+v1 in 0 dc 1
+r1 in a 100
+n1 a 0 mk
+.op
+.tran 1n 3n
+.end

@@ -1,0 +1,82 @@
+// Messages that a module issues where it is set up, for the tests of how
+// often the simulator prints them (doc/codex/issues/0138). The compiler
+// puts a display task whose arguments do not depend on the solution into
+// the code that sets the instance up, setup_instance, and what the value
+// of a model parameter calls into the code that sets the model up,
+// setup_model. The simulator calls both where it sets the circuit up and
+// again in the temperature update behind that, and a message is to be
+// printed once for the two. Not a device.
+//
+// Build (see README), without -s:
+//   openvaf-r --target_cpu generic -o setupmsg_compact.osdi setupmsg.va
+
+`include "disciplines.vams"
+
+// The conductance 1/r between a and c.
+//
+// From the set-up of the model, behind the name of the model:
+//   MF  $strobe in the function that the value of the parameter q calls,
+//       with r
+//   MX  $fatal behind it, with mbad = 1: the set-up of the model ends
+// From the set-up of the instance, behind the name of the instance:
+//   SA  $strobe in the analog initial block, with r
+//   SK  $strobe, a text without arguments
+//   SP  $strobe with the parameters r and q
+//   SM  $strobe with %m
+//   ST  $strobe with $temperature, in K: the temperature that the
+//       instance is told in this call
+//   SD  $display, SW $write, SG $debug, SI $info, SN $warning, SE $error,
+//       each with r; the last two go to the standard error
+//   SX  $strobe whose text cannot be formatted (the field is as wide as
+//       the largest integer, see logmsg.va): the simulator gets the format
+//       string itself, which is no block of memory to free
+//   SB  $strobe and behind it SF, $fatal, with bad = 1: the set-up of the
+//       instance ends
+//   SQ  $warning and behind it $finish, with bad = 2: the same
+// From the evaluation, in every one:
+//   SV  $strobe with the voltage across the module
+module setupmsg(a, c);
+    inout a, c;
+    electrical a, c;
+    parameter real r = 1k from (0:inf);
+    parameter integer bad = 0 from [0:2];
+    parameter integer mbad = 0 from [0:1];
+    analog function real twice;
+        input x, stop;
+        real x;
+        integer stop;
+        begin
+            $strobe("MF twice of %g", x);
+            if (stop == 1)
+                $fatal(0, "MX the parameter mbad is 1");
+            twice = 2 * x;
+        end
+    endfunction
+    parameter real q = twice(r, mbad);
+    analog initial begin
+        $strobe("SA initial r=%g", r);
+    end
+    analog begin
+        $strobe("SK fixed text");
+        $strobe("SP r=%g q=%g", r, q);
+        $strobe("SM [%m]");
+        $strobe("ST temp=%g", $temperature);
+        $display("SD display %g", r);
+        $write("SW write %g\n", r);
+        $debug("SG debug %g", r);
+        $info("SI info %g", r);
+        $warning("SN warning %g", r);
+        $error("SE error %g", r);
+        $strobe("SX pad %*g", 2147483647, 1.0);
+        if (bad == 1) begin
+            $strobe("SB bad is 1");
+            $fatal(0, "SF the parameter bad is 1");
+        end
+        if (bad == 2) begin
+            $warning("SQ bad is 2");
+            $finish;
+        end
+        I(a, c) <+ V(a, c) / r;
+        $strobe("SV v=%g", V(a, c));
+    end
+endmodule

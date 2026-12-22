@@ -1,0 +1,6 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The closing quote of the text that cannot be formatted, see
+# setup-once-op.once. The three instances print it alike.
+^"$

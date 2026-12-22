@@ -1018,6 +1018,34 @@ Ngspice-47, June ??, 2026
       reads a file, and $fflush. A run has 128 names of files at
       most.
       doc/claude/specs/osdi-file-tasks.md
+    + OSDI: a message that a Verilog-A module issues where it is set
+      up is printed once where an analysis begins. The compiler puts
+      a display task whose arguments do not depend on the solution,
+      as the warning of a parameter check is, into the code that sets
+      the instance up, and ngspice calls that code twice there: where
+      the circuit is set up and in the temperature update behind it.
+      Both calls printed, so every such message came twice for each
+      analysis, for every instance, and three times for a module
+      with hidden state, which is called once more where an analysis
+      or a DC sweep starts, to put its variables back. Now the second
+      call prints, for $strobe, $display, $write, $debug, $info,
+      $warning and $error alike. What the module says in the first
+      one is printed only where its set-up ends with an error
+      ($fatal, $finish, a parameter out of its bounds): all that the
+      module said in that set-up stands ahead of the error, as
+      before. What it says where its variables are put back is not
+      printed. A later call that tells the module something new
+      prints as before: each point of a sweep of the temperature, an
+      update of a schedule of the temperature, altermod behind a
+      transient, and alter in a run that is resumed; so do the calls
+      that a sensitivity analysis makes for each parameter. New with
+      it: a module with hidden state says its messages once for a
+      run of a deck with several analysis cards, as every other
+      module does, and not once more for each card; and what a
+      module said in a set-up that was in order is not printed in
+      that analysis where the set-up of the circuit is then given up
+      for another module or device.
+      doc/codex/issues/0138-a-set-up-message-of-a-module-prints-twice.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

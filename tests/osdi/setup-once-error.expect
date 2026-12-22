@@ -1,0 +1,9 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The loader names the instance that was being set up, in 0 and in 1.
+^Error in instance (or model for instance) n1$
+# The loader names the model that was being set up, in 2 and in 4.
+^Error in model mb$
+# The front end, behind each of the four analyses that did not run.
+^op simulation(s) aborted$

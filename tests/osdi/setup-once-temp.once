@@ -1,0 +1,20 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# ST of setupmsg.va has the temperature that the instance is told, in K.
+# Each of these temperatures is told once in the run of
+# setup-once-temp.cmd.
+
+# the three points of the sweep 'dc temp 20 40 10'
+^OSDI n1: ST temp=293\.15$
+^OSDI n1: ST temp=303\.15$
+^OSDI n1: ST temp=313\.15$
+^OSDI n3: ST temp=313\.15$
+# the operating point analysis at 50 degrees: where it begins, and nowhere
+# else
+^OSDI n1: ST temp=323\.15$
+^OSDI n2: ST temp=323\.15$
+^OSDI n3: ST temp=323\.15$
+# the update of the schedule of the transient, to 60 degrees
+^OSDI n1: ST temp=333\.15$
+^OSDI n3: ST temp=333\.15$

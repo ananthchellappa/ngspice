@@ -893,6 +893,43 @@
 ## a timer and triggers a named event there: what the evaluation for that
 ## event writes, at the timepoint of the close, goes nowhere until it has
 ## opened the name again.
+##
+## The seven setup-once-*.cmd hold how often a message is printed that a
+## module issues where it is set up (doc/codex/issues/0138): once where an
+## analysis begins, for the two calls of the set-up code that begin it,
+## and once more for each later call that tells the module something new.
+## setupmsg.va has the module: messages of every level in the set-up of
+## its instance, one in the set-up of its model, one in every evaluation,
+## and two parameters with which a set-up says something and ends with an
+## error. Each test fails on a ngspice that prints what both calls say,
+## with two lines of each message where an analysis begins.
+## setup-once-op.cmd: an operating point, each line of the set-up once
+## through its .once file.
+## setup-once-tran.cmd: a transient: each message of the set-up once and
+## the line of the evaluation once for each row, counted in what the run
+## has printed, as in the three tests below.
+## setup-once-again.cmd: an op, a transient behind it and an op behind
+## 'reset', with KLU and with Sparse, on one thread and on three.
+## setup-once-error.cmd: a set-up that the module ends with $fatal or
+## $finish, in the instance and in the model: what was said in that
+## set-up, by the call that ended it and by the calls ahead of it, is
+## printed once, in the order in which it was said and ahead of the
+## error, and the set-up of the analysis that runs behind them says each
+## message once. Its first three parts pass on the ngspice that prints
+## both calls and fail on one that only drops what the first call says;
+## one that drops what a call said which was in order fails them for the
+## line of the model.
+## setup-once-temp.cmd: a sweep of the temperature, a second temperature,
+## a schedule of the temperature and 'alter' in a run that is stopped:
+## one line where the analysis begins and one for each later telling.
+## setup-once-sens.cmd: a sensitivity analysis: one line where it begins
+## and one for each call that it makes for a parameter, the call of the
+## model where it comes to the set-up for another matrix among them.
+## setup-once-keep.cmd: a module with hidden state (setupkeep.va), which
+## is called once more where an analysis or a DC sweep starts, to put its
+## variables back: an op, a transient, a sweep, a sweep inside a sweep of
+## the temperature and a run of two cards, one line where each begins and
+## none for the calls that put the variables back.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -960,7 +997,10 @@ TESTS = \
 	filetask-tran.cmd filetask-points.cmd filetask-two.cmd \
 	filetask-cycle.cmd filetask-runs.cmd filetask-resume.cmd \
 	filetask-mcd.cmd filetask-refused.cmd filetask-close.cmd \
-	filetask-event.cmd
+	filetask-event.cmd \
+	setup-once-op.cmd setup-once-tran.cmd setup-once-again.cmd \
+	setup-once-error.cmd setup-once-temp.cmd setup-once-sens.cmd \
+	setup-once-keep.cmd
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
@@ -1180,7 +1220,15 @@ EXTRA_DIST = \
 	filetask-refused.cir filetask-many.cir \
 	filetask-refused.once filetask-refused.absent \
 	filetask-close.cir filetask-close.absent \
-	filetask-event.cir filetask-event.once filetask-event.absent
+	filetask-event.cir filetask-event.once filetask-event.absent \
+	setupmsg.va setupmsg_compact.osdi \
+	setup-once.cir setup-once-bad.cir \
+	setup-once-op.once setup-once-op.expect \
+	setup-once-error.once setup-once-error.expect \
+	setup-once-error.absent \
+	setup-once-temp.once \
+	setupkeep.va setupkeep_hs.osdi \
+	setup-once-keep.cir setup-once-keep.expect setup-once-keep.once
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

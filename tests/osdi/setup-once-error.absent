@@ -1,0 +1,5 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# The wording of an internal error, which a task of a module is not.
+^doAnalyses: impossible error

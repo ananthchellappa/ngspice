@@ -657,6 +657,23 @@ extern void osdi_eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
 extern void osdi_absdelay_ensure_timepoints(CKTcircuit *ckt);
 extern void osdi_load_ties(const OsdiExtraInstData *extra);
 
+/* One text that a set-up keeps back, see `keeps` of OsdiNgspiceHandle. */
+typedef struct OsdiSaid {
+  char *text;   /* as osdi_log() was handed it */
+  char *name;   /* of the model or the instance that said it: the name of
+                 * the handle that it came through */
+  uint32_t lvl; /* its level, with LOG_FMT_ERR where the text is the format
+                 * string of the module and no block to free */
+} OsdiSaid;
+
+/* What the models and the instances of one module have said in the calls
+ * of one set-up, in the order in which it came. */
+typedef struct OsdiSaidList {
+  OsdiSaid *said;
+  uint32_t num;
+  uint32_t cap;
+} OsdiSaidList;
+
 typedef struct OsdiNgspiceHandle {
   uint32_t kind;
   char *name;
@@ -668,8 +685,20 @@ typedef struct OsdiNgspiceHandle {
    * holds what its display tasks say until the point is accepted, see
    * osdi_log(). NULL in the handle of a set-up (setup_model,
    * setup_instance), where there is no iteration and every text is
-   * printed when it comes. */
+   * printed when it comes, or kept: `keeps` below. */
   OsdiExtraInstData *holder;
+  /* The handle of a call whose text a temperature update prints: one
+   * with which OSDIsetup() sets a model or an instance up, which the
+   * update behind that set-up calls again, and one that puts the hidden
+   * state of an instance back, which the update ahead of it has told the
+   * same. What the module says through this handle is kept back in this
+   * list, behind what the calls before it have put there, and
+   * osdi_setup_said() prints the list if the set-up ends with an error,
+   * since no update follows then, and drops it if it does not: see "What
+   * a set-up says once" in osdicallbacks.c. NULL in every other handle,
+   * which keeps nothing back. The list is a variable of the function
+   * that makes the calls, on the one thread that sets the circuit up. */
+  OsdiSaidList *keeps;
 } OsdiNgspiceHandle;
 
 /* The strings that a module can ask for with $simparam$str, in the order
@@ -748,6 +777,12 @@ static inline void osdi_simparams_inst(OsdiSimParas *paras,
 
 typedef void (*osdi_log_ptr)(void *handle, char *msg, uint32_t lvl);
 void osdi_log(void *handle_, char *msg, uint32_t lvl);
+
+/* osdicallbacks.c, for the list of what a set-up has kept back, see
+ * "What a set-up says once" there: each text is printed as osdi_log()
+ * prints one of its level, behind the name that it came with, with
+ * `print`, or dropped. The list is empty afterwards. */
+extern void osdi_setup_said(OsdiSaidList *list, bool print);
 
 /* osdicallbacks.c: the simulator's half of $fopen, $fclose and the file
  * tasks ($fdisplay, $fwrite, $fstrobe, $fmonitor, $fdebug), see "The

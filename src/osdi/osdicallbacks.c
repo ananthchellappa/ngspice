@@ -76,7 +76,8 @@
  * one that could not be formatted, and one of the level of the display
  * tasks that comes through the handle of a set-up, where there is no
  * iteration (the compiler moves a task whose arguments are known at the
- * set-up there).
+ * set-up there). Of the two calls with which a circuit is set up, the
+ * second is the one that prints: "What a set-up says once" below.
  *
  * The file tasks go the same way. A text of $fstrobe, $fdisplay, $fwrite
  * or $fmonitor is held in the list of its instance with the descriptor
@@ -223,6 +224,90 @@ void osdi_display_model(GENmodel *inModel, bool accepted) {
   }
 }
 
+/* What a set-up says once.
+ *
+ * The compiler puts a task whose arguments are known at the set-up into
+ * setup_instance, and what the value of a model parameter calls into
+ * setup_model. Where a circuit is set up the simulator calls both twice:
+ * in OSDIsetup(), and in the temperature update that every caller of
+ * CKTsetup() makes behind it (OSDItemp(), which is setup_again() in
+ * osdisetup.c), whose result is what the analysis works with. Printed in
+ * both, every message of the set-up came twice where an analysis began:
+ * each warning of a parameter check of a compact model.
+ *
+ * So what a module says in the calls of OSDIsetup() is kept back. The
+ * handle of each has `keeps`, the list of that set-up, and osdi_log()
+ * puts the text there with its level and the name of the handle,
+ * whatever the level is, and prints nothing. A set-up that is in order
+ * drops the list where it returns: the temperature update says it all
+ * again and prints as it comes. A set-up that is given up has no update
+ * behind it, and what was said in it is what tells why. Where a call of
+ * the module ends it ($fatal, $finish, a parameter out of its bounds),
+ * handle_init_info() in osdisetup.c prints the list ahead of what the
+ * loader says of the error; where the loader gives it up for a reason of
+ * its own, OSDIsetup() prints the list where it returns. Either way that
+ * is all the calls of this set-up, those that were in order too, in the
+ * order in which the texts came and each as osdi_log() prints one of its
+ * level. A text is freed once, but for one that could not be formatted,
+ * which is the format string of the module.
+ *
+ * A module with hidden state has that code called a third time where an
+ * analysis starts, and again where a DC sweep starts or starts over: the
+ * call that puts its variables back (osdi_reset_hidden_state()). The
+ * temperature update ahead of it had the same parameters and the same
+ * temperature and has printed what the module says of them, so what it
+ * says there is kept back in the same way, and dropped where the call is
+ * in order.
+ *
+ * Nothing but the text is kept back: what a call hands back, and what it
+ * leaves in the model or the instance, is acted on as it was.
+ *
+ * Every other call of that code prints as it comes. A temperature update
+ * at a point of a sweep, of a schedule or behind 'altermod', and the call
+ * that tells a run which goes on what 'alter' has given an instance, tell
+ * the module something new. The calls of the sensitivity analysis are
+ * left as they were, also where it comes to OSDIsetup() for another
+ * matrix with an instance that is set up: the handle of the model keeps
+ * nothing there. The calls that look ahead are quiet as before.
+ *
+ * What is not printed (doc/codex/issues/0138, "Changed with it"): what a
+ * module said in a set-up that was in order, where the set-up of the
+ * circuit is then given up for another module or device, or in the
+ * temperature update of a device ahead of this module.
+ *
+ * The list is a variable of the function that makes the calls, on the one
+ * thread that sets a circuit up: no handle of another function has it,
+ * and the threads of a load, whose handles keep nothing, have one test
+ * for it. Nothing of it outlives that function. */
+
+/* One more text behind those that a set-up has kept back. */
+static void said_keep(OsdiSaidList *list, char *name, char *msg,
+                      uint32_t lvl) {
+  if (list->num == list->cap) {
+    list->cap = list->cap ? 2 * list->cap : 8;
+    list->said = TREALLOC(OsdiSaid, list->said, list->cap);
+  }
+  list->said[list->num++] = (OsdiSaid){.text = msg, .name = name, .lvl = lvl};
+}
+
+void osdi_setup_said(OsdiSaidList *list, bool print) {
+  for (uint32_t i = 0; i < list->num; i++) {
+    const OsdiSaid *said = &list->said[i];
+
+    if (print) {
+      /* a handle that keeps nothing, with the name that the text came by */
+      OsdiNgspiceHandle handle = {.name = said->name};
+
+      osdi_log(&handle, said->text, said->lvl);
+    } else if (!(said->lvl & LOG_FMT_ERR)) {
+      free_text(said->text);
+    }
+  }
+  tfree(list->said);
+  list->num = 0;
+  list->cap = 0;
+}
+
 /* A message is written in one call, the name of its instance with its
  * text: the threads of a load write from here, each for its instance, and
  * a call of the C library is whole in its stream, where two calls of one
@@ -240,6 +325,12 @@ void osdi_log(void *handle_, char *msg, uint32_t lvl) {
     if (!(lvl & LOG_FMT_ERR)) {
       free_text(msg);
     }
+    return;
+  }
+  /* A call whose text a temperature update prints: the text is kept back
+   * until the set-up is over, see "What a set-up says once" above. */
+  if (handle->keeps) {
+    said_keep(handle->keeps, handle->name, msg, lvl);
     return;
   }
   /* A display task in an evaluation: the instance holds the text, in the

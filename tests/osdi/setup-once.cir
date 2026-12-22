@@ -1,0 +1,15 @@
+* tests/osdi: three instances of a module that issues messages where it is
+* set up
+*   n1      setupmsg of the model ma, 1 kOhm
+*   n2, n3  setupmsg of the model mb, 2 kOhm each
+* behind 100 Ohm and a source of 1 V: 500 Ohm from a to ground, 5/6 V at a.
+* Used by setup-once-op.cmd, setup-once-tran.cmd, setup-once-again.cmd,
+* setup-once-temp.cmd and setup-once-sens.cmd.
+.model ma setupmsg r=1k
+.model mb setupmsg r=2k
+v1 in 0 dc 1
+r1 in a 100
+n1 a 0 ma
+n2 a 0 mb
+n3 a 0 mb
+.end

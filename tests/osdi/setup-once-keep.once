@@ -1,0 +1,10 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The two temperatures of the sweep of part 3 of setup-once-keep.cmd, in
+# K: the module is told each once, by the temperature update of that
+# point. The inner sweep starts over behind the update of the second one,
+# and the call that puts the variables of the module back there has the
+# same temperature to say.
+^OSDI n1: HT temp=293\.15$
+^OSDI n1: HT temp=303\.15$

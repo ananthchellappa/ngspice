@@ -1458,6 +1458,112 @@ language. Every one is named filetask-*.tmp, is removed by its test
 when the test has read it, and is in CLEANFILES for a test that fails
 first.
 
+setupmsg_compact.osdi is the library of six of the seven
+setup-once-*.cmd, all but setup-once-keep.cmd, built of setupmsg.va with
+the compiler of the fork, without '-s':
+
+    openvaf-r --target_cpu generic -o setupmsg_compact.osdi setupmsg.va
+
+It is built here with a binary that was given as a build of that
+compiler's commit 8741acdc (it prints "OpenVAF-Reloaded
+20260616-369-g8741acdc" for --version) and has the sha256
+5f959badc09b1b1393408b5ebeea126a91076fcc8332deab9554c006934087bd. Two
+builds, in two directories of different names, are the same 31808 bytes
+(sha256
+59e23503c327f3eb977586d72e4d5a66afb3beaf06bdd0ba2e529a5c3be7bf2f), and
+the compiler has no warning for the source. The file has the mode 755,
+says OSDI 0.5, with one descriptor of 416 bytes; it needs free, malloc,
+realloc and snprintf of the C library and nothing of another library
+(nm -D --undefined-only), strings -a finds no name of a directory in it,
+and objdump finds no VEX- or EVEX-encoded instruction.
+
+Its module, setupmsg, is the conductance 1/r with messages in three
+places (the head of setupmsg.va lists them):
+
+    setup_model     MF  $strobe in the analog function that the value
+                        of the parameter q calls, and MX, $fatal behind
+                        it, with mbad = 1
+    setup_instance  SA  $strobe in the analog initial block
+                    SK, SP, SM, ST  $strobe: a text without arguments,
+                        the parameters r and q, %m, $temperature
+                    SD $display, SW $write, SG $debug, SI $info, SN
+                        $warning, SE $error
+                    SX  $strobe whose text cannot be formatted
+                    SB  $strobe and SF, $fatal, with bad = 1
+                    SQ  $warning and $finish, with bad = 2
+    eval            SV  $strobe with the voltage across the module
+
+What the tests need of the file: that each of the first two groups is
+handed over where the model and the instance are set up, through the
+handle of that call, and SV in the evaluation. The compiler decides
+that: a task whose arguments are known at the set-up goes to
+setup_instance, and what the value of a model parameter calls goes to
+setup_model. With this library a ngspice that prints every text when it
+comes has two lines of each message of the first two groups for an
+operating point, from the set-up of the circuit and from the
+temperature update behind it, and one of SV; a transient with 59 rows
+has two of each and 59 of SV (measured on the build of 2d1a91010). SM
+is "[n1]" for the instance n1: this compiler prints the name that the
+loader hands it for %m, where the one of logmsg_hs.osdi prints the
+name of the module.
+
+setupkeep_hs.osdi is the library of setup-once-keep.cmd, built of
+setupkeep.va with the same compiler binary (commit 8741acdc, sha256
+5f959badc09b1b1393408b5ebeea126a91076fcc8332deab9554c006934087bd), with
+'-s':
+
+    openvaf-r --target_cpu generic -s -o setupkeep_hs.osdi setupkeep.va
+
+Two builds, in two directories of different names, are the same 27328
+bytes (sha256
+09e5381ef978262c47ba2077de521db0523dc927851e2bdb8dd7925f70864aa1), and
+the compiler has no warning for the source. The file has the mode 755,
+says OSDI 0.5, with one descriptor of 416 bytes; it needs free, malloc,
+memcpy, realloc and snprintf of the C library and nothing of another
+library (nm -D --undefined-only), strings -a finds no name of a
+directory in it, and objdump finds no VEX- or EVEX-encoded instruction.
+
+Its module, setupkeep, is the conductance 1/r with a variable that a
+timer counts up, and messages in three places (the head of setupkeep.va
+lists them):
+
+    setup_model     MF  $strobe in the analog function that the value
+                        of the parameter q calls
+    setup_instance  HF  $strobe in the analog function that the first
+                        value of the variable v0 calls
+                    HK, HP, HT  $strobe: a text without arguments, the
+                        parameters r and q, $temperature
+                    HN  $warning
+    eval            HV  $strobe with the voltage across the module, the
+                        variable n that the timer counts, and v0
+
+What the test needs of the file, beside what the tests above need of
+setupmsg_compact.osdi: that the module has hidden state, so that the
+loader calls the code that sets it up once more where an analysis and a
+DC sweep start (osdi_reset_hidden_state()). The descriptor is at byte
+0x3fe0 of the file and module_flags is the number at byte 344 of it:
+
+    od -A n -t u4 -j $((0x3fe0 + 344)) -N 4 setupkeep_hs.osdi
+
+prints 6, MODULEFLAG_HIDDEN_STATE (2) and MODULEFLAG_INITIAL_STEP (4).
+The test holds it too: setup-once-keep.expect has a line of HV with n
+at 2, which a module that keeps nothing does not print. HF is handed
+over in every call of setup_instance, with INIT_HIDDEN_STATE in its
+flags and without. With this library a ngspice that prints every text
+when it comes has three lines of each message of the first two groups
+for an operating point: from the set-up of the circuit, from the
+temperature update behind it, and from the call that puts the variables
+back (measured on the build of 2d1a91010).
+
+No library of this directory has a file task in the code that sets a
+module up, and this compiler makes none: $fopen, $fclose and a file
+task are refused in the function that the value of a parameter calls
+("'$fopen' is not allowed in constants") and in an analog initial block
+("'$fopen' is not allowed in analog initial block"), and one with fixed
+arguments in the analog block is handed over in every evaluation (59
+lines for 59 rows). What osdi_fopen(), osdi_fclose() and osdi_fwrite()
+do with the handle of a set-up is therefore not run by any test.
+
 What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
 is what each says of the pairs of its modules, read as the list of
 collapse_compact.osdi above; R is the reference node:

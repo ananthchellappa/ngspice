@@ -1,0 +1,8 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The module has hidden state: n, which a timer counts up with every
+# nanosecond of a transient, has reached 2. A module that keeps nothing
+# from one timepoint to the next does not get there, and for such a one
+# setup-once-keep.cmd would hold nothing.
+^OSDI n1: HV v=0\.909091 n=2 v0=500$

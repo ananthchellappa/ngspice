@@ -1,0 +1,61 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Each expression is a whole line: the prefix of osdi_log with the level
+# and the name of the model or of the instance, and the message as the
+# module formatted it. See setupmsg.va for the messages.
+
+# the set-up of the two models: the function that the value of q calls
+^OSDI ma: MF twice of 1000$
+^OSDI mb: MF twice of 2000$
+
+# the set-up of n1: the analog initial block, a text without arguments,
+# two parameters, the name of the instance, the temperature in K
+^OSDI n1: SA initial r=1000$
+^OSDI n1: SK fixed text$
+^OSDI n1: SP r=1000 q=2000$
+^OSDI n1: SM \[n1\]$
+^OSDI n1: ST temp=300\.15$
+# $display and $write
+^OSDI n1: SD display 1000$
+^OSDI n1: SW write 1000$
+# the other levels; the last two are printed on the standard error
+^OSDI(debug) n1: SG debug 1000$
+^OSDI(info) n1: SI info 1000$
+^OSDI(warn) n1: SN warning 1000$
+^OSDI(err) n1: SE error 1000$
+# the text that cannot be formatted: osdi_log quotes the format string,
+# whose end of line puts the closing quote on a line of its own
+# (setup-once-op.expect)
+^OSDI n1: failed to format"SX pad %\*g$
+
+# n2 and n3, of the model with 2 kOhm
+^OSDI n2: SA initial r=2000$
+^OSDI n2: SK fixed text$
+^OSDI n2: SP r=2000 q=4000$
+^OSDI n2: SM \[n2\]$
+^OSDI n2: ST temp=300\.15$
+^OSDI n2: SD display 2000$
+^OSDI n2: SW write 2000$
+^OSDI(debug) n2: SG debug 2000$
+^OSDI(info) n2: SI info 2000$
+^OSDI(warn) n2: SN warning 2000$
+^OSDI(err) n2: SE error 2000$
+^OSDI n2: failed to format"SX pad %\*g$
+^OSDI n3: SA initial r=2000$
+^OSDI n3: SK fixed text$
+^OSDI n3: SP r=2000 q=4000$
+^OSDI n3: SM \[n3\]$
+^OSDI n3: ST temp=300\.15$
+^OSDI n3: SD display 2000$
+^OSDI n3: SW write 2000$
+^OSDI(debug) n3: SG debug 2000$
+^OSDI(info) n3: SI info 2000$
+^OSDI(warn) n3: SN warning 2000$
+^OSDI(err) n3: SE error 2000$
+^OSDI n3: failed to format"SX pad %\*g$
+
+# the evaluation: one line of each instance for the one point
+^OSDI n1: SV v=0\.833333$
+^OSDI n2: SV v=0\.833333$
+^OSDI n3: SV v=0\.833333$

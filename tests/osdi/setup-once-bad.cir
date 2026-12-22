@@ -1,0 +1,11 @@
+* tests/osdi: a module whose set-up issues messages and ends with an error
+*   n1  setupmsg of the model mb, 1 kOhm, with bad = 1: $strobe and $fatal
+*       in the set-up of the instance
+* behind 100 Ohm and a source of 1 V. setup-once-error.cmd gives bad and
+* mbad other values with altermod; with both at 0 the circuit has 10/11 V
+* at a.
+.model mb setupmsg r=1k bad=1
+v1 in 0 dc 1
+r1 in a 100
+n1 a 0 mb
+.end

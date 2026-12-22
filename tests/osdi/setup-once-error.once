@@ -1,0 +1,22 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Each expression is a whole line. See setupmsg.va for the messages.
+
+# 0: the two lines that the set-up of the instance says with bad = 1, the
+# second on the standard error
+^OSDI n1: SB bad is 1$
+^OSDI(fatal) n1: SF the parameter bad is 1$
+# 1: the warning ahead of $finish, which has no line of its own
+^OSDI(warn) n1: SQ bad is 2$
+# 2: the line of $fatal in the set-up of the model
+^OSDI(fatal) mb: MX the parameter mbad is 1$
+# 4: what the set-up of the model says with r out of its bounds, and the
+# loader's line that names the parameter
+^OSDI mb: MF twice of -5$
+^Parameter r is out of bounds!$
+# ngspice says which task of a module ended each analysis, and where
+^doAnalyses: a Verilog-A module ended the analysis with \$fatal detected in routine "OSDI setup_instance"$
+^doAnalyses: a Verilog-A module ended the analysis with \$finish detected in routine "OSDI setup_instance"$
+^doAnalyses: a Verilog-A module ended the analysis with \$fatal detected in routine "OSDI setup_model"$
+^doAnalyses: 1 errors occurred during initialization detected in routine "OSDI setup_model"$
