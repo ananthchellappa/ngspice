@@ -290,26 +290,54 @@ the instance as it gives any parameter, without brackets, and the
 parser asks for the number before it refuses a card without them
 (INPosdiArrayLen(), in the same file).
 
-isteplist.va, at 8ea6a5ae of the branch feature/cross-event of the fork,
-with the compiler binary of vecparam.va (sha256
-a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba). The
-model is built with '-s', since a compact model ignores the list of an
-@(initial_step):
+isteplist.va. The model is built with '-s', since a compact model
+ignores the list of an @(initial_step):
 
     openvaf-r --target_cpu generic -s -o isteplist_hs.osdi isteplist.va
 
-That binary builds it to the same bytes again, 46160 (sha256
-2020518761cd8f25e3d9366e010537f270dcaac4a52b6a285599f8a4883b5790), and
-has no warning for it. What initstep-list.cmd needs of the file is in the
-module_flags of its two modules, read as for initstep_hs.osdi: 'nm -D'
-has OSDI_DESCRIPTORS at 0x7e40, 'readelf -S' shows that the section it is
-in has its address for file offset, and
+It is built here with the compiler binary of disptask_compact.osdi, a
+build of the commit 8b4e5e93 of the fork's compiler (it prints
+"OpenVAF-Reloaded 20260616-367-g8b4e5e93" for --version, sha256
+638cb85c08e1f81219188a0586b97aa2e48f8f0d88f6b09125425c0d4f0c42b0). Two
+builds, in two directories of different names, are the same 46200 bytes
+(sha256
+b1a9ee9576f2687391dba8bc0c855f4763f54b00d59ab62302a6a0921bc83810), and
+the compiler has no warning for the source. The file has the mode 755,
+says OSDI 0.5, with two descriptors of 416 bytes; it needs free, malloc,
+snprintf and strcmp of the C library and nothing of another library
+(nm -D --undefined-only), strings -a finds no name of a directory in it,
+and objdump finds no VEX- or EVEX-encoded instruction.
+
+The file was built again on 2026-12-21, when every statement of the
+source got a $debug beside its $strobe: a display task prints for a
+point that is accepted and for no other evaluation
+(doc/codex/issues/0136), and the lines of $debug show every evaluation
+that a statement runs in, as the lines of $strobe did before. Until
+then the file was a build of the source at 8ea6a5ae of the branch
+feature/cross-event of the fork, with the compiler binary of
+vecparam.va (sha256
+a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba): 46160
+bytes (sha256
+2020518761cd8f25e3d9366e010537f270dcaac4a52b6a285599f8a4883b5790). What
+the later compiler changes for the tests was looked at first, with the
+source as it was: built with 8b4e5e93 it is 46200 bytes (sha256
+8420217c369450fc738a8f86e0e98afe3d7f0fdedcd3d6bdf84ef053e816e8cb), and
+the three tests that load the file, initstep-list.cmd,
+infotimes-kinds.cmd and sens-ac-bias.cmd, print with it the bytes that
+they print with the file of 8ea6a5ae. With the committed file they
+print those bytes and the lines of $debug, 92, 32 and 176 of them.
+
+What initstep-list.cmd needs of the file is in the module_flags of its
+two modules, read as for initstep_hs.osdi: 'nm -D' has OSDI_DESCRIPTORS
+at 0x7e40, 'readelf -S' shows that the section it is in has its address
+for file offset, and
 
     for k in 0 1; do
         od -A n -t u4 -j $((0x7e40 + 416 * k + 344)) -N 4 isteplist_hs.osdi
     done
 
-prints 5 and 7. ilist has MODULEFLAG_INITIAL_STEP (4) and
+prints 5 and 7, in the build of 2026-12-21 as in the one before it.
+ilist has MODULEFLAG_INITIAL_STEP (4) and
 MODULEFLAG_ABSTIME (1), and neither MODULEFLAG_HIDDEN_STATE (2) nor
 MODULEFLAG_COMPACT (16): it waits for INITIAL_STEP and keeps nothing.
 ilistk, its twin, has MODULEFLAG_HIDDEN_STATE as well. The five gains of
@@ -323,16 +351,34 @@ built again. Part D of sens-ac-bias.cmd needs the same of the file, and
 the output of each module whose gain the statement under
 @(initial_step("ac")) doubles.
 
-anavals.va, at the same commit and with the same compiler binary (sha256
-a63f054056cd8fa3f0dbe66686e1b6bb3ddeef49d5ad60926b450b249cd5a7ba), with
+anavals.va, with the same compiler binary as isteplist.va, a build of
+8b4e5e93 (sha256
+638cb85c08e1f81219188a0586b97aa2e48f8f0d88f6b09125425c0d4f0c42b0), with
 '-s':
 
     openvaf-r --target_cpu generic -s -o anavals_hs.osdi anavals.va
 
-That binary builds it to the same bytes again, also in another
-directory, 32928 (sha256
-8399dd24967e4a5cba940c63e3cb48d7ee9be6b91f6758fa19828cd12532ef7b), and
-has no warning for it. The file has the mode 755, as every .osdi here.
+Two builds, in two directories of different names, are the same 32960
+bytes (sha256
+90e17d1e33853a09d676d4dc14c948cddc24581d33c59318264b871647dc0bbb), and
+the compiler has no warning for the source. The file has the mode 755,
+as every .osdi here, says OSDI 0.5, with two descriptors of 416 bytes;
+it needs free, malloc, snprintf and strcmp of the C library and nothing
+of another library, strings -a finds no name of a directory in it, and
+objdump finds no VEX- or EVEX-encoded instruction.
+
+It was built again on 2026-12-21 with isteplist_hs.osdi and for the
+same reason: each module got a $debug beside its $strobe, with the same
+text, so that every evaluation has a line again. Until then the file
+was a build of the source at 8ea6a5ae, with the compiler binary of
+vecparam.va: 32928 bytes (sha256
+8399dd24967e4a5cba940c63e3cb48d7ee9be6b91f6758fa19828cd12532ef7b). The
+source as it was, built with 8b4e5e93, is 32960 bytes (sha256
+9e60010a113a4d7b0f566f2f28ad811746c5b33d6b89988f5cfd66f9d84f0b92), and
+analysis-values.cmd, the one test that loads the file, prints with it
+the bytes that it prints with the file of 8ea6a5ae; with the committed
+file it prints those bytes and 278 lines of $debug.
+
 What analysis-values.cmd needs of it is in the module_flags of its two
 modules, read as for finalstep_hs.osdi: 'nm -D' has OSDI_DESCRIPTORS at
 0x5e40, 'readelf -S' shows the section it is in, .data.rel.ro, at the
@@ -343,7 +389,8 @@ byte 0x4e40 of the file, and
         od -A n -t u4 -j $((0x4e40 + 416 * k + 344)) -N 4 anavals_hs.osdi
     done
 
-prints 5 and 1. anawait has MODULEFLAG_INITIAL_STEP (4) and
+prints 5 and 1, in the build of 2026-12-21 as in the one before it.
+anawait has MODULEFLAG_INITIAL_STEP (4) and
 MODULEFLAG_ABSTIME (1) and no MODULEFLAG_COMPACT (16): it waits for
 INITIAL_STEP, for a statement under @(initial_step("ac")) that assigns a
 variable which nothing reads. anaplain, the same module without that
@@ -1243,6 +1290,62 @@ stay as they are until the next step (measured with a ngspice that
 takes the row behind the update: the row is the same), so
 infotimes-temp.cmd has a resistor with a temperature coefficient for
 that.
+
+disptask_compact.osdi is the library of the six display-accept-*.cmd,
+built of disptask.va with the compiler of the fork, without '-s':
+
+    openvaf-r --target_cpu generic -o disptask_compact.osdi disptask.va
+
+It is built here with a binary that was given as a build of that
+compiler's commit 8b4e5e93 (it prints "OpenVAF-Reloaded
+20260616-367-g8b4e5e93" for --version) and has the sha256
+638cb85c08e1f81219188a0586b97aa2e48f8f0d88f6b09125425c0d4f0c42b0. Two
+builds, in two directories of different names, are the same 37576 bytes
+(sha256
+ac1d475178e848b4d1581f5ff11918f8d213b95ff20f2c07bba7914cbfb5ddf8), and
+the compiler has no warning for the source. The file has the mode 755,
+says OSDI 0.5, with two descriptors of 416 bytes; it needs exp, free,
+malloc, memcpy, realloc, snprintf and strcmp of the C library and
+nothing of another library (nm -D --undefined-only), strings -a finds
+no name of a directory in it, and objdump finds no VEX- or EVEX-encoded
+instruction.
+
+The modules of anavals.va have a $strobe and a $debug that are run in
+every evaluation as well, and simstr.va a $strobe under a condition; the
+other sources have their tasks in the statement of an event or under
+@(initial_step). No other library has one task of each kind, with the
+time in 16 digits, in a circuit that rejects timepoints. dispdio is a
+resistance and a branch like a diode with a capacitance, whose
+transient has rejected timepoints behind a sine of 5 V at 50 MHz:
+
+    TS  $strobe   the time in 16 digits and the voltage across the module
+    DS  $display  the time
+    WS  $write    the time, with an end of line in its text
+    MS  $monitor  the time
+    DG  $debug    the time, the sum of anavals.va (analysis("dc")
+                  + 2 "ac" + 4 "noise" + 8 "tran" + 16 "static") and
+                  analysis("ic")
+
+The sum is in the line of $debug for what analysis-values.cmd held of
+an evaluation that is no accepted point before the display tasks were
+held back: the first load of the first timepoint of a transient is
+told "static" and "ic" beside "tran", 24, and no line of $strobe shows
+it any more. The modules of anavals.va have a $debug of their own for
+it since, and analysis-values.cmd holds it again, also for a module
+that waits for INITIAL_STEP.
+
+dispev is 1 mS with $strobe in the analog block (EU), in the statement
+of @(above(V(in) - vth)) (EA) and in that of @(timer(tdue)) (ET), where
+$finish follows it if the parameter fin is 1.
+
+What the tests need of the file: that every text is made in the
+evaluation, so that the module hands it over in each one, with the
+level of a display task for the first four and that of $debug for the
+last. Each text has the time or a voltage in it for that: the compiler
+moves a task whose arguments are known at the setup to the setup of the
+instance, and its text comes through the handle of the setup, which the
+loader prints at once. $monitor comes as $strobe does: the compiler
+makes no difference between the four.
 
 What collapse-temp.cmd and collapse-temp-up.cmd need of the three files
 is what each says of the pairs of its modules, read as the list of
@@ -2595,6 +2698,76 @@ What the tests hold
                               plots, and loaded again the numbers of
                               the run in memory
 
+    display-accept-tran.cmd   $strobe, $display, $write and $monitor in
+                              the analog block print one line for each
+                              accepted timepoint of a transient that
+                              has rejected timepoints, in the order of
+                              the module and with the time of the row,
+                              time 0 included, and $debug one line in
+                              every iteration; analysis() in that line:
+                              "tran" alone in every evaluation but the
+                              first load of the first timepoint, which
+                              is told "static" and "ic" as well
+    display-accept-points.cmd one line of each for an operating point
+                              found by iteration, by gmin stepping, by
+                              source stepping and by a transient
+                              (optran); one for each point of a DC
+                              sweep, with the voltage of the row, also
+                              where CKTop() finds each point
+                              (ngbehavior=hs); one for an ac, a noise,
+                              a pz, a tf and a sensitivity analysis,
+                              that of the operating point; with uic one
+                              for time 0 and one for each row; $debug
+                              more in each; none in an operating point
+                              analysis that fails
+    display-accept-again.cmd  two instances: one block of four lines of
+                              each at every accepted timepoint, the
+                              same instance first, in two transients of
+                              one session and one behind 'reset'; with
+                              KLU and with Sparse
+    display-accept-threads.cmd  the same with the two instances given
+                              to two threads (num_threads=2,
+                              osdi_threads_from=1): the lines in the
+                              order of the circuit; and one whole line
+                              of $debug of each instance for every
+                              iteration, none with the names of two
+                              instances and no text without a name
+    display-accept-events.cmd a task in the analog block and one in the
+                              statement of above() and of timer(): at a
+                              point where an event occurs each prints
+                              once, in an op, a sweep up and down, a
+                              sweep under ngbehavior=hs and a
+                              transient; a transient that 'stop after
+                              12' stops has 12 lines, all before the
+                              report of the breakpoint, and the resume
+                              the others; with $finish in the
+                              statement of the timer the line of that
+                              statement comes before the note of the
+                              event and none behind the note that the
+                              transient ends; with uic, where the event
+                              of time 0 occurs at the accept of that
+                              point and not inside CKTop(), time 0
+                              prints once and then each row
+    display-accept-mixed.cmd  a circuit with XSPICE event-driven
+                              instances (an adc_bridge, an inverter and
+                              a dac_bridge that lift the other terminal
+                              of dispdio), whose operating point is
+                              found by analog and event-driven passes
+                              in turn: an op, an ac, a noise and a
+                              sensitivity analysis print one line of
+                              each task, with the voltage of the
+                              operating point and not that of the first
+                              analog pass; a transient and a sweep one
+                              for each row, with its time or voltage;
+                              with noopalter the one line of the one
+                              pass; none where the passes do not end or
+                              the first pass has no solution; and a
+                              circuit without such instances, and the
+                              mixed one again and behind 'reset', print
+                              as before behind the two that failed. It
+                              loads digital.cm from the build tree and
+                              is run in a build with XSPICE only
+
 A message that is not freed
 ---------------------------
 
@@ -2619,6 +2792,26 @@ instances. With the free there is none, and valgrind reports no invalid
 free and no invalid read. ngspice has a few definite losses of its own in
 such a run; they do not name the module and are the same with and without
 the free.
+
+The text of $strobe, $display, $write and $monitor in an evaluation is
+not printed when it comes: the instance holds it until its point is
+accepted (doc/codex/issues/0136), and it is freed where it is printed,
+where the next evaluation drops it, and with the instance. A loader that
+does not free what an instance holds when its circuit goes loses the
+texts of the last evaluation and the array that lists them. They were
+looked for as above on 2026-12-21, with --show-leak-kinds=all and a
+command file of transients of display-accept-two.cir with 'reset' and
+'remcirc' between them, the analyses of display-accept-points.cmd, a
+transient that is stopped and resumed, one that $finish ends, and the
+operating point that fails: no block that is left when the run ends,
+lost or reachable, has a frame of disptask_compact.osdi in its stack,
+which a text has and the array too, as the module calls osdi_log(); and
+the loss records are those of the same run on a loader that prints at
+once, 420 bytes in 16 blocks that are ngspice's own. That such blocks
+would be seen: a run that a signal ends behind an ac analysis, while
+the two instances hold the four texts of the load that linearized the
+operating point, has them in its report with eval_0 of the library in
+the stack, 238 bytes in 8 blocks, and the two arrays, 128 bytes.
 
 What a circuit leaves behind
 ----------------------------

@@ -1,0 +1,9 @@
+* tests/osdi: an operating point that is not there
+*   n1  dispdio  without its capacitance
+* The source asks for 1 mA against the branch that is like a diode, which
+* lets 1e-14 A through: the matrix is singular in every search. Used by
+* display-accept-points.cmd.
+.model dm dispdio cj=0
+i1 a 0 dc 1m
+n1 a 0 dm
+.end

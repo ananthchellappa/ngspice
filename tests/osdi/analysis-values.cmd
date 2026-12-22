@@ -9,7 +9,9 @@
 *     + 8 analysis("tran") + 16 analysis("static")
 *
 * in volts, keep that sum in an output variable of the instance, asum, and
-* print it in every evaluation. anawait, n1 of analysis-values.cir, has a
+* print it with $strobe, a line for each point that is accepted
+* (doc/codex/issues/0136), and with $debug, a line in every evaluation.
+* anawait, n1 of analysis-values.cir, has a
 * statement under @(initial_step("ac")): it waits for INITIAL_STEP, and with
 * that flag the loader tells a module the analysis of the job that runs.
 * anaplain, n2, is the same without the statement: it does not wait, and is
@@ -48,19 +50,31 @@
 * below. The load that linearizes an operating point leaves nothing in a
 * vector; it is the last evaluation of its analysis, and @n1[asum] is the
 * sum as that one left it. The first load of the first timepoint is not
-* the last of anything, and is in the printed lines only.
+* the last of anything and no accepted point: its 24 is in the lines of
+* $debug only.
 *
 * The lines. Every analysis here has another input, so that a line says
 * which analysis printed it: 0.1 V in the op, 0.2 V to 0.22 V in the sweep,
 * 0.3 V in the operating point of the transient, 0.4 V in the ac and 0.5 V
-* in the noise analysis. analysis-values.expect has the lines of every
-* analysis. analysis-values.once has those of a load that is the only one
-* of its kind: the linearization of n2, the first load of the first
-* timepoint, and for n1 the first iteration of the operating point of the
-* ac and of the noise analysis, whose input is 0 V in every analysis.
+* in the noise analysis. A line of $strobe, "OSDI n1: ...", is that of a
+* point that is accepted. analysis-values.expect has the lines of every
+* analysis. analysis-values.once has those that are the only ones of their
+* kind in the run: for n1 the operating point of the ac and of the noise
+* analysis, and for both the operating point of the transient.
 * analysis-values.absent has the lines of n1 with the flags of the mode,
 * those of n2 with the analysis of the job, a sum at the input of an
-* analysis that does not have it, and a sum that is not in the table.
+* analysis that does not have it, a sum that is not in the table, and the
+* sums of the two evaluations that are no accepted point: the
+* linearization of n2 and the first load of the first timepoint.
+* A line of $debug, "OSDI(debug) n1: ...", is that of an evaluation,
+* accepted or not, and the three files have the lines of every load in
+* that form behind the others: analysis-values.expect those of the loads
+* that solve a point, analysis-values.once those of a load that is the
+* only one of its kind, the linearization of n2, the first load of the
+* first timepoint, and for n1 the first iteration of the operating point
+* of the ac and of the noise analysis, whose input is 0 V in every
+* analysis, and analysis-values.absent the sums that no load of an
+* analysis may have.
 *
 * See transition-ramp.cmd for how this directory asserts. As in
 * initstep-list.cmd, a check of a cell that fails does not end the run: it

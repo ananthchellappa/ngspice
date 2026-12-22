@@ -5,12 +5,16 @@
 # analysis("dc") + 2 "ac" + 4 "noise" + 8 "tran" + 16 "static" of the
 # evaluation that printed it. The input says which analysis that was. n1
 # is the module that waits for INITIAL_STEP, n2 its twin that does not.
-# These are the lines of the loads that solve a point, of which an
-# analysis has several; analysis-values.once has those of a load that is
-# the only one of its kind.
+# A module hands the line over twice (anavals.va): with $strobe, "OSDI n1:
+# ...", which is printed for the point that is accepted, and with $debug,
+# "OSDI(debug) n1: ...", which is printed in every evaluation.
+# These are the lines of the points that the analyses accept, one line for
+# a point, and behind them the lines of the loads that solve a point, of
+# which an analysis has several; analysis-values.once has those that are
+# the only ones of their kind in the run.
 
-# op, 0.1 V: "dc" and "static". For n1 this is the load that linearizes
-# the operating point as well, see analysis-values.absent.
+# op, 0.1 V: "dc" and "static". The load that linearizes the operating
+# point prints no line, see analysis-values.absent.
 ^OSDI n1: sum=17 ic=0 t=0 in=0\.1$
 ^OSDI n2: sum=17 ic=0 t=0 in=0\.1$
 # the three points of the sweep, 0.2 V to 0.22 V: the same
@@ -26,11 +30,39 @@
 # a timepoint behind it
 ^OSDI n1: sum=8 ic=0 t=[1-9]
 ^OSDI n2: sum=8 ic=0 t=[1-9]
-# ac, 0.4 V: "ac" and "static" in n1, also in the load that linearizes
-# the operating point; "dc" and "static" in n2 while it is solved
+# ac, 0.4 V: "ac" and "static" in n1; "dc" and "static" in n2, which
+# is told the mode of the load
 ^OSDI n1: sum=18 ic=0 t=0 in=0\.4$
 ^OSDI n2: sum=17 ic=0 t=0 in=0\.4$
 # noise, 0.5 V: "noise" and "static" in n1, likewise; "dc" and "static"
-# in n2 while the operating point is solved
+# in n2
 ^OSDI n1: sum=20 ic=0 t=0 in=0\.5$
 ^OSDI n2: sum=17 ic=0 t=0 in=0\.5$
+
+# The lines of $debug: those of the loads that solve a point.
+
+# op, 0.1 V: "dc" and "static". For n1 this is the load that linearizes
+# the operating point as well, see analysis-values.absent.
+^OSDI(debug) n1: sum=17 ic=0 t=0 in=0\.1$
+^OSDI(debug) n2: sum=17 ic=0 t=0 in=0\.1$
+# the three points of the sweep, 0.2 V to 0.22 V: the same
+^OSDI(debug) n1: sum=17 ic=0 t=0 in=0\.2$
+^OSDI(debug) n2: sum=17 ic=0 t=0 in=0\.2$
+^OSDI(debug) n1: sum=17 ic=0 t=0 in=0\.21$
+^OSDI(debug) n2: sum=17 ic=0 t=0 in=0\.21$
+^OSDI(debug) n1: sum=17 ic=0 t=0 in=0\.22$
+^OSDI(debug) n2: sum=17 ic=0 t=0 in=0\.22$
+# the operating point of the transient, 0.3 V at time 0: "tran" alone
+^OSDI(debug) n1: sum=8 ic=0 t=0 in=0\.3$
+^OSDI(debug) n2: sum=8 ic=0 t=0 in=0\.3$
+# a timepoint behind it
+^OSDI(debug) n1: sum=8 ic=0 t=[1-9]
+^OSDI(debug) n2: sum=8 ic=0 t=[1-9]
+# ac, 0.4 V: "ac" and "static" in n1, also in the load that linearizes
+# the operating point; "dc" and "static" in n2 while it is solved
+^OSDI(debug) n1: sum=18 ic=0 t=0 in=0\.4$
+^OSDI(debug) n2: sum=17 ic=0 t=0 in=0\.4$
+# noise, 0.5 V: "noise" and "static" in n1, likewise; "dc" and "static"
+# in n2 while the operating point is solved
+^OSDI(debug) n1: sum=20 ic=0 t=0 in=0\.5$
+^OSDI(debug) n2: sum=17 ic=0 t=0 in=0\.5$

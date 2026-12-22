@@ -11,8 +11,11 @@
 * The tasks stand in the statement of a timer() event. The loader runs that
 * statement once, on the timepoint it has accepted for the event, so each
 * message is printed once whatever the number of iterations and of
-* timepoints is. A task in the analog block itself would print in every
-* iteration of every timepoint, the discarded ones too. log-messages.cir
+* timepoints is. A task in the analog block itself is run in every
+* iteration of every timepoint, the discarded ones too: $debug, $info,
+* $warning and $error would print in each of them, and $strobe, $display
+* and $write once for each accepted timepoint (display-accept-tran.cmd).
+* log-messages.cir
 * has two instances, n1 with its event at 1 us and n2 with its event at
 * 2 us. V(c1) and V(c2) count the events: a line that is there twice beside
 * a count of one is the doing of the callback.

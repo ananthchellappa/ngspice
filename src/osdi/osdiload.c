@@ -409,13 +409,22 @@ OsdiSimParas get_simparams(const CKTcircuit *ckt,
  * osdievent.c calls it once more on an accepted timepoint at which an event
  * occurs. The name of the instance is written into the list of strings of
  * `sim_info`, which therefore is the caller's own: no other thread has
- * that list. */
+ * that list.
+ *
+ * What the display tasks of the module say in this evaluation is held by
+ * the instance, and what it holds of the evaluation before, which was of
+ * no accepted point, is dropped first: see "When a display task prints"
+ * in osdicallbacks.c. An instance that holds nothing has one test here. */
 void osdi_eval(const OsdiDescriptor *descr, const GENinstance *gen_inst,
                void *inst, OsdiExtraInstData *extra_inst_data, void *model,
                OsdiSimInfo *sim_info, uint32_t num_trans) {
 
-  OsdiNgspiceHandle handle =
-      (OsdiNgspiceHandle){.kind = 3, .name = gen_inst->GENname};
+  OsdiNgspiceHandle handle = (OsdiNgspiceHandle){
+      .kind = 3, .name = gen_inst->GENname, .holder = extra_inst_data};
+
+  if (extra_inst_data->num_held) {
+    osdi_display_drop(extra_inst_data);
+  }
 
   osdi_simparams_inst(&sim_info->paras, gen_inst);
 
@@ -862,8 +871,10 @@ extern int OSDIload(GENmodel *inModel, CKTcircuit *ckt) {
    *
    * The loader allocates nothing in a load, but for the text of a job
    * whose name or type $simparam$str has not handed out before
-   * (keep_text()), takes no lock and keeps what it measured in the
-   * instance that keeps the array. The OpenMP runtime does allocate: it
+   * (keep_text()) and for the list of an instance whose display tasks say
+   * more in an evaluation than in any before it (osdi_log()), takes no
+   * lock and keeps what it measured in the instance that keeps the
+   * array. The OpenMP runtime does allocate: it
    * makes and frees its team in every parallel region, about 1576 bytes
    * per load as valgrind saw it with one thread.
    *

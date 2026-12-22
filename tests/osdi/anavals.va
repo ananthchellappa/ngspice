@@ -27,9 +27,12 @@
 // the instance as well (it has a description): @n1[asum] reads it as the
 // last evaluation of an analysis left it, and after an op, an ac and a noise
 // analysis that is the load which linearizes the operating point. And every
-// evaluation prints the sum, analysis("ic"), the time and the input. The
-// test gives every analysis another input, so a line says which analysis
-// printed it.
+// evaluation hands over the sum, analysis("ic"), the time and the input,
+// twice: with $strobe, whose line the simulator prints for a point that is
+// accepted, and with $debug, whose line it prints in every evaluation,
+// also in one that is no accepted point: an iteration of a solve, the load
+// that linearizes, the first load of the first timepoint. The test gives
+// every analysis another input, so a line says which analysis printed it.
 //
 // asum is assigned in every evaluation before it is read, and what the
 // statement of anawait assigns is never read: neither module has hidden
@@ -51,6 +54,7 @@ module anawait(in, out);
         asum = analysis("dc") + 2 * analysis("ac") + 4 * analysis("noise")
              + 8 * analysis("tran") + 16 * analysis("static");
         $strobe("sum=%g ic=%d t=%g in=%g", asum, analysis("ic"), $abstime, V(in));
+        $debug("sum=%g ic=%d t=%g in=%g", asum, analysis("ic"), $abstime, V(in));
         V(out) <+ asum;
     end
 endmodule
@@ -64,6 +68,7 @@ module anaplain(in, out);
         asum = analysis("dc") + 2 * analysis("ac") + 4 * analysis("noise")
              + 8 * analysis("tran") + 16 * analysis("static");
         $strobe("sum=%g ic=%d t=%g in=%g", asum, analysis("ic"), $abstime, V(in));
+        $debug("sum=%g ic=%d t=%g in=%g", asum, analysis("ic"), $abstime, V(in));
         V(out) <+ asum;
     end
 endmodule

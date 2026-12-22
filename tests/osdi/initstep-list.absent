@@ -1,9 +1,12 @@
 # One basic regular expression per line; none may match a line of what the
 # run printed. '#' starts a comment.
 #
-# The cells of the table with a 0: the line of a statement in an evaluation
-# of an analysis that is not of its list, whichever load of that analysis
-# it is. The input says which analysis it was.
+# The cells of the table with a 0: the line of a statement in an analysis
+# that is not of its list. The input says which analysis it was. The lines
+# of $strobe, "OSDI n1: ...", which are those of the points that are
+# accepted, are first here; behind them the lines of $debug, "OSDI(debug)
+# n1: ...", which are those of every evaluation, whichever load of the
+# analysis it is.
 
 # op, 0.1 V: not ("ac"), the load that linearizes the operating point
 # included, nor ("tran") and ("noise")
@@ -29,6 +32,41 @@
 ^OSDI n[12]: dc t=0 in=0\.5$
 ^OSDI n[12]: tran t=0 in=0\.5$
 
+# The first iteration of a solve has an input of 0 V in every analysis.
+# It is no accepted point and prints no line (doc/codex/issues/0136).
+^OSDI n[12]: [a-z]* t=0 in=0$
+
 # a statement at a time other than 0
 ^OSDI n[12]: [a-z]* t=[^0]
 ^OSDI n[12]: [a-z]* t=0[^ ]
+
+# The lines of $debug, in every evaluation: the iterations ahead of the
+# accepted one and the load that linearizes an operating point included.
+
+# op, 0.1 V: not ("ac"), the load that linearizes the operating point
+# included, nor ("tran") and ("noise")
+^OSDI(debug) n[12]: ac t=0 in=0\.1$
+^OSDI(debug) n[12]: tran t=0 in=0\.1$
+^OSDI(debug) n[12]: noise t=0 in=0\.1$
+# the sweep: only initial_step and ("dc") at its first point, 0.2 V, and
+# nothing at a later one
+^OSDI(debug) n[12]: ac t=0 in=0\.2$
+^OSDI(debug) n[12]: tran t=0 in=0\.2$
+^OSDI(debug) n[12]: noise t=0 in=0\.2$
+^OSDI(debug) n[12]: [a-z]* t=0 in=0\.2[0-9]
+# the operating point of the transient, 0.3 V
+^OSDI(debug) n[12]: ac t=0 in=0\.3$
+^OSDI(debug) n[12]: dc t=0 in=0\.3$
+^OSDI(debug) n[12]: noise t=0 in=0\.3$
+# ac, 0.4 V
+^OSDI(debug) n[12]: dc t=0 in=0\.4$
+^OSDI(debug) n[12]: tran t=0 in=0\.4$
+^OSDI(debug) n[12]: noise t=0 in=0\.4$
+# noise, 0.5 V
+^OSDI(debug) n[12]: ac t=0 in=0\.5$
+^OSDI(debug) n[12]: dc t=0 in=0\.5$
+^OSDI(debug) n[12]: tran t=0 in=0\.5$
+
+# a statement at a time other than 0
+^OSDI(debug) n[12]: [a-z]* t=[^0]
+^OSDI(debug) n[12]: [a-z]* t=0[^ ]

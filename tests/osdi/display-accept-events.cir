@@ -1,0 +1,12 @@
+* tests/osdi: display tasks in the statements of events
+*   n1  dispev  timer at 2 ns
+*   n2  dispev  timer at 1 s, which no run here comes to
+* Both look at the source through above(V(in) - 0.5): 1 V at the operating
+* point, down to 0.2 V in 4 ns. Used by display-accept-events.cmd.
+.model em dispev
+.model et dispev tdue=2n
+vin in 0 dc 1 pwl(0 1 4n 0.2)
+r1 in 0 1k
+n1 in et
+n2 in em
+.end

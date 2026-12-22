@@ -10,11 +10,16 @@
 /*
  * OSDIaccept — called by CKTaccept() after each accepted transient timepoint.
  *
- * Three things hang on it.
+ * Four things hang on it.
  *
  * Events. @(cross()), @(above()), @(timer()) and named events occur at an
  * accepted timepoint, and their statements run here, before anything else
  * (osdievent.c).
+ *
+ * Display tasks. What $strobe, $display, $write and $monitor said in the
+ * evaluation that solved the timepoint is printed here, and not before:
+ * "When a display task prints" in osdicallbacks.c. An instance that an
+ * event has evaluated once more has printed what that evaluation said.
  *
  * Hidden state. A module compiled with hidden state reads the state of the
  * last accepted timepoint in eval() and writes the state of the timepoint
@@ -344,6 +349,12 @@ int OSDIaccept(CKTcircuit *ckt, GENmodel *inModel) {
     }
   }
 
+  /* The timepoint stands. What the display tasks of each instance said in
+   * the evaluation that solved it is printed, in the order of the
+   * instances; one that an event had evaluated once more holds nothing
+   * any more. */
+  osdi_display_model(inModel, true);
+
   if (osdi_has_hidden_state(entry)) {
     int error = accept_hidden_state(ckt, inModel, entry, descr);
     if (error) {
@@ -408,7 +419,9 @@ int OSDIsweepStart(CKTcircuit *ckt) {
 }
 
 /* A point of a DC sweep has been solved, with the events that occur there:
- * the next point starts from it. */
+ * the next point starts from it. What the display tasks said in the last
+ * evaluation of the point is printed, for every module: also for one that
+ * keeps nothing from one point to the next. */
 int OSDIsweepAccept(CKTcircuit *ckt) {
   for (int type = 0; type < DEVmaxnum; type++) {
     GENmodel *head = osdi_models(ckt, type);
@@ -416,6 +429,7 @@ int OSDIsweepAccept(CKTcircuit *ckt) {
       continue;
     }
     OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
+    osdi_display_model(head, true);
     if (!osdi_is_swept(entry)) {
       continue;
     }
@@ -440,4 +454,81 @@ int OSDIsweepAccept(CKTcircuit *ckt) {
     }
   }
   return (OK);
+}
+
+/* An operating point has been sought, by CKTop() or, in a circuit with
+ * event-driven instances, by EVTop(). `firstmode` is the mode that the
+ * search began in, which says whose point it is, and `converged` what the
+ * search returned: 0 where it has found the point.
+ *
+ * What the display tasks said in the last evaluation of the point is
+ * printed here where the analysis has the operating point for itself: an
+ * op, an ac, a noise or a pole-zero analysis, a transfer function, a
+ * sensitivity analysis. Not for the two that accept the point themselves,
+ * where it would be printed twice. The operating point of a transient is
+ * its timepoint at time 0: CKTaccept() comes next, and OSDIaccept() prints
+ * it, behind an event that occurs there and evaluates the instance once
+ * more. A point of a DC sweep that the iteration alone has not found comes
+ * through here, and OSDIsweepAccept() prints it as it prints every other
+ * point of the sweep.
+ *
+ * A search that has failed has no point, and what its last iteration said
+ * is dropped. */
+static void op_display(CKTcircuit *ckt, long firstmode, int converged) {
+  bool own = !(firstmode & (MODETRANOP | MODEDCTRANCURVE));
+
+  if (converged == 0 && !own) {
+    return;
+  }
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = osdi_models(ckt, type);
+    if (head) {
+      osdi_display_model(head, converged == 0);
+    }
+  }
+}
+
+/* For CKTop(): the search for an operating point is over, with `firstmode`
+ * and `converged` as above.
+ *
+ * The transient that looks for an operating point (optran.c) runs inside
+ * the search, and its timepoints are none of the analysis: OSDIopBegin()
+ * has said that a search is on, and it is over here.
+ *
+ * What the search has found is the operating point of the analysis, and
+ * its lines are printed, unless EVTop() has called: then this was one
+ * analog pass of several, another one may follow that evaluates the
+ * instances again, and OSDIevtopEnd() below sees to the lines of the
+ * last. */
+void OSDIopEnd(CKTcircuit *ckt, long firstmode, int converged) {
+  osdi_display_search(false);
+
+  if (osdi_display_alternating()) {
+    return;
+  }
+  op_display(ckt, firstmode, converged);
+}
+
+/* For EVTop(), which finds the operating point of a circuit with XSPICE
+ * event-driven instances by event-driven and analog passes in turn: it
+ * begins, and it returns, with `firstmode` the mode that it was given and
+ * `converged` what it returns.
+ *
+ * An analog pass is a CKTop() or an iteration from the solution of the
+ * pass before, and what the instances hold behind one is what they said in
+ * its last evaluation. The first call has OSDIopEnd() leave that alone.
+ * The second is the end of the search, for every way that EVTop() returns:
+ * the instances hold the lines of the pass that it has ended with, which
+ * is the operating point where `converged` is 0, and they are printed,
+ * left to the accept of the analysis or dropped as at the end of a CKTop()
+ * that stands alone. */
+void OSDIevtopBegin(CKTcircuit *ckt) {
+  NG_IGNORE(ckt);
+
+  osdi_display_alternate(true);
+}
+
+void OSDIevtopEnd(CKTcircuit *ckt, long firstmode, int converged) {
+  osdi_display_alternate(false);
+  op_display(ckt, firstmode, converged);
 }

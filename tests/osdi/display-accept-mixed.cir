@@ -1,0 +1,24 @@
+* tests/osdi: display tasks in a circuit with XSPICE event-driven instances
+*   n1  dispdio  100 Ohm and a branch like a diode with 1 pF, from a to c
+* behind 50 Ohm and a source of 0.7 V DC and 1 V AC, which falls to 0.2 V
+* between 1 ns and 2 ns of a transient. The event-driven part drives the
+* other terminal of n1: an adc_bridge reads a, an inverter follows it, and
+* a dac_bridge holds c at 0 V or at 0.2 V.
+* The operating point of such a circuit is found by analog and
+* event-driven passes in turn (EVTop()). Before the first analog pass a is
+* at 0 V, so the inverter is high and c is at 0.2 V: that pass ends with
+* 0.5 V across n1. Then a is above the 0.5 V of the bridge, the inverter
+* is low, and the second pass has c at 0 V and 0.678 V across n1, which
+* is the operating point. Used by display-accept-mixed.cmd.
+.model dm dispdio
+vin in 0 dc 0.7 ac 1 pwl(0 0.7 1n 0.7 2n 0.2)
+rs in a 50
+n1 a c dm
+aadc [a] [da] adc1
+.model adc1 adc_bridge(in_low=0.3 in_high=0.5)
+ainv da db inv1
+.model inv1 d_inverter(rise_delay=1n fall_delay=1n)
+adac [db] [c] dac1
+.model dac1 dac_bridge(out_low=0 out_high=0.2)
+rc c 0 1k
+.end

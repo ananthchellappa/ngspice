@@ -341,6 +341,19 @@ typedef struct OsdiExtraInstData {
   double load_cost;
   bool load_threads;
 
+  /* What the display tasks ($strobe, $display, $write, $monitor) said in
+   * the last evaluation of this instance, in the order in which the
+   * module handed the texts over. osdi_log() holds them here: they are
+   * printed when the point that the evaluation was made for is accepted,
+   * and dropped where the instance is evaluated again first, see "When a
+   * display task prints" in osdicallbacks.c. The array is the loader's and
+   * stays, with room for cap_held texts, for the evaluations that follow;
+   * a text is the module's, see free_text() there. NULL and 0 in an
+   * instance whose module has handed over no such text. */
+  char **held;
+  uint32_t num_held;
+  uint32_t cap_held;
+
 } ALIGN(MAX_ALIGN) OsdiExtraInstData;
 
 /* Whether OSDIload() divides the evaluations of a module among the OpenMP
@@ -619,6 +632,12 @@ typedef struct OsdiNgspiceHandle {
    * one that the user did not ask for, see OSDItempSweep() in
    * osdisetup.c. */
   bool quiet;
+  /* The instance that is evaluated, in the handle of an evaluation: it
+   * holds what its display tasks say until the point is accepted, see
+   * osdi_log(). NULL in the handle of a set-up (setup_model,
+   * setup_instance), where there is no iteration and every text is
+   * printed when it comes. */
+  OsdiExtraInstData *holder;
 } OsdiNgspiceHandle;
 
 /* The strings that a module can ask for with $simparam$str, in the order
@@ -697,6 +716,28 @@ static inline void osdi_simparams_inst(OsdiSimParas *paras,
 
 typedef void (*osdi_log_ptr)(void *handle, char *msg, uint32_t lvl);
 void osdi_log(void *handle_, char *msg, uint32_t lvl);
+
+/* osdicallbacks.c: the texts of the display tasks that an instance holds,
+ * see "When a display task prints" there. Dropped ahead of an evaluation
+ * and freed with the instance; printed, and the list emptied, when the
+ * point that the instance was last evaluated for is accepted.
+ * osdi_display_model() is for the instances of one module in the order
+ * of its lists: `accepted` says whether their point is accepted or given
+ * up. osdi_display_search() says that an operating point is being sought,
+ * or that the search is over: an accept during the search is one of a
+ * timepoint of optran, and drops. osdi_display_alternate() says that
+ * EVTop() has begun to look for the operating point of a circuit with
+ * event-driven instances, or has returned, and osdi_display_alternating()
+ * whether it is at it: the end of a CKTop() is not the operating point
+ * then. */
+extern void osdi_display_drop(OsdiExtraInstData *extra);
+extern void osdi_display_free(OsdiExtraInstData *extra);
+extern void osdi_display_accept(const GENinstance *gen_inst,
+                                OsdiExtraInstData *extra);
+extern void osdi_display_model(GENmodel *inModel, bool accepted);
+extern void osdi_display_search(bool on);
+extern void osdi_display_alternate(bool on);
+extern bool osdi_display_alternating(void);
 
 typedef void (*osdi_log_ptr)(void *handle, char *msg, uint32_t lvl);
 

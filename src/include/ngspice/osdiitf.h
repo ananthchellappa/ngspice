@@ -66,6 +66,22 @@ extern void osdi_forget_object_files(void);
  * starts over; and one of its points has been solved, with its events, and
  * is where the next one starts from.
  *
+ * osdiaccept.c, for CKTop(): the search that OSDIopBegin() was told of is
+ * over. `firstmode` is the mode that it began in and `converged` what it
+ * returned, 0 for an operating point. What the display tasks of the
+ * modules ($strobe, $display, $write, $monitor) said at that point is
+ * printed here, unless the analysis accepts the point itself: a transient
+ * with CKTaccept() at time 0 and a DC sweep with OSDIsweepAccept().
+ *
+ * osdiaccept.c, for EVTop(): the operating point of a circuit with XSPICE
+ * event-driven instances is about to be sought, by event-driven and
+ * analog passes in turn; and EVTop() returns, with `firstmode` the mode
+ * that it was given and `converged` what it returns. Between the two an
+ * end of CKTop() prints nothing: it is the end of one analog pass, and
+ * only the last is the operating point. The second call prints what the
+ * display tasks said in that one, as the end of CKTop() does elsewhere.
+ * EVTop() makes the two calls around all it does, whichever way it ends.
+ *
  * osdisetup.c, for CKTdoJob(): an analysis starts, on a setup that may have
  * served another one before. And a sweep of the temperature is about to
  * start; *again says that the circuit has to be set up once more ahead of
@@ -102,6 +118,9 @@ extern void osdi_forget_object_files(void);
  * the analysis can say so, and 0 otherwise. */
 extern void OSDIopBegin(CKTcircuit *ckt);
 extern int OSDIopEvents(CKTcircuit *ckt);
+extern void OSDIopEnd(CKTcircuit *ckt, long firstmode, int converged);
+extern void OSDIevtopBegin(CKTcircuit *ckt);
+extern void OSDIevtopEnd(CKTcircuit *ckt, long firstmode, int converged);
 extern int OSDIsweepStart(CKTcircuit *ckt);
 extern int OSDIsweepAccept(CKTcircuit *ckt);
 extern int OSDIanalysisStart(CKTcircuit *ckt);

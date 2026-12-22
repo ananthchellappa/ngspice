@@ -859,6 +859,13 @@ static int occur(CKTcircuit *ckt, const OsdiRegistryEntry *entry,
             osdi_num_transitions(entry));
   read_residuals(descr, inst, is);
 
+  /* This evaluation is one of a timepoint that stands. What its display
+   * tasks said is printed now, ahead of what is said below of the
+   * requests of its statements: the evaluation dropped what the iteration
+   * that solved the timepoint held, and the next one for this timepoint,
+   * of a named event, starts with nothing held. */
+  osdi_display_accept(gen_inst, extra);
+
   /* $fatal in the statement of an event: the doing of the module, no
    * internal error, and named as in OSDIload(). */
   if (extra->eval_flags & EVAL_RET_FLAG_FATAL) {
@@ -1040,8 +1047,12 @@ static GENmodel *event_models(const CKTcircuit *ckt, int type) {
 }
 
 /* For CKTop(), before an operating point is sought, and for the start of a
- * DC sweep. */
+ * DC sweep. The search may run a transient of its own (optran.c), whose
+ * timepoints are no points of the analysis: the display tasks are told
+ * that a search is on until OSDIopEnd() (osdiaccept.c). */
 void OSDIopBegin(CKTcircuit *ckt) {
+  osdi_display_search(true);
+
   for (int type = 0; type < DEVmaxnum; type++) {
     GENmodel *head = event_models(ckt, type);
     if (head) {
@@ -1071,10 +1082,16 @@ int OSDIopEvents(CKTcircuit *ckt) {
     }
   }
   if (num_new > 0) {
+    /* The point is sought once more, and not always inside CKTop(): a DC
+     * sweep and the alternation of a circuit with event-driven instances
+     * come here behind an iteration of their own. That search may run the
+     * transient too, so it is a search for the display tasks as well. */
+    osdi_display_search(true);
     return num_new;
   }
 
-  /* No event is new: the point stands. */
+  /* No event is new: the point stands, and no search is on. */
+  osdi_display_search(false);
   for (int type = 0; type < DEVmaxnum; type++) {
     GENmodel *head = event_models(ckt, type);
     if (head) {
@@ -1270,6 +1287,13 @@ int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel) {
                           lag, scratch);
           }
         }
+      } else if (!error) {
+        /* No event of this instance occurs here: the timepoint stands as
+         * the iteration solved it, and what the display tasks said in that
+         * evaluation is printed. Here, so that the lines of the instances
+         * of a module follow each other in the order of its lists, with an
+         * event or without. */
+        osdi_display_accept(gen_inst, extra);
       }
 
       /* The statements have run. No later eval() sees a trigger, and no

@@ -1,0 +1,11 @@
+* tests/osdi: a display task and $finish in the statement of an event
+*   n1  dispev  timer at 2 ns, whose statement prints and calls $finish
+*   n2  dispev  timer at 1 s, which the run does not come to
+* Used by display-accept-events.cmd.
+.model em dispev
+.model ef dispev tdue=2n fin=1
+vin in 0 dc 1 pwl(0 1 4n 0.2)
+r1 in 0 1k
+n1 in ef
+n2 in em
+.end

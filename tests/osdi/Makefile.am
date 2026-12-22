@@ -799,6 +799,46 @@
 ## more for the card that begins, which has the values of both
 ## temperatures, where the module ends it with an error if it is not.
 ## With KLU and with Sparse.
+##
+## The six display-accept-*.cmd hold when a display task prints
+## (doc/codex/issues/0136 and 0094): $strobe, $display, $write and
+## $monitor once for each point that an analysis accepts, $debug in every
+## iteration.
+## disptask.va has a module with one task of each kind and one with a
+## task in the analog block and in the statements of two events. Each
+## test counts the lines in what the run has printed and compares them
+## with the rows of its plots; each fails on a ngspice that prints a text
+## when the module hands it over, with several lines for a point and
+## lines for timepoints that the transient rejects.
+## display-accept-tran.cmd: a transient with rejected timepoints, line by
+## line against the times of the plot, and what analysis() returns in
+## every iteration of it, in the line of $debug.
+## display-accept-points.cmd: an operating point found by iteration, by
+## gmin stepping, by source stepping and by a transient, a sweep, the
+## analyses that linearize an operating point, the sensitivity analyses,
+## a transient with uic, and an operating point analysis that fails,
+## which prints no line of them.
+## display-accept-again.cmd: two instances, two transients in a row and
+## one behind 'reset', with KLU and with Sparse.
+## display-accept-threads.cmd: the two instances on two threads, and
+## the lines of $debug, which the threads write themselves: one whole
+## line of each instance for every iteration. It fails as well on a
+## loader that writes the name of the instance and the text of a message
+## in two calls, where two threads write their lines into each other.
+## display-accept-events.cmd: points with events, a run that is stopped
+## at a breakpoint, resumed, and ended by $finish, and a transient with
+## uic, whose event of time 0 occurs where that point is accepted: it
+## fails on a loader that prints the operating point of a transient
+## where CKTop() returns as well.
+## display-accept-mixed.cmd: a circuit with XSPICE event-driven instances,
+## whose operating point is found by analog and event-driven passes in
+## turn (EVTop()). An op, an ac, a noise and a sensitivity analysis print
+## the lines of the pass that this ends with, with the voltage of the
+## operating point; a transient and a sweep one line for each row; an
+## analysis whose passes do not end, or whose first pass has no solution,
+## none. It fails on a loader that prints where the first analog pass
+## returns, with the voltage of that pass. It loads digital.cm from the
+## build tree and is run in a build with XSPICE only.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -859,11 +899,21 @@ TESTS = \
 	sens-kept.cmd sens-kept-leftout.cmd \
 	infotimes-plot.cmd infotimes-values.cmd infotimes-temp.cmd \
 	infotimes-kinds.cmd infotimes-runs.cmd \
-	resume-cards-off-setup.cmd resume-cards-setup.cmd
+	resume-cards-off-setup.cmd resume-cards-setup.cmd \
+	display-accept-tran.cmd display-accept-points.cmd \
+	display-accept-again.cmd display-accept-threads.cmd \
+	display-accept-events.cmd
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
 TESTS += noise-negative-sp.cmd
+endif
+
+# A circuit with event-driven code models, which a build without XSPICE
+# (--disable-xspice) does not have. The driver has no way for a test to
+# be skipped but for the platform, so the test is not in the list there.
+if XSPICE_WANTED
+TESTS += display-accept-mixed.cmd
 endif
 
 TESTS_ENVIRONMENT = \
@@ -1046,7 +1096,19 @@ EXTRA_DIST = \
 	infotimes-values.cir infotimes-values.once infotimes-values.absent \
 	infotimes-temp.cir infotimes-temp.absent \
 	infotimes-kinds-noise.cir infotimes-kinds.absent \
-	infotimes-runs.cir
+	infotimes-runs.cir \
+	disptask.va disptask_compact.osdi \
+	display-accept.cir display-accept-tran.once \
+	display-accept-tran.absent \
+	display-accept-points.cir display-accept-points.expect \
+	display-accept-fail.cir \
+	display-accept-two.cir \
+	display-accept-events.cir display-accept-finish.cir \
+	display-accept-events-uic.cir \
+	display-accept-events.once \
+	display-accept-mixed.cmd display-accept-mixed.cir \
+	display-accept-mixed-fail.cir display-accept-mixed-nopoint.cir \
+	display-accept-mixed.expect
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
@@ -1058,7 +1120,9 @@ EXTRA_DIST = \
 # of the vectors of a plot from a file, and sens-kept-leftout.cmd that and
 # what each of its analyses printed. The four infotimes-*.cmd behind
 # infotimes-plot.cmd read what 'display' and 'show' print from a file, and
-# infotimes-runs.cmd writes a rawfile.
+# infotimes-runs.cmd writes a rawfile. display-accept-tran.cmd reads the
+# reports of 'rusage rejected' and 'rusage totiter' from a file, and
+# display-accept-threads.cmd that of 'rusage totiter'.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	save-text-array.raw threads-results.raw \
 	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp \
@@ -1068,7 +1132,8 @@ CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	instparam-default.tmp tie-many.tmp \
 	sens-kept.tmp sens-kept-leftout-*.tmp \
 	infotimes-values.tmp infotimes-temp.tmp infotimes-kinds.tmp \
-	infotimes-runs.tmp infotimes-runs.raw
+	infotimes-runs.tmp infotimes-runs.raw \
+	display-accept-tran.tmp display-accept-threads.tmp
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

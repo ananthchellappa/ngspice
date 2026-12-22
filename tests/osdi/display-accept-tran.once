@@ -1,0 +1,28 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# n1 is dispdio; a line is the name of the task and the time in 16 digits,
+# see disptask.va.
+
+# Time 0, the operating point of the transient: one line of each task,
+# however many iterations found it.
+^OSDI n1: TS 0\.000000000000000e+00 v=0\.000000e+00$
+^OSDI n1: DS 0\.000000000000000e+00$
+^OSDI n1: WS 0\.000000000000000e+00$
+^OSDI n1: MS 0\.000000000000000e+00$
+# The first timepoint, a thousandth of the 0.7 ns that a hundredth of the
+# run is: likewise.
+^OSDI n1: TS 7\.000000000000000e-13 v=
+^OSDI n1: DS 7\.000000000000000e-13$
+^OSDI n1: WS 7\.000000000000000e-13$
+^OSDI n1: MS 7\.000000000000000e-13$
+
+# $debug prints in every iteration, with the sum of analysis-values.cmd:
+# analysis("dc") + 2 "ac" + 4 "noise" + 8 "tran" + 16 "static". The first
+# load of the first timepoint is the one evaluation of the run that is
+# told "static" beside "tran", which is 24, and "ic". It is no accepted
+# iteration: only $debug shows it. One line with this sum and "ic" at a
+# time behind 0, one line with "ic" at all, one with this sum at all.
+^OSDI(debug) n1: DG [1-9][^ ]* sum=24 ic=1$
+^OSDI(debug) n1: DG [^ ]* sum=[0-9]* ic=1$
+^OSDI(debug) n1: DG [^ ]* sum=24 ic=

@@ -243,6 +243,13 @@ CKTop (CKTcircuit *ckt, long int firstmode, long int continuemode,
     if (converged == 0)
         converged = CKTopEvents(ckt, firstmode, continuemode, iterlim);
 
+#ifdef OSDI
+    /* The search is over. What the display tasks of Verilog-A modules
+     * said at the point it has found is printed, where the analysis does
+     * not accept the point itself (src/osdi/osdiaccept.c). */
+    OSDIopEnd(ckt, firstmode, converged);
+#endif
+
     return converged;
 }
 

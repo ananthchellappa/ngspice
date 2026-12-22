@@ -50,6 +50,17 @@ NON-STANDARD FEATURES
 #include "ngspice/evtproto.h"
 #include "ngspice/evtudn.h"
 
+#ifdef OSDI
+#include "ngspice/osdiitf.h"
+#endif
+
+
+static int EVTop_alternate(
+    CKTcircuit     *ckt,
+    long           firstmode,
+    long           continuemode,
+    int            max_iter,
+    Mif_Boolean_t  first_call);
 
 static void EVTnode_compare(
     CKTcircuit    *ckt,
@@ -68,10 +79,54 @@ in place of CKTop when there are event-driven instances in the
 circuit.  It alternates between doing event-driven iterations
 with EVTiter and doing analog iterations with NIiter/CKTop
 until no more event-driven outputs change.
+
+The alternation itself is EVTop_alternate below, which returns
+from several places.  Verilog-A modules are told here that it
+begins and that it is over, whichever way it has ended.
 */
 
 
 int EVTop(
+    CKTcircuit     *ckt,          /* The circuit structure */
+    long           firstmode,     /* The SPICE 3C1 CKTop() firstmode parameter */
+    long           continuemode,  /* The SPICE 3C1 CKTop() continuemode paramter */
+    int            max_iter,      /* The SPICE 3C1 CKTop() max iteration parameter */
+    Mif_Boolean_t  first_call)    /* Is this the first time through? */
+{
+
+    int         converged;
+
+#ifdef OSDI
+    /* Only the analog solution that the alternation ends with is the
+       operating point.  What the display tasks of Verilog-A modules said
+       there is printed once, where the alternation is over, and not where
+       a CKTop() inside it returns (src/osdi/osdiaccept.c). */
+    OSDIevtopBegin(ckt);
+#endif
+
+    converged = EVTop_alternate(ckt,
+                                firstmode,
+                                continuemode,
+                                max_iter,
+                                first_call);
+
+#ifdef OSDI
+    OSDIevtopEnd(ckt, firstmode, converged);
+#endif
+
+    return(converged);
+}
+
+
+
+/*
+EVTop_alternate
+
+The alternation between event-driven and analog solutions for EVTop.
+*/
+
+
+static int EVTop_alternate(
     CKTcircuit     *ckt,          /* The circuit structure */
     long           firstmode,     /* The SPICE 3C1 CKTop() firstmode parameter */
     long           continuemode,  /* The SPICE 3C1 CKTop() continuemode paramter */

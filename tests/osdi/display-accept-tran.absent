@@ -1,0 +1,14 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# The line of $debug has the sum of analysis-values.cmd, see
+# display-accept-tran.once, and $debug prints in every iteration. An
+# evaluation of this transient is told "tran" alone, 8, at time 0 and at a
+# timepoint, and "static" beside it, 24, in the first load of the first
+# timepoint. No line with another sum, in any iteration:
+^OSDI(debug) n1: DG [^ ]* sum=[^82]
+^OSDI(debug) n1: DG [^ ]* sum=8[^ ]
+^OSDI(debug) n1: DG [^ ]* sum=2[^4]
+^OSDI(debug) n1: DG [^ ]* sum=24[^ ]
+# and no 24 at time 0, where the operating point is solved
+^OSDI(debug) n1: DG 0\.000000000000000e+00 sum=24

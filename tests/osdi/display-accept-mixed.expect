@@ -1,0 +1,9 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The two operating points of display-accept-mixed.cmd that are not found
+# have failed as they are meant to: the passes of the first do not end, and
+# the first analog pass of the second has no solution.
+^Warning: Too many analog/event-driven solution alternations$
+^Error: The operating point could not be simulated successfully\.$
+^op simulation(s) aborted$

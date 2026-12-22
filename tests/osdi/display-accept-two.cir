@@ -1,0 +1,11 @@
+* two instances with display tasks behind a sine of 5 V at 50 MHz
+*
+* Used by display-accept-again.cmd and display-accept-threads.cmd. n1 and
+* n2 are dispdio of disptask.va, 100 Ohm and 220 Ohm before a branch like a
+* diode with 1 pF.
+.model dm dispdio
+.model dn dispdio r=220
+vin a 0 dc 0 sin(0 5 50meg)
+n1 a 0 dm
+n2 a 0 dn
+.end

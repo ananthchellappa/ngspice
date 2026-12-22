@@ -893,6 +893,45 @@ Ngspice-47, June ??, 2026
       both with one card as well and as before. Upstream ngspice
       45.2 has the faults that are cured.
       doc/codex/issues/0135-a-resume-with-more-than-one-analysis-card-ends-ngspice.md
+    + $strobe, $display, $write and $monitor of a Verilog-A module
+      print once for each point that an analysis accepts, as the
+      Verilog-AMS standard asks (LRM 2023, 9.4.6). They printed in
+      every iteration: a transient of a diode stage with 22 rows had
+      71 lines of each, 20 of them at the two timepoints that it
+      rejected, and an operating point found by a transient (optran)
+      216. Now one line for each accepted timepoint, time 0
+      included, one for each point of a DC sweep and one for an
+      operating point however it is found, also that of an ac,
+      noise, pz, tf or sensitivity analysis; none for an analysis
+      that fails. In a circuit with XSPICE event-driven instances,
+      whose operating point is found by analog and event-driven
+      passes in turn, the line is that of the pass that this ends
+      with, the operating point, and there is none where the passes
+      fail. The lines of two instances come instance after
+      instance in the order of the circuit, with any number of
+      threads. $debug prints in every iteration as before: it is the
+      task for a line in every iteration. $info, $warning, $error
+      and $fatal and a task that the compiler has moved to the
+      set-up print when they come, as before, so in one evaluation
+      they come ahead of the display tasks. Each of these messages
+      is now written in one call, the name of the instance with the
+      text: with two threads the lines of two instances were written
+      into each other ("OSDI(debug) n1: OSDI(debug) n2: ..."). This
+      is not what upstream ngspice 45.2 does, which prints every
+      text when the module hands it over. Not changed, and in the
+      issue: with uic the timepoint 0 prints and is no row, and so
+      do the timepoints ahead of a tstart; a named event that an
+      event triggers prints the tasks of the analog block once more;
+      the lines of $debug and of the other levels of two instances
+      come in the order in which the threads write them; in a
+      circuit with event-driven instances the statement of an
+      above() event that occurred in an earlier analog pass still
+      runs at the operating point, so its task prints there and
+      what it assigns is in that point (older than this change,
+      open as issue 0137).
+      doc/codex/issues/0136-display-tasks-print-in-every-iteration.md
+      doc/codex/issues/0094-a-display-task-prints-in-every-iteration.md
+      doc/codex/issues/0137-an-above-event-of-an-earlier-analog-pass-stays-at-the-operating-point.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

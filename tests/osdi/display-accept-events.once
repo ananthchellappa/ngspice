@@ -1,0 +1,11 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# The sweep from 0 V to 1 V is the one analysis of the run that comes to
+# the threshold of above() from below: at 0.75 V, once for each instance.
+^OSDI n1: EA 0\.000000000000000e+00 in=0\.75$
+^OSDI n2: EA 0\.000000000000000e+00 in=0\.75$
+# The run ends once by $finish, and once at a breakpoint of 'stop'.
+^Note: n1: \$finish in the statement of an event at 2e-09 s$
+^Note: \$finish: the transient ends at 2e-09 s$
+condition met: stop  *after 12$

@@ -1,9 +1,12 @@
 # One basic regular expression per line; each has to match a line of what
 # the run printed. '#' starts a comment.
 #
-# The cells of the table with a 1: the line of a statement in an evaluation
-# of the analysis that has this input. n1 is the module without hidden
-# state, n2 its twin with it.
+# The cells of the table with a 1: the line of a statement at the point of
+# the analysis that has this input. n1 is the module without hidden state,
+# n2 its twin with it. A statement prints twice (isteplist.va): with
+# $strobe, "OSDI n1: ...", one line for the point that is accepted, and
+# with $debug, "OSDI(debug) n1: ...", a line in every evaluation that it
+# runs in. The lines of $strobe are first here.
 
 # op, 0.1 V
 ^OSDI n1: any t=0 in=0\.1$
@@ -30,3 +33,32 @@
 ^OSDI n2: any t=0 in=0\.5$
 ^OSDI n1: noise t=0 in=0\.5$
 ^OSDI n2: noise t=0 in=0\.5$
+
+# The lines of $debug: the same cells, in an evaluation of the analysis
+# that has this input, whichever iteration of it.
+
+# op, 0.1 V
+^OSDI(debug) n1: any t=0 in=0\.1$
+^OSDI(debug) n2: any t=0 in=0\.1$
+^OSDI(debug) n1: dc t=0 in=0\.1$
+^OSDI(debug) n2: dc t=0 in=0\.1$
+# the first point of the sweep, 0.2 V
+^OSDI(debug) n1: any t=0 in=0\.2$
+^OSDI(debug) n2: any t=0 in=0\.2$
+^OSDI(debug) n1: dc t=0 in=0\.2$
+^OSDI(debug) n2: dc t=0 in=0\.2$
+# the operating point of the transient, 0.3 V
+^OSDI(debug) n1: any t=0 in=0\.3$
+^OSDI(debug) n2: any t=0 in=0\.3$
+^OSDI(debug) n1: tran t=0 in=0\.3$
+^OSDI(debug) n2: tran t=0 in=0\.3$
+# ac, 0.4 V
+^OSDI(debug) n1: any t=0 in=0\.4$
+^OSDI(debug) n2: any t=0 in=0\.4$
+^OSDI(debug) n1: ac t=0 in=0\.4$
+^OSDI(debug) n2: ac t=0 in=0\.4$
+# noise, 0.5 V
+^OSDI(debug) n1: any t=0 in=0\.5$
+^OSDI(debug) n2: any t=0 in=0\.5$
+^OSDI(debug) n1: noise t=0 in=0\.5$
+^OSDI(debug) n2: noise t=0 in=0\.5$

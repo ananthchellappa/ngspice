@@ -1,0 +1,9 @@
+* tests/osdi: the display tasks of a module in every kind of analysis
+*   n1  dispdio  100 Ohm and a branch like a diode with 1 pF
+* behind 50 Ohm and a source of 0.7 V DC, 1 V AC and a sine of 5 V at
+* 50 MHz. Used by display-accept-points.cmd.
+.model dm dispdio
+vin in 0 dc 0.7 ac 1 sin(0 5 50meg)
+rs in a 50
+n1 a 0 dm
+.end

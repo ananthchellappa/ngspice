@@ -1,0 +1,8 @@
+* tests/osdi: the display tasks of a module behind a sine
+*   n1  dispdio  100 Ohm and a branch like a diode with 1 pF
+* 5 V at 50 MHz: the branch begins to conduct in the first quarter of the
+* period, where the transient solves timepoints that it then rejects.
+.model dm dispdio
+vin a 0 dc 0 sin(0 5 50meg)
+n1 a 0 dm
+.end

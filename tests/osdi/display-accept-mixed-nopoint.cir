@@ -1,0 +1,13 @@
+* tests/osdi: an operating point that is not there, in a circuit with an
+* XSPICE event-driven instance
+*   n1  dispdio  without its capacitance
+* display-accept-fail.cir with an adc_bridge at its node: the source asks
+* for 1 mA against the branch that is like a diode, the matrix is singular
+* in every search, and the first analog pass of the operating point
+* (EVTop()) has no solution. Used by display-accept-mixed.cmd.
+.model dm dispdio cj=0
+i1 a 0 dc 1m
+n1 a 0 dm
+aadc [a] [da] adc1
+.model adc1 adc_bridge(in_low=0.3 in_high=0.5)
+.end

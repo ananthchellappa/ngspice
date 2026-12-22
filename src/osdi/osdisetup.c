@@ -2970,8 +2970,17 @@ int osdi_reset_hidden_state(GENmodel *inModel, CKTcircuit *ckt) {
  * is where the variables of a module get their first values. An analysis
  * that ends leaves them as its last accepted point had them: the end of a
  * transient, the last point of a DC sweep. The next analysis is not a
- * continuation of that one, so it starts from the first values again. */
+ * continuation of that one, so it starts from the first values again.
+ *
+ * No search for an operating point is on where an analysis starts
+ * (osdicallbacks.c, "When a display task prints"), and no alternation of
+ * EVTop(). CKTop() and EVTop() say so themselves where they return; this
+ * is for one that was left another way, by a signal, so that the analysis
+ * behind it prints what it accepts. */
 int OSDIanalysisStart(CKTcircuit *ckt) {
+  osdi_display_search(false);
+  osdi_display_alternate(false);
+
   for (int type = 0; type < DEVmaxnum; type++) {
     GENmodel *head = ckt->CKThead[type];
     if (!head || !ft_sim->devices[type]->registry_entry ||
@@ -3013,7 +3022,9 @@ static void free_absdelay_data(OsdiExtraInstData *extra, uint32_t n) {
  * its branches of 0 V, what the module said of its pairs in that setup
  * and with a parameter that the sensitivity analysis moved,
  * the noise sources that a noise analysis has named,
- * the transition() waveforms, the state of the events
+ * the transition() waveforms, the state of the events,
+ * what the display tasks said in the last evaluation and nothing has
+ * printed (osdicallbacks.c)
  * and, in an instance that keeps one, the array of instances for the
  * threads. Every pointer is cleared, so it does no harm to come here
  * twice, or without a setup. */
@@ -3044,6 +3055,7 @@ static void free_setup_data(const OsdiRegistryEntry *entry,
   }
   free_transition_data(extra, osdi_num_transitions(entry));
   osdi_events_free(extra);
+  osdi_display_free(extra);
   tfree(extra->load_insts);
   extra->num_load_insts = 0;
 }

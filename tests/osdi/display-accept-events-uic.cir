@@ -1,0 +1,16 @@
+* tests/osdi: display tasks at time 0 of a transient that starts from
+* initial conditions
+*   n1  dispev  timer at 2 ns
+*   n2  dispev  timer at 1 s, which the run does not come to
+* The circuit of display-accept-events.cir with the input given as an
+* initial condition: 'tran ... uic' solves no operating point, and the
+* event of above(V(in) - 0.5) occurs where time 0 is accepted. Used by
+* display-accept-events.cmd.
+.model em dispev
+.model et dispev tdue=2n
+vin in 0 dc 1 pwl(0 1 4n 0.2)
+r1 in 0 1k
+n1 in et
+n2 in em
+.ic v(in)=1
+.end

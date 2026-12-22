@@ -21,7 +21,11 @@
 // name, the time and the input, which are not known before the evaluation
 // (a task whose arguments are known at the setup is moved there by the
 // compiler). The test gives every analysis another input, so a line says
-// which analysis printed it.
+// which analysis printed it. It prints them twice: with $strobe, whose
+// line the simulator prints for a point that is accepted, and with $debug,
+// whose line it prints in every evaluation, also in an iteration that is
+// no accepted point: the first one of a solve, at an input of 0 V, is
+// seen by that line alone.
 //
 // The gains are assigned in every evaluation before they are read, so no
 // module has hidden state for them. top, the largest input so far, is
@@ -48,22 +52,27 @@ module ilist(in, oany, oac, otran, odc, onoise);
         @(initial_step) begin
             gany = 2.0;
             $strobe("any t=%g in=%g", $abstime, V(in));
+            $debug("any t=%g in=%g", $abstime, V(in));
         end
         @(initial_step("ac")) begin
             gac = 2.0;
             $strobe("ac t=%g in=%g", $abstime, V(in));
+            $debug("ac t=%g in=%g", $abstime, V(in));
         end
         @(initial_step("tran")) begin
             gtran = 2.0;
             $strobe("tran t=%g in=%g", $abstime, V(in));
+            $debug("tran t=%g in=%g", $abstime, V(in));
         end
         @(initial_step("dc")) begin
             gdc = 2.0;
             $strobe("dc t=%g in=%g", $abstime, V(in));
+            $debug("dc t=%g in=%g", $abstime, V(in));
         end
         @(initial_step("noise")) begin
             gnoise = 2.0;
             $strobe("noise t=%g in=%g", $abstime, V(in));
+            $debug("noise t=%g in=%g", $abstime, V(in));
         end
         V(oany) <+ gany * V(in);
         V(oac) <+ gac * V(in);
@@ -94,22 +103,27 @@ module ilistk(in, oany, oac, otran, odc, onoise, pk);
             gany = 2.0;
             top = 0.0;
             $strobe("any t=%g in=%g", $abstime, V(in));
+            $debug("any t=%g in=%g", $abstime, V(in));
         end
         @(initial_step("ac")) begin
             gac = 2.0;
             $strobe("ac t=%g in=%g", $abstime, V(in));
+            $debug("ac t=%g in=%g", $abstime, V(in));
         end
         @(initial_step("tran")) begin
             gtran = 2.0;
             $strobe("tran t=%g in=%g", $abstime, V(in));
+            $debug("tran t=%g in=%g", $abstime, V(in));
         end
         @(initial_step("dc")) begin
             gdc = 2.0;
             $strobe("dc t=%g in=%g", $abstime, V(in));
+            $debug("dc t=%g in=%g", $abstime, V(in));
         end
         @(initial_step("noise")) begin
             gnoise = 2.0;
             $strobe("noise t=%g in=%g", $abstime, V(in));
+            $debug("noise t=%g in=%g", $abstime, V(in));
         end
         if (V(in) > top)
             top = V(in);

@@ -26,26 +26,34 @@
 * initstep-list.cir, has no hidden state; ilistk, n2, is the same with a
 * variable that keeps the largest input. Each of the five statements
 * doubles the gain of an output of its own for the evaluation it runs in
-* and prints a line with its name and the input. So an output is 2 V(in)
-* at a point that was solved with its statement running and V(in) at every
-* other one, and the gain of a small-signal analysis is 2 if the operating
-* point was linearized with the statement running. The gains are output
-* variables of the instances: @n1[gac] is the gain of c1 as the last
-* evaluation left it. After 'op' and after the noise analysis that is the
-* load which linearizes the operating point, and it leaves nothing in a
-* vector.
+* and prints its name and the input, with $strobe and with $debug. So an
+* output is 2 V(in) at a point that was solved with its statement running
+* and V(in) at every other one, and the gain of a small-signal analysis is
+* 2 if the operating point was linearized with the statement running. The
+* gains are output variables of the instances: @n1[gac] is the gain of c1
+* as the last evaluation left it. After 'op' and after the noise analysis
+* that is the load which linearizes the operating point, and it leaves
+* nothing in a vector.
 *
 * Every analysis here has another input, so that a line says which analysis
 * printed it: 0.1 V in the op, 0.2 V at the first point of the sweep, 0.3 V
 * in the operating point of the transient, 0.4 V in the ac and 0.5 V in the
 * noise analysis. initstep-list.expect has the lines of the cells with a 1
-* and initstep-list.absent those of the cells with a 0. The first iteration
-* of a solve has an input of 0 V in every analysis, so its lines do not say
+* and initstep-list.absent those of the cells with a 0, each for both
+* tasks. With $strobe a statement prints when the point that it ran at is
+* accepted, one line for that point (doc/codex/issues/0136):
+* initstep-list.once holds that ("ac"), ("tran") and ("noise") each print
+* one such line in the whole run, at the operating point of their own
+* analysis. ("dc") prints two, in the op and in the sweep, and the driver
+* cannot ask for two. With $debug a statement prints in every evaluation
+* that it runs in, "OSDI(debug) n1: ...", so those lines show the
+* iterations that are no accepted point as well. The first iteration of a
+* solve has an input of 0 V in every analysis, so its lines do not say
 * which analysis printed them: initstep-list.once holds that ("ac"),
-* ("tran") and ("noise") each print one such line in the whole run, that
-* of their own analysis. ("dc") prints two, in the op and in the sweep, and
-* the driver cannot ask for two: a ("dc") that runs in the first iteration
-* of another analysis and in no later one is not seen here.
+* ("tran") and ("noise") each print one such line of $debug in the whole
+* run, that of their own analysis, and initstep-list.absent that $strobe
+* prints none. A ("dc") that runs in the first iteration of another
+* analysis and in no later one is not seen here.
 *
 * With keepopinfo an ac and a noise analysis leave their operating point as
 * a plot of its own: op2 and op3 below.

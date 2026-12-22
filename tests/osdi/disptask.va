@@ -1,0 +1,72 @@
+// Display tasks in the analog block, for the tests of when the simulator
+// prints what they say. $strobe, $display, $write and $monitor "shall not
+// display output unless an iteration has been accepted" (Verilog-AMS LRM
+// 2023, 9.4.6); $debug is the one that displays in every iteration. A
+// module hands every text to the simulator in the evaluation that made
+// it, with its level: display for the first four, debug for the last.
+// Every text here has the time or a voltage in it, which are not known
+// before the evaluation (a task whose arguments are known at the setup is
+// moved there by the compiler). Not devices.
+//
+// Build (see README), without -s:
+//   openvaf-r --target_cpu generic -o disptask_compact.osdi disptask.va
+
+`include "disciplines.vams"
+
+// r Ohm from a to the inner net x, and from x to c a branch like a diode
+// with a capacitance: is * (exp(V/vt) - 1) and the charge cj * V. Four
+// display tasks, one of each kind, and $debug, in every evaluation:
+//   TS  $strobe   the time and the voltage across the module
+//   DS  $display  the time
+//   WS  $write    the time; it prints no end of line of its own
+//   MS  $monitor  the time
+//   DG  $debug    the time, the sum of anavals.va, which names the
+//                 analyses that the evaluation is told (analysis("dc")
+//                 + 2 "ac" + 4 "noise" + 8 "tran" + 16 "static"), and
+//                 analysis("ic")
+module dispdio(a, c);
+    inout a, c;
+    electrical a, c, x;
+    parameter real r = 100 from (0:inf);
+    parameter real is = 1e-14 from (0:inf);
+    parameter real cj = 1p from [0:inf);
+    analog begin
+        I(a, x) <+ V(a, x) / r;
+        I(x, c) <+ is * (limexp(V(x, c) / $vt) - 1) + ddt(cj * V(x, c));
+        $strobe("TS %.15e v=%.6e", $abstime, V(a, c));
+        $display("DS %.15e", $abstime);
+        $write("WS %.15e\n", $abstime);
+        $monitor("MS %.15e", $abstime);
+        $debug("DG %.15e sum=%d ic=%d", $abstime,
+               analysis("dc") + 2 * analysis("ac") + 4 * analysis("noise")
+               + 8 * analysis("tran") + 16 * analysis("static"),
+               analysis("ic"));
+    end
+endmodule
+
+// 1 mS from in to ground, with a display task in every evaluation and
+// one in the statement of each of two events:
+//   EU  $strobe in the analog block: the time and the input
+//   EA  $strobe under @(above(V(in) - vth)): the input has passed vth
+//       from below, or is above it at a first point
+//   ET  $strobe under @(timer(tdue)); with fin = 1 that statement ends
+//       the analysis with $finish as well
+// tdue is beyond the end of every run unless a deck gives it.
+module dispev(in);
+    inout in;
+    electrical in;
+    parameter real vth = 0.5;
+    parameter real tdue = 1 from (0:inf);
+    parameter integer fin = 0 from [0:1];
+    analog begin
+        I(in) <+ 1e-3 * V(in);
+        $strobe("EU %.15e in=%g", $abstime, V(in));
+        @(above(V(in) - vth))
+            $strobe("EA %.15e in=%g", $abstime, V(in));
+        @(timer(tdue)) begin
+            $strobe("ET %.15e in=%g", $abstime, V(in));
+            if (fin == 1)
+                $finish;
+        end
+    end
+endmodule
