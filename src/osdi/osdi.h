@@ -80,6 +80,156 @@
 #define LOG_LVL_FATAL 5
 #define LOG_FMT_ERR 16
 
+/*
+ * The log function and the entries of the file tasks. They are found by
+ * name, as global pointers of the library, and are no part of the
+ * descriptor.
+ *
+ * Every library has the global pointer
+ *   void (*osdi_log)(void *handle, char *msg, uint32_t lvl);
+ * with the value NULL. The simulator sets it when it loads the library.
+ * handle is the pointer that the simulator passed to the function of the
+ * library that makes the call (setup_model(), setup_instance(), eval());
+ * the library does not read what it points to. lvl is one of LOG_LVL_* and
+ * may have LOG_FMT_ERR. Without LOG_FMT_ERR msg is the text, allocated with
+ * malloc() by the library for the simulator: the simulator frees it with
+ * free() (if it shares the C runtime of the library), and nobody else does.
+ * With LOG_FMT_ERR the library could not make the text: msg is a format
+ * string of the library itself, which the simulator must not free.
+ *
+ * The file tasks (Verilog-AMS 2023, 9.5): $fopen, $fclose, $fdisplay,
+ * $fwrite, $fstrobe, $fmonitor and $fdebug. The simulator owns the files:
+ * it opens and closes them, knows which descriptor is which file, and
+ * decides when a text is written ("the file write operations shall not be
+ * performed unless the iteration is accepted", 9.5.9). The library keeps no
+ * file, no table and no text. A library with a file task that can run has
+ * three more global pointers with the value NULL, which the simulator sets
+ * as it sets osdi_log; a library without a file task has none of the three
+ * symbols:
+ *   uint32_t (*osdi_fopen)(void *handle, const char *name, const char *type);
+ *   void (*osdi_fclose)(void *handle, uint32_t descriptor);
+ *   void (*osdi_fwrite)(void *handle, uint32_t descriptor, char *msg,
+ *                       uint32_t lvl);
+ * - osdi_fopen: name is the name of the file as the module has it. type is
+ *   NULL for $fopen(name), which asks for a multichannel descriptor, and the
+ *   type string ("w", "a", "r+" ...) for $fopen(name, type), which asks for
+ *   a file descriptor. Both strings are valid during the call only. What
+ *   the function returns is the value of $fopen in the module, bit for bit;
+ *   0 says that the file was not opened.
+ * - osdi_fclose: descriptor is the argument of $fclose.
+ * - osdi_fwrite: descriptor is the first argument of the task. msg is the
+ *   text that the display task of the same name without f makes of the
+ *   other arguments, with its line end: $fwrite has none, a task without
+ *   further arguments is a line end alone, and $fwrite without them the
+ *   empty text. lvl is LOG_LVL_DISPLAY for $fdisplay, $fwrite, $fstrobe and
+ *   $fmonitor: the simulator writes the text only if the iteration is
+ *   accepted. It is LOG_LVL_DEBUG for $fdebug: the text is written at once.
+ *   No other bit of lvl is set. msg is allocated with malloc() for the
+ *   simulator, which frees it, as the text of osdi_log without LOG_FMT_ERR.
+ *   Where the text cannot be made (it is too long for the C library, or
+ *   there is no memory) the library does not call.
+ * What the library promises: one call for each execution of the statement,
+ * in the function of the library in which the statement runs (eval() for a
+ * statement of the analog block), with the handle of that call and with the
+ * descriptor exactly as the module has it. The library does not interpret
+ * a descriptor (multichannel descriptors that are or-ed together and bit 31
+ * arrive as they are, and so do 0, a descriptor that is not open and the
+ * standard output, bit 0 of 9.5.1: what is done with them is the
+ * simulator's), does not remember what is open and neither merges nor
+ * leaves out a call. A module that runs $fopen in every evaluation
+ * therefore calls osdi_fopen in every eval(); so does the statement of
+ * `@(initial_step)` in a module with MODULEFLAG_COMPACT.
+ * A simulator without such an entry leaves the pointer NULL. The library
+ * tests each pointer before each call: $fopen is 0 then, and $fclose and
+ * the tasks that write do nothing.
+ *
+ * $monitor and $fmonitor (Verilog-AMS 2023, 9.4.1 and 9.5.2) show their
+ * text for an accepted step only "if the variable or an expression in the
+ * argument list changes value compared with the last accepted step". Which
+ * step is accepted and what a task showed last is the simulator's
+ * knowledge: the simulator compares and remembers, the library keeps
+ * nothing. A library in which such a task can run in eval() has one more
+ * global pointer with the value NULL, which the simulator sets as it sets
+ * osdi_log; a library without such a task has no such symbol:
+ *   void (*osdi_monitor)(void *handle, uint32_t file, uint32_t descriptor,
+ *                        char *msg, uint32_t site, const void *key,
+ *                        uint32_t key_len);
+ * The library calls it once for each execution of the task in eval(), in
+ * the place of the call that $strobe or $fstrobe makes, never beside it:
+ * - file is 0 for $monitor and 1 for $fmonitor. descriptor is the first
+ *   argument of $fmonitor as the module has it, and 0 for $monitor.
+ * - msg is the text that $strobe makes of the arguments, with its line
+ *   end, allocated with malloc() for the simulator, which frees it in
+ *   every case, also when it drops the text.
+ * - site is the number of the task in the module, counted from 0 and fixed
+ *   when the module is compiled. Every copy that the compiler makes of a
+ *   task has a number of its own: a task in an analog function for each
+ *   call of the function, a task in a loop over a genvar for each turn, a
+ *   task of a module that is instantiated inside the module for each
+ *   instance. A task in a loop that runs when the module runs is one site
+ *   that is called several times in one eval(), in the order of execution.
+ *   A simulator need not see every number: a $monitor that the set-up
+ *   runs (see below) and a task that the compiler removes have one too.
+ * - key and key_len are what the simulator compares: key_len bytes at key,
+ *   valid during the call only. key_len may be 0, and key may be NULL then.
+ *   Two calls of a site have the same key_len and the same bytes exactly
+ *   when no value of the argument list changed, an argument that is
+ *   $abstime itself left out ("with the exception of the $abstime or
+ *   $realtime system functions", 9.4.1). The simulator compares the bytes
+ *   and never reads them: what they are is the library's own matter and
+ *   may change without a change of this contract. Today they are the
+ *   values of the list in their order, without each argument that is
+ *   $abstime itself, each as the format takes it (an integer under %g is
+ *   the real of that value): a real as its 8 bytes, with -0 as +0 and
+ *   every NaN as one NaN, an integer as its 4 bytes, a string as its bytes
+ *   and a NUL,
+ *   in the byte order of the machine, with nothing between them and
+ *   nothing for a literal format string, a null argument and %m. An
+ *   expression that contains $abstime is a value like any other. Reals
+ *   that differ in one bit differ. For $fmonitor the 4 bytes of the
+ *   descriptor stand in front, so that a task whose descriptor now names
+ *   another file counts as changed and writes its line there.
+ * What a simulator that sets the entry is to do with a call: hold it like
+ * a display text until the step is accepted. At acceptance, for each held
+ * call in the order of the calls: its identity is the instance, site, and
+ * how many calls of this site came before it in the same eval(). If no key is
+ * stored for that identity, or the stored key differs in its length or in
+ * a byte, msg is printed (written to descriptor if file is 1) and the key
+ * is stored; otherwise msg is dropped. So a task shows its text at the
+ * first accepted step of an analysis that reaches it and then where a
+ * value changed, and a task without arguments shows one line. descriptor
+ * is no part of the identity. A rejected step, an iteration of a homotopy
+ * and a point that did not converge store nothing; their calls are
+ * dropped. A task that a step does not reach keeps its stored key. Where
+ * more than one eval() prints at one accepted point (an evaluation after
+ * an event), the comparison is made and the key stored at each of them.
+ * The stored keys are forgotten where an analysis starts, not where a
+ * stopped transient goes on. A DC sweep keeps them from point to point,
+ * each point being an accepted step; the operating point inside ac, noise,
+ * pz and tf is the one accepted point of that analysis. The entry may be
+ * called from several threads at once for different instances, as
+ * osdi_log is.
+ * A simulator that knows nothing of this leaves the pointer NULL. The
+ * library tests the pointer before each call, and where it is NULL it
+ * makes the call that it made before there was such an entry:
+ * osdi_log(handle, msg, LOG_LVL_DISPLAY) for $monitor and
+ * osdi_fwrite(handle, descriptor, msg, LOG_LVL_DISPLAY) for $fmonitor
+ * (nothing where that pointer is NULL too). The text is then shown for
+ * every accepted step, as that of $strobe. Where the text cannot be made,
+ * or there is no memory for a key with a string, the library does what
+ * $strobe and $fstrobe do where the text cannot be made, with the entry
+ * and without it.
+ * A $monitor that the compiler moves to the set-up, as it moves a $strobe
+ * (the set-up knows its arguments and whether the task is reached: a
+ * constant or a parameter outside a condition on a potential, for example,
+ * but not $simparam() or analysis()), gives its text through osdi_log in
+ * setup_instance() or setup_model(): osdi_monitor is called from eval()
+ * only. $fmonitor runs in eval()
+ * whatever its arguments are, as the other file tasks do. Nothing else of
+ * the interface changes with this entry: no field of the descriptor, no
+ * version, no value and no bit of lvl.
+ */
+
 #define INIT_ERR_OUT_OF_BOUNDS 1
 
 #define ATTR_TYPE_STR 0
@@ -113,6 +263,12 @@ typedef struct OsdiLimFunction {
   void *func_ptr;
 }OsdiLimFunction;
 
+/* names_str may hold "instance", the name of the instance for which the
+ * function is called (the empty string, or no such entry, where there is
+ * none): %m in the text of a display task or of a file task prints it, and
+ * the name of the module where there is none. The module itself writes the
+ * levels below that instance behind it (an instance inside the module, an
+ * analog function, a named block). */
 typedef struct OsdiSimParas {
   char **names;
   double *vals;
@@ -484,6 +640,36 @@ typedef struct OsdiEvent {
  * the residuals are: it is aligned as they are and the double lies inside
  * the instance data (instance_size).
  */
+
+/*
+ * access(inst, model, id, flags) for a parameter of the model
+ * (PARA_KIND_MODEL).
+ *
+ * A parameter of the model whose default value or range reads a parameter
+ * of the instance or a hierarchical system parameter ($mfactor, $xposition
+ * and the like), directly or through other parameters, has a value for
+ * each instance: where it is not given for the model, setup_instance()
+ * works it out with the parameters as the instance has them. The value is
+ * kept for each instance. The descriptor does not say which parameters
+ * these are: the simulator asks, as below.
+ *
+ * - flags without ACCESS_FLAG_INSTANCE: the pointer is to the value of the
+ *   model, for every parameter of the model, and with ACCESS_FLAG_SET the
+ *   parameter is given for the model (given_flag_model).
+ * - ACCESS_FLAG_INSTANCE without ACCESS_FLAG_SET: NULL, unless the value is
+ *   kept for each instance. Then the pointer is to the value that this
+ *   instance works with: the value given for the model, if one is given,
+ *   and what setup_instance() worked out otherwise. It has the
+ *   representation of the value of the model: a double, an int32_t or a
+ *   char *, and for an array the first of its len elements, which follow
+ *   each other. The value is valid after setup_instance() of the instance,
+ *   until a parameter changes: the next setup_instance() stores it again.
+ *   It is for reading only: the simulator never writes through this
+ *   pointer. With inst NULL the answer is NULL for every parameter of the
+ *   model: there is no instance to have a value.
+ * - ACCESS_FLAG_SET | ACCESS_FLAG_INSTANCE: NULL, and nothing is given. A
+ *   parameter of the model is set for the model.
+ */
 typedef struct OsdiDescriptor {
   char *name;
 
@@ -565,6 +751,35 @@ typedef struct OsdiDescriptor {
   uint32_t *react_ref_off;
 }OsdiDescriptor;
 
+/*
+ * Natures and disciplines
+ *
+ * Natures table: the natures declared in the source in order of appearance,
+ * followed by the hidden natures d.potential / d.flow, one for every bound
+ * slot of every declared discipline d, in discipline order of appearance
+ * (d.potential before d.flow). A hidden nature has the bound nature as its
+ * parent and holds the discipline's potential./flow. overrides as its
+ * attributes. Disciplines are listed in order of appearance.
+ *
+ * All indices are resolved indices into the natures table (UINT32_MAX if
+ * not given): OsdiNature.parent, .ddt, .idt, OsdiDiscipline.flow, .potential
+ * (hidden natures, UINT32_MAX for an unbound slot) and the unknown/residual
+ * natures (one index per unknown/residual, UINT32_MAX if it has no nature,
+ * e.g. implicit equations). A base nature has parent UINT32_MAX, a hidden
+ * nature always has a parent. A parent is not guaranteed to be listed before
+ * its children.
+ *
+ * Only given attributes are listed (nothing inherited). Attribute strings
+ * hold the names as written in the source (ddt_nature, idt_nature, discipline
+ * potential/flow), even if the corresponding index refers to a hidden nature.
+ * The discipline's override sections (num_flow_attr, num_potential_attr)
+ * repeat the hidden natures' attributes (kept for compatibility).
+ *
+ * Inheritance (resolved by the simulator): unset attributes are inherited
+ * from the parent. If ddt/idt is not given, the parent's value is used,
+ * except when the parent's value is the parent itself: then the value is the
+ * nature itself. Units and access are only set by base natures.
+ */
 typedef struct OsdiNature {
   char *name;
   uint32_t parent;
