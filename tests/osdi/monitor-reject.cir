@@ -1,0 +1,11 @@
+* tests/osdi: $monitor beside $strobe in a transient that rejects timepoints
+*   n1  mon_val  vq 0.05 V, tq 2 ns
+* beside a diode with 1 pF, behind 100 Ohm and a sine of 5 V at 50 MHz.
+* Used by monitor-points.cmd.
+.model m1 mon_val vq=0.05 tq=2n
+.model dm d is=1e-14 cjo=1p
+vin in 0 dc 0 sin(0 5 50meg)
+rs in a 100
+d1 a 0 dm
+n1 a m1
+.end

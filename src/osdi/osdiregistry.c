@@ -546,6 +546,9 @@ extern OsdiObjectFile load_object_file(const char *input) {
   INIT_CALLBACK(osdi_fopen, osdi_fopen_ptr)
   INIT_CALLBACK(osdi_fclose, osdi_fclose_ptr)
   INIT_CALLBACK(osdi_fwrite, osdi_fwrite_ptr)
+  /* and that of $monitor and $fmonitor, in a library in which one can run
+   * in an evaluation */
+  INIT_CALLBACK(osdi_monitor, osdi_monitor_ptr)
 
   uint32_t lim_table_len = 0;
   sym = GET_SYM(handle, "OSDI_LIM_TABLE_LEN");

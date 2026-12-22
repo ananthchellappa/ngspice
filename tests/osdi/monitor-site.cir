@@ -1,0 +1,12 @@
+* tests/osdi: two instances with $monitor in loops and under a condition
+*   n1  mon_site  vq 0.3 V, three turns of its first loop, vth 0.65 V
+*   n2  mon_site  vq 0.5 V, two turns, vth 0.7 V
+* The source has 0.05 V, rises to 0.95 V from 10 ns to 30 ns, falls to
+* 0.05 V again from 40 ns to 60 ns and rises once more from 70 ns to
+* 90 ns. Used by monitor-sites.cmd.
+.model m1 mon_site vth=0.65
+.model m2 mon_site vq=0.5 nrep=2 vth=0.7
+vin a 0 dc 0.05 pwl(0 0.05 10n 0.05 30n 0.95 40n 0.95 60n 0.05 70n 0.05 90n 0.95 100n 0.95)
+n1 a m1
+n2 a m2
+.end

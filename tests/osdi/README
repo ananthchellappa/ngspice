@@ -1555,6 +1555,104 @@ for an operating point: from the set-up of the circuit, from the
 temperature update behind it, and from the call that puts the variables
 back (measured on the build of 2d1a91010).
 
+monitor_compact.osdi is the library of five of the seven
+monitor-*.cmd, all but monitor-keep.cmd and monitor-resume.cmd, built
+of monitor.va with the compiler of the fork, without '-s':
+
+    openvaf-r --target_cpu generic -o monitor_compact.osdi monitor.va
+
+and monkeep_hs.osdi, the library of those two, is built of monkeep.va
+with '-s':
+
+    openvaf-r --target_cpu generic -s -o monkeep_hs.osdi monkeep.va
+
+Both are built here with a binary that was given as a build of that
+compiler's commit ed8453bd (it prints "OpenVAF-Reloaded
+20260616-371-ged8453bd" for --version) and has the sha256
+c7c6fe21dc261a55d0dc04d977e5a9145dce30e27abe80158944124a2751f93d; it
+is the compiler that hands $monitor and $fmonitor over through an
+entry of their own, osdi_monitor. Two builds of each, in two
+directories of different names, are the same bytes:
+monitor_compact.osdi 44160 (sha256
+a35454c32668a61812fa04a3104da9998c5d9235992fffc017cb1296ca820ddf) and
+monkeep_hs.osdi 37504 (sha256
+9b3dd42e78800bedbd3d7eddc95480daf013092f213609700cf90c10b1616c1f), and
+the compiler has no warning for either source. The files have the mode
+755 and say OSDI 0.5, the first with three descriptors of 416 bytes and
+the second with two; monitor_compact.osdi needs floor, free, malloc,
+memcpy, realloc, snprintf and strlen and monkeep_hs.osdi the same
+without strlen, of the C library and its mathematical part, and
+nothing of another library (nm -D --undefined-only); strings -a finds
+no name of a directory in them, and objdump finds no VEX- or
+EVEX-encoded instruction.
+
+No other library of this directory has the entry osdi_monitor (nm -D
+--defined-only): eight zero bytes that the loader fills by name, in
+both beside osdi_log and the three of the file tasks. A ngspice that
+leaves the entry alone has every $monitor and $fmonitor of the two
+libraries print at every accepted point, as the $strobe beside it
+(doc/claude/specs/osdi-monitor.md). In both sources a $strobe with the
+same list stands in front of every $monitor: S and two digits is the
+line of $strobe, M and the same two digits that of $monitor, and the
+number behind "k=" is the value of the list that can change, or 0. So
+what $monitor is to show is known from the lines of $strobe: the first
+of a task in an analysis, and then each whose value is not that of the
+last line shown. The modules of monitor.va, each 1 mS from a to
+ground, with q = floor(V(a) / vq):
+
+    mon_val   00 the parameter k, which is one of the instance, inside
+              a condition on the input; 01 twice the time; 02 the
+              input; 03 q; 04 floor($abstime / tq); 05 $abstime
+              alone; 06 a text without arguments, inside a condition
+              on the input; 07 a string parameter, q and q / 2
+    mon_site  08 and 09 q, in two tasks with one list; 10 and those
+              behind it one task in a loop of nrep turns, with
+              floor(V(a) / (vq * (j + 1))) in turn j; 20 and those
+              behind it one task in a loop of q + 1 turns, five at
+              most, with k in every turn; 30 k and 31 q, where the
+              input is above vth
+    mon_file  it opens name1 and name2 with the type "w" in every
+              evaluation, f1 and f2, and writes FS ($fstrobe) and FM
+              ($fmonitor) with the time and q to f1, XS and XM with
+              the time and k to f2 where the input is above vth and
+              to f1 where it is not, and S40 and M40 with q to the
+              descriptor 1, the standard output
+
+mon_keep of monkeep.va is 1 mS with a variable n, which is 0 where an
+analysis begins. The statement of @(timer(tper, tper)) adds 1 to it
+and triggers the event more, whose statement adds 10. Ahead of the two
+statements it has 50, k under @(initial_step), 51, n, and 52, q. It is
+a source of its own because it has to be built with '-s': n is then
+kept from one point to the next, and the statement under
+@(initial_step) runs while the first point of an analysis is solved
+and nowhere else.
+
+mon_once of monkeep.va is 1 mS with $fmonitor to a file that it opens
+once: name1 with the type "w" under @(initial_step), and it keeps the
+descriptor in a variable, so nothing opens the name behind the first
+point of an analysis. Inside a condition on the input it writes to
+that descriptor OS ($fstrobe) with the parameter k where the parameter
+strobe is not 0, and behind it OM ($fmonitor) with k. The $fstrobe is
+under a parameter because it writes to the file at every accepted
+point, and monitor-resume.cmd is about a file to which nothing is
+written. The module needs '-s' for the same reason as mon_keep:
+without it the statement under @(initial_step) runs in every
+evaluation, and the name is opened in each.
+
+What the tests need of the files: that every task is handed over in
+the evaluation, through the entry. The compiler moves a $monitor whose
+arguments are known at the set-up to the code that sets the instance
+up, as it moves a $strobe; such a task comes through osdi_log() and
+is none of the entry (a module whose tasks all have such arguments
+compiles to a library without the entry, and its $monitor of a
+parameter has five lines for a sweep of three temperatures; measured
+by hand on 2026-12-22). So every list here has a potential or the
+time in it, or its task stands inside a condition on a potential
+("if (V(a) > -1e30)"). The 17 tasks of monitor.va are the 17 places
+at which monitor_compact.osdi reads the entry and the four of
+monkeep.va those of monkeep_hs.osdi (objdump -d), a task in a loop
+one place: such a task is one that is called once in each turn.
+
 No library of this directory has a file task in the code that sets a
 module up, and this compiler makes none: $fopen, $fclose and a file
 task are refused in the function that the value of a parameter calls
@@ -3111,6 +3209,72 @@ What the tests hold
                               the line of every row, and no line of
                               that evaluation from ahead of the open
 
+    monitor-points.cmd        $monitor beside $strobe in two instances:
+                              the lines of $monitor are the first of
+                              each task in an analysis and then those
+                              whose value is not that of the last line
+                              shown, line by line, in an op, a sweep of
+                              ten points, an ac analysis, a transient,
+                              an operating point that a transient has
+                              looked for and a transient that rejects
+                              timepoints; one line of a parameter, of
+                              $abstime alone and of a text alone, a
+                              line for each row of twice the time, and
+                              7 and 3 lines of an input that is
+                              quantised and rises and falls
+    monitor-again.cmd         three analysis cards in one 'run': every
+                              task has its first line three times; a
+                              second circuit, and the transient again:
+                              the lines of the first; 'stop after 12'
+                              and 'resume': no line twice; 'alter' of
+                              the parameter at the stop: its second
+                              line and no other; 'reset' and 'remcirc':
+                              the lines of a first transient
+    monitor-sites.cmd         a task in a loop of three turns has the
+                              lines of each turn (10, 4 and 4), one in
+                              a loop of a changing number of turns one
+                              line for each turn that is ever reached,
+                              two tasks with one list their lines
+                              each, and a task above a threshold that
+                              the input passes twice one line of a
+                              parameter, and 4 of the quantised input
+                              where it comes back with the value that
+                              it showed last; the same in a sweep
+    monitor-file.cmd          $fmonitor beside $fstrobe: the file has a
+                              line of $fstrobe for each row and 10 of
+                              $fmonitor, each behind the line of its
+                              row; a task that writes to one of two
+                              files by the input has 2 lines in each,
+                              where it comes to the file; the same
+                              rule for the descriptor 1 on the
+                              standard output; a sweep, which makes the
+                              files anew
+    monitor-threads.cmd       the two instances of monitor-points.cmd
+                              with KLU and with Sparse, on one thread
+                              and on two with osdi_threads_from at 1:
+                              the same lines and rows in all four
+    monitor-keep.cmd          a module with hidden state: a variable
+                              that a timer and a named event change has
+                              a line in each of the two evaluations of
+                              such a timepoint and at the point behind
+                              it, 7 lines for three times of the timer
+                              and 5 for two; a task under
+                              @(initial_step) one line; the same in a
+                              second transient and in one that is
+                              stopped and resumed; a sweep and an op
+    monitor-resume.cmd        $fmonitor to a file that the module opens
+                              once, in a transient that 'stop after 12'
+                              stops: one line at the stop; the file is
+                              removed there, and behind the 'resume'
+                              there is none, as the value is the one
+                              shown before the stop: a line that is not
+                              written opens no file again. Beside it a
+                              $fstrobe to such a file has its line for
+                              each row behind the stop and no line of
+                              $fmonitor with them, and a $fmonitor
+                              whose parameter 'alter' has changed at
+                              the stop its one line with the new value
+
 A message that is not freed
 ---------------------------
 
@@ -3181,6 +3345,38 @@ write or free and no such block either, and what is left is what the
 same command file leaves on a loader that does not fill the three
 entries: 280 bytes in 5 blocks lost and 372 bytes in 6 blocks
 indirectly.
+
+What the loader remembers for $monitor and $fmonitor
+(doc/claude/specs/osdi-monitor.md) is its own: a copy of the bytes that
+each call brings, which it makes in osdi_monitor(), called by the
+module, and for each instance the arrays that say what its tasks
+showed last. They were looked for as above on 2026-12-22, with
+--show-leak-kinds=all and two command files, each on the build that
+fills the entry and on the build before it (5ebf677df), every run with
+an empty directory as its HOME: the transient of monitor-site.cir,
+'reset', the transient, 'remcirc', the deck once more with the
+transient, and 'quit 0'; and monitor-val.cir with a transient that
+'stop after 12' stops and 'resume', one that is left stopped, 'reset',
+one that is left stopped, 'remcirc', the deck once more with one that
+is left stopped, and 'quit 0', each of the four transients behind a
+'stop after 12' of its own ('reset' and the deck that is loaded anew
+take the stop away). valgrind has no invalid read, write or free, and
+no block that is left has a frame of monitor_compact.osdi in its
+stack, which every copy of a key has. The first file leaves no lost
+block on either build and 5731 blocks in use at its end on both; the
+build that fills the entry has 23420 allocations where the other has
+19313, and frees each of the 4107 more. The second leaves 582 bytes in
+6 blocks lost and 1128 bytes in 18 blocks indirectly on both builds,
+ngspice's own: one record has 576 bytes in 3 blocks and all that is
+lost indirectly, and had 192 bytes in 1 block and 376 indirectly in a
+first form of the file, which left one transient stopped. It has 5870
+blocks in use on both; 18971 allocations where the other has 16791,
+and 2180 frees more for them. Two of the blocks in use are of the
+terminal database, which the library that reads the command line asks
+for, and are not there in every run: one of four runs of that first
+form had two fewer than the other three. The ngspice of the
+build tree is stripped, so a frame of its own has no name in these
+reports, and the arrays of an instance are told by the counts alone.
 
 What a circuit leaves behind
 ----------------------------

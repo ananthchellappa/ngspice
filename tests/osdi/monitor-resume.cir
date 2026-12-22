@@ -1,0 +1,15 @@
+* tests/osdi: three instances with $fmonitor to a file that each opens once
+*   n1  mon_once  the file monitor-resume-1.tmp
+*   n2  mon_once  the file monitor-resume-2.tmp, with $fstrobe in front
+*   n3  mon_once  the file monitor-resume-3.tmp
+* behind the source of monitor-val.cir: 0.05 V, a rise to 0.95 V from
+* 10 ns to 30 ns and a fall from 40 ns to 60 ns. Used by
+* monitor-resume.cmd.
+.model m1 mon_once name1="monitor-resume-1.tmp"
+.model m2 mon_once name1="monitor-resume-2.tmp" strobe=1
+.model m3 mon_once name1="monitor-resume-3.tmp"
+vin a 0 dc 0.05 pwl(0 0.05 10n 0.05 30n 0.95 40n 0.95 60n 0.05 70n 0.05)
+n1 a m1
+n2 a m2
+n3 a m3
+.end

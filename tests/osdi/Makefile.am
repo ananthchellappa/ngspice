@@ -930,6 +930,42 @@
 ## variables back: an op, a transient, a sweep, a sweep inside a sweep of
 ## the temperature and a run of two cards, one line where each begins and
 ## none for the calls that put the variables back.
+##
+## The seven monitor-*.cmd hold where $monitor and $fmonitor show their
+## text: at the first accepted point of an analysis that reaches the task
+## and then only where a value of its list has changed
+## (doc/claude/specs/osdi-monitor.md). monitor.va and monkeep.va have a
+## $strobe with the same list in front of every $monitor, so the lines
+## that $monitor is to show are known from those of $strobe; each test
+## holds them line by line and against the numbers that its circuit
+## gives, and each fails on a ngspice that does not fill the entry
+## osdi_monitor of the library, where $monitor prints at every accepted
+## point as $strobe does.
+## monitor-points.cmd: an operating point, a DC sweep, the operating
+## point of an ac analysis, a transient, an operating point that a
+## transient has looked for and a transient that rejects timepoints; a
+## value that never changes, one that is another at every point, one that
+## changes, stays and changes again, $abstime alone and a text without
+## arguments.
+## monitor-again.cmd: what was shown is forgotten where an analysis
+## begins and nowhere else: three cards of one 'run', two transients in a
+## row, a transient that is stopped and resumed, one with 'alter' at the
+## stop, one behind 'reset' and one of another circuit behind 'remcirc'.
+## monitor-sites.cmd: a task in a loop, where each turn is remembered by
+## itself, two tasks with one list, and a task under a condition, which
+## keeps what it showed while it is not reached.
+## monitor-file.cmd: $fmonitor to a file, to the file that the input
+## selects, where a change of the descriptor writes a line, and to the
+## descriptor of the standard output.
+## monitor-threads.cmd: two instances on one thread and on two, with KLU
+## and with Sparse.
+## monitor-keep.cmd: a module with hidden state whose variable a timer and
+## a named event change: a line in each of the evaluations of such a
+## timepoint, and @(initial_step).
+## monitor-resume.cmd: $fmonitor to a file that the module opens once, in
+## a transient that is stopped and resumed: a call whose value is the one
+## shown before the stop writes no line and opens no file again, and one
+## whose value 'alter' has changed at the stop is written.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -1000,7 +1036,10 @@ TESTS = \
 	filetask-event.cmd \
 	setup-once-op.cmd setup-once-tran.cmd setup-once-again.cmd \
 	setup-once-error.cmd setup-once-temp.cmd setup-once-sens.cmd \
-	setup-once-keep.cmd
+	setup-once-keep.cmd \
+	monitor-points.cmd monitor-again.cmd monitor-sites.cmd \
+	monitor-file.cmd monitor-threads.cmd monitor-keep.cmd \
+	monitor-resume.cmd
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
@@ -1228,7 +1267,12 @@ EXTRA_DIST = \
 	setup-once-error.absent \
 	setup-once-temp.once \
 	setupkeep.va setupkeep_hs.osdi \
-	setup-once-keep.cir setup-once-keep.expect setup-once-keep.once
+	setup-once-keep.cir setup-once-keep.expect setup-once-keep.once \
+	monitor.va monitor_compact.osdi monkeep.va monkeep_hs.osdi \
+	monitor-val.cir monitor-cards.cir monitor-reject.cir \
+	monitor-site.cir monitor-file.cir monitor-keep.cir \
+	monitor-resume.cir \
+	monitor-points.expect monitor-threads.expect
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,
@@ -1244,7 +1288,10 @@ EXTRA_DIST = \
 # reports of 'rusage rejected' and 'rusage totiter' from a file, and
 # display-accept-threads.cmd that of 'rusage totiter'. The ten
 # filetask-*.cmd read the files that their modules write, all of them
-# named filetask-*.tmp.
+# named filetask-*.tmp, monitor-file.cmd the two named
+# monitor-file-*.tmp and monitor-resume.cmd the three named
+# monitor-resume-*.tmp. monitor-points.cmd reads the report of 'rusage
+# rejected' from a file.
 CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	save-text-array.raw threads-results.raw \
 	threads-cheap.tmp threads-costly.tmp threads-all.tmp threads-none.tmp \
@@ -1256,7 +1303,8 @@ CLEANFILES = *.log teardown-memory.tmp idtref-conv-floor.tmp \
 	infotimes-values.tmp infotimes-temp.tmp infotimes-kinds.tmp \
 	infotimes-runs.tmp infotimes-runs.raw \
 	display-accept-tran.tmp display-accept-threads.tmp \
-	filetask-*.tmp
+	filetask-*.tmp monitor-file-*.tmp monitor-resume-*.tmp \
+	monitor-points.tmp
 
 # the HOME of a run that was stopped before the driver had removed it
 clean-local:

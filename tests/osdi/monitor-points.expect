@@ -1,0 +1,8 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The second operating point of monitor-points.cmd was found by a
+# transient, whose timepoints are accepted and are no points of the
+# analysis.
+^Note: Transient op started$
+^Note: Transient op finished successfully$

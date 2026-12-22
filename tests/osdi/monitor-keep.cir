@@ -1,0 +1,11 @@
+* tests/osdi: two instances with $monitor of a variable that they keep
+*   n1  mon_keep  a timer every 20 ns, vq 0.3 V
+*   n2  mon_keep  a timer every 25 ns, vq 0.5 V
+* behind the source of monitor-val.cir: 0.05 V, a rise to 0.95 V from
+* 10 ns to 30 ns and a fall from 40 ns to 60 ns. Used by monitor-keep.cmd.
+.model m1 mon_keep
+.model m2 mon_keep tper=25n vq=0.5
+vin a 0 dc 0.05 pwl(0 0.05 10n 0.05 30n 0.95 40n 0.95 60n 0.05 70n 0.05)
+n1 a m1
+n2 a m2
+.end

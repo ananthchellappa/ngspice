@@ -22,7 +22,9 @@
  * texts of one evaluation only: osdi_eval() drops what is held before it
  * calls the module. When a point is accepted, what the instances hold is
  * what the last evaluation of that point said, and it is printed, one
- * line for each task that ran:
+ * line for each task that ran (of $monitor, in a library that hands it
+ * over through osdi_monitor(), only where a value of its list has
+ * changed: "The lines of $monitor" below):
  *
  *   a timepoint of a transient   OSDIaccept(), for the instances of each
  *                                module; time 0, the operating point of
@@ -147,12 +149,180 @@ static void display_hold(OsdiExtraInstData *extra, uint32_t what, uint32_t fd,
       (OsdiHeld){.text = text, .fd = fd, .what = what};
 }
 
+/* The lines of $monitor.
+ *
+ * $monitor and $fmonitor show their text for an accepted point only "if
+ * the variable or an expression in the argument list changes value
+ * compared with the last accepted step" (Verilog-AMS LRM 2023, 9.4.1 and
+ * 9.5.2). Which point is accepted and what a task showed last is known
+ * here and not in the module. So a library in which such a task can run
+ * in an evaluation has the entry osdi_monitor beside osdi_log, which
+ * load_object_file() fills, and calls it in the place of osdi_log() or
+ * osdi_fwrite(): osdi_monitor() below, behind the file tasks. A library
+ * without the entry, of a compiler that has none, makes those two calls,
+ * and its text is shown at every accepted point as that of $strobe.
+ *
+ * A call brings the text, the number of the task in the module, `site`,
+ * and a key: bytes that are the same in two calls of a task exactly when
+ * no value of its list has changed, $abstime itself left out, and for
+ * $fmonitor the descriptor among them. The loader compares the length
+ * and the bytes and never reads them (osdi.h).
+ *
+ * The call takes the way of the call that it stands for, in every state
+ * of the handle: that of a text of $strobe for $monitor and that of a
+ * text of $fstrobe for $fmonitor. In an evaluation that is the list of
+ * the instance, and the entry is marked as one of $monitor, with the
+ * number of the task and a copy of the key, which is the module's for
+ * the length of the call only. All that "When a display task prints"
+ * above and "The files of a run" below say of a held text holds for it:
+ * when it is dropped, and at which accept its turn comes.
+ *
+ * At the accept, osdi_display_accept(), the entry is shown or dropped.
+ * It is held against what the same call showed last, and the calls are
+ * told apart by the instance, the number of the task, and how many calls
+ * of that task stand before it in the list, which is the calls of one
+ * evaluation: a task in a loop is called once in each turn. If nothing
+ * is remembered for the call, or a key of another length or with another
+ * byte, the text goes where a held text goes and the key is remembered
+ * in the place of the old one. Otherwise the entry is dropped: nothing
+ * is printed or written, and the files are left as they are, none is
+ * opened again for it. So a task shows its text at the first accepted
+ * point of an analysis that reaches it and then where a value has
+ * changed, and a task without a value shows one line. A task that a
+ * point does not reach keeps what is remembered for it. An accept while
+ * an operating point is sought drops the entry as it drops every text
+ * and remembers nothing, and neither does osdi_display_drop(). Where an
+ * event has the instance evaluated once more at a timepoint
+ * (osdievent.c), each of those evaluations is accepted by itself, and
+ * compares and remembers by itself.
+ *
+ * What is remembered belongs to the instance, mon_sites. It is forgotten
+ * where an analysis starts, OSDIanalysisStart(), for every instance of
+ * every module, and that is not where a transient that was stopped goes
+ * on: a resume shows nothing again. It stays from one point of a DC
+ * sweep to the next, over a timepoint that is rejected, and where the
+ * module is set up again, for a temperature of a sweep or of a schedule
+ * and behind 'alter'. It is freed where the list of the instance is,
+ * osdi_display_free().
+ *
+ * A $monitor that the compiler has moved to the set-up comes through
+ * osdi_log() with the handle of that set-up and is printed where the
+ * set-up prints, see "What a set-up says once" below: once more
+ * wherever the set-up says something new.
+ *
+ * Threads. osdi_monitor() is called by the thread that evaluates the
+ * instance and writes to the list of that instance alone, as osdi_log()
+ * does. What is remembered is read and written at the accept, by the
+ * one thread that accepts. */
+
+/* What the instance remembers of the task `site`: an entry with no call
+ * in it if no accepted point of the analysis has reached the task. The
+ * tasks of an evaluation come in the order in which they came before,
+ * a task in a loop several times in a row, so the search begins at the
+ * entry that was looked up last. */
+static OsdiMonSite *monitor_site(OsdiExtraInstData *extra, uint32_t site) {
+  uint32_t num = extra->num_mon_sites;
+  OsdiMonSite *mon;
+
+  for (uint32_t i = 0; i < num; i++) {
+    uint32_t at = extra->mon_at + i;
+
+    if (at >= num) {
+      at -= num;
+    }
+    if (extra->mon_sites[at].site == site) {
+      extra->mon_at = at;
+      return &extra->mon_sites[at];
+    }
+  }
+  if (num == extra->cap_mon_sites) {
+    extra->cap_mon_sites = num ? 2 * num : 4;
+    extra->mon_sites =
+        TREALLOC(OsdiMonSite, extra->mon_sites, extra->cap_mon_sites);
+  }
+  mon = &extra->mon_sites[num];
+  memset(mon, 0, sizeof(*mon));
+  mon->site = site;
+  extra->mon_at = num;
+  extra->num_mon_sites = num + 1;
+  return mon;
+}
+
+/* The entry `held` of a call of $monitor or $fmonitor, at the accept of
+ * its point: is its text to be shown? It is if nothing is remembered for
+ * this call of its task, or a key of another length or with another
+ * byte, and the key of the entry is then what is remembered. The key is
+ * the loader's copy: it is kept here or freed, and the entry has none
+ * afterwards. */
+static bool monitor_shows(OsdiExtraInstData *extra, OsdiHeld *held) {
+  OsdiMonSite *mon = monitor_site(extra, held->site);
+  /* the calls of the task that stand before this one in the list */
+  uint32_t call = mon->seen++;
+  OsdiMonKey *kept;
+
+  if (call == mon->num_keys) {
+    if (mon->num_keys == mon->cap_keys) {
+      mon->cap_keys = mon->cap_keys ? 2 * mon->cap_keys : 1;
+      mon->keys = TREALLOC(OsdiMonKey, mon->keys, mon->cap_keys);
+    }
+    mon->keys[mon->num_keys++] =
+        (OsdiMonKey){.bytes = held->key, .len = held->key_len};
+    held->key = NULL;
+    return true;
+  }
+  kept = &mon->keys[call];
+  if (kept->len == held->key_len &&
+      (!kept->len || memcmp(kept->bytes, held->key, kept->len) == 0)) {
+    tfree(held->key);
+    held->key = NULL;
+    return false;
+  }
+  tfree(kept->bytes);
+  kept->bytes = held->key;
+  kept->len = held->key_len;
+  held->key = NULL;
+  return true;
+}
+
+/* What the instance remembers of what its tasks $monitor and $fmonitor
+ * showed is forgotten: an analysis starts, or the instance goes. */
+void osdi_monitor_forget(OsdiExtraInstData *extra) {
+  for (uint32_t i = 0; i < extra->num_mon_sites; i++) {
+    OsdiMonSite *mon = &extra->mon_sites[i];
+
+    for (uint32_t k = 0; k < mon->num_keys; k++) {
+      tfree(mon->keys[k].bytes);
+    }
+    tfree(mon->keys);
+  }
+  tfree(extra->mon_sites);
+  extra->num_mon_sites = 0;
+  extra->cap_mon_sites = 0;
+  extra->mon_at = 0;
+}
+
+/* The same for every instance of one module, in the order of its models
+ * and of their instances. */
+void osdi_monitor_model(GENmodel *inModel) {
+  OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
+
+  for (GENmodel *gen_model = inModel; gen_model;
+       gen_model = gen_model->GENnextModel) {
+    for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+         gen_inst = gen_inst->GENnextInstance) {
+      osdi_monitor_forget(osdi_extra_instance_data(entry, gen_inst));
+    }
+  }
+}
+
 /* The texts that an instance holds are those of an evaluation which is
  * behind it and was of no accepted point, or the instance goes. A close
- * that it holds does not happen. */
+ * that it holds does not happen, and the key of a call of $monitor is
+ * remembered nowhere. */
 void osdi_display_drop(OsdiExtraInstData *extra) {
   for (uint32_t i = 0; i < extra->num_held; i++) {
     free_text(extra->held[i].text);
+    tfree(extra->held[i].key);
   }
   extra->num_held = 0;
 }
@@ -161,14 +331,18 @@ void osdi_display_free(OsdiExtraInstData *extra) {
   osdi_display_drop(extra);
   tfree(extra->held);
   extra->cap_held = 0;
+  osdi_monitor_forget(extra);
 }
 
 /* The point that the instance was last evaluated for is accepted: what its
  * display tasks said there is printed, in the form in which osdi_log()
  * prints such a text, what its file tasks said is written to their files
  * and what it closed is closed ("The files of a run" below), all in the
- * order in which the module made them, and the list is empty again. Not
- * for a timepoint of the transient that looks for an operating point. */
+ * order in which the module made them, and the list is empty again. A
+ * text of $monitor or $fmonitor that came through osdi_monitor() is among
+ * them only if a value of its list has changed, "The lines of $monitor"
+ * above. Not for a timepoint of the transient that looks for an operating
+ * point. */
 void osdi_display_accept(const GENinstance *gen_inst,
                          OsdiExtraInstData *extra) {
   /* the list has something for the files */
@@ -184,12 +358,19 @@ void osdi_display_accept(const GENinstance *gen_inst,
   if (for_files) {
     file_accept_begin(extra->held, extra->num_held);
   }
+  /* no call of a task of $monitor has been seen in this list */
+  for (uint32_t i = 0; i < extra->num_mon_sites; i++) {
+    extra->mon_sites[i].seen = 0;
+  }
   for (uint32_t i = 0; i < extra->num_held; i++) {
-    const OsdiHeld *held = &extra->held[i];
+    OsdiHeld *held = &extra->held[i];
+    /* a call of $monitor whose list has not changed is dropped, and is
+     * nothing for the files */
+    bool shows = !held->monitor || monitor_shows(extra, held);
 
-    if (held->what == OSDI_HELD_DISPLAY) {
+    if (shows && held->what == OSDI_HELD_DISPLAY) {
       printf("OSDI %s: %s", gen_inst->GENname, held->text);
-    } else {
+    } else if (shows) {
       file_accept(gen_inst->GENname, extra, held);
     }
     free_text(held->text);
@@ -956,6 +1137,44 @@ void osdi_fwrite(void *handle_, uint32_t descriptor, char *msg, uint32_t lvl) {
                display ? "OSDI " : "OSDI(debug) ", descriptor, msg);
   }
   free_text(msg);
+}
+
+/* A call of $monitor, `file` 0, or of $fmonitor, with its descriptor, in
+ * an evaluation: "The lines of $monitor" above. `msg` is the text that
+ * $strobe makes of the list, the module's as that of osdi_log() is,
+ * `site` the number of the task in the module, and `key` the bytes that
+ * the loader compares, `key_len` of them and good for this call.
+ *
+ * The call is that of the text of $strobe or $fstrobe, whatever the
+ * handle is: a call that looks ahead says nothing, a set-up keeps the
+ * text back or prints it, and an evaluation holds it in the list of its
+ * instance, a text for the standard output alone as that of a display
+ * task. The text is freed on each of these ways. Where the instance now
+ * holds it, the entry is the last of its list, which no other thread
+ * writes to, and gets what makes it one of $monitor. */
+void osdi_monitor(void *handle_, uint32_t file, uint32_t descriptor, char *msg,
+                  uint32_t site, const void *key, uint32_t key_len) {
+  OsdiNgspiceHandle *handle = handle_;
+  OsdiExtraInstData *extra = handle->holder;
+  uint32_t before = extra ? extra->num_held : 0;
+  OsdiHeld *held;
+
+  if (file) {
+    osdi_fwrite(handle_, descriptor, msg, LOG_LVL_DISPLAY);
+  } else {
+    osdi_log(handle_, msg, LOG_LVL_DISPLAY);
+  }
+  if (!extra || extra->num_held == before) {
+    return;
+  }
+  held = &extra->held[extra->num_held - 1];
+  held->monitor = true;
+  held->site = site;
+  if (key && key_len) {
+    held->key = TMALLOC(char, key_len);
+    memcpy(held->key, key, key_len);
+    held->key_len = key_len;
+  }
 }
 
 /* For the accept of one instance, ahead of the entries of its list: a

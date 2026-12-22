@@ -1046,6 +1046,37 @@ Ngspice-47, June ??, 2026
       that analysis where the set-up of the circuit is then given up
       for another module or device.
       doc/codex/issues/0138-a-set-up-message-of-a-module-prints-twice.md
+    + OSDI: $monitor and $fmonitor of a Verilog-A module show their
+      text only where a value has changed, as the Verilog-AMS
+      standard asks (LRM 2023, 9.4.1 and 9.5.2), with a library whose
+      compiler hands the task over for that (OpenVAF-Reloaded of the
+      fork does): such a library has one more entry beside osdi_log,
+      osdi_monitor, which ngspice now fills. A task prints, or writes
+      to its file, at the first accepted point of an analysis that
+      reaches it and then at each accepted point at which a value of
+      its argument list is not the one that the task showed last.
+      $abstime as an argument is no value, so a task with nothing
+      else, or with a text alone, has one line. Before, and still
+      with a library that has no such entry, the task had a line at
+      every accepted point, as $strobe has: a $monitor of a parameter
+      had 37 lines in a transient of 37 rows and now has one. A task
+      in a loop is remembered turn by turn, two tasks with the same
+      list each by itself, and a task that a point does not reach
+      keeps what it showed. $fmonitor whose descriptor names another
+      file writes its line there. What was shown is forgotten where
+      an analysis begins, so every analysis of a run starts with a
+      line of each task; it is kept from point to point of a DC
+      sweep, over a rejected timepoint and behind a stop, so a resume
+      prints nothing again. Where an event has an instance evaluated
+      once more at a timepoint, a value that its statement changes
+      has its line there. Not built: a $monitor whose arguments are
+      known where the instance is set up is moved there by the
+      compiler and printed with the set-up: once where the circuit
+      is set up for a run, which is one line for a run of a deck
+      with several analysis cards, and once more for each later
+      telling, as at each point of a sweep of the temperature and
+      where the sweep puts the temperature back.
+      doc/claude/specs/osdi-monitor.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

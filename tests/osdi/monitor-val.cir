@@ -1,0 +1,12 @@
+* tests/osdi: two instances with $monitor beside $strobe behind one source
+*   n1  mon_val  vq 0.3 V, tq 20 ns, k 3, tag "x"
+*   n2  mon_val  vq 0.5 V, tq 30 ns, k 7, tag "y"
+* The source has 0.05 V, rises to 0.95 V from 10 ns to 30 ns, and falls
+* to 0.05 V again from 40 ns to 60 ns. Used by monitor-points.cmd,
+* monitor-again.cmd and monitor-threads.cmd.
+.model m1 mon_val
+.model m2 mon_val vq=0.5 tq=30n tag="y"
+vin a 0 dc 0.05 ac 1 pwl(0 0.05 10n 0.05 30n 0.95 40n 0.95 60n 0.05 70n 0.05)
+n1 a m1
+n2 a m2 k=7
+.end

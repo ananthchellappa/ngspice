@@ -1,0 +1,79 @@
+// $monitor in a module that keeps a variable from one point to the next
+// and is evaluated once more where an event occurs, and $fmonitor in one
+// that opens its file once and keeps the descriptor, for the tests of
+// where the simulator shows what $monitor says (monitor.va has the
+// modules that keep nothing and says how the lines are named). Not
+// devices.
+//
+// Build (see README), with -s:
+//   openvaf-r --target_cpu generic -s -o monkeep_hs.osdi monkeep.va
+
+`include "disciplines.vams"
+
+// 1 mS from a to ground. The variable n is 0 where an analysis begins.
+// At the times tper, 2 tper, ... the statement of a timer adds 1 to it
+// and triggers the event more, whose statement adds 10: the instance is
+// evaluated once more at such a timepoint for the timer, and once more
+// again for the event, and each of the two evaluations shows what its
+// tasks say. With q = floor(V(a) / vq):
+//   50  the parameter k, under @(initial_step): reached while the first
+//       point of an analysis is solved and nowhere else
+//   51  n, ahead of the statements of the two events
+//   52  q
+module mon_keep(a);
+    inout a;
+    electrical a;
+    parameter integer k = 3;
+    parameter real tper = 20n from (0:inf);
+    parameter real vq = 0.3 from (0:inf);
+    event more;
+    integer n, q;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        @(initial_step) begin
+            n = 0;
+            $strobe("S50 k=%d", k);
+            $monitor("M50 k=%d", k);
+        end
+        q = floor(V(a) / vq);
+        $strobe("S51 k=%d", n);
+        $monitor("M51 k=%d", n);
+        $strobe("S52 k=%d", q);
+        $monitor("M52 k=%d", q);
+        @(timer(tper, tper)) begin
+            n = n + 1;
+            -> more;
+        end
+        @(more)
+            n = n + 10;
+    end
+endmodule
+
+// 1 mS from a to ground, with $fmonitor to a file that the module opens
+// once: under @(initial_step), which is reached while the first point of
+// an analysis is solved and nowhere else, so the instance has the
+// descriptor in the variable f and its name is not opened again in the
+// analysis. A file that the stop of a run has closed is then opened
+// again only where a text is written to it. Inside a condition on the
+// input, so that the two tasks run in the evaluation:
+//   OS  $fstrobe to the file, where strobe is not 0: the parameter k
+//   OM  $fmonitor to the file, behind it: k
+// k is a parameter of the instance, which 'alter' can give another value.
+module mon_once(a);
+    inout a;
+    electrical a;
+    (* type = "instance" *) parameter integer k = 3;
+    parameter integer strobe = 0;
+    parameter string name1 = "monitor-once.tmp";
+    integer f;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        @(initial_step)
+            f = $fopen(name1, "w");
+        if (V(a) > -1e30) begin
+            if (strobe != 0)
+                $fstrobe(f, "OS k=%d", k);
+            $fmonitor(f, "OM k=%d", k);
+        end
+    end
+endmodule

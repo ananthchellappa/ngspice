@@ -3045,10 +3045,23 @@ int osdi_reset_hidden_state(GENmodel *inModel, CKTcircuit *ckt) {
  * (osdicallbacks.c, "When a display task prints"), and no alternation of
  * EVTop(). CKTop() and EVTop() say so themselves where they return; this
  * is for one that was left another way, by a signal, so that the analysis
- * behind it prints what it accepts. */
+ * behind it prints what it accepts.
+ *
+ * And what the tasks $monitor and $fmonitor of the instances showed in the
+ * analysis before is forgotten, for every module: the first accepted
+ * point of this analysis shows each of them (osdicallbacks.c, "The lines
+ * of $monitor"). An analysis that was stopped and goes on does not come
+ * here. */
 int OSDIanalysisStart(CKTcircuit *ckt) {
   osdi_display_search(false);
   osdi_display_alternate(false);
+
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (head && ft_sim->devices[type]->registry_entry) {
+      osdi_monitor_model(head);
+    }
+  }
 
   for (int type = 0; type < DEVmaxnum; type++) {
     GENmodel *head = ckt->CKThead[type];
@@ -3093,7 +3106,7 @@ static void free_absdelay_data(OsdiExtraInstData *extra, uint32_t n) {
  * the noise sources that a noise analysis has named,
  * the transition() waveforms, the state of the events,
  * what the display tasks said in the last evaluation and nothing has
- * printed (osdicallbacks.c)
+ * printed, with what $monitor showed last (osdicallbacks.c)
  * and, in an instance that keeps one, the array of instances for the
  * threads. Every pointer is cleared, so it does no harm to come here
  * twice, or without a setup. */

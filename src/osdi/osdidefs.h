@@ -192,7 +192,38 @@ typedef struct OsdiHeld {
                   * evaluation closed or opened */
   uint32_t fd;   /* the descriptor; 0 with the text of a display task */
   uint32_t what; /* OSDI_HELD_... */
+  /* The text is that of a call of $monitor or $fmonitor which came
+   * through osdi_monitor(), see "The lines of $monitor" in
+   * osdicallbacks.c: the number of the task in the module, and the
+   * loader's own copy of the bytes that the module handed over for the
+   * values of its list, key_len of them and NULL for none. Whether the
+   * text is shown is decided where the point is accepted. */
+  bool monitor;
+  uint32_t site;
+  uint32_t key_len;
+  void *key;
 } OsdiHeld;
+
+/* The bytes that one call of a task of $monitor or $fmonitor handed over
+ * when its text was shown last. */
+typedef struct OsdiMonKey {
+  void *bytes;  /* len of them, the loader's; NULL where len is 0 */
+  uint32_t len;
+} OsdiMonKey;
+
+/* What one task of $monitor or $fmonitor of an instance showed last, see
+ * "The lines of $monitor" in osdicallbacks.c. A task that one evaluation
+ * calls more than once, in a loop, has an entry of keys for each of its
+ * calls, in their order. */
+typedef struct OsdiMonSite {
+  uint32_t site;    /* the number of the task in the module */
+  OsdiMonKey *keys; /* by the number of the call in its evaluation */
+  uint32_t num_keys;
+  uint32_t cap_keys;
+  /* while the list of an instance is gone through at an accept: the calls
+   * of this task that the list has had so far */
+  uint32_t seen;
+} OsdiMonSite;
 
 typedef struct OsdiExtraInstData {
   double dt;
@@ -378,6 +409,19 @@ typedef struct OsdiExtraInstData {
   OsdiHeld *held;
   uint32_t num_held;
   uint32_t cap_held;
+
+  /* What the tasks $monitor and $fmonitor of this instance showed last,
+   * one entry for each task that an accepted point of the analysis has
+   * reached, in the order in which they were reached first: what a call
+   * of such a task is held against where its point is accepted, see "The
+   * lines of $monitor" in osdicallbacks.c. mon_at is the entry that was
+   * looked up last, where the next search begins. Forgotten where an
+   * analysis starts and freed with what the instance holds; NULL and 0
+   * in an instance without such a task. */
+  OsdiMonSite *mon_sites;
+  uint32_t num_mon_sites;
+  uint32_t cap_mon_sites;
+  uint32_t mon_at;
 
 } ALIGN(MAX_ALIGN) OsdiExtraInstData;
 
@@ -797,6 +841,21 @@ typedef void (*osdi_fwrite_ptr)(void *handle, uint32_t descriptor, char *msg,
 uint32_t osdi_fopen(void *handle_, const char *name, const char *type);
 void osdi_fclose(void *handle_, uint32_t descriptor);
 void osdi_fwrite(void *handle_, uint32_t descriptor, char *msg, uint32_t lvl);
+
+/* osdicallbacks.c: the simulator's half of $monitor and $fmonitor, see
+ * "The lines of $monitor" there. A library in which such a task can run
+ * in an evaluation has one more entry beside osdi_log, and
+ * load_object_file() fills it. osdi_monitor_forget() frees what one
+ * instance remembers of what its tasks showed, and osdi_monitor_model()
+ * does so for every instance of one module, in the order of its lists:
+ * for OSDIanalysisStart(), an analysis starts. */
+typedef void (*osdi_monitor_ptr)(void *handle, uint32_t file,
+                                 uint32_t descriptor, char *msg, uint32_t site,
+                                 const void *key, uint32_t key_len);
+void osdi_monitor(void *handle_, uint32_t file, uint32_t descriptor, char *msg,
+                  uint32_t site, const void *key, uint32_t key_len);
+extern void osdi_monitor_forget(OsdiExtraInstData *extra);
+extern void osdi_monitor_model(GENmodel *inModel);
 
 /* osdicallbacks.c, the files of a run. osdi_file_closes() is for
  * OSDIload(): each $fclose that the point before has accepted is carried

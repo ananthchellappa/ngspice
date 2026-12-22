@@ -1,0 +1,152 @@
+// $monitor and $fmonitor in the analog block, for the tests of where the
+// simulator shows what they say. Both show their text for an accepted
+// point only "if the variable or an expression in the argument list
+// changes value compared with the last accepted step" (Verilog-AMS LRM
+// 2023, 9.4.1 and 9.5.2), $abstime itself left out. A module hands every
+// call to the simulator in the evaluation that made it, with the number
+// of the task in the module and the values of its list as bytes; the
+// simulator compares them at the accepted point and remembers them
+// (src/osdi/osdi.h, osdi_monitor).
+//
+// Beside every $monitor stands a $strobe with the same list, which shows
+// its text at every accepted point that reaches it: S and two digits for
+// the $strobe, M and the same two digits for the $monitor, and behind
+// "k=" the one value of the list that changes, or 0. So what $monitor is
+// to show is known from the lines of $strobe alone: the first one of an
+// analysis, and then each one whose value is not that of the last one
+// shown. Every task here runs in the evaluation: its list has a
+// potential or the time in it, or it stands inside a condition on a
+// potential (a task whose arguments are known at the set-up is moved
+// there by the compiler). Not devices.
+//
+// Build (see README), without -s:
+//   openvaf-r --target_cpu generic -o monitor_compact.osdi monitor.va
+
+`include "disciplines.vams"
+
+// 1 mS from a to ground. With q = floor(V(a) / vq) and
+// qt = floor($abstime / tq), in every evaluation:
+//   00  the parameter k, inside a condition on the input
+//   01  twice the time: a value that is another one at every timepoint
+//   02  the input
+//   03  q: a value that changes, stays and changes again
+//   04  qt: the same of the time
+//   05  $abstime alone, which is no value of the list
+//   06  a text without arguments, inside a condition on the input
+//   07  a string, an integer and a real: tag, q and q / 2
+// k is a parameter of the instance, which 'alter' can give another value.
+module mon_val(a);
+    inout a;
+    electrical a;
+    (* type = "instance" *) parameter integer k = 3;
+    parameter real vq = 0.3 from (0:inf);
+    parameter real tq = 20n from (0:inf);
+    parameter string tag = "x";
+    integer q, qt;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        q = floor(V(a) / vq);
+        qt = floor($abstime / tq);
+        if (V(a) > -1e30) begin
+            $strobe("S00 k=%d", k);
+            $monitor("M00 k=%d", k);
+        end
+        $strobe("S01 k=%.16e", 2.0 * $abstime);
+        $monitor("M01 k=%.16e", 2.0 * $abstime);
+        $strobe("S02 k=%.16e", V(a));
+        $monitor("M02 k=%.16e", V(a));
+        $strobe("S03 k=%d", q);
+        $monitor("M03 k=%d", q);
+        $strobe("S04 k=%d", qt);
+        $monitor("M04 k=%d", qt);
+        $strobe("S05 t=%.15e k=0", $abstime);
+        $monitor("M05 t=%.15e k=0", $abstime);
+        if (V(a) > -1e30) begin
+            $strobe("S06 k=0");
+            $monitor("M06 k=0");
+        end
+        $strobe("S07 %s %d k=%g", tag, q, 0.5 * q);
+        $monitor("M07 %s %d k=%g", tag, q, 0.5 * q);
+    end
+endmodule
+
+// 1 mS from a to ground, with tasks that are called more than once in an
+// evaluation and tasks that not every evaluation reaches. With
+// q = floor(V(a) / vq):
+//   08, 09  q, in two tasks with one list
+//   10 ...  one task in a loop of nrep turns, which shows 10 + j and
+//           floor(V(a) / (vq * (j + 1))) in turn j: each turn has a value
+//           of its own
+//   20 ...  one task in a loop of q + 1 turns, five at most, which shows
+//           20 + j and k in turn j: a turn that an evaluation does not
+//           come to shows nothing there
+//   30      k, where the input is above vth
+//   31      q, where the input is above vth
+module mon_site(a);
+    inout a;
+    electrical a;
+    parameter integer k = 3;
+    parameter integer nrep = 3 from [0:9];
+    parameter real vq = 0.3 from (0:inf);
+    parameter real vth = 0.5;
+    integer q, qj, j;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        q = floor(V(a) / vq);
+        $strobe("S08 k=%d", q);
+        $monitor("M08 k=%d", q);
+        $strobe("S09 k=%d", q);
+        $monitor("M09 k=%d", q);
+        for (j = 0; j < nrep; j = j + 1) begin
+            qj = floor(V(a) / (vq * (j + 1)));
+            $strobe("S%d k=%d", 10 + j, qj);
+            $monitor("M%d k=%d", 10 + j, qj);
+        end
+        for (j = 0; j <= q && j < 5; j = j + 1) begin
+            $strobe("S%d k=%d", 20 + j, k);
+            $monitor("M%d k=%d", 20 + j, k);
+        end
+        if (V(a) > vth) begin
+            $strobe("S30 k=%d", k);
+            $monitor("M30 k=%d", k);
+            $strobe("S31 k=%d", q);
+            $monitor("M31 k=%d", q);
+        end
+    end
+endmodule
+
+// 1 mS from a to ground, with $fmonitor beside $fstrobe. In every
+// evaluation it opens name1 and name2 with the type "w", f1 and f2, and
+// writes, with q = floor(V(a) / vq):
+//   FS, FM  $fstrobe and $fmonitor to f1: the time and q
+//   XS, XM  $fstrobe and $fmonitor to f2 where the input is above vth
+//           and to f1 where it is not: the time and k. The value never
+//           changes, the descriptor does
+//   S40, M40  $fstrobe and $fmonitor to the descriptor 1, the standard
+//           output: q
+module mon_file(a);
+    inout a;
+    electrical a;
+    parameter integer k = 3;
+    parameter real vq = 0.3 from (0:inf);
+    parameter real vth = 0.5;
+    parameter string name1 = "monitor-1.tmp";
+    parameter string name2 = "monitor-2.tmp";
+    integer q, f1, f2, fs;
+    analog begin
+        I(a) <+ 1e-3 * V(a);
+        q = floor(V(a) / vq);
+        f1 = $fopen(name1, "w");
+        f2 = $fopen(name2, "w");
+        $fstrobe(f1, "FS t=%.15e k=%d", $abstime, q);
+        $fmonitor(f1, "FM t=%.15e k=%d", $abstime, q);
+        if (V(a) > vth)
+            fs = f2;
+        else
+            fs = f1;
+        $fstrobe(fs, "XS t=%.15e k=%d", $abstime, k);
+        $fmonitor(fs, "XM t=%.15e k=%d", $abstime, k);
+        $fstrobe(1, "S40 k=%d", q);
+        $fmonitor(1, "M40 k=%d", q);
+    end
+endmodule

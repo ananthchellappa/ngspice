@@ -1,0 +1,10 @@
+* tests/osdi: an instance with $fmonitor beside $fstrobe
+*   n1  mon_file  vq 0.3 V, vth 0.5 V, the files monitor-file-1.tmp and
+*                 monitor-file-2.tmp
+* behind the source of monitor-site.cir: 0.05 V, a rise to 0.95 V from
+* 10 ns to 30 ns, a fall from 40 ns to 60 ns and a second rise from 70 ns
+* to 90 ns. Used by monitor-file.cmd.
+.model m1 mon_file name1="monitor-file-1.tmp" name2="monitor-file-2.tmp"
+vin a 0 dc 0.05 pwl(0 0.05 10n 0.05 30n 0.95 40n 0.95 60n 0.05 70n 0.05 90n 0.95 100n 0.95)
+n1 a m1
+.end
