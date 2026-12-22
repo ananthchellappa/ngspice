@@ -1,0 +1,8 @@
+# One basic regular expression per line; none of them may match a line of
+# what the run printed. '#' starts a comment.
+#
+# The event of nf1 of above-mixed-finish.cir occurs in the first analog
+# pass only, at no operating point of the run: its $finish is not named,
+# and the transient of that circuit runs to its end.
+^Note: nf1:
+^Note: \$finish: the transient ends

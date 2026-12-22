@@ -48,8 +48,8 @@
  * the alternation with event-driven instances calls that without CKTop().
  * An accept while it is set drops what is held. It is one flag for the
  * process, as one analysis runs at a time, and it is cleared as well where
- * an analysis starts (OSDIanalysisStart()), should a search have been
- * left without its end.
+ * EVTop() returns (OSDIevtopEnd()) and where an analysis starts
+ * (OSDIanalysisStart()), should a search have been left without its end.
  *
  * A circuit with XSPICE event-driven instances has its operating point
  * found by EVTop() (src/xspice/evt/evtop.c): an event-driven pass and an

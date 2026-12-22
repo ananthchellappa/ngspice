@@ -60,9 +60,10 @@
  * same point, in one more round; an event occurs once at a point, so the
  * rounds end. The triggers stay set for every later evaluation of the point
  * (the linearization for a small-signal analysis is one) and are cleared
- * when the next point is begun: by OSDIopBegin(), by the accept of a point
- * of a sweep (osdiaccept.c), or by the accept of the first point of a
- * transient.
+ * when the next point is begun: by OSDIopBegin(), by OSDIevtopPass() for
+ * the next analog pass of a circuit with XSPICE event-driven instances,
+ * by the accept of a point of a sweep (osdiaccept.c), or by the accept of
+ * the first point of a transient.
  *
  * timer(). The times are known in advance. Each accepted timepoint asks for
  * a breakpoint at the next time the timer is due, and the event occurs at
@@ -1017,12 +1018,10 @@ void osdi_events_sweep_accept(GENmodel *inModel) {
 
 /* An operating point, or a point of a DC sweep, stands as it was solved
  * last. The statements of the events that occur there ran in that solve:
- * take what they asked for. */
-static void requests_solved(CKTcircuit *ckt, GENmodel *inModel) {
+ * take what they asked for. `where` names the point. */
+static void requests_solved(CKTcircuit *ckt, GENmodel *inModel,
+                            const char *where) {
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
-  const char *where = (ckt->CKTmode & MODEDCTRANCURVE)
-                          ? "a point of the DC sweep"
-                          : "the operating point";
 
   for (GENmodel *gen_model = inModel; gen_model;
        gen_model = gen_model->GENnextModel) {
@@ -1046,18 +1045,108 @@ static GENmodel *event_models(const CKTcircuit *ckt, int type) {
   return osdi_num_events(osdi_reg_entry_model(head)) > 0 ? head : NULL;
 }
 
+/* A point is begun for every module of the circuit that has events, see
+ * osdi_events_begin(): one of an analysis or of a sweep that is under way,
+ * so what the expressions were at the point before is kept. */
+static void begin_point(const CKTcircuit *ckt) {
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = event_models(ckt, type);
+    if (head) {
+      osdi_events_begin(head, false);
+    }
+  }
+}
+
 /* For CKTop(), before an operating point is sought, and for the start of a
  * DC sweep. The search may run a transient of its own (optran.c), whose
  * timepoints are no points of the analysis: the display tasks are told
  * that a search is on until OSDIopEnd() (osdiaccept.c). */
 void OSDIopBegin(CKTcircuit *ckt) {
   osdi_display_search(true);
+  begin_point(ckt);
+}
+
+/* For EVTop(), which finds the operating point of a circuit with XSPICE
+ * event-driven instances by event-driven and analog passes in turn: ahead
+ * of an analog pass that is an iteration from the solution of the pass
+ * before. The outputs of the event-driven part have changed since that
+ * solution, so the pass looks for a point of another circuit, and only
+ * the pass that EVTop() ends with is the operating point. For the events
+ * the pass is what a CKTop() is, which says so itself: none has occurred
+ * where it begins, no statement of an event runs while it is solved, and
+ * CKTopEvents() behind it lets those occur whose expressions are positive
+ * in its solution. An event of the pass before that kept its trigger
+ * would have its statement in every evaluation of this pass, and so in
+ * the operating point, also where its expression is not positive there,
+ * and events_solved() would pass over it.
+ *
+ * What that statement assigned goes with the trigger. A module with
+ * hidden state writes what it assigns to a copy that every eval() makes
+ * anew from the state of the last accepted point, and a module without
+ * keeps nothing from one evaluation to the next. An iteration accepts
+ * nothing, so behind passes that were iterations the state is that of
+ * before the first of them. A pass that CKTop() has solved by the
+ * transient that looks for an operating point has had the timepoints of
+ * that transient accepted, with the events that occurred at them: the
+ * instances are put back to what they kept where EVTop() began, see
+ * keep_evtop_state() in osdiaccept.c, ahead of the triggers, which are
+ * part of what is put back. What the statement asked for, $finish or
+ * $stop, has not been taken: see osdi_events_requests().
+ *
+ * Nothing is said to the display tasks, unlike in OSDIopBegin(): the
+ * iteration runs no transient, and no OSDIopEnd() follows it. No search
+ * is on where this is called, behind a pass that has been solved, and
+ * the search that CKTopEvents() starts for an event says so itself. */
+void OSDIevtopPass(CKTcircuit *ckt) {
+  osdi_evtop_state_restore(ckt);
+  begin_point(ckt);
+}
+
+/* An operating point, or a point of a DC sweep, stands: what the
+ * statements of the events that occur there asked for, $finish or $stop,
+ * is taken and named. `mode` is the mode of the solve, which says whose
+ * point it is.
+ *
+ * OSDIopEvents() comes here where no event is new, unless EVTop() is
+ * looking for the operating point of a circuit with event-driven
+ * instances. A point that is solved there is one analog pass of several,
+ * and what was asked for in a pass that another one follows was asked at
+ * no point of the analysis. OSDIevtopEnd() (osdiaccept.c) comes here for
+ * the pass that EVTop() has ended with, which no evaluation has followed:
+ * the instances have the flags of its last one. */
+void osdi_events_requests(CKTcircuit *ckt, long mode) {
+  const char *where = (mode & MODEDCTRANCURVE) ? "a point of the DC sweep"
+                                                : "the operating point";
+
+  /* nothing was solved with uic, see OSDIopEvents() */
+  if ((mode & MODETRANOP) && (mode & MODEUIC)) {
+    return;
+  }
 
   for (int type = 0; type < DEVmaxnum; type++) {
     GENmodel *head = event_models(ckt, type);
     if (head) {
-      osdi_events_begin(head, false);
+      requests_solved(ckt, head, where);
     }
+  }
+
+  /* A transient acts on what was asked for in its operating point when it
+   * has written that point, and a DC sweep does at each of its points. An
+   * operating point analysis is over with its point. Any other analysis has
+   * its work behind the operating point and goes on to it: it is told so,
+   * and nothing is left for the analysis after it. */
+  if (ckt->CKTeventRequest && !(mode & (MODETRANOP | MODEDCTRANCURVE))) {
+    const char *analysis =
+        ckt->CKTcurJob ? spice_analysis_get_name(ckt->CKTcurJob->JOBtype) : NULL;
+    if (analysis && strcmp(analysis, "OP") != 0) {
+      fprintf(stdout,
+              "Note: %s at the operating point of this analysis (%s) is not "
+              "acted on: a transient and a DC sweep are what it ends or "
+              "suspends.\n",
+              (ckt->CKTeventRequest & CKT_EVENT_FINISH) ? "$finish" : "$stop",
+              analysis);
+    }
+    ckt->CKTeventRequest = 0;
   }
 }
 
@@ -1090,33 +1179,12 @@ int OSDIopEvents(CKTcircuit *ckt) {
     return num_new;
   }
 
-  /* No event is new: the point stands, and no search is on. */
+  /* No event is new: the point stands, and no search is on. What its
+   * events asked for is taken, unless the point is one analog pass of
+   * EVTop(), which another may follow. */
   osdi_display_search(false);
-  for (int type = 0; type < DEVmaxnum; type++) {
-    GENmodel *head = event_models(ckt, type);
-    if (head) {
-      requests_solved(ckt, head);
-    }
-  }
-
-  /* A transient acts on what was asked for in its operating point when it
-   * has written that point, and a DC sweep does at each of its points. An
-   * operating point analysis is over with its point. Any other analysis has
-   * its work behind the operating point and goes on to it: it is told so,
-   * and nothing is left for the analysis after it. */
-  if (ckt->CKTeventRequest &&
-      !(ckt->CKTmode & (MODETRANOP | MODEDCTRANCURVE))) {
-    const char *analysis =
-        ckt->CKTcurJob ? spice_analysis_get_name(ckt->CKTcurJob->JOBtype) : NULL;
-    if (analysis && strcmp(analysis, "OP") != 0) {
-      fprintf(stdout,
-              "Note: %s at the operating point of this analysis (%s) is not "
-              "acted on: a transient and a DC sweep are what it ends or "
-              "suspends.\n",
-              (ckt->CKTeventRequest & CKT_EVENT_FINISH) ? "$finish" : "$stop",
-              analysis);
-    }
-    ckt->CKTeventRequest = 0;
+  if (!osdi_display_alternating()) {
+    osdi_events_requests(ckt, ckt->CKTmode);
   }
   return 0;
 }

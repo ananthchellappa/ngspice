@@ -1,0 +1,13 @@
+# One basic regular expression per line; each has to match a line of what
+# the run printed. '#' starts a comment.
+#
+# The operating point of above-mixed-ring.cir is not found, and that is
+# how: every analog pass has a solution and the passes do not end.
+^Warning: Too many analog/event-driven solution alternations$
+^doAnalyses: iteration limit reached$
+^op simulation(s) aborted$
+#
+# Behind 'optran 0 0 0 1n 20n 0' a transient looks for the operating point
+# in the first analog pass of above-mixed.cir: without this line the test
+# holds nothing of such a pass.
+^Note: Transient op started$

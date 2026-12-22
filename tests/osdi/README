@@ -1961,6 +1961,46 @@ What the tests hold
     above-uic.cmd             above() at the start of a transient with uic
     above-run.cmd             a DC sweep and a transient in one run: the
                               transient starts from fresh state
+    above-mixed.cmd           above() in a circuit with XSPICE
+                              event-driven instances (an adc_bridge, an
+                              inverter and three dac_bridge), whose
+                              operating point is found by analog and
+                              event-driven passes in turn: an event
+                              occurs there if its expression is positive
+                              in the pass that this ends with, and one
+                              whose expression is positive in an earlier
+                              pass only does not. abovemode and
+                              abovehold of above.va, and nevop of
+                              nevent.va without hidden state, whose
+                              above() triggers a named event, in three
+                              chains (positive in the first pass only,
+                              in the last only, in both), each analysis (op,
+                              ac, noise, tran, a sweep) against the same
+                              one of the analog part with sources in
+                              the place of the bridges; a sweep of what
+                              the event-driven part reads; the op again,
+                              behind 'reset', with KLU and on two
+                              threads; under noopalter the first pass;
+                              a circuit whose event moves the node that
+                              the event-driven part reads, which has no
+                              operating point, and the op behind it;
+                              $finish of evact.va in the statement of
+                              an event of the first pass only, which is
+                              not named and ends nothing, and of one of
+                              both passes, named once; op, ac, tran and a
+                              sweep behind 'optran 0 0 0 1n 20n 0',
+                              where the first analog pass is found by a
+                              transient whose timepoints are accepted,
+                              against the reference circuit as the
+                              iteration solved it: the pass behind it
+                              starts from what the instances kept
+                              before that transient; and the lines of
+                              three dispev of disptask.va: EU alone at
+                              an operating point at which the event
+                              does not occur, EU and EA once where it
+                              does. It loads digital.cm from the build
+                              tree and is run in a build with XSPICE
+                              only (doc/codex/issues/0137)
     finish-tran.cmd           $finish in the statement of an event ends a
                               transient at the timepoint of the event: a
                               cross(), a timer(), an above() in the

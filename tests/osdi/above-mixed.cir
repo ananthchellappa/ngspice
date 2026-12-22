@@ -1,0 +1,78 @@
+* tests/osdi: above() beside XSPICE event-driven instances
+* The event-driven part: an adc_bridge reads s, a source of 0.7 V, an
+* inverter follows it, and three dac_bridge hold c1, c2 and c3. The
+* operating point of such a circuit is found by analog and event-driven
+* passes in turn (EVTop()). Before the first analog pass s is at 0 V and
+* the inverter is high; then s is above the bridge and the inverter is low:
+*            first analog pass    second pass, the operating point
+*   c1       5 V                  0 V
+*   c2       0 V                  5 V
+*   c3       5 V                  4 V
+* k1, k2 and k3 are a fifth of them. Each is watched through
+* above(V - 0.5) by two modules of above.va:
+*   nm  abovemode  from m to ground, 1 mS, and 3 mS once its event has
+*                  occurred; 1 kOhm from a, 1 V, to m: 0.5 V or 0.25 V
+*   nh  abovehold  the sample and hold of the LRM on 0.7 V, with a count
+*                  of its events
+* and by nevop of nevent.va, compiled without hidden state, whose
+* statement of above() triggers the named event high:
+*   nn  nevop      hc counts the occurrences of high, lc those of the
+*                  statement for high or the above()
+* e1, e2 and e3 are 0.7 V behind 50 Ohm, with 1 kOhm to c1, c2 and c1 and
+* the 1 mS of a dispev of disptask.va to ground: 0.863636 V where the
+* bridge holds 5 V and 0.636364 V where it holds 0 V.
+*   ne1  dispev  at e1, vth 0.75
+*   ne2  dispev  at e2, vth 0.75
+*   ne3  dispev  at e3, vth 0.5
+* So the expression of an event is positive
+*   in the first pass only    chain 1 (nm1, nh1, nn1), ne1
+*   in the last pass only     chain 2 (nm2, nh2, nn2), ne2
+*   in both passes            chain 3 (nm3, nh3, nn3), ne3
+* Used by above-mixed.cmd; above-mixed-ref.cir is the analog part with
+* sources in the place of the bridges.
+va a 0 dc 1 ac 1
+vin in 0 dc 0.7
+.model md abovemode goff=1m gon=3m
+.model sh abovehold vth=0.5
+.model nv nevop vth=0.5
+.model e75 dispev vth=0.75
+.model e50 dispev vth=0.5
+r1 a m1 1k
+nm1 m1 0 k1 md
+nh1 in k1 oh1 ch1 sh
+rc1 c1 k1 4k
+rk1 k1 0 1k
+r2 a m2 1k
+nm2 m2 0 k2 md
+nh2 in k2 oh2 ch2 sh
+rc2 c2 k2 4k
+rk2 k2 0 1k
+r3 a m3 1k
+nm3 m3 0 k3 md
+nh3 in k3 oh3 ch3 sh
+rc3 c3 k3 4k
+rk3 k3 0 1k
+nn1 k1 sc1 sy1 hc1 hy1 lc1 nv
+nn2 k2 sc2 sy2 hc2 hy2 lc2 nv
+nn3 k3 sc3 sy3 hc3 hy3 lc3 nv
+rs1 in e1 50
+re1 e1 c1 1k
+ne1 e1 e75
+rs2 in e2 50
+re2 e2 c2 1k
+ne2 e2 e75
+rs3 in e3 50
+re3 e3 c1 1k
+ne3 e3 e50
+vs s 0 dc 0.7
+aadc [s] [da] adc1
+.model adc1 adc_bridge(in_low=0.2 in_high=0.35)
+ainv da db inv1
+.model inv1 d_inverter(rise_delay=1n fall_delay=1n)
+adac1 [db] [c1] dac1
+.model dac1 dac_bridge(out_low=0 out_high=5)
+adac2 [db] [c2] dac2
+.model dac2 dac_bridge(out_low=5 out_high=0)
+adac3 [db] [c3] dac3
+.model dac3 dac_bridge(out_low=4 out_high=5)
+.end

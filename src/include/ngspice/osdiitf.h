@@ -79,8 +79,20 @@ extern void osdi_forget_object_files(void);
  * that it was given and `converged` what it returns. Between the two an
  * end of CKTop() prints nothing: it is the end of one analog pass, and
  * only the last is the operating point. The second call prints what the
- * display tasks said in that one, as the end of CKTop() does elsewhere.
+ * display tasks said in that one, as the end of CKTop() does elsewhere,
+ * and takes what the statements of its events asked for, $finish or
+ * $stop, which OSDIopEvents() leaves alone between the two.
  * EVTop() makes the two calls around all it does, whichever way it ends.
+ *
+ * osdievent.c, for EVTop(): an analog pass is about to be solved by an
+ * iteration from the solution of the pass before. For the events it is a
+ * point of its own, as the pass that CKTop() solves is: none has occurred
+ * where it begins, and CKTopEvents() behind it lets those occur that
+ * occur in its solution. An event of an earlier pass is not one of the
+ * operating point, and nor is what its statement assigned: where a pass
+ * before has had timepoints accepted, in the transient that looks for an
+ * operating point, the instances of the modules with events start this
+ * one with what they kept where EVTop() began.
  *
  * osdisetup.c, for CKTdoJob(): an analysis starts, on a setup that may have
  * served another one before. And a sweep of the temperature is about to
@@ -120,6 +132,7 @@ extern void OSDIopBegin(CKTcircuit *ckt);
 extern int OSDIopEvents(CKTcircuit *ckt);
 extern void OSDIopEnd(CKTcircuit *ckt, long firstmode, int converged);
 extern void OSDIevtopBegin(CKTcircuit *ckt);
+extern void OSDIevtopPass(CKTcircuit *ckt);
 extern void OSDIevtopEnd(CKTcircuit *ckt, long firstmode, int converged);
 extern int OSDIsweepStart(CKTcircuit *ckt);
 extern int OSDIsweepAccept(CKTcircuit *ckt);

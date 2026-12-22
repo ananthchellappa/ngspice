@@ -602,6 +602,13 @@ extern void osdi_events_trunc(CKTcircuit *ckt, GENmodel *inModel,
 extern int osdi_events_accept(CKTcircuit *ckt, GENmodel *inModel);
 extern void osdi_events_begin(GENmodel *inModel, bool first);
 extern void osdi_events_sweep_accept(GENmodel *inModel);
+extern void osdi_events_requests(CKTcircuit *ckt, long mode);
+
+/* osdiaccept.c: ahead of an analog pass of EVTop() behind the first. The
+ * instances of the modules with events have again what they kept where
+ * EVTop() began, if a pass before has had timepoints accepted (the
+ * transient that looks for an operating point). */
+extern void osdi_evtop_state_restore(const CKTcircuit *ckt);
 
 /* osdiaccept.c: the accept of one instance of a module with hidden state
  * between two evaluations of one timepoint */

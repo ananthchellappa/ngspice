@@ -1,0 +1,7 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# above-mixed-finish.cir has one operating point analysis with $finish in
+# the statement of nf3, whose event occurs in both analog passes: it is
+# named once, for the pass that is the operating point.
+^Note: nf3: \$finish in the statement of an event at the operating point$

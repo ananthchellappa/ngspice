@@ -908,10 +908,11 @@ Ngspice-47, June ??, 2026
       passes in turn, the line is that of the pass that this ends
       with, the operating point, and there is none where the passes
       fail. The lines of two instances come instance after
-      instance in the order of the circuit, with any number of
-      threads. $debug prints in every iteration as before: it is the
-      task for a line in every iteration. $info, $warning, $error
-      and $fatal and a task that the compiler has moved to the
+      instance in the order of the simulator's lists of models and
+      instances, in which the last of a deck comes first, with any
+      number of threads. $debug prints in every iteration as before:
+      it is the task for a line in every iteration. $info, $warning,
+      $error and $fatal and a task that the compiler has moved to the
       set-up print when they come, as before, so in one evaluation
       they come ahead of the display tasks. Each of these messages
       is now written in one call, the name of the instance with the
@@ -928,9 +929,59 @@ Ngspice-47, June ??, 2026
       above() event that occurred in an earlier analog pass still
       runs at the operating point, so its task prints there and
       what it assigns is in that point (older than this change,
-      open as issue 0137).
+      and cured since: issue 0137, the entry behind this one).
       doc/codex/issues/0136-display-tasks-print-in-every-iteration.md
       doc/codex/issues/0094-a-display-task-prints-in-every-iteration.md
+      doc/codex/issues/0137-an-above-event-of-an-earlier-analog-pass-stays-at-the-operating-point.md
+    + A Verilog-A @(above()) event, or a named event, occurs at the
+      operating point of a circuit with XSPICE event-driven instances
+      if it occurs in the analog pass that the search ends with.
+      Such an operating point is found by event-driven and analog
+      passes in turn, and an event whose expression was positive in
+      an earlier pass stayed occurred: its statement ran at the
+      operating point, also where the expression is not positive
+      there. What it assigned was in an op, in what an ac and a noise
+      analysis linearize, in the transient that starts there and in
+      every row of a DC sweep: a divider at 0.25 V for 0.5 V, half
+      the noise, and a sample and hold with its input on its output
+      and one event counted where the node it watches is at 0 V. A
+      display task in the statement printed its line there, $finish
+      in it ended a transient at 0 s, and a circuit whose event moves
+      a node that the event-driven part reads was given an operating
+      point that is none. Now every analog pass begins with no event
+      occurred and has the events of its own solution, so the
+      operating point is the one of the analog part with what the
+      event-driven part holds there. Where a pass is found by the
+      transient method (the last of the four methods, or the only
+      one behind 'optran 0 0 0 ...'), the timepoints of that
+      transient are accepted with their events, and the pass behind
+      it starts from what the modules with events kept before that
+      transient, so that an event of that transient is not in the
+      operating point either. What the statement of an event asks
+      for, $finish or $stop, is taken for the last pass and named
+      once; it was named once for each pass in which the event
+      occurred. In a circuit in which no pass is a solution of the
+      circuit of the next, as the one whose event moves what the
+      event-driven part reads, an op, a transient and a DC sweep now
+      fail with "Too many analog/event-driven solution alternations";
+      an ac and a noise analysis print that warning and go on with
+      the linearization of the last pass, as they do behind every
+      such search that fails. An event that occurs in the last pass,
+      option noopalter and a circuit without event-driven instances
+      are as before. Not changed, and in the issue: at a later point
+      of a DC sweep at which the event-driven outputs change, $finish
+      of an event of the solution that is tried first is still named,
+      and not acted on (read in the code, not run); an ac, a noise
+      and an S-parameter analysis go on behind a search that failed
+      because they do not look at what it returns where the circuit
+      has event-driven instances (the last by reading); a pass that
+      the search ends with and that the transient method found has
+      what its transient left, as in a circuit without event-driven
+      instances (two events counted where one occurs, and behind
+      'optran 0 ...' what the analysis before left); a module that
+      keeps state without an event is not put back; an operating
+      point analysis whose passes do not end loses one block of 192
+      bytes, as before.
       doc/codex/issues/0137-an-above-event-of-an-earlier-analog-pass-stays-at-the-operating-point.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs

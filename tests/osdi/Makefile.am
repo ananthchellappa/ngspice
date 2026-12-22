@@ -39,6 +39,18 @@
 ## only: above() also occurs in an operating point and in a DC sweep.
 ## above-dc.cmd and above-run.cmd also hold what a DC sweep does with the
 ## variables of a module: they last from point to point, and no further.
+## above-mixed.cmd is for a circuit with XSPICE event-driven instances,
+## whose operating point is found by analog and event-driven passes in
+## turn (EVTop()): an event occurs there if its expression is positive in
+## the pass that this ends with. Every analysis is held against the same
+## one of the analog part with sources in the place of the bridges. It
+## fails on a loader that keeps the event of an earlier pass for the
+## passes behind it, which has the statement of the event, and the line of
+## a display task in it, at an operating point at which the event does not
+## occur, and on one that lets the pass behind a pass that a transient has
+## found ('optran') start from what the events of that transient assigned
+## (doc/codex/issues/0137). It loads digital.cm from the build tree and is
+## run in a build with XSPICE only.
 ##
 ## finish-tran.cmd, finish-dc.cmd and stop-tran.cmd fail on a loader that
 ## does not act on $finish and $stop in the statement of an event: the
@@ -911,9 +923,9 @@ endif
 
 # A circuit with event-driven code models, which a build without XSPICE
 # (--disable-xspice) does not have. The driver has no way for a test to
-# be skipped but for the platform, so the test is not in the list there.
+# be skipped but for the platform, so the tests are not in the list there.
 if XSPICE_WANTED
-TESTS += display-accept-mixed.cmd
+TESTS += display-accept-mixed.cmd above-mixed.cmd
 endif
 
 TESTS_ENVIRONMENT = \
@@ -1108,7 +1120,10 @@ EXTRA_DIST = \
 	display-accept-events.once \
 	display-accept-mixed.cmd display-accept-mixed.cir \
 	display-accept-mixed-fail.cir display-accept-mixed-nopoint.cir \
-	display-accept-mixed.expect
+	display-accept-mixed.expect \
+	above-mixed.cmd above-mixed.cir above-mixed-ref.cir \
+	above-mixed-ring.cir above-mixed-finish.cir \
+	above-mixed.expect above-mixed.once above-mixed.absent
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

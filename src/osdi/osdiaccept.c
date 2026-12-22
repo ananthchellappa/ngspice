@@ -336,9 +336,129 @@ static void accept_absdelay(CKTcircuit *ckt, GENmodel *inModel,
   }
 }
 
+/* What the instances kept where EVTop() began, for its later analog
+ * passes.
+ *
+ * EVTop() finds the operating point of a circuit with XSPICE event-driven
+ * instances by event-driven and analog passes in turn, and only the pass
+ * that it ends with is the operating point. A pass that CKTop() solves may
+ * run the transient that looks for an operating point (optran.c), and the
+ * timepoints of that transient are accepted here like any other: an event
+ * that occurs at one of them has its statement run, and accept() makes
+ * what it assigned the state of the instance. The pass that follows is a
+ * point of its own (OSDIevtopPass() in osdievent.c), and it would start
+ * from that state: a sample and hold would have on its output what it
+ * sampled in a pass that is not the operating point.
+ *
+ * So the data of the instances are copied before the first timepoint
+ * inside EVTop() is accepted. That is what they kept where EVTop() began:
+ * no evaluation writes the state that accept() has made, and nothing else
+ * accepts in there. A later pass has the copy put back, and EVTop() drops
+ * it where it returns. Where no transient runs inside EVTop() nothing is
+ * accepted there, and nothing is copied.
+ *
+ * The copy is of the whole of the instance data, as the descriptor does
+ * not say where in them the state is. What else they hold is the same
+ * when it is put back: the parameters, the nodes and the pointers into
+ * the matrix are those of the setup, which is not made again inside
+ * EVTop(), and what an evaluation leaves there the next one writes anew.
+ *
+ * Only a module with events is copied: it is the statement of an event of
+ * an earlier pass that is taken back. A module that keeps state without
+ * one has what the transient left, as in a circuit without event-driven
+ * instances.
+ *
+ * The copies lie one behind the other, in the order of the lists of the
+ * circuit, which stay as they are inside EVTop(). NULL where none is
+ * kept. One copy for the process, as one analysis runs at a time; an
+ * EVTop() that was left by a signal leaves its copy for the next one to
+ * drop. */
+static char *evtop_state;
+
+static bool keeps_evtop_state(const OsdiRegistryEntry *entry) {
+  return osdi_has_hidden_state(entry) && osdi_num_events(entry) > 0;
+}
+
+/* Go through the data of the instances that are copied, see above. With
+ * `buf`, copy them there, or from there back if `back` is set. Returns the
+ * number of bytes of all of them. */
+static size_t copy_evtop_state(const CKTcircuit *ckt, char *buf, bool back) {
+  size_t off = 0;
+
+  for (int type = 0; type < DEVmaxnum; type++) {
+    GENmodel *head = ckt->CKThead[type];
+    if (!head || !ft_sim->devices[type]->registry_entry) {
+      continue;
+    }
+    OsdiRegistryEntry *entry = osdi_reg_entry_model(head);
+    if (!keeps_evtop_state(entry)) {
+      continue;
+    }
+    const OsdiDescriptor *descr = entry->descriptor;
+    size_t size = descr->instance_size;
+
+    for (GENmodel *gen_model = head; gen_model;
+         gen_model = gen_model->GENnextModel) {
+      for (GENinstance *gen_inst = gen_model->GENinstances; gen_inst;
+           gen_inst = gen_inst->GENnextInstance) {
+        void *inst = osdi_instance_data(entry, gen_inst);
+        if (buf && back) {
+          memcpy(inst, buf + off, size);
+        } else if (buf) {
+          memcpy(buf + off, inst, size);
+        }
+        off += size;
+      }
+    }
+  }
+  return off;
+}
+
+/* For OSDIaccept(): a timepoint is about to be accepted inside EVTop().
+ * Keep what the instances hold, unless that has been done since EVTop()
+ * began. */
+static int keep_evtop_state(const CKTcircuit *ckt) {
+  if (evtop_state) {
+    return (OK);
+  }
+
+  size_t size = copy_evtop_state(ckt, NULL, false);
+  if (size == 0) {
+    return (OK);
+  }
+  evtop_state = TMALLOC(char, size);
+  if (!evtop_state) {
+    return (E_NOMEM);
+  }
+  copy_evtop_state(ckt, evtop_state, false);
+  return (OK);
+}
+
+/* For OSDIevtopPass() in osdievent.c: an analog pass of EVTop() behind the
+ * first is about to be solved. If a pass before it has had timepoints
+ * accepted, the instances have again what they kept where EVTop() began. */
+void osdi_evtop_state_restore(const CKTcircuit *ckt) {
+  if (evtop_state) {
+    copy_evtop_state(ckt, evtop_state, true);
+  }
+}
+
+static void drop_evtop_state(void) { tfree(evtop_state); }
+
 int OSDIaccept(CKTcircuit *ckt, GENmodel *inModel) {
   OsdiRegistryEntry *entry = osdi_reg_entry_model(inModel);
   const OsdiDescriptor *descr = entry->descriptor;
+
+  /* A timepoint that is accepted inside EVTop() is one of the transient
+   * that looks for the operating point in one of its analog passes: what
+   * the instances kept before the first of them is for the pass behind
+   * that one, see keep_evtop_state(). */
+  if (osdi_display_alternating() && keeps_evtop_state(entry)) {
+    int error = keep_evtop_state(ckt);
+    if (error) {
+      return error;
+    }
+  }
 
   /* The statements of the events that occur at this timepoint run first:
    * what they assign belongs to the state that is rotated next. */
@@ -521,14 +641,38 @@ void OSDIopEnd(CKTcircuit *ckt, long firstmode, int converged) {
  * the instances hold the lines of the pass that it has ended with, which
  * is the operating point where `converged` is 0, and they are printed,
  * left to the accept of the analysis or dropped as at the end of a CKTop()
- * that stands alone. */
+ * that stands alone.
+ *
+ * The same holds for what the statement of an event asked for, $finish or
+ * $stop (osdievent.c): between the two calls OSDIopEvents() leaves it with
+ * the instances, and the second takes what was asked for in the pass that
+ * is the operating point, ahead of the lines of that point as in a CKTop()
+ * that stands alone.
+ *
+ * And no search is on behind EVTop(). A pass that is an iteration has no
+ * OSDIopEnd() behind it, and where CKTopEvents() has it sought again for
+ * an event and that search fails, EVTop() returns with the search still
+ * on for the display tasks: it is over here.
+ *
+ * What the instances kept where EVTop() began is copied only once a
+ * timepoint is accepted between the two calls, see keep_evtop_state()
+ * above. Nothing is kept where it begins, and the second call drops what
+ * was copied: the pass that EVTop() has ended with stands as it was
+ * solved. */
 void OSDIevtopBegin(CKTcircuit *ckt) {
   NG_IGNORE(ckt);
 
+  drop_evtop_state();
   osdi_display_alternate(true);
 }
 
 void OSDIevtopEnd(CKTcircuit *ckt, long firstmode, int converged) {
   osdi_display_alternate(false);
+  osdi_display_search(false);
+  drop_evtop_state();
+
+  if (converged == 0) {
+    osdi_events_requests(ckt, firstmode);
+  }
   op_display(ckt, firstmode, converged);
 }

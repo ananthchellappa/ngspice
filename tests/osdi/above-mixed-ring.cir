@@ -1,0 +1,24 @@
+* tests/osdi: an operating point that an above() event never lets stand
+*   nm  abovemode  from m to ground, 1 kOhm from a, 1 V, to m
+* The event-driven part reads the node that the event moves: an adc_bridge
+* reads m and a dac_bridge holds c, of which the watched node k is a
+* fifth. With c at 0 V the event does not occur and m is at 0.5 V, above
+* the bridge, which then holds 5 V; with c at 5 V the event occurs, m is
+* at 0.25 V, below the bridge, which then holds 0 V. No pass is a solution
+* of the circuit that the next pass is solved for, and the analysis fails
+* with "Too many analog/event-driven solution alternations". maxopalter is
+* 10 where the circuit would have 2: an event that stays occurred behind
+* its pass lets the third pass stand, with m at 0.25 V and k at 0 V.
+* Used by above-mixed.cmd.
+va a 0 dc 1
+r1 a m 1k
+.model md abovemode goff=1m gon=3m
+nm m 0 k md
+rc c k 4k
+rk k 0 1k
+aadc [m] [dm] adc1
+.model adc1 adc_bridge(in_low=0.3 in_high=0.4)
+adac [dm] [c] dac1
+.model dac1 dac_bridge(out_low=0 out_high=5)
+.options maxopalter=10
+.end

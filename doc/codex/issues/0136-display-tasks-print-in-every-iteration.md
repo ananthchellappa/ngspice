@@ -171,10 +171,13 @@ place to keep anything.
   other circuit; an analysis whose passes do not end, or whose first
   pass has no solution, prints none. A task in the statement of an
   event prints there if the statement ran in the last evaluation of
-  that pass; that it runs for an `above()` event of an earlier pass is
-  not a matter of the display tasks (Not Changed, issue 0137).
+  that pass; that it ran for an `above()` event of an earlier pass was
+  not a matter of the display tasks (Not Changed), and issue 0137 has
+  cured it.
 - Two instances print instance after instance at each point, in the
-  order of the circuit, also where two threads evaluate them.
+  order of the simulator's lists of models and instances, in which the
+  last of a deck comes first (n2 ahead of n1), also where two threads
+  evaluate them.
 - A line of `$debug`, and of every other level, is whole with two
   threads: one for each instance in every iteration, none with the
   names of two instances and no text without a name. With one thread
@@ -286,8 +289,9 @@ printed, at once or at an accept, and where it is dropped.
 nothing that is shared; the array grows through `trealloc()`, which any
 thread may call; `searching` is written and read outside the parallel
 region. The lists are printed by the thread that accepts, so the lines
-of the display tasks are whole and in the order of the circuit with
-any number of threads. A module without display tasks costs one test
+of the display tasks are whole and in the order of the lists of the
+circuit, in which the last model and the last instance of a deck come
+first, with any number of threads. A module without display tasks costs one test
 of `num_held` in an evaluation.
 
 **Every other message is one write.** `osdi_log()` printed the name of
@@ -499,12 +503,14 @@ bytes behind them, ngspice's own.
   has the line in each of the three evaluations of the last pass, and
   it is not one of the display tasks alone: what such a statement
   assigns is in the operating point too. Issue 0137
-  (`0137-an-above-event-of-an-earlier-analog-pass-stays-at-the-operating-point.md`,
-  open) has it with its measurements. An event whose expression is
+  (`0137-an-above-event-of-an-earlier-analog-pass-stays-at-the-operating-point.md`)
+  has it with its measurements and has cured it since: a later pass
+  begins with no event occurred, the `op` above prints the line EU
+  alone, and `tests/osdi/above-mixed.cmd` holds a task in the statement
+  of an event in such a circuit. An event whose expression is
   positive in the last pass only prints its line once, which is right
   (the same circuit with `vth=0.5` and an output of 0 V and -5 V: the
   first pass at 0.409091 V, the lines EU and EA with `in=0.636364`).
-  No test holds a task in the statement of an event in such a circuit.
 - `EVTop()` calls `CKTop()` once more where a later analog pass does
   not converge by `NIiter()` alone. The lines are then those of that
   search, once, by the same two calls. Read, not seen: `NIiter()`

@@ -196,6 +196,15 @@ static int EVTop_alternate(
         }
         /* Otherwise attempt to converge with mode = continuemode */
         else {
+#ifdef OSDI
+            /* The event-driven outputs have changed since the pass
+               before, so this pass is a point of its own for the events
+               of Verilog-A modules: none of them has occurred where it
+               begins, as none has where CKTop() begins.  One that has
+               occurred in an earlier pass is not in the operating point
+               for that. */
+            OSDIevtopPass(ckt);
+#endif
             ckt->CKTmode = continuemode;
             converged = NIiter(ckt,max_iter);
             if(converged != 0) {
