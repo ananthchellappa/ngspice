@@ -370,7 +370,8 @@ static void job_texts(const JOB *job, char **name, char **type) {
   *type = last_type;
 }
 
-/* values returned by $simparam and by $simparam$str, see osdidefs.h */
+/* values returned by $simparam and by $simparam$str, see osdidefs.h, which
+ * also says what a setup (`in_job` false) is given */
 OsdiSimParas get_simparams(const CKTcircuit *ckt,
                            const OsdiRegistryEntry *entry, bool in_job,
                            char **vals_str) {
@@ -379,7 +380,14 @@ OsdiSimParas get_simparams(const CKTcircuit *ckt,
   double sourceScaleFactor = ckt->CKTsrcFact;
   double gmin = ((ckt->CKTgmin) > (ckt->CKTdiagGmin)) ? (ckt->CKTgmin)
                                                       : (ckt->CKTdiagGmin);
-  double initializeLimiting = (ckt->CKTmode & MODEINITJCT) ? 1 : 0;
+  /* iniLim is of an iteration: 1 in an evaluation of the mode
+   * MODEINITJCT, which starts the iterations of a point from nothing,
+   * and 0 in every other one. No iteration runs in a setup, and the mode
+   * that the circuit has there is not the setup's own: it is what the
+   * analysis before has left, which is MODEINITJCT behind a DC sweep, or
+   * where a sweep stands. A setup is given 0. */
+  double initializeLimiting =
+      (in_job && (ckt->CKTmode & MODEINITJCT)) ? 1 : 0;
 
   double sim_param_vals_[NUM_SIM_PARAMS] = {
       // Verilog-A tnom is in degrees Celsius

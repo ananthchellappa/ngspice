@@ -1,0 +1,19 @@
+* tests/osdi: two modules whose conductance says what $simparam("iniLim")
+* gave them where they were set up
+*   n1  inilim of the model ml, which keeps nothing: (2 + x) mS from a
+*       to ground
+*   n2  inilimkeep of the model mk, which keeps x: (2 + x) mS from b to
+*       ground, and 5 mS from 2 ns of a transient on
+* each behind 1 kOhm and the source v1: v(in)/v(a) - 3 and v(in)/v(b) - 3
+* are the x of the two, 0 with a third of the source at the node.
+* The card is what 'run' runs in inilim-setup.cmd.
+* Used by inilim-setup.cmd and inilim-temp.cmd.
+.model ml inilim
+.model mk inilimkeep tset=2n xc=3
+v1 in 0 dc 1
+r1 in a 1k
+r2 in b 1k
+n1 a 0 ml
+n2 b 0 mk
+.dc v1 1 2 0.5
+.end

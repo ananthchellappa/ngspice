@@ -1,0 +1,36 @@
+// What $simparam("iniLim") gives a module with hidden state where it is
+// set up, for the tests of that value (inilim-setup.cmd, inilim-temp.cmd,
+// doc/codex/issues/0139). inilim.va says what the value is to be. A
+// module that keeps a variable from one point to the next has the code
+// that sets it up called once more where an analysis starts and where a
+// DC sweep starts, to put the variable back to its first value. Not a
+// device.
+//
+// Build (see README), with -s:
+//   openvaf-r --target_cpu generic -s -o inilimkeep_hs.osdi inilimkeep.va
+
+`include "disciplines.vams"
+
+// The conductance (2 + x) mS between a and c, as inilim of inilim.va. x
+// is what the set-up of the instance was given for iniLim, read in the
+// analog initial block, until the timer assigns xc to it at the time
+// tset of a transient: the variable that the instance keeps. tset is
+// beyond the end of every run unless a deck gives it.
+//
+// From the evaluation, in every one:
+//   KE  $debug with x, with what the same call gives in the evaluation,
+//       and with the voltage across the module
+module inilimkeep(a, c);
+    inout a, c;
+    electrical a, c;
+    parameter real tset = 1 from (0:inf);
+    parameter real xc = 3;
+    real x;
+    analog initial x = $simparam("iniLim", -1.0);
+    analog begin
+        @(timer(tset)) x = xc;
+        I(a, c) <+ 1m * (2 + x) * V(a, c);
+        $debug("KE x=%g call=%g v=%.6e", x, $simparam("iniLim", -1.0),
+               V(a, c));
+    end
+endmodule

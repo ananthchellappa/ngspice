@@ -1653,6 +1653,74 @@ at which monitor_compact.osdi reads the entry and the four of
 monkeep.va those of monkeep_hs.osdi (objdump -d), a task in a loop
 one place: such a task is one that is called once in each turn.
 
+inilim_compact.osdi and inilimkeep_hs.osdi are the libraries of the two
+inilim-*.cmd (doc/codex/issues/0139), built with the compiler of the
+fork, the first of inilim.va without '-s':
+
+    openvaf-r --target_cpu generic -o inilim_compact.osdi inilim.va
+
+and the second of inilimkeep.va with '-s':
+
+    openvaf-r --target_cpu generic -s -o inilimkeep_hs.osdi inilimkeep.va
+
+Both are built here with a binary that was given as a build of that
+compiler's commit eac387dd (it prints "OpenVAF-Reloaded
+osdi_0.5_20261222-231-geac387dd" for --version) and has the sha256
+a7dbd21ca91b434212e6ca3d36c5403e683bacb99511a2aba12ef168cabe2a5a; with
+'-s' a $simparam in an analog initial block is said to need that commit
+or a later one. Two builds of each, in two directories of different
+names, are the same bytes: inilim_compact.osdi 26952 (sha256
+b358ed879ff13aeaaf4608d3ee49ac9f2cd85e524b726803e433ac74c036b5b6) and
+inilimkeep_hs.osdi 27216 (sha256
+ac2624969a94d1cf45b304d04de447d34d75acb25335c1e9db1a4b0bf8c7edb3). The
+compiler has one warning for each source, L015
+(variant_const_simparam), and it is for the call that the tests are
+about: "call to $simparam in a constant is evaluated before the
+simulation" at the first value of x in inilim.va, and "call to
+$simparam in an analog initial block is evaluated when the instance is
+set up" in inilimkeep.va. The files have the mode 755 and say OSDI 0.5,
+each with one descriptor of 416 bytes; inilim_compact.osdi needs free,
+malloc and snprintf of the C library and inilimkeep_hs.osdi those with
+memcpy and realloc, and nothing of another library (nm -D
+--undefined-only); strings -a finds no name of a directory in them,
+and objdump finds no VEX- or EVEX-encoded instruction.
+
+Their modules are the conductance (2 + x) mS, where x is what the
+set-up of the instance was given for $simparam("iniLim", -1.0):
+
+    inilim      x is the first value of a variable, and nothing
+                assigns to it behind that
+    inilimkeep  x is assigned in the analog initial block, and the
+                statement of @(timer(tset)) assigns xc to it: the
+                variable that the instance keeps
+
+Each prints with $debug in every evaluation, LE of inilim and KE of
+inilimkeep: x, what the same call gives in the evaluation, and the
+voltage across the module, which keeps the task in the evaluation.
+
+What the tests need of the files: that x is read where the instance is
+set up and not in the evaluation, and that inilimkeep has hidden state,
+so that the loader calls the code that sets it up once more where an
+analysis and a DC sweep start (osdi_reset_hidden_state()). The
+descriptor is at byte 0x3fe0 of both files and module_flags is the
+number at byte 344 of it:
+
+    od -A n -t u4 -j $((0x3fe0 + 344)) -N 4 inilim_compact.osdi
+    od -A n -t u4 -j $((0x3fe0 + 344)) -N 4 inilimkeep_hs.osdi
+
+print 16, MODULEFLAG_COMPACT, and 2, MODULEFLAG_HIDDEN_STATE.
+inilim-setup.cmd holds the second too: x of the instance of inilimkeep
+is 3 at the end of a transient and 0 again where the next analysis
+starts. With these libraries a ngspice that takes iniLim of a set-up
+from the mode of the circuit (measured on the build of 482190f43) has,
+for an op, a sweep, an op, a sweep and two transients of one session,
+the x of inilim at 0, 0, 1, 0, 1, 0 and that of inilimkeep at 0, 1, 1,
+1, 0, 0. In a sweep of the temperature of three points it has the x of
+inilim at 1, 0, 0, since the first value is computed anew in every
+call of the set-up, and that of inilimkeep at 1, 1, 1: the call at the
+start of the sweep writes the variable that is kept, and the
+temperature updates behind it leave it.
+
 No library of this directory has a file task in the code that sets a
 module up, and this compiler makes none: $fopen, $fclose and a file
 task are refused in the function that the value of a parameter calls
@@ -3274,6 +3342,24 @@ What the tests hold
                               $fmonitor with them, and a $fmonitor
                               whose parameter 'alter' has changed at
                               the stop its one line with the new value
+
+    inilim-setup.cmd          $simparam("iniLim") where a module is set
+                              up: x of a module that reads it in the
+                              first value of a variable, and of one
+                              that reads it in an analog initial block
+                              and keeps it, is 0 at the first row of
+                              an op, a sweep, an op, a sweep, two
+                              transients, a sweep and the .dc card
+                              behind 'reset', with Sparse and with
+                              KLU; x of the second is 3 at the end of
+                              each transient, from its timer; of the
+                              lines of $debug of each module in each
+                              analysis the first has the call of the
+                              evaluation at 1 and every other one at 0
+    inilim-temp.cmd           x of both modules is 0 at each of the
+                              three rows of a sweep of the temperature
+                              and of the six rows of a sweep of a
+                              source inside one
 
 A message that is not freed
 ---------------------------

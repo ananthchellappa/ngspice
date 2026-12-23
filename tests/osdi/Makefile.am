@@ -966,6 +966,23 @@
 ## a transient that is stopped and resumed: a call whose value is the one
 ## shown before the stop writes no line and opens no file again, and one
 ## whose value 'alter' has changed at the stop is written.
+##
+## The two inilim-*.cmd hold what $simparam("iniLim") gives a module
+## where its set-up code runs (doc/codex/issues/0139): 0, whatever
+## analysis ran before, since no iteration runs there. inilim.va has a
+## module that keeps nothing and reads the value in the first value of a
+## variable, inilimkeep.va one that reads it in an analog initial block
+## into a variable that it keeps; the conductance of each says what it
+## read, and each prints with $debug what the same call gives in the
+## evaluation. Each test fails on a ngspice that takes the value of a
+## set-up from the mode of the circuit, which is what the analysis before
+## has left: 1 behind a DC sweep.
+## inilim-setup.cmd: an op, a sweep, an op, a sweep, two transients, a
+## sweep and the card of the deck behind 'reset', with Sparse and with
+## KLU: 0 at the set-up of each, and in the evaluations 1 in the first
+## of each analysis and 0 in every other one.
+## inilim-temp.cmd: a sweep of the temperature, and one around a sweep of
+## a source: 0 at every temperature.
 
 TESTS = \
 	transition-ramp.cmd transition-delay.cmd transition-queue.cmd \
@@ -1039,7 +1056,8 @@ TESTS = \
 	setup-once-keep.cmd \
 	monitor-points.cmd monitor-again.cmd monitor-sites.cmd \
 	monitor-file.cmd monitor-threads.cmd monitor-keep.cmd \
-	monitor-resume.cmd
+	monitor-resume.cmd \
+	inilim-setup.cmd inilim-temp.cmd
 
 # The S-parameter analysis, which --disable-sp leaves out.
 if SP_WANTED
@@ -1272,7 +1290,9 @@ EXTRA_DIST = \
 	monitor-val.cir monitor-cards.cir monitor-reject.cir \
 	monitor-site.cir monitor-file.cir monitor-keep.cir \
 	monitor-resume.cir \
-	monitor-points.expect monitor-threads.expect
+	monitor-points.expect monitor-threads.expect \
+	inilim.va inilim_compact.osdi inilimkeep.va inilimkeep_hs.osdi \
+	inilim.cir
 
 # The driver keeps the output of a failing test for the reader.
 # teardown-memory.cmd reads the report of 'rusage space' from a file,

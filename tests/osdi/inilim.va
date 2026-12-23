@@ -1,0 +1,33 @@
+// What $simparam("iniLim") gives a module where it is set up, for the
+// tests of that value (inilim-setup.cmd, inilim-temp.cmd,
+// doc/codex/issues/0139). iniLim is 1 in the evaluation that starts the
+// iterations of a point from nothing and 0 in every other one. Where a
+// module is set up no iteration runs, and the value there is 0, whatever
+// analysis ran before. inilimkeep.va has the module that keeps a
+// variable. Not a device.
+//
+// Build (see README), without -s:
+//   openvaf-r --target_cpu generic -o inilim_compact.osdi inilim.va
+
+`include "disciplines.vams"
+
+// The conductance (2 + x) mS between a and c. x is what the set-up of
+// the instance was given for iniLim: the first value of a variable is
+// computed there, and nothing assigns to x behind it. Behind 1 kOhm the
+// voltage across the module is the source's divided by 3 + x: a third
+// with 0, a quarter with 1, and a half with -1, which says that the
+// simulator does not know the name.
+//
+// From the evaluation, in every one:
+//   LE  $debug with x, with what the same call gives in the evaluation,
+//       and with the voltage across the module
+module inilim(a, c);
+    inout a, c;
+    electrical a, c;
+    real x = $simparam("iniLim", -1.0);
+    analog begin
+        I(a, c) <+ 1m * (2 + x) * V(a, c);
+        $debug("LE x=%g call=%g v=%.6e", x, $simparam("iniLim", -1.0),
+               V(a, c));
+    end
+endmodule

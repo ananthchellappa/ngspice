@@ -1077,6 +1077,21 @@ Ngspice-47, June ??, 2026
       telling, as at each point of a sweep of the temperature and
       where the sweep puts the temperature back.
       doc/claude/specs/osdi-monitor.md
+    + OSDI: $simparam("iniLim") is 0 where a Verilog-A module is set
+      up, whatever analysis ran before. A module can read it there,
+      in the first value of a variable or in an analog initial block,
+      and keeps what it read for the whole analysis. ngspice took the
+      value from the mode of the circuit, which at a set-up is what
+      the analysis before has left, or where a sweep stands: the
+      module was given 1 behind a DC sweep, at the first temperature
+      of a sweep of the temperature, at every temperature of one
+      that is around another sweep and, if it has hidden state,
+      where a sweep starts, so that a deck had another result with a
+      sweep in front of it. An evaluation is given what it was given
+      before: 1 in an iteration that starts from nothing, such as
+      the first of an analysis and the first of an inner sweep each
+      time it starts over, and 0 in every other one.
+      doc/codex/issues/0139-inilim-at-a-set-up-is-left-over-from-the-analysis-before.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

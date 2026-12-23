@@ -801,7 +801,26 @@ enum {
 /* osdiload.c: the values returned by $simparam and by $simparam$str for a
  * module. `vals_str` has room for OSDI_NUM_STR pointers and becomes the
  * list of the strings, with "" for instance and path. `in_job` says that
- * an analysis runs and evaluates the module; it is false in a setup. */
+ * an analysis runs and evaluates the module; it is false in a setup, which
+ * is every call of setup_model and setup_instance (setup_module() and
+ * setup_again() in osdisetup.c): where a circuit is set up, where the
+ * module is told a temperature or a parameter behind that, and where a
+ * module with hidden state is set up again at the start of an analysis
+ * or of a DC sweep.
+ *
+ * What a setup is given. The two analysis strings are "", see above, and
+ * iniLim is 0. iniLim is of an iteration: an evaluation is given 1 in the
+ * mode MODEINITJCT, which starts the iterations of a point from nothing,
+ * and 0 in every other mode. No iteration runs in a setup, and the mode
+ * that the circuit has there is not the setup's own. The setup of an
+ * analysis comes before the analysis sets its mode, so the mode is what
+ * the analysis before has left: MODEINITJCT behind a DC sweep, another
+ * one behind an operating point or a transient. A setup again inside a
+ * sweep finds the mode of the point at which the sweep stands. A module
+ * keeps what it reads in a setup, in the first value of a variable or in
+ * an analog initial block, for the whole analysis, and that must not hang
+ * on which analysis came last. The other numbers are read from the
+ * circuit as it stands, in a setup as in an evaluation. */
 OsdiSimParas get_simparams(const CKTcircuit *ckt,
                            const OsdiRegistryEntry *entry, bool in_job,
                            char **vals_str);
