@@ -222,9 +222,9 @@
  * A $monitor that the compiler moves to the set-up, as it moves a $strobe
  * (the set-up knows its arguments and whether the task is reached: a
  * constant or a parameter outside a condition on a potential, for example,
- * but not $simparam() or analysis()), gives its text through osdi_log in
- * setup_instance() or setup_model(): osdi_monitor is called from eval()
- * only. $fmonitor runs in eval()
+ * but not analysis() or a $simparam() that an evaluation reads), gives its
+ * text through osdi_log in setup_instance() or setup_model(): osdi_monitor
+ * is called from eval() only. $fmonitor runs in eval()
  * whatever its arguments are, as the other file tasks do. Nothing else of
  * the interface changes with this entry: no field of the descriptor, no
  * version, no value and no bit of lvl.
@@ -669,6 +669,17 @@ typedef struct OsdiEvent {
  *   model: there is no instance to have a value.
  * - ACCESS_FLAG_SET | ACCESS_FLAG_INSTANCE: NULL, and nothing is given. A
  *   parameter of the model is set for the model.
+ */
+
+/*
+ * The string of an output variable, which access() gives as a char *, may be
+ * a text that the library made when the module ran ($swrite and $sformat).
+ * The library owns such a text: it is valid and unchanged for as long as the
+ * library is loaded, also when the instance and the model are gone, and the
+ * simulator neither frees nor changes it through this pointer. Any other
+ * string is what it was before: a literal of the library, or a text that the
+ * simulator gave (a string parameter, $simparam$str), which stays the
+ * simulator's.
  */
 typedef struct OsdiDescriptor {
   char *name;
