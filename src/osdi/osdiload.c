@@ -294,7 +294,7 @@ double sim_param_vals[NUM_SIM_PARAMS] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 /* The texts that $simparam$str has handed out and that belong to nobody
  * who keeps them long enough: the names of jobs, the types of analyses
- * and working directories. A module keeps the pointer it is handed
+ * and working directories. A module may keep the pointer it is handed
  * (osdidefs.h), so a text is kept here once, in a block of its own that
  * is never written again and never freed. There are as many as there are
  * different texts: a handful of names and types, and one for each

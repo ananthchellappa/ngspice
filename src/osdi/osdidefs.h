@@ -773,11 +773,15 @@ typedef struct OsdiNgspiceHandle {
  * must not hang on which of these came last. instance and path are "" in
  * setup_model, which has no instance.
  *
- * Whose the strings are. A module does not copy a string: it keeps the
+ * Whose the strings are. A library that OpenVAF-Reloaded built before
+ * its commit 5805e487 does not copy a string: its module keeps the
  * pointer it read from the list, in a variable or a parameter, and reads
- * through it in a later evaluation. So what stands behind a pointer that
- * was handed out never changes, and stays for as long as the circuit
- * does. The name of the module is the descriptor's, in an object file
+ * through it in a later evaluation. A library of a later compiler copies
+ * the text and needs it only during the call (osdi.h, at OsdiSimParas),
+ * and the interface does not say which of the two a library is. So for
+ * every library what stands behind a pointer that was handed out never
+ * changes, and stays for as long as the circuit does. The name of the
+ * module is the descriptor's, in an object file
  * that stays mapped. The name of the instance is the circuit's
  * (GENname), which goes when the circuit does. The other three are kept
  * once for each text in osdiload.c and never freed: the name of a job

@@ -631,6 +631,10 @@ simparamstr-*.cmd tests need of the files:
 - A module does not copy a string. A variable or a parameter holds the
   pointer that the simulator handed over, and a later evaluation reads
   through it: kin and kty of simkeep, and pinst and pdir of simstr.
+  That is so in these two files. The compiler copies the text from its
+  commit 5805e487 on (src/osdi/osdi.h, at OsdiSimParas); the five
+  simparamstr-*.cmd tests passed on the two libraries as that commit
+  builds them, run once by hand on the ngspice of 1c0efde89.
 - The module_flags, read as for initstep_hs.osdi: 'nm -D' has
   OSDI_DESCRIPTORS at 0x8ca0 in both files, 'readelf -S' shows that the
   section it is in has its address for file offset, and
