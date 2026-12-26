@@ -1,0 +1,14 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# A word behind an = of a quoted text taken for an expression.
+Undefined parameter
+Expression err
+Cannot compute substitute
+# A word of a quoted text taken for the name of a parameter of the card.
+unknown parameter
+unrecognized parameter
+# The card of Ml has tdue=per*2 behind its text, which is 6 ns: Nl prints
+# nothing in a transient of 4 ns.
+^OSDI nl:
+^OSDI Nl:

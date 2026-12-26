@@ -1,0 +1,47 @@
+* tests/osdi: a quoted text with an = in it
+*   Nw, Nb  an = with a word behind it, on the model card and on the
+*           instance line; with a blank behind the =, and with capitals
+*   Np      the word is the name of the .param per
+*   Nv      an = with a vector in brackets and one with a pair in angle
+*           brackets behind it
+*   Nn, Nl  an assignment behind the text, whose value is the name of
+*           the .param and an expression with it: tdue is 3 ns and 6 ns
+*   Nk      what stood behind an = and was always left alone: a number
+*   Nq      a backslash in front of the closing quote: no reader of the
+*           card knows an escape, the text ends there
+*   No      a quote that is never closed opens no text: the = behind it
+*           is an assignment of the card, and its value is computed
+*   Nx, Ny  a text that no = stands in front of, which is how a model
+*           card may give a parameter: an = with a word behind it, and
+*           one with the name of the .param
+*   Ne      such a text that ends with an =, and an assignment behind
+*           it: the quote behind that = closes the text and opens none,
+*           tdue is 3 ns
+* The nodes of an instance are sel, lab and tg of strparam.va, with the
+* letter of the instance behind them. The instances are named with a
+* capital so that what they print tells the case mode: the default mode
+* reads Nw as nw.
+.param per=3n
+.model Mw strparam tdue=1n label="vdd=2.5 temp=hot"
+Nw selw labw tgw Mw tag="w=2.5 n=3 tag=abc"
+.model Mb strparam tdue=1n label="Mode= Fast"
+Nb selb labb tgb Mb tag="Tag=Abc9"
+.model Mp strparam tdue=1n label="rise=per fall=per"
+Np selp labp tgp Mp tag="t=per"
+.model Mv strparam tdue=1n label="v=[per 2] w=[ a b ]"
+Nv selv labv tgv Mv tag="z=<per 1> y=< a b >"
+.model Mn strparam label="a=b c=d" tdue=per
+Nn seln labn tgn Mn tag="e=f"
+.model Ml strparam label="g=h" tdue=per*2
+Nl sell labl tgl Ml tag="i=j"
+.model Mk strparam tdue=1n label="vdd=1.8 temp=27"
+Nk selk labk tgk Mk tag="tag=9abc"
+Nq selq labq tgq Mk tag="p=dir\"
+No selo labo tgo Mk tag="open a=per
+.model Mx strparam tdue=1n label "vdd=2.5 temp=hot"
+Nx selx labx tgx Mx tag="x=y"
+.model My strparam tdue=1n label "rise=per fall"
+Ny sely laby tgy My tag="u="
+.model Me strparam label "a=" tdue=per kind="NMOS"
+Ne sele labe tge Me tag="s"
+.end

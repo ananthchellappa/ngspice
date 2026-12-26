@@ -13,7 +13,8 @@ TESTS = \
 	resume-destroyed-event.cir \
 	reset-event-nodes.cir \
 	resume-cards-event.cir \
-	resume-cards-event-two.cir
+	resume-cards-event-two.cir \
+	string-array-equals.cir
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) ngspice_scripts=. $(SHELL) $(top_srcdir)/tests/bin/check.sh "$(top_builddir)/src/ngspice -r foobaz"
 
@@ -49,6 +50,15 @@ TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) ngspice_scripts=. $(SHELL) $(top_src
 # so its event node has the points and the events of the full run. It
 # fails on a ngspice that begins that card in the event data that the
 # card in front of it has left: 14 points of the node for 6.
+#
+# string-array-equals.cir is an array of texts of a code model whose
+# elements have an = in them (doc/codex/issues/0140): one ends with an =,
+# one has a word behind it, and an assignment with the name of a .param
+# as its value stands behind the array. It fails on a ngspice that looks
+# for the next assignment of the card inside a text ("Undefined parameter
+# [fast]"), and on one that takes the quote behind the = that ends a
+# text for an opening one ("MIF-ERROR - model: dp - Bad real value": the
+# assignment behind the array is passed over).
 CLEANFILES = sen_*.cir sen_*.txt *.stberr
 
 EXTRA_DIST = \

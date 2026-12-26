@@ -6157,6 +6157,10 @@ static void inp_fix_param_values(struct card *c)
 
     for (; c; c = c->nextcard) {
         char *line = c->line;
+        /* the double quotes of the card are counted up to
+           c->line[counted]; in_text says that their number is odd */
+        size_t counted = 0;
+        bool in_text = FALSE;
 
         if (*line == '*' || (ciprefix(".para", line) && strchr(line, '{')))
             continue;
@@ -6213,6 +6217,37 @@ static void inp_fix_param_values(struct card *c)
             continue;
 
         while ((equal_ptr = find_assignment(line)) != NULL) {
+
+            /* An '=' inside a text in double quotes assigns nothing. A
+               text ends at the next double quote: that is where the
+               readers of the card take it to end (INPgetStr(),
+               create_model() in inpgmod.c, the code models'
+               MIFgetValue()), and none of them knows an escaped quote.
+               A text may stand behind an '=', behind the name of a
+               parameter that a model card gives without one
+               (label "a=b"), or as an element of a vector in brackets,
+               so it is the double quotes of the card that are counted:
+               where their number in front of the '=' is odd and one
+               more follows, the '=' is inside a text, and the search
+               goes on behind the quote that closes it. Taken for an
+               assignment, a word behind such an '=' would get braces
+               and be computed as an expression: the deck is refused
+               ("Undefined parameter"), or the text is changed where the
+               word is the name of a .param. A quote that is never
+               closed opens no text, and the '=' behind it is treated
+               as every other. The count goes on from where it stopped
+               at the last '=': a branch below that writes the card anew
+               leaves it as it is up to that '='. */
+            for (; c->line + counted < equal_ptr; counted++)
+                if (c->line[counted] == '"')
+                    in_text = !in_text;
+            if (in_text) {
+                char *closing = strchr(equal_ptr, '"');
+                if (closing) {
+                    line = closing + 1;
+                    continue;
+                }
+            }
 
             // special case: .MEASURE {DC|AC|TRAN} result FIND out_variable
             // WHEN out_variable2=out_variable3 no braces around

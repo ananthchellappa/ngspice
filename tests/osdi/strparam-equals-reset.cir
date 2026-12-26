@@ -1,0 +1,14 @@
+* tests/osdi: a quoted text with an = in it, for the copy that 'reset' parses
+*   Nrw  an = with a word behind it, on the model card and on the
+*        instance line
+*   Nrp  the word is the name of the .param per; a vector in brackets and
+*        a pair in angle brackets behind an =; and an assignment behind
+*        the text, whose value is the name of the .param: tdue is 3 ns
+* The instances have other names than those of strparam-equals.cir, so
+* that a line they print is in the output of the test once.
+.param per=3n
+.model Mrw strparam tdue=1n label="Vdd=2.5 Temp=Hot"
+Nrw selrw labrw tgrw Mrw tag="w=2.5 n=3 Tag=Abc"
+.model Mrp strparam label="rise=per x=[per 2]" tdue=per
+Nrp selrp labrp tgrp Mrp tag="z=<per 1> t=per"
+.end

@@ -1,0 +1,50 @@
+* a file name with an = and a word in it reaches a code model as written
+*
+* The string parameter file of the code model filesource names the file
+* that holds its values. Here the name has an = with a word behind it,
+* mode=fast. The reader puts braces around the value behind every = of a
+* card, and a text in double quotes is no place to look for one: taken for
+* an assignment, the word behind the = is an expression that numparam
+* cannot compute, "Undefined parameter [fast.txt]", and the deck is not
+* run (doc/codex/issues/0140).
+*
+* The file is found and its values are read: 0.25 V at 0, 1 V at 1 ms and
+* 0.5 V at 2 ms, with straight lines between them. amplscale stands behind
+* the text and has the name of a .param as its value, which is still
+* computed: the output is three times the values of the file.
+*
+* The card of fb gives the name without an = in front of it, file "name",
+* as a model card may give a parameter. An = of that text assigns nothing
+* either, and amplscale behind it is computed as well.
+.param sc=3
+afs %v([out]) fs
+.model fs filesource (file="filesource-equals-mode=fast.txt" amplscale=[sc] amploffset=[0])
+rload out 0 1k
+afb %v([outb]) fb
+.model fb filesource (file "filesource-equals-mode=fast.txt" amplscale=[sc] amploffset=[0])
+rloadb outb 0 1k
+.control
+pre_codemodel $analog_codemodel
+set noaskquit
+set noacct
+set num_threads = 1
+* defined before the analysis, with a value that fails: it keeps it if
+* the analysis leaves no vectors
+let const.err = 1
+let const.errb = 1
+tran 0.1m 2m
+let const.err = vecmax(abs(tran1.v(out) - 3 * ((tran1.time le 1m) * (0.25 + 750 * tran1.time) + (tran1.time gt 1m) * (1 - 500 * (tran1.time - 1m)))))
+if not (const.err < 1e-9)
+  echo "ERROR: the output is not the values of the file multiplied by 3, it is off by $&const.err"
+  quit 1
+end
+let const.errb = vecmax(abs(tran1.v(outb) - 3 * ((tran1.time le 1m) * (0.25 + 750 * tran1.time) + (tran1.time gt 1m) * (1 - 500 * (tran1.time - 1m)))))
+if not (const.errb < 1e-9)
+  echo "ERROR: file given without an = in front: the output is not the values of the file multiplied by 3, it is off by $&const.errb"
+  quit 1
+end
+echo "INFO: a file name with an = and a word in it was read, and the scale behind it was computed"
+echo "INFO: so it was where no = stands in front of the name"
+quit 0
+.endc
+.end

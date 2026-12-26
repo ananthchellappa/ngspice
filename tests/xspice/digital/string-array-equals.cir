@@ -1,0 +1,37 @@
+* an element of an array of texts of a code model may have an = in it
+*
+* process_params of the code model d_process is an array of texts, which
+* the model hands to the program that it starts. Here the first text ends
+* with an = and the second has an = with a word behind it. The reader
+* puts braces around the value behind every = of a card, and a text in
+* double quotes is no place to look for one (doc/codex/issues/0140).
+* Taken for an assignment, the word of the second text is an expression
+* that numparam cannot compute, "Undefined parameter [fast]", and the
+* deck is not loaded. The quote behind the = of the first text closes
+* that text: a reader that takes it for an opening one passes over the
+* card up to the next quote, and what stands between the two is not
+* computed.
+*
+* clk_delay stands behind the array and has the name of a .param as its
+* value, which is still computed: it is read back as 2 ns. showmod
+* prints the texts as the model holds them. No analysis is run, so the
+* model starts no program: the card is read where the deck is loaded.
+.param td=2n
+ap [d1] clk null [o1] dp
+.model dp d_process (process_params=["--gain=" "--mode=fast"] clk_delay=td process_file="none")
+.control
+set noaskquit
+set noacct
+set num_threads = 1
+* defined with a value that fails: it keeps it if the model is not there
+let err = 1
+let err = abs(@dp[clk_delay] - 2n)
+if not (err < 1e-18)
+  echo "ERROR: clk_delay=td behind the array is not 2 ns, it is off by $&err"
+  quit 1
+end
+showmod ap : process_params clk_delay
+echo "INFO: two texts with an = in them are elements of the array, and the delay behind it was computed"
+quit 0
+.endc
+.end

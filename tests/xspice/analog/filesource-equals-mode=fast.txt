@@ -1,0 +1,5 @@
+* tests/xspice/analog: the values of filesource-equals.cir
+* time  value
+0     0.25
+1m    1
+2m    0.5

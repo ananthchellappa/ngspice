@@ -1,0 +1,72 @@
+# One basic regular expression per line; each has to match exactly one line
+# of what the run printed. '#' starts a comment.
+#
+# Each expression is a whole line of the module, behind the prefix of
+# osdi_log with the name of the instance: the string as it arrived, between
+# angle brackets.
+
+# strparam-equals.cir in the default mode, in which the instances are nw,
+# nb and so on.
+# a word behind an =, and a blank between them, on the model card and on
+# the instance line
+^OSDI nw: label <vdd=2\.5 temp=hot>$
+^OSDI nw: tag <w=2\.5 n=3 tag=abc>$
+^OSDI nb: label <Mode= Fast>$
+^OSDI nb: tag <Tag=Abc9>$
+# the word is the name of a .param
+^OSDI np: label <rise=per fall=per>$
+^OSDI np: tag <t=per>$
+# brackets and angle brackets behind an =
+^OSDI nv: label <v=\[per 2\] w=\[ a b \]>$
+^OSDI nv: tag <z=<per 1> y=< a b >>$
+# the card of Mn has tdue=per behind the text, which is 3 ns: it prints in
+# a transient of 4 ns
+^OSDI nn: label <a=b c=d>$
+^OSDI nn: tag <e=f>$
+# a number behind an =, which was always left alone
+^OSDI nk: label <vdd=1\.8 temp=27>$
+^OSDI nk: tag <tag=9abc>$
+# a backslash in front of the closing quote is the last letter of the text
+^OSDI nq: tag <p=dir\\>$
+# a quote that is never closed: the rest of the card, and the value behind
+# its = is computed as on any card (the number in the field numparam writes)
+^OSDI no: tag <open a= *3\.0*e-09 *>$
+# a text that no = stands in front of, on a model card: a word behind an =
+# of the text, and the name of a .param
+^OSDI nx: label <vdd=2\.5 temp=hot>$
+^OSDI nx: tag <x=y>$
+^OSDI ny: label <rise=per fall>$
+^OSDI ny: tag <u=>$
+# such a text that ends with an =; the card of Me has tdue=per behind it,
+# which is 3 ns: it prints in a transient of 4 ns
+^OSDI ne: label <a=>$
+^OSDI ne: tag <s>$
+
+# strparam-equals-reset.cir, parsed once more by 'reset'
+^OSDI nrw: label <Vdd=2\.5 Temp=Hot>$
+^OSDI nrw: tag <w=2\.5 n=3 Tag=Abc>$
+^OSDI nrp: label <rise=per x=\[per 2\]>$
+^OSDI nrp: tag <z=<per 1> t=per>$
+
+# strparam-equals.cir with casemode=distinguish, in which the instances are
+# Nw, Nb and so on
+^OSDI Nw: label <vdd=2\.5 temp=hot>$
+^OSDI Nw: tag <w=2\.5 n=3 tag=abc>$
+^OSDI Nb: label <Mode= Fast>$
+^OSDI Nb: tag <Tag=Abc9>$
+^OSDI Np: label <rise=per fall=per>$
+^OSDI Np: tag <t=per>$
+^OSDI Nv: label <v=\[per 2\] w=\[ a b \]>$
+^OSDI Nv: tag <z=<per 1> y=< a b >>$
+^OSDI Nn: label <a=b c=d>$
+^OSDI Nn: tag <e=f>$
+^OSDI Nk: label <vdd=1\.8 temp=27>$
+^OSDI Nk: tag <tag=9abc>$
+^OSDI Nq: tag <p=dir\\>$
+^OSDI No: tag <open a= *3\.0*e-09 *>$
+^OSDI Nx: label <vdd=2\.5 temp=hot>$
+^OSDI Nx: tag <x=y>$
+^OSDI Ny: label <rise=per fall>$
+^OSDI Ny: tag <u=>$
+^OSDI Ne: label <a=>$
+^OSDI Ne: tag <s>$

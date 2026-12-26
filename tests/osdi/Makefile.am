@@ -238,7 +238,16 @@
 ## capitals for a text from a comment of the same card that quotes the
 ## words in other letters: an end-of-line comment ahead of the value, on
 ## the first line of the card or on a line that continues it, and a
-## comment line between its lines.
+## comment line between its lines. strparam-equals.cmd fails on one that
+## looks for the next assignment of a card inside a quoted text
+## (doc/codex/issues/0140): its texts have an = with a word behind it, with
+## the name of a .param, with brackets and with angle brackets, on model
+## cards and instance lines, in two case modes and after 'reset', and
+## behind two of them stands an assignment whose value is still computed.
+## Three of its model cards give the text without an = in front of it,
+## label "text"; one of these texts ends with an =, and the assignment
+## behind it is computed as well: the test fails on a reader that takes
+## the quote behind that = for one that opens a text.
 ##
 ## The vecparam-*.cmd tests are for a parameter array of a module, which is
 ## one parameter with as many values as the array has elements.
@@ -1013,7 +1022,7 @@ TESTS = \
 	pz-lowpass.cmd pz-events.cmd sens-divider.cmd \
 	strparam-quoted.cmd strparam-list.cmd strparam-instance.cmd \
 	strparam-number.cmd strparam-routes.cmd strparam-blanks.cmd \
-	strparam-comment.cmd \
+	strparam-comment.cmd strparam-equals.cmd \
 	vecparam-brackets.cmd vecparam-refused.cmd vecparam-one.cmd \
 	intparam-round.cmd vecparam-readback.cmd \
 	nline-parens.cmd \
@@ -1150,6 +1159,8 @@ EXTRA_DIST = \
 	strparam-blanks.once strparam-blanks.absent \
 	strparam-comment.cir strparam-comment-list.cir \
 	strparam-comment.once strparam-comment.absent \
+	strparam-equals.cir strparam-equals-reset.cir \
+	strparam-equals.once strparam-equals.absent \
 	vecparam.va vecparam_hs.osdi \
 	vecparam-instance.cir vecparam-model.cir \
 	vecparam-routes.cir vecparam-routes.lib \

@@ -1,0 +1,15 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * an element of an array of texts of a code model may have an = in it
+
+ d_process models (digital process)
+      model                    dp
+
+process_par               --gain=
+                      --mode=fast
+  clk_delay                 2e-09
+
+INFO: two texts with an = in them are elements of the array, and the delay behind it was computed
+ngspice-55 done

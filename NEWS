@@ -1092,6 +1092,23 @@ Ngspice-47, June ??, 2026
       the first of an analysis and the first of an inner sweep each
       time it starts over, and 0 in every other one.
       doc/codex/issues/0139-inilim-at-a-set-up-is-left-over-from-the-analysis-before.md
+    + A text between double quotes that is the value of a parameter
+      may have an = in it: tag="w=2.5 n=3 mode=fast" for a string
+      parameter of a Verilog-A model, file="run=fast.txt" for one of
+      a code model; also where a model card gives the text without
+      an = in front of it (file "run=fast.txt"), and as an element
+      of a vector in brackets (process_params=["--mode=fast"]). The
+      reader looked for the next assignment of the card inside the
+      text. A word behind such an = was computed as an expression:
+      the deck was refused ("Undefined parameter [fast]"), or, where
+      the word is the name of a .param, the text was changed and
+      nothing said so; brackets and angle brackets behind such an =
+      were rewritten as a vector or a complex value. Only a number
+      behind the = was left alone. An assignment behind the closing
+      quote is read as before. Not changed, and refused as before:
+      such a text handed on by a .param or a subcircuit parameter,
+      and a text with a blank in it inside a vector in brackets.
+      doc/codex/issues/0140-equals-sign-in-a-quoted-text-is-taken-for-an-assignment.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models
