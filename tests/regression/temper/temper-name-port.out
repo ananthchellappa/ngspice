@@ -1,0 +1,3 @@
+INFO: port: the resistor on the port named temper is in the divider
+INFO: inner: the inner net named temper has 0.75 V and the net behind it 0.5 V
+INFO: success

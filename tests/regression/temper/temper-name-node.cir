@@ -1,0 +1,70 @@
+regression test temper-name-node.cir, a net named temper on a resistor and a capacitor line
+
+* A net may be named temper: it is a likely name for the net of a
+* temperature signal. The word is a name there. It is not the temperature
+* of the circuit, which it is in an expression in braces, and the card is
+* read as the deck wrote it.
+* doc/codex/issues/0141-the-word-temper-outside-braces-ends-ngspice.md
+*
+* The circuit: a divider of 1 kOhm over 3 kOhm from the net in, which v1
+* holds at 1 V. Its tap is the net temper, with 1 uF to ground.
+*   op   the tap has 0.75 V
+*   ac   at 1 kHz the tap has 0.75 V / sqrt(1 + (2 pi f 750 us)^2), which
+*        it has only with the capacitor on that net
+*
+* The deck fails on a ngspice that takes the word on the line of r1, r2
+* or c1 for a part of an expression in braces and goes back from it to
+* the opening brace. There is none, the search leaves the card, and
+* ngspice ends with a segmentation fault before a command of this deck
+* is run.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+v1 in 0 dc 1 ac 1
+r1 in temper 1k
+r2 temper 0 3k
+c1 temper 0 1u
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let err = 1
+let gold = -1
+
+op
+let const.err = 1
+let const.err = abs(v(temper) - 0.75)
+if not (const.err < 1e-9)
+  echo "ERROR: op: the tap named temper is off 0.75 V by $&const.err"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: op: the tap named temper has the 0.75 V of the divider"
+end
+
+ac lin 1 1k 1k
+let const.gold = -1
+let const.gold = 0.75/sqrt(1 + (2*pi*1k*750u)^2)
+let const.err = 1
+let const.err = abs(mag(v(temper)) - const.gold)
+if not (const.err < 1e-9)
+  echo "ERROR: ac: the tap named temper is off $&const.gold V at 1 kHz by $&const.err"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: ac: the tap named temper has the divider and the capacitor at 1 kHz"
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

@@ -1109,6 +1109,31 @@ Ngspice-47, June ??, 2026
       such a text handed on by a .param or a subcircuit parameter,
       and a text with a blank in it inside a vector in brackets.
       doc/codex/issues/0140-equals-sign-in-a-quoted-text-is-taken-for-an-assignment.md
+    + The word temper is the temperature in an expression, and a
+      name or a word of a text where the deck has it as one. A net,
+      a port of a subcircuit, a subcircuit or a model named temper on
+      the line of a resistor, a capacitor, a diode, a subcircuit
+      instance and so on, and a text between double quotes with the
+      word in it (tag="mode temper x" for a string parameter of a
+      Verilog-A model, file="run temper x.txt" for one of a code
+      model), ended ngspice with a segmentation fault or with
+      "malloc: can't allocate" and a number of bytes near 2^64: the
+      reader went back from the word to an opening brace, found none
+      and left the card. The name is a name now, and the text arrives
+      as written. An F or H source on a net named temper is no longer
+      made a B source, on the way to which an F line lost its m= (a
+      third of the current with m=3). An expression with temper
+      whose brace is never closed, area={2*temper, also in a text,
+      ended ngspice with a segmentation fault as well and gets the
+      message of numparam now. v(temper) in a B source is the voltage
+      of the net of that name and temper alone the temperature, as
+      before. An expression with temper on the same card is worked
+      out as before. Not changed: a resistor or capacitor line whose
+      model is named temper is refused as before ("mal formed
+      resistor instance"), so is a .param card whose text has the
+      word, and an F line whose gain is an expression with temper
+      still loses its m=.
+      doc/codex/issues/0141-the-word-temper-outside-braces-ends-ngspice.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

@@ -1,0 +1,23 @@
+* an expression with the word temper whose brace is never closed
+*
+* The reader prepares every expression in braces that has the word temper
+* (inp_temper_compat() in src/frontend/inpcom.c): it goes back from the
+* word to the brace that is open there, and on to the brace that closes
+* it. On the line of d1 none closes it. The reader took what it had not
+* found for an expression, and ngspice ended with a segmentation fault
+* (rc=139) and not a word about the card (doc/codex/issues/0141). A brace
+* that is never closed holds no expression: the card is left as the deck
+* wrote it, and numparam, which reads the braces of a card next, refuses
+* it and names the piece, as it does for the same card with another word
+* in the place of temper.
+*
+* Asserted: status 1 and no signal; on the standard error the lines of
+* numparam with the piece of the card.
+i1 0 a dc 1m
+d1 a 0 dt area={2*temper
+.model dt d (is=1e-14 n=1.2)
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

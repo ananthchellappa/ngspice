@@ -1,0 +1,6 @@
+Error in netlist line no. 18, new internal line no. 17:
+
+Closing "}" not found in line fragment
+    { temper y".
+
+ERROR: fatal error in ngspice, exit(1)

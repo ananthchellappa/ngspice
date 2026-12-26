@@ -1,0 +1,49 @@
+* tests/osdi: a quoted text with the word temper in it
+*   Nb  the word between blanks, on the model card and on the instance
+*       line
+*   Nc  with capitals
+*   Nf  behind a blank at the beginning of the text, and in front of a
+*       blank at its end
+*   Nd  two blanks on either side of the word
+*   Nx  on a model card that gives the text without an = in front of it
+*   Nw  the word as the first and as the last of the text, a quote beside
+*       it: that was always left alone
+*   Ne  a text with the word, and behind it on the card an expression in
+*       braces with temper: tdue is 1.027 us at 27 degrees
+*   Nq  such a text, with two blanks, in front of an expression with
+*       temper that stands in quotes: tdue is 1.127 us
+*   Nr  such an expression in front of the text: tdue is 1.227 us
+*   Ni  an instance line with an expression with temper in front of the
+*       text: m is 2 at 27 degrees
+*   Nj  the text in front of the expression: m is 3
+*   Np  a text with the word, and in front of it on the card an expression
+*       in braces that has no temper in it, on the model card and on the
+*       instance line: numparam works it out, tdue is 1.3 us and m is 2
+* The nodes of an instance are sel, lab and tg of strparam.va, with the
+* letter of the instance behind them. The instances are named with a
+* capital so that what they print tells the case mode: the default mode
+* reads Nb as nb.
+.model Mb strparam tdue=1n label="mode temper x"
+Nb selb labb tgb Mb tag="run at temper 27"
+.model Mc strparam tdue=1n label="Mode Temper X"
+Nc selc labc tgc Mc tag="x Temper y"
+.model Mf strparam tdue=1n label=" temper leads"
+Nf self labf tgf Mf tag="it ends with temper "
+.model Md strparam tdue=1n label="two  temper  blanks"
+Nd seld labd tgd Md tag="a  Temper  b"
+.model Mx strparam tdue=1n label "no sign temper here"
+Nx selx labx tgx Mx tag="plain"
+.model Mw strparam tdue=1n label="temper first"
+Nw selw labw tgw Mw tag="last temper"
+.model Me strparam label="at temper now" tdue={temper*1n+1u}
+Ne sele labe tge Me tag="e"
+.model Mq strparam label="a  temper  b" tdue="{temper*1n+1.1u}"
+Nq selq labq tgq Mq tag="q"
+.model Mr strparam tdue="{temper*1n+1.2u}" label="c  temper  d"
+Nr selr labr tgr Mr tag="r"
+Ni seli labi tgi Mb m={2+(temper-27)/100} tag="i  temper  j"
+Nj selj labj tgj Mb tag="k temper l" m={3+(temper-27)/100}
+.param tt=1.3u mult=2
+.model Mp strparam tdue={tt} label="p temper q"
+Np selp labp tgp Mp m={mult} tag="r temper s"
+.end

@@ -247,7 +247,16 @@
 ## Three of its model cards give the text without an = in front of it,
 ## label "text"; one of these texts ends with an =, and the assignment
 ## behind it is computed as well: the test fails on a reader that takes
-## the quote behind that = for one that opens a text.
+## the quote behind that = for one that opens a text. strparam-temper.cmd
+## fails on one that takes the word temper in a quoted text for a part of
+## an expression in braces (doc/codex/issues/0141): its texts have the
+## word between blanks, with capitals, behind a blank at the beginning,
+## in front of one at the end and with two blanks on either side, on
+## model cards and instance lines, in two case modes and after 'reset',
+## and beside five of them stands an expression with temper, which is
+## still worked out. In front of two more stands an expression in braces
+## without temper, which is numparam's: the test fails on a reader that
+## goes back from the word to a brace that is closed again in front of it.
 ##
 ## The vecparam-*.cmd tests are for a parameter array of a module, which is
 ## one parameter with as many values as the array has elements.
@@ -1022,7 +1031,7 @@ TESTS = \
 	pz-lowpass.cmd pz-events.cmd sens-divider.cmd \
 	strparam-quoted.cmd strparam-list.cmd strparam-instance.cmd \
 	strparam-number.cmd strparam-routes.cmd strparam-blanks.cmd \
-	strparam-comment.cmd strparam-equals.cmd \
+	strparam-comment.cmd strparam-equals.cmd strparam-temper.cmd \
 	vecparam-brackets.cmd vecparam-refused.cmd vecparam-one.cmd \
 	intparam-round.cmd vecparam-readback.cmd \
 	nline-parens.cmd \
@@ -1161,6 +1170,8 @@ EXTRA_DIST = \
 	strparam-comment.once strparam-comment.absent \
 	strparam-equals.cir strparam-equals-reset.cir \
 	strparam-equals.once strparam-equals.absent \
+	strparam-temper.cir strparam-temper-reset.cir \
+	strparam-temper.once strparam-temper.absent \
 	vecparam.va vecparam_hs.osdi \
 	vecparam-instance.cir vecparam-model.cir \
 	vecparam-routes.cir vecparam-routes.lib \

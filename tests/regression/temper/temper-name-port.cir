@@ -1,0 +1,76 @@
+regression test temper-name-port.cir, a port and an inner net of a subcircuit named temper
+
+* A port of a subcircuit and a net inside one may be named temper. The
+* word is a name there, and the elements on it are read as the deck wrote
+* them.
+* doc/codex/issues/0141-the-word-temper-outside-braces-ends-ngspice.md
+*
+* The circuit, with v1 holding the net in at 1 V:
+*   port   x1 is 1 kOhm between its ports temper and out, over 3 kOhm to
+*          ground: the net mid has 0.75 V
+*   inner  x2 is 1 kOhm, its inner net temper, 1 kOhm, over 2 kOhm to
+*          ground: the net low has 0.5 V and the inner net 0.75 V
+*
+* The deck fails on a ngspice that takes the word on an element line of
+* a subcircuit for a part of an expression in braces and goes back from
+* it to the opening brace. There is none, the search leaves the card,
+* and ngspice ends with a segmentation fault before a command of this
+* deck is run.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+v1 in 0 dc 1
+x1 in mid sen
+r3 mid 0 3k
+x2 in low tap
+r4 low 0 2k
+
+.subckt sen temper out
+r1 temper out 1k
+.ends
+
+.subckt tap a b
+r1 a temper 1k
+c1 temper 0 1n
+r2 temper b 1k
+.ends
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with a value that fails
+let err = 1
+
+op
+let const.err = 1
+let const.err = abs(v(mid) - 0.75)
+if not (const.err < 1e-9)
+  echo "ERROR: port: the net behind the port named temper is off 0.75 V by $&const.err"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: port: the resistor on the port named temper is in the divider"
+end
+
+let const.err = 1
+let const.err = abs(v(low) - 0.5) + abs(v(x2.temper) - 0.75)
+if not (const.err < 1e-9)
+  echo "ERROR: inner: the net low and the inner net named temper are off 0.5 V and 0.75 V by $&const.err together"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: inner: the inner net named temper has 0.75 V and the net behind it 0.5 V"
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

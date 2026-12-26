@@ -4540,24 +4540,24 @@ static void restore_quoted_case(char *line, const char *raw)
 
 
 /* Take the quotes from an expression: a text between double quotes that is
-   one expression in braces and no more, "{...}", or one with the word
-   temper, whose braces inp_temper_compat() has taken already.  That is a
-   value which numparam or the temper code works out, and every stage
-   behind this one reads it without quotes, as it does on the card of any
-   other device. */
+   one expression in braces and no more, "{...}".  That is a value which
+   numparam works out, and every stage behind this one reads it without
+   quotes, as it does on the card of any other device.  An expression with
+   the word temper has lost its braces and its quotes by now
+   (inp_temper_compat()), so a text that has the word is a text, and
+   keeps its quotes. */
 
 static void unquote_expressions(char *line)
 {
     char *s, *e;
 
     for (s = strchr(line, '"'); s; s = strchr(e + 1, '"')) {
-        const char *p, *t;
+        const char *p;
         int depth = 0;
 
         e = strchr(s + 1, '"');
         if (!e)
             break;
-        t = search_identifier(s + 1, "temper", line);
         p = skip_ws(s + 1);
         if (*p == '{')
             do {
@@ -4569,7 +4569,7 @@ static void unquote_expressions(char *line)
             } while (depth > 0 && p < e);
         else
             depth = 1;
-        if ((t && t < e) || (depth == 0 && skip_ws(p) == e))
+        if (depth == 0 && skip_ws(p) == e)
             *s = *e = ' ';
     }
 }
@@ -7520,6 +7520,22 @@ static char* eval_mvalue(char* line, char* tline) {
 }
 
 
+/* The gain of an F or H line and what follows it: what stands behind the
+   first four words, which are the name of the source, its two nets and
+   the name of the controlling source.  NULL where the line ends in front
+   of it.  A net may be named temper, and such a name is no gain. */
+
+static char *gain_of_fh_line(char *line)
+{
+    int i;
+
+    for (i = 0; line && i < 4; i++)
+        line = nexttok(line);
+
+    return line;
+}
+
+
 /* ps compatibility:
    Exxx n1 n2 TABLE {0.45*v(1)} = (-1, -0.5) (-0.5, 0) (0, 2) (0.5, 2) (1, 1)
    -->
@@ -8145,8 +8161,11 @@ static void inp_compat(struct card *card)
 
             /* Deal with
                Fxxx n1 n2 vnam {equation}
-               if equation contains the 'temper' token */
-            if (search_identifier(curr_line, "temper", curr_line)) {
+               if equation contains the 'temper' token.  The word is
+               looked for behind vnam only: in front of it, it is the
+               name of a net, and the line stays as it is. */
+            if (search_identifier(gain_of_fh_line(curr_line), "temper",
+                        curr_line)) {
                 cut_line = curr_line;
                 title_tok = gettok(&cut_line);
                 node1 = gettok(&cut_line);
@@ -8192,8 +8211,10 @@ static void inp_compat(struct card *card)
 
             /* Deal with
                Hxxx n1 n2 vnam {equation}
-               if equation contains the 'temper' token */
-            if (search_identifier(curr_line, "temper", curr_line)) {
+               if equation contains the 'temper' token.  The word is
+               looked for behind vnam only, as on an F line. */
+            if (search_identifier(gain_of_fh_line(curr_line), "temper",
+                        curr_line)) {
                 cut_line = curr_line;
                 title_tok = gettok(&cut_line);
                 node1 = gettok(&cut_line);
@@ -8882,10 +8903,87 @@ static void inp_bsource_compat(struct card *card)
 }
 
 
+/* The '{' of the expression in braces that `word' stands in: the brace
+   that is open at the word.  It is looked for from the word back to
+   `from', a place of the same card, and no further.  NULL where no brace
+   is open there: the word is then no part of an expression.  It is a name
+   that the deck gave, of a net, a model or a subcircuit, or a word of a
+   text between double quotes. */
+
+static char *open_brace_before(char *word, const char *from)
+{
+    int closed = 0;
+
+    while (word > from) {
+        word--;
+        if (*word == '}') {
+            closed++;
+        }
+        else if (*word == '{') {
+            if (closed == 0)
+                return word;
+            closed--;
+        }
+    }
+
+    return NULL;
+}
+
+
+#ifdef OSDI
+/* Which text between double quotes of the card `word' stands in, counted
+   from 1, or 0 if it stands in none.  The quotes pair off from the
+   beginning of the card, and one that is never closed opens nothing. */
+
+static int quoted_text_number(const char *line, const char *word)
+{
+    const char *s;
+    int quotes = 0;
+
+    for (s = line; s < word; s++)
+        if (*s == '"')
+            quotes++;
+
+    return (quotes % 2 == 1 && strchr(word, '"')) ? (quotes + 1) / 2 : 0;
+}
+
+
+/* Make blanks of the two double quotes around text number `text'. */
+
+static void unquote_text(char *line, int text)
+{
+    char *s, *open = NULL;
+    int quotes = 0;
+
+    for (s = line; *s; s++)
+        if (*s == '"' && ++quotes >= 2 * text - 1) {
+            if (open) {
+                *open = *s = ' ';
+                return;
+            }
+            open = s;
+        }
+}
+#endif
+
+
 /* Find all expressions containing the keyword 'temper',
  * except for B lines and some other exclusions. Prepare
  * these expressions by calling inp_modify_exp() and return
  * a modified card->line
+ *
+ * The word is the temperature only inside an expression in braces.
+ * Elsewhere on a card it is a name that the deck gave, or a word of a
+ * text between double quotes: it is copied as it stands, and it alone
+ * does not make this function report expressions with 'temper'.
+ *
+ * An expression that stands between double quotes on the card of a
+ * Verilog-A module (N) or on a model card loses the quotes here, when the
+ * card is put together again: it is a value that the temper code works
+ * out, and every stage behind this one reads it without quotes, as it
+ * does on the card of any other device.  Only here is it known that the
+ * word belongs to an expression.  A text that merely has the word keeps
+ * its quotes, and a string parameter gets it as the deck wrote it.
  */
 
 static bool inp_temper_compat(struct card *card)
@@ -8898,6 +8996,12 @@ static bool inp_temper_compat(struct card *card)
 
         char *new_str = NULL;
         char *curr_line = card->line;
+#ifdef OSDI
+        /* the quoted texts of the card that hold an expression with
+           'temper', by their numbers, in rising order */
+        int *texts = NULL;
+        int n_texts = 0;
+#endif
 
         if (curr_line == NULL)
             continue;
@@ -8931,14 +9035,36 @@ static bool inp_temper_compat(struct card *card)
         while ((beg_tstr = search_identifier(
                         beg_tstr, "temper", curr_line)) != NULL) {
             char *modified_exp;
+            /* find the expression: first go back to the opening '{',
+               then find the closing '}'.  The way back ends where the
+               last expression ended (beg_str, at first the beginning of
+               the card): what stands in front of that is copied already,
+               and in front of the card is not the card.  Without an
+               open '{' the word is a name or a word of a text, and the
+               search goes on behind it. */
+            char *brace = open_brace_before(beg_tstr, beg_str);
+            if (!brace) {
+                beg_tstr++;
+                continue;
+            }
+            /* A brace that is never closed holds no expression.  What
+               is left of the card is copied as it stands, and numparam,
+               which reads the braces of a card next, names the brace. */
+            end_str = end_tstr = brace;
+            exp_str = gettok_char(&end_tstr, '}', TRUE, TRUE);
+            if (!exp_str)
+                break;
+#ifdef OSDI
+            if (elem_letter(curr_line) == 'n' || ciprefix(".model", curr_line)) {
+                int text = quoted_text_number(curr_line, beg_tstr);
+                if (text > 0 && (n_texts == 0 || texts[n_texts - 1] != text)) {
+                    texts = TREALLOC(int, texts, n_texts + 1);
+                    texts[n_texts++] = text;
+                }
+            }
+#endif
             /* set the global variable */
             with_temper = TRUE;
-            /* find the expression: first go back to the opening '{',
-               then find the closing '}' */
-            while ((*beg_tstr) != '{')
-                beg_tstr--;
-            end_str = end_tstr = beg_tstr;
-            exp_str = gettok_char(&end_tstr, '}', TRUE, TRUE);
             /* modify the expression string */
             modified_exp = inp_modify_exp(exp_str);
             tfree(exp_str);
@@ -8956,6 +9082,13 @@ static bool inp_temper_compat(struct card *card)
             new_str = INPstrCat(new_str, ' ', copy(beg_str));
         tfree(card->line);
         card->line = inp_remove_ws(new_str);
+#ifdef OSDI
+        /* from the last to the first: the texts in front keep their
+           numbers */
+        while (n_texts > 0)
+            unquote_text(card->line, texts[--n_texts]);
+        tfree(texts);
+#endif
     }
     return with_temper;
 }

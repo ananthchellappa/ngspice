@@ -1,0 +1,15 @@
+* tests/osdi: a quoted text with the word temper in it, for the copy that 'reset' parses
+*   Nrb  the word between blanks, with capitals, on the model card and
+*        with two blanks on the instance line
+*   Nre  a text with the word, and behind it on the card an expression in
+*        braces with temper: tdue is 1.027 us at 27 degrees
+*   Nri  an instance line with such a text and an expression with temper
+*        behind it: m is 4 at 27 degrees
+* The instances have other names than those of strparam-temper.cir, so
+* that a line they print is in the output of the test once.
+.model Mrb strparam tdue=1n label="Reset Temper X"
+Nrb selrb labrb tgrb Mrb tag="again  temper  27"
+.model Mre strparam label="still temper now" tdue={temper*1n+1u}
+Nre selre labre tgre Mre tag="re"
+Nri selri labri tgri Mrb tag="m temper n" m={4+(temper-27)/100}
+.end

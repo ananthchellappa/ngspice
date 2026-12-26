@@ -1,0 +1,14 @@
+# One basic regular expression per line; none may match a line of what the
+# run printed. '#' starts a comment.
+#
+# A word of a quoted text taken for the name of a parameter of the card.
+unknown parameter
+unrecognized parameter
+# A text with the word temper taken for an expression: what numparam says
+# to it, what the temper code says to an expression it cannot parse, and
+# how a copy of a piece of the card that ends in front of its beginning
+# ends ngspice.
+Undefined parameter
+Expression err
+No tree to evaluate
+malloc: can't allocate

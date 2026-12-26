@@ -1,0 +1,126 @@
+regression test temper-name-source.cir, a net named temper on the line of an F and an H source
+
+* A source that is controlled by a current, F or H, is made a B source
+* where its gain is an expression with the word temper: the gain then
+* follows the temperature. The gain is what stands behind the name, the
+* two nets and the name of the controlling source. A net named temper on
+* such a line is a name and no gain: the line stays as the deck wrote it.
+* doc/codex/issues/0141-the-word-temper-outside-braces-ends-ngspice.md
+*
+* The circuit: v1 holds the net in at 1 V, and each controlling source
+* carries the 1 mA of 1 kOhm.
+*   f1   gain 2 with m=3, into the net temper with 100 Ohm: 0.6 V.
+*        ngspice keeps the gain of such a line times its m, so f1
+*        reports a gain of 6 and an m of 3
+*   f2   the same into the net tempus: 0.6 V
+*   x1   a subcircuit with a port temper, which an H source of 2 kOhm
+*        drives: 2 V on the net hout
+*   x2   a subcircuit with a port temper and an F source into it whose
+*        gain is {temper/27}, with 100 Ohm: 0.1 V on the net fout at 27
+*        degrees and 0.1 V * 127/27 at 127 degrees
+*
+* The deck fails on a ngspice that looks for the word on the whole line
+* of the source. It makes a B source of f1 and of the H source, and the
+* m=3 of f1 is lost on the way: the net temper has 0.2 V, f1 a gain of
+* -1 and the H source a gain of -1. It fails as well on one that leaves
+* a line alone because of the net: the gain of the F source in x2 is
+* then no expression, and fout does not follow the temperature.
+*
+* A check that fails prints a line ERROR and no line INFO. The reference
+* has the INFO lines.
+
+v1 in 0 dc 1
+
+vs in s 0
+rs s 0 1k
+f1 0 temper vs 2 m=3
+r1 temper 0 100
+f2 0 tempus vs 2 m=3
+r2 tempus 0 100
+
+.subckt hs a temper
+vh a b 0
+rh b 0 1k
+h1 temper 0 vh 2k
+.ends
+x1 in hout hs
+
+.subckt fs a temper
+vf a b 0
+rf b 0 1k
+f1 0 temper vf {temper/27}
+r1 temper 0 100
+.ends
+x2 in fout fs
+
+.control
+set num_threads=1
+
+let fails = 0
+* what the checks read, with values that fail
+let err = 1
+let twin = 1
+let gain = -1
+let mult = -1
+
+op
+let const.err = 1
+let const.err = abs(v(temper) - 0.6)
+let const.twin = 1
+let const.twin = abs(v(temper) - v(tempus))
+let const.gain = -1
+let const.gain = @f1[gain]
+let const.mult = -1
+let const.mult = @f1[m]
+if not (const.err < 1e-9 and const.twin < 1e-12 and abs(const.gain - 6) < 1e-12 and abs(const.mult - 3) < 1e-12)
+  echo "ERROR: f: the net temper is off 0.6 V by $&const.err and off the net tempus by $&const.twin, f1 reports the gain $&const.gain and m $&const.mult"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: f: the F source into the net temper reports the gain 6 and m 3, and the net has 0.6 V"
+end
+
+let const.err = 1
+let const.err = abs(v(hout) - 2)
+let const.gain = -1
+let const.gain = @h.x1.h1[gain]
+if not (const.err < 1e-9 and abs(const.gain - 2k) < 1e-9)
+  echo "ERROR: h: the net hout is off 2 V by $&const.err, the H source on the port temper has the gain $&const.gain"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: h: the H source on the port temper has the gain 2k, and the net hout 2 V"
+end
+
+let const.err = 1
+let const.err = abs(v(fout) - 0.1)
+if not (const.err < 1e-9)
+  echo "ERROR: 27: the net fout is off 0.1 V by $&const.err"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: 27: the gain temper/27 of the F source into the port temper is 1 at 27 degrees"
+end
+
+option temp=127
+op
+let const.err = 1
+let const.err = abs(v(fout) - 0.1*127/27)
+let const.twin = 1
+let const.twin = abs(v(temper) - 0.6)
+if not (const.err < 1e-9 and const.twin < 1e-9)
+  echo "ERROR: 127: the net fout is off 0.1 V * 127/27 by $&const.err, or the net temper off 0.6 V by $&const.twin"
+  let const.fails = const.fails + 1
+else
+  echo "INFO: 127: the gain temper/27 is 127/27 at 127 degrees, and the net temper keeps 0.6 V"
+end
+
+* success is the branch that is looked for, so a count that is missing fails
+if const.fails eq 0
+  echo "INFO: success"
+  quit 0
+else
+  echo "ERROR: $&const.fails checks failed"
+  quit 1
+end
+
+.endc
+
+.end

@@ -1,0 +1,22 @@
+* a quoted text with an unclosed brace in front of the word temper
+*
+* As temper-brace-open.cir, for a text between double quotes on the line
+* of a Verilog-A module (N), which keeps its quotes in a build with OSDI.
+* What stands in braces inside such a text is an expression
+* (doc/codex/issues/0140, "Not changed" 5), so a brace that is opened in
+* the text and never closed is refused by numparam, whatever the words
+* behind it are. With the word temper behind it the reader went on to a
+* closing brace that is not there, and ngspice ended with a segmentation
+* fault (rc=139) before numparam saw the card (doc/codex/issues/0141).
+* No library is loaded: the run ends where the deck is read.
+*
+* Asserted: status 1 and no signal; on the standard error the lines of
+* numparam with the piece of the card, the closing quote of the text
+* included.
+.model mb strparam tdue=1n label="plain"
+nb selb labb tgb mb tag="x { temper y"
+* the control section sets the number of threads and runs nothing
+.control
+set num_threads=1
+.endc
+.end

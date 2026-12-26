@@ -387,6 +387,19 @@
 ## that names the device, and is not run. The other calls of a card that
 ## begins so are in tests/xspice/digital, resume-cards-event-two.cir, and
 ## in tests/osdi, resume-cards-setup.cmd.
+##
+## The two temper-brace-open decks have the word temper behind a brace
+## that is opened and never closed (doc/codex/issues/0141). The reader
+## prepares the expressions in braces that have the word, and looked for
+## the closing brace of this one without asking whether there is one:
+## the run ended with a segmentation fault, where the same card with
+## another word gets two lines of numparam that name the piece.
+## temper-brace-open.cir has the brace in a value of a diode line,
+## area={2*temper, and temper-brace-open-text.cir in a text between
+## double quotes on the line of a Verilog-A module, tag="x { temper y",
+## which keeps its quotes in a build with OSDI. Both assert status 1 and
+## the lines of numparam on the standard error; a death by a signal is
+## the driver's own failure.
 
 TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	sim-status-guard.cir sim-status-guard-ok.cir \
@@ -426,11 +439,18 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	reset-rawfile.cir reset-rawfile-plain.cir \
 	reset-fails-rawfile.cir remcirc-rawfile.cir \
 	resume-cards-dc.cir resume-cards-ac.cir \
-	resume-cards-op.cir resume-cards-two.cir
+	resume-cards-op.cir resume-cards-two.cir \
+	temper-brace-open.cir
 
 # A numerical device, which a build has with --enable-cider.
 if CIDER_WANTED
 TESTS += tran-temp-refused-cider.cir resume-cards-refused-cider.cir
+endif
+
+# The line of a Verilog-A module keeps the quotes of a text in a build
+# with OSDI, and the text of numparam has the closing one.
+if OSDI_WANTED
+TESTS += temper-brace-open-text.cir
 endif
 
 TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) \
@@ -656,7 +676,12 @@ EXTRA_DIST = \
 	resume-cards-refused-cider.cir \
 	resume-cards-refused-cider.status \
 	resume-cards-refused-cider.err \
-	resume-cards-refused-cider.files
+	resume-cards-refused-cider.files \
+	temper-brace-open.status \
+	temper-brace-open.err \
+	temper-brace-open-text.cir \
+	temper-brace-open-text.status \
+	temper-brace-open-text.err
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -873,6 +898,11 @@ CLEANFILES = \
 	resume-cards-refused-cider.stdout resume-cards-refused-cider.stderr \
 	resume-cards-refused-cider.stderr.filtered \
 	resume-cards-refused-cider.stderr.expected \
+	temper-brace-open.stdout temper-brace-open.stderr \
+	temper-brace-open.stderr.filtered temper-brace-open.stderr.expected \
+	temper-brace-open-text.stdout temper-brace-open-text.stderr \
+	temper-brace-open-text.stderr.filtered \
+	temper-brace-open-text.stderr.expected \
 	reset-rawfile.raw reset-rawfile-plain.raw \
 	reset-fails-rawfile.raw remcirc-rawfile.raw \
 	resume-destroyed-rawfile.raw resume-destroyed.raw \

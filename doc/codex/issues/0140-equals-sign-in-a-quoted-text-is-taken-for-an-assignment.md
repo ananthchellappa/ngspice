@@ -357,7 +357,9 @@ with the module `strparam` and, for the second, the code model
    `inp_fix_agauss_in_param()`: a second `=` on a `.param` card that
    has such a word). Before and with the cure. The second function is
    called for `agauss`, `unif`, `aunif` and `limit` too (read, not
-   run).
+   run). Issue 0141 cures nothing of this: a `.param` card whose text
+   has the word `temper` ends ngspice as before, with this message or
+   with one of numparam (issue 0141, "Not changed" 2).
 4. A text with the word `temper` between blanks on an instance line
    ends ngspice with a segmentation fault, status 139, with or without
    an `=`: `tag="mode temper x"`. `inp_temper_compat()` goes back from
@@ -378,13 +380,17 @@ with the module `strparam` and, for the second, the code model
    `malloc: can't allocate -2017 bytes`, and
    `file="mode=9 temper x"` status 139. `tag="mode=temper"` and
    `tag="mode temper"`, where a quote stands behind the word, arrive
-   as written.
+   as written. Cured by issue 0141: a text with the word arrives as
+   written, on an instance line, on a model card and as the file name
+   of a code model, with or without an `=` in it
+   (`tests/osdi/strparam-temper.cmd`).
 5. What stands in braces inside a text is an expression, as before:
    `tag="a={per} b"` arrives as `a=    2.000000000000000e-09     b`,
-   before and with the cure. A text that is one expression in braces,
-   or has the word `temper`, loses its quotes
-   (`unquote_expressions()`; read, and held by
-   `tests/osdi/strparam-number.cmd`).
+   before and with the cure. A text that is one expression in braces
+   loses its quotes (`unquote_expressions()`; read, and held by
+   `tests/osdi/strparam-number.cmd`). Since issue 0141 a text that
+   merely has the word `temper` keeps its quotes, and an expression
+   with the word in quotes loses them in `inp_temper_compat()`.
 6. An instance line takes no parameter without an `=`:
    `n1 s l t Mn tag "w=9"` was and is refused by the parser
    (`Unable to find definition of model tag`, the circuit is not

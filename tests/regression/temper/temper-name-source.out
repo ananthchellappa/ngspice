@@ -1,0 +1,5 @@
+INFO: f: the F source into the net temper reports the gain 6 and m 3, and the net has 0.6 V
+INFO: h: the H source on the port temper has the gain 2k, and the net hout 2 V
+INFO: 27: the gain temper/27 of the F source into the port temper is 1 at 27 degrees
+INFO: 127: the gain temper/27 is 127/27 at 127 degrees, and the net temper keeps 0.6 V
+INFO: success

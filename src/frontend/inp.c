@@ -3389,12 +3389,31 @@ static int inp_parse_temper(struct card *card, struct pt_temper **modtlist_p,
         char *name = gettok(&curr_line);
         char *t = curr_line;
         while ((t = search_identifier(t, "temper", curr_line)) != NULL) {
-            struct pt_temper *alter = TMALLOC(struct pt_temper, 1);
-            char *eq_ptr = find_back_assignment(t, curr_line);
+            struct pt_temper *alter;
+            char *eq_ptr;
+            const char *q;
+            bool in_text = FALSE;
+
+            /* The word between two double quotes is a word of a text and
+               no expression: a card that has its quotes here is one of a
+               Verilog-A module, whose string parameter takes the text as
+               it is, and an expression in quotes has lost them
+               (inp_temper_compat() in inpcom.c).  The search goes on
+               behind the text. */
+            for (q = card->line; q < t; q++)
+                if (*q == '"')
+                    in_text = !in_text;
+            if (in_text && (q = strchr(t, '"')) != NULL) {
+                t = (char *) q + 1;
+                continue;
+            }
+
+            eq_ptr = find_back_assignment(t, curr_line);
             if (!eq_ptr) {
                 t = t + 1;
                 continue;
             }
+            alter = TMALLOC(struct pt_temper, 1);
             /* go back over param name */
             char *end_param = skip_back_ws(eq_ptr, curr_line);
             char *beg_param = eq_ptr;
