@@ -495,6 +495,21 @@ values are held to 1e-9 and not to the last digit, since KLU and
 Sparse differ from the 14th digit on there; the last digit is shown by
 the comparison of the two programs above.
 
+From 2026-12-27 three of these DC checks hold 1e-7 and not 1e-9: part D
+of `sens-ac-bias-diode.cmd`, part B of `sens-ac-bias-amp.cmd` and part A
+of `tests/osdi/sens-ac-bias.cmd`. The held numbers are those of one
+machine. On a second one, with the build of `af315a946`, the three sums
+were 9.4e-10, 8.4e-9 and 1.1e-9 (the last with KLU; 2.5e-14 with
+Sparse), and the last two tests failed with nothing wrong in the
+analysis: in the MOSFET deck the values for w, kp and lambda are
+-1.4375, -2.875 and -7.5e-4, and both machines are within 3.5e-9 of
+them, on opposite sides. The analysis divides what a step of 1e-6 of a
+value does to the output by that step, which makes the rounding of the
+output a million times as large in the result. With a step that is
+twice as long the sums are 2.0e-6, 7.0e-7 and 3.0e-6, and each of the
+three tests fails on it. Part A of `sens-ac-bias-amp.cmd` stays at
+1e-9; it was 3.2e-13 on the second machine.
+
 Run, on the program as it is behind the review: `make -k check` in
 `tests/regression/sens` (4 pass), `tests/regression/model` (14 pass),
 `tests/lint` (2 pass), `tests/regression/pipe` (104 pass and

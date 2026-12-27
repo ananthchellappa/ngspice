@@ -50,8 +50,11 @@
 *      as it was evaluated. Behind the analysis of all parameters, whose
 *      last ones do not move the conductance, and behind one that is
 *      asked for the is of d1 alone, which moves it by a millionth.
-*   D. What must be as it was: the direct sensitivities of v(b), to 1e-9
-*      of what the ngspice before this change had; an op and an ac
+*   D. What must be as it was: the direct sensitivities of v(b), to 1e-7
+*      of what the ngspice before this change had (they are the numbers
+*      of one machine, and a second one had them 9.4e-10 away, with
+*      either solver; sens-ac-bias-amp.cmd says where that comes
+*      from); an op and an ac
 *      analysis behind sens ... ac, which have the values of those
 *      before it; a second sens ... ac, which has the values of the
 *      first to 1e-12.
@@ -129,9 +132,9 @@ foreach solver klu sparse
   end
   let const.c = 1
   let const.c = abs(rs / -5.78815928223068e-04 - 1) + abs(rb / 5.91589007933043e-04 - 1) + abs(va / 4.94543307480621e-01 - 1) + abs(d1:is / 1.277309247145e+12 - 1)
-  if not (const.c < 1e-9)
+  if not (const.c < 1e-7)
     print rs rb va d1:is
-    echo "ERROR: D, $solver: expected the direct sensitivities of v(b) to rs, rb, va and the is of d1 that the analysis had before, -5.78815928223068e-04, 5.91589007933043e-04, 4.94543307480621e-01 and 1.277309247145e+12, to 1e-9 of them (off by $&const.c)"
+    echo "ERROR: D, $solver: expected the direct sensitivities of v(b) to rs, rb, va and the is of d1 that the analysis had before, -5.78815928223068e-04, 5.91589007933043e-04, 4.94543307480621e-01 and 1.277309247145e+12, to 1e-7 of them (off by $&const.c)"
     quit 1
   end
 

@@ -2195,6 +2195,17 @@ test fails on it; one larger by 1e-6 of itself gives 1161 timepoints
 (2026-12-12). That a build with fused multiply-add passes the two tests
 with these bounds has not been run.
 
+Part A of sens-ac-bias.cmd holds numbers of one build as well, the direct
+sensitivities of v(b), and holds them to 1e-7 (2026-12-27; to 1e-9
+before). The analysis divides what a step of 1e-6 of a value does to the
+output by that step, so the rounding of the output is a million times as
+large in the result. On a second machine the value for the r of nq was
+1.1e-9 apart between KLU and Sparse in one build, and the test failed
+with KLU; the other three values were the same to 15 digits. What the
+check is for is not lost: with a step of the analysis that is twice as
+long the four numbers are 3.0e-6 away in the sum, 30 times the bound,
+and the test fails on it.
+
 The bound of idtref-load-noflag.cmd is not wider than 1e-9 because of
 what the tests are for. Below are loaders with one small change in
 src/osdi each, and what the two tests print on them (2026-12-11, changes

@@ -45,8 +45,19 @@
 * of 1e-6 of the value to one side: the first two are held to 1e-6 and
 * the last, which is 5.5e-7 off, to 3e-6.
 *
-* What must be as it was: the direct sensitivities, of v(c) in A and of
-* i(vdd) in B, to 1e-9 of what the ngspice before this change had.
+* What must be as it was: the direct sensitivities, of v(c) in A to
+* 1e-9 and of i(vdd) in B to 1e-7 of what the ngspice before this
+* change had. The analysis divides what a step of 1e-6 of a value does
+* to the output by that step, so the rounding of the output is a
+* million times as large in the result, and the held numbers are those
+* of one machine. In B the values for w, kp and lambda are -1.4375,
+* -2.875 and -7.5e-4: the held numbers are 1.0e-10, 1.0e-10 and 3.4e-9
+* of them away, and a second machine had them 6.5e-10, 6.5e-10 and
+* 3.5e-9 away on the other side, with either solver, 8.4e-9 from the
+* held numbers in the sum of the four. The value for vto is the same
+* on both, 7.0e-7 off 1.15e-3 by the step to one side, and that is
+* what the bound still holds: with a step that is twice as long the
+* sum is 7.0e-7.
 *
 * It fails in A on a ngspice that loads the devices from vectors that
 * are 0: the transistor is off, and rl has (6.8e-14, 4.3e-14) at 20 Hz
@@ -150,9 +161,9 @@ foreach solver klu sparse
   end
   let const.c = 1
   let const.c = abs(m1_w / -1.4375000001463 - 1) + abs(m1:kp / -2.8750000002926 - 1) + abs(m1:vto / 1.149999194882e-03 - 1) + abs(m1:lambda / -7.49999997450e-04 - 1)
-  if not (const.c < 1e-9)
+  if not (const.c < 1e-7)
     print m1_w m1:kp m1:vto m1:lambda
-    echo "ERROR: B, $solver: expected the direct sensitivities of i(vdd) to the w of m1 and to its kp, vto and lambda that the analysis had before, -1.4375000001463, -2.8750000002926, 1.149999194882e-03 and -7.49999997450e-04, to 1e-9 of them (off by $&const.c)"
+    echo "ERROR: B, $solver: expected the direct sensitivities of i(vdd) to the w of m1 and to its kp, vto and lambda that the analysis had before, -1.4375000001463, -2.8750000002926, 1.149999194882e-03 and -7.49999997450e-04, to 1e-7 of them (off by $&const.c)"
     quit 1
   end
   set before = "$curplot"

@@ -60,8 +60,12 @@
 *    told the operating point alone, and the value was 1.
 *
 * With KLU and with Sparse, at three frequencies from 1e3 to 1e4 rad/s.
-* What must be as it was: the direct sensitivities of v(b) in A, to 1e-9
-* of what the ngspice before this change had, and behind sens ... ac an
+* What must be as it was: the direct sensitivities of v(b) in A, to 1e-7
+* of what the ngspice before this change had (they are the numbers of
+* one machine, and on a second one the value for the r of nq is 1.1e-9
+* apart between KLU and Sparse in one build;
+* tests/regression/pipe/sens-ac-bias-amp.cmd says where that comes
+* from), and behind sens ... ac an
 * ac analysis with the values of the one before it.
 *
 * It fails in A on a ngspice that loads the devices from vectors that
@@ -130,9 +134,9 @@ foreach solver klu sparse
   end
   let const.c = 1
   let const.c = abs(rs / -2.3588951186882e-04 - 1) + abs(rb / 5.8571508040918e-04 - 1) + abs(nq_r / -1.1393605659090e-04 - 1) + abs(va / 2.8710831716853e-01 - 1)
-  if not (const.c < 1e-9)
+  if not (const.c < 1e-7)
     print rs rb nq_r va
-    echo "ERROR: A, $solver: expected the direct sensitivities of v(b) to rs, rb, the r of nq and va that the analysis had before, -2.3588951186882e-04, 5.8571508040918e-04, -1.1393605659090e-04 and 2.8710831716853e-01, to 1e-9 of them (off by $&const.c)"
+    echo "ERROR: A, $solver: expected the direct sensitivities of v(b) to rs, rb, the r of nq and va that the analysis had before, -2.3588951186882e-04, 5.8571508040918e-04, -1.1393605659090e-04 and 2.8710831716853e-01, to 1e-7 of them (off by $&const.c)"
     quit 1
   end
 
