@@ -1,0 +1,13 @@
+* unit is defined inside cell and calls leaf, which is defined at the top: 2 mA
+.subckt leaf a b r=1k
+R1 a b {r}
+.ends
+.subckt cell a b
+.subckt unit a b
+X1 a b leaf
+.ends
+X1 a b unit
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

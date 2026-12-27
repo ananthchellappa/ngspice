@@ -1,0 +1,8 @@
+* the inner call names a subcircuit that is not there: the deck is refused
+.subckt cell a b
+X1 a b nosuch
+R1 a b 1k
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

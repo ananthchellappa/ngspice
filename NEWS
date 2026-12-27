@@ -1134,6 +1134,29 @@ Ngspice-47, June ??, 2026
       word, and an F line whose gain is an expression with temper
       still loses its m=.
       doc/codex/issues/0141-the-word-temper-outside-braces-ends-ngspice.md
+    + The m of a subcircuit call reaches every level below the call.
+      A block that is called with m=2 and holds a call of another
+      subcircuit without an m of its own (x1 a b unit) was built with
+      one copy of that subcircuit, not two, where its .subckt line
+      stands above the call, as a netlister writes a deck: a resistor
+      or a capacitor of a process design kit, which is a subcircuit,
+      was there once, and nothing said so. Where the inner subcircuit
+      has no parameter at all the deck was refused ("Mismatch: 0
+      formal but 1 actual params."). Every subcircuit below a call
+      with m gets the m now, in any order of the deck, with and
+      without a compatibility mode. A subcircuit that is defined
+      inside another is no longer taken for lines of the one around
+      it, whose lines behind the inner .ends lost the m as well. A
+      dot card inside a subcircuit that is called with m is left as
+      it is: a .ic, a .nodeset or a .options card there was given
+      the m of a device line, and the deck was refused (".ic syntax
+      error."). Not changed: without hs the m of the call takes the
+      place of an m that a line inside already has, where hs
+      multiplies the two. A subcircuit that is defined twice is
+      refused where an m comes to it, as it was; the m now comes to
+      it in either order of the deck, so such a deck that was read
+      with one copy is refused.
+      doc/codex/issues/0142-m-on-a-subcircuit-call-is-lost-one-level-down.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

@@ -5424,16 +5424,54 @@ static bool found_mult_param(int num_params, char *param_names[])
 }
 
 
+/* TRUE if the line, a .subckt line or a subcircuit call, has the
+   multiplier parameter 'm'.
+   param_names and param_values are arrays of NPARAMS elements of the
+   caller, which hold the parameters of the line while this function runs
+   and nothing when it returns.
+   Function is called from inp_fix_inst_calls_for_numparam() and from
+   inp_fix_subckt_multiplier() */
+
+static bool line_has_mult_param(char *line,
+        char *param_names[], char *param_values[])
+{
+    int num_params = inp_get_params(line, param_names, param_values);
+    bool found = found_mult_param(num_params, param_names);
+    int i;
+
+    for (i = 0; i < num_params; i++) {
+        tfree(param_names[i]);
+        tfree(param_values[i]);
+    }
+
+    return found;
+}
+
+
 /* If a subcircuit invocation (X-line) is found, which contains the
    multiplier parameter 'm', m is added to all lines inside
-   the corresponding subcircuit except of some excluded in the code below
+   the corresponding subcircuit except of some excluded in the code below.
+   The lines inside are those of its own body, up to its own .ends: a
+   subcircuit that is defined inside it is passed over, it is another
+   subcircuit and gets its 'm' when a call of it has one.
+   A call of another subcircuit among these lines has an 'm' from here on,
+   so the subcircuit it calls needs the parameter as well. Where the call
+   had none before, that subcircuit is given it at once, and so on down
+   the calls: the loop of inp_fix_inst_calls_for_numparam() goes through
+   the deck one time, and it has passed such a call without looking at it
+   if the call stands above the one it is at. A call that had an 'm' of
+   its own is left to that loop, which looks at every one of them.
+   param_names and param_values are the arrays of the caller for
+   line_has_mult_param(); a function that calls itself cannot have
+   two arrays of NPARAMS elements on the stack at every level.
    Function is called from inp_fix_inst_calls_for_numparam() */
 
 static void inp_fix_subckt_multiplier(struct names *subckt_w_params,
-        struct card *subckt_card)
+        struct card *subckt_card, char *param_names[], char *param_values[])
 {
     struct card *card;
     char *new_str, *s;
+    int nesting = 0;
 
     s = cistrstr(subckt_card->line, "params:");
     if (!s || !isspace_c(s[-1])) {
@@ -5447,16 +5485,32 @@ static void inp_fix_subckt_multiplier(struct names *subckt_w_params,
     tfree(subckt_card->line);
     subckt_card->line = new_str;
 
-    for (card = subckt_card->nextcard; card && !ciprefix(".ends", card->line);
-            card = card->nextcard) {
+    for (card = subckt_card->nextcard; card; card = card->nextcard) {
         char *curr_line = card->line;
+        bool call_without_m;
+        /* the lines of a subcircuit defined inside this one, with its
+           .subckt and .ends lines, are not lines of this body */
+        if (ciprefix(".subckt", curr_line)) {
+            nesting++;
+            continue;
+        }
+        if (ciprefix(".ends", curr_line)) {
+            if (nesting == 0)
+                break;
+            nesting--;
+            continue;
+        }
+        if (nesting > 0)
+            continue;
         /* no 'm' for comment line, V, E, H and some others that are not
            using 'm' in their model description.
            B source will get 'm' only when it is a current source. */
         if (strchr("*vehaknopstuwy", elem_letter(curr_line)))
             continue;
-        /* no 'm' for model cards */
-        if (ciprefix(".model", curr_line))
+        /* no 'm' for dot cards: a .model, .ic, .nodeset, .options or .if
+           card is no device, and a .ic, a .nodeset or a .options card
+           that ends with 'm={m}' is refused */
+        if (*curr_line == '.')
             continue;
         /* Special treatment for B source:
            Skip voltage source */
@@ -5469,6 +5523,8 @@ static void inp_fix_subckt_multiplier(struct names *subckt_w_params,
             if (ciprefix("v=", tmpstr))
                 continue;
         }
+        call_without_m = elem_letter(curr_line) == 'x' &&
+            !line_has_mult_param(curr_line, param_names, param_values);
         if (newcompat.hs && card->compmod == 0) {
             /* if there is already an m=xx in the instance line, multiply it with the new m */
             char* mult = cistrstr(curr_line, " m=");
@@ -5502,6 +5558,19 @@ static void inp_fix_subckt_multiplier(struct names *subckt_w_params,
 
         tfree(card->line);
         card->line = new_str;
+
+        /* the subcircuit that this line calls, as its scope has it */
+        if (call_without_m) {
+            char *subckt_name = inp_get_subckt_name(new_str);
+            struct card_assoc *a = find_subckt(card->level, subckt_name);
+
+            if (a && !line_has_mult_param(a->line->line,
+                        param_names, param_values))
+                inp_fix_subckt_multiplier(subckt_w_params, a->line,
+                        param_names, param_values);
+
+            tfree(subckt_name);
+        }
     }
 }
 
@@ -5532,19 +5601,10 @@ static void inp_fix_inst_calls_for_numparam(
 
             if (found_mult_param(num_inst_params, inst_param_names)) {
                 struct card_assoc *a = find_subckt(c->level, subckt_name);
-                if (a) {
-                    int num_subckt_params = inp_get_params(a->line->line,
+                if (a && !line_has_mult_param(a->line->line,
+                            subckt_param_names, subckt_param_values))
+                    inp_fix_subckt_multiplier(subckt_w_params, a->line,
                             subckt_param_names, subckt_param_values);
-
-                    if (!found_mult_param(
-                                num_subckt_params, subckt_param_names))
-                        inp_fix_subckt_multiplier(subckt_w_params, a->line);
-
-                    for (i = 0; i < num_subckt_params; i++) {
-                        tfree(subckt_param_names[i]);
-                        tfree(subckt_param_values[i]);
-                    }
-                }
             }
 
             tfree(subckt_name);

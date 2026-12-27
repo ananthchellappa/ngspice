@@ -1,0 +1,12 @@
+* unit has a node of its own, x, and a .nodeset card for it: 2 mA
+.subckt unit a b r=1k
+R1 a x {r/2}
+R2 x b {r/2}
+.nodeset v(x)=0.5
+.ends
+.subckt cell a b
+X1 a b unit
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

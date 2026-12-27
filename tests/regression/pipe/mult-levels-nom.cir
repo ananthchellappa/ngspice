@@ -1,0 +1,10 @@
+* no call has an m: 1 mA
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt cell a b
+X1 a b unit
+.ends
+V1 n 0 1
+X9 n 0 cell
+.end

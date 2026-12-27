@@ -48,6 +48,7 @@ TESTS = harness-alive.cir name-roundtrip.cir alter-case.cir \
 	alterparam-x-case.cir alterparam-x-case-lower.cir \
 	noopac-linear-case.cir noopac-linear-case-lower.cir \
 	subckt-mult-param-case.cir subckt-mult-param-case-lower.cir \
+	subckt-mult-levels-case.cir \
 	param-name-case.cir param-name-case-lower.cir \
 	subckt-formal-name-case.cir subckt-formal-name-case-lower.cir \
 	func-name-case.cir func-name-case-lower.cir \

@@ -1,0 +1,11 @@
+* unit is called at the top level besides, without m: 3 mA
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt cell a b
+X1 a b unit
+.ends
+V1 n 0 1
+X7 n 0 unit
+X9 n 0 cell m=2
+.end

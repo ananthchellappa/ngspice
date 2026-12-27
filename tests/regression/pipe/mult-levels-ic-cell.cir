@@ -1,0 +1,10 @@
+* no unit: cell itself has the node x, the capacitor and the .ic card: 2 mA
+.subckt cell a b
+R1 a x 500
+R2 x b 500
+C1 x b 1n
+.ic v(x)=0.2
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

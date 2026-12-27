@@ -1,0 +1,35 @@
+* upper case subcircuits below a call with M=, under casemode=preserve
+* inp_fix_subckt_multiplier() gives the body of a subcircuit that is called
+* with a multiplier ' m={m}' and, for a call of another subcircuit among its
+* lines, goes down into that one. Under preserve the cards arrive as the deck
+* spells them: the X of the inner call, .SUBCKT and .ENDS are upper case here.
+* A walk that looks for a lower case x stays at the first level, and V1
+* delivers 1 mA instead of 2 mA; one that looks for a lower case .subckt
+* takes the .ENDS of INNER for the end of OUTER and leaves R2 out, and V2
+* delivers 4 mA instead of 6 mA. Nothing is said in either case.
+* doc/codex/issues/0142. The values in both compatibility modes and the
+* other shapes of the deck are in tests/regression/pipe/mult-levels.cmd.
+.OPTIONS noacct
+.SUBCKT UNIT A B R=1K
+R1 A B {R}
+.ENDS
+.SUBCKT CELL A B
+X1 A B UNIT
+.ENDS
+.SUBCKT OUTER A B
+.SUBCKT INNER A B R=1K
+R1 A B {R}
+.ENDS
+X1 A B INNER
+R2 A B 500
+.ENDS
+V1 N1 0 DC 1
+X9 N1 0 CELL M=2
+V2 N2 0 DC 1
+X8 N2 0 OUTER M=2
+.control
+set num_threads=1
+op
+print i(V1) i(V2)
+.endc
+.end

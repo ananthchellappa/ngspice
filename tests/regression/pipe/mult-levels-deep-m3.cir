@@ -1,0 +1,15 @@
+* three levels, m=2 on the call of cell and m=3 on the call of mid in it
+* 6 mA under hs, where the two are multiplied; 2 mA without, where the m
+* of the call of cell takes the place of the m=3.
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt mid a b
+X1 a b unit
+.ends
+.subckt cell a b
+X2 a b mid m=3
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

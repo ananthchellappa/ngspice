@@ -79,7 +79,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	tran-temp-resume.cmd \
 	tran-temp-ltra.cmd \
 	tran-temp-longline.cmd \
-	tran-temp-2000.cmd
+	tran-temp-2000.cmd \
+	mult-levels.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -219,7 +220,42 @@ EXTRA_DIST = \
     sp-too-few-ports-none.cir \
     sp-too-few-ports-one.cir \
     tran-temp-resume.cir \
-    tran-temp-ltra.cir
+    tran-temp-ltra.cir \
+    mult-levels-row.sp \
+    mult-levels-base.cir \
+    mult-levels-above.cir \
+    mult-levels-inner-m1.cir \
+    mult-levels-noparam.cir \
+    mult-levels-below.cir \
+    mult-levels-expr.cir \
+    mult-levels-twice.cir \
+    mult-levels-top.cir \
+    mult-levels-deep-m3.cir \
+    mult-levels-inner-m3.cir \
+    mult-levels-r-m3.cir \
+    mult-levels-deep.cir \
+    mult-levels-deep-below.cir \
+    mult-levels-blocks.cir \
+    mult-levels-blocks-one.cir \
+    mult-levels-diamond.cir \
+    mult-levels-calls.cir \
+    mult-levels-inner-param.cir \
+    mult-levels-params.cir \
+    mult-levels-own-m.cir \
+    mult-levels-above-m3.cir \
+    mult-levels-deep-m3-below.cir \
+    mult-levels-nested-above.cir \
+    mult-levels-nested-below.cir \
+    mult-levels-nested-behind.cir \
+    mult-levels-nested-m3.cir \
+    mult-levels-nested-deep.cir \
+    mult-levels-nodeset.cir \
+    mult-levels-ic.cir \
+    mult-levels-options.cir \
+    mult-levels-ic-cell.cir \
+    mult-levels-nom.cir \
+    mult-levels-upper.cir \
+    mult-levels-notfound.cir
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.

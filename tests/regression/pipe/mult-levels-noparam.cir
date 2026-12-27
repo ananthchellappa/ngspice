@@ -1,0 +1,10 @@
+* unit has no parameter: 2 mA
+.subckt unit a b
+R1 a b 1k
+.ends
+.subckt cell a b
+X1 a b unit
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

@@ -1,0 +1,11 @@
+* m on a call of cell, which calls unit without m: 2 mA
+* Row 1 of the table in mult-levels.cmd; the other decks change this one.
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt cell a b
+X1 a b unit
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

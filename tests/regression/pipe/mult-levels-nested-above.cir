@@ -1,0 +1,10 @@
+* unit is defined inside cell, above its call: 2 mA
+.subckt cell a b
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+X1 a b unit
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

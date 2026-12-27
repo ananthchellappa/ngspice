@@ -1,0 +1,11 @@
+* cell is called with m=2 and with m=3: 5 mA
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt cell a b
+X1 a b unit
+.ends
+V1 n 0 1
+X8 n 0 cell m=2
+X9 n 0 cell m=3
+.end

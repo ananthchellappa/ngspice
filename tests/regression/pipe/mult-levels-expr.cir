@@ -1,0 +1,11 @@
+* the m of the call is an expression: 2 mA
+.param mm=2
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt cell a b
+X1 a b unit
+.ends
+V1 n 0 1
+X9 n 0 cell m={mm}
+.end

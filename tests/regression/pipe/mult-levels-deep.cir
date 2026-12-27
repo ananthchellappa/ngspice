@@ -1,0 +1,16 @@
+* four levels, m=2 on the call at the top only: 2 mA
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt low a b
+X1 a b unit
+.ends
+.subckt mid a b
+X1 a b low
+.ends
+.subckt cell a b
+X1 a b mid
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

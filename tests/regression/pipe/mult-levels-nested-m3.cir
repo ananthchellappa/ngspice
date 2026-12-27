@@ -1,0 +1,10 @@
+* unit is defined inside cell and called there with m=3: 6 mA under hs, 2 mA without
+.subckt cell a b
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+X1 a b unit m=3
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

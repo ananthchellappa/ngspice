@@ -1,0 +1,10 @@
+* the inner call has m=3: 6 mA under hs, 2 mA without
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt cell a b
+X1 a b unit m=3
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

@@ -1,0 +1,14 @@
+* unit is called from two blocks, one called with m=2 and one without m: 3 mA
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt cella a b
+X1 a b unit
+.ends
+.subckt cellb a b
+X1 a b unit
+.ends
+V1 n 0 1
+X8 n 0 cella m=2
+X9 n 0 cellb
+.end

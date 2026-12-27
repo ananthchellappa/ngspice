@@ -1,0 +1,17 @@
+* unit is reached on two ways from one call with m=2: 4 mA
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt mida a b
+X1 a b unit
+.ends
+.subckt midb a b
+X1 a b unit
+.ends
+.subckt cell a b
+X1 a b mida
+X2 a b midb
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

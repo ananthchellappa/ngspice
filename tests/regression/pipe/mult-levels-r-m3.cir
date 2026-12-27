@@ -1,0 +1,7 @@
+* no inner subcircuit, the resistor in cell has m=3: 6 mA under hs, 2 mA without
+.subckt cell a b
+R1 a b 1k m=3
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

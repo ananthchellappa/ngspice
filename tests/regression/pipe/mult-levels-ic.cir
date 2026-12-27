@@ -1,0 +1,14 @@
+* unit has a capacitor at its node x and a .ic card for it: 2 mA
+* mult-levels.cmd also starts a transient with uic from the 0.2 V of the card.
+.subckt unit a b r=1k
+R1 a x {r/2}
+R2 x b {r/2}
+C1 x b 1n
+.ic v(x)=0.2
+.ends
+.subckt cell a b
+X1 a b unit
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.end

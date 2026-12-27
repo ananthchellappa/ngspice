@@ -1,0 +1,14 @@
+* three levels with m=2 and m=3, each .subckt below the one that calls it
+* 6 mA under hs, 2 mA without
+V1 n 0 1
+X9 n 0 cell m=2
+.subckt cell a b
+X2 a b mid m=3
+.ends
+.subckt mid a b
+X1 a b unit
+.ends
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.end
