@@ -1,0 +1,13 @@
+# As subckt-twice-warning.cli, with the compatibility mode hsa: the same
+# three warnings, and 1 kOhm six times at 1 V, because hs multiplies the
+# m=3 of the call of unit inside cell with the m=2 of the call of cell.
+# doc/codex/issues/0143
+args -b -D ngbehavior=hsa
+deck subckt-twice-warning.cir
+
+err count 2 2 ^Warning: redefinition of \.subckt unit, ignored$
+err once ^Warning: redefinition of \.subckt cell, ignored$
+err count 3 3 redefinition
+err lacks Mismatch|Undefined parameter
+out once ^i\(v1\) = -6\.00000e-03$
+out lacks redefinition

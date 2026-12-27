@@ -1,0 +1,20 @@
+# .probe i(x9) names the currents into a subcircuit by its pins: those of
+# the definition that is built, where the subcircuit is defined twice.
+#
+# subckt-twice-probe.cir defines unit with the pins a, b and c and once
+# more with p, q and s. The second one is ignored, with one warning, and
+# the three vectors of the call are x9:a#branch, x9:b#branch and
+# x9:c#branch. A reader that looks unit up among the definitions and
+# finds the latest names them x9:p#branch, x9:q#branch and x9:s#branch.
+# The two resistors of 1 kOhm are there in either case, 2 mA at 1 V.
+# doc/codex/issues/0143
+args -b
+deck subckt-twice-probe.cir
+
+err once ^Warning: redefinition of \.subckt unit, ignored$
+err count 1 1 redefinition
+out once ^ +x9:a#branch +: current, real, 1 long$
+out once ^ +x9:b#branch +: current, real, 1 long$
+out once ^ +x9:c#branch +: current, real, 1 long$
+out count 3 3 x9:[a-z]+#branch
+out once ^i\(v1\) = -2\.00000e-03$

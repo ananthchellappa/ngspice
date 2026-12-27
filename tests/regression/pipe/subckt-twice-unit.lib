@@ -1,0 +1,12 @@
+* a library of a kit: the section tt has unit with 1 kOhm, the section ff
+* with 2 kOhm. The decks subckt-twice-lib*.cir read it.
+.lib tt
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.endl
+.lib ff
+.subckt unit a b r=2k
+R1 a b {r}
+.ends
+.endl

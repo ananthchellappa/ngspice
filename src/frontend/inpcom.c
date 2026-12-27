@@ -11013,19 +11013,46 @@ static struct card_assoc *find_subckt(struct nscope *scope, const char *name)
 }
 
 
+/* Enter the subcircuit that begins with subckt_line into the list of its
+   scope. find_subckt_1() returns the first entry of the list with a name,
+   and that has to be the definition which is built: a call takes the
+   defaults of its parameters from it, inp_fix_subckt_multiplier() gives
+   it the parameter 'm', and .probe reads its pins.
+   A later definition with a name that the scope has already is ignored,
+   with a warning: the first letter of its name on the card is made '_',
+   so that numparam and the expansion know it under another name and
+   build the first one. Its entry is kept, because inp_rem_levels(),
+   rem_unused_xxx() and inp_free_models() reach the scope of a definition
+   through the list, but at the end of the list: a search for the name
+   ends at the first definition, and no search goes past such an entry
+   on its way to a first definition, so a call is looked up as fast as
+   in a deck that has every subcircuit once.
+   A name that begins with '_' is the same name after that, and of two
+   definitions with one name the expansion builds the last: the entry of
+   such a definition goes to the head of the list, like that of a first
+   one, where the search finds it. */
 static void add_subckt(struct nscope *scope, struct card *subckt_line)
 {
     char *n = skip_ws(skip_non_ws(subckt_line->line));
     char *name = copy_substring(n, skip_non_ws(n));
-    if (find_subckt_1(scope, name)) {
-        fprintf(stderr, "Warning: redefinition of .subckt %s, ignored\n",
-                name);
-        /* rename the redefined subcircuit */
-        *n = '_';
-    }
+    struct card_assoc *first = find_subckt_1(scope, name);
     struct card_assoc *entry = TMALLOC(struct card_assoc, 1);
     entry->name = name;
     entry->line = subckt_line;
+    if (first) {
+        fprintf(stderr, "Warning: redefinition of .subckt %s, ignored\n",
+                name);
+        if (*n != '_') {
+            /* rename the redefined subcircuit */
+            *n = '_';
+            struct card_assoc *last = first;
+            while (last->next)
+                last = last->next;
+            entry->next = NULL;
+            last->next = entry;
+            return;
+        }
+    }
     entry->next = scope->subckts;
     scope->subckts = entry;
 }

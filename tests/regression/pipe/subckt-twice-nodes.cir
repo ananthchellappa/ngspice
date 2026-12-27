@@ -1,0 +1,12 @@
+* the second definition has its nodes the other way round, one more, and
+* 2 kOhm twice in series: 1 mA
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt unit b a c r=2k
+R1 a c {r}
+R2 c b {r}
+.ends
+V1 n 0 1
+X9 n 0 unit
+.end

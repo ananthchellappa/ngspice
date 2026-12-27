@@ -1,0 +1,10 @@
+* the same definition twice, r1 has m=3 and the call m=2: 2 mA, 6 mA under hs
+.subckt unit a b r=1k
+R1 a b {r} m=3
+.ends
+.subckt unit a b r=1k
+R1 a b {r} m=3
+.ends
+V1 n 0 1
+X9 n 0 unit m=2
+.end

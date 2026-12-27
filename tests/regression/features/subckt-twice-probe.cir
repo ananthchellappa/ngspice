@@ -1,0 +1,23 @@
+* features: .probe on a call of a subcircuit that is defined twice
+*
+* The deck of subckt-twice-probe.cli. The first unit has the pins a, b
+* and c, the second one p, q and s. doc/codex/issues/0143
+.subckt unit a b c r=1k
+R1 a b {r}
+R2 a c {r}
+.ends
+.subckt unit p q s r=1k
+R1 p q {r}
+R2 p s {r}
+.ends
+V1 n 0 1
+X9 n 0 0 unit
+.probe i(x9)
+.control
+set num_threads=1
+op
+display
+print i(v1)
+quit 0
+.endc
+.end

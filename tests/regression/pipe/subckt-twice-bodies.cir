@@ -1,0 +1,10 @@
+* no parameter, the bodies differ, 1 kOhm and 2 kOhm: 1 mA
+.subckt unit a b
+R1 a b 1k
+.ends
+.subckt unit a b
+R1 a b 2k
+.ends
+V1 n 0 1
+X9 n 0 unit
+.end

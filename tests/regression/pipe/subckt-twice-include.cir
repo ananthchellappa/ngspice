@@ -1,0 +1,6 @@
+* a file that is included twice, the call has m=2: 2 mA
+.include subckt-twice-unit.inc
+.include subckt-twice-unit.inc
+V1 n 0 1
+X9 n 0 unit m=2
+.end

@@ -294,14 +294,17 @@ that were missing.
   change of them is seen.
 - A subcircuit that is defined twice ("Warning: redefinition of
   .subckt unit, ignored") and is given the parameter. `find_subckt()`
-  finds the definition that is ignored, which has been renamed and
-  made a comment by then, and the lines behind it get `m={m}`: the
-  deck is refused ("Undefined parameter [m]", "Mismatch: 1 formal but
+  found the definition that is ignored, which had been renamed and
+  made a comment by then, and the lines behind it got `m={m}`: the
+  deck was refused ("Undefined parameter [m]", "Mismatch: 1 formal but
   2 actual params."). Before, that happened where the call with the
   `m` named such a subcircuit, or where the loop came to the inner
-  call; now it happens for an inner call in either order of the deck.
-  Without any `m`, a call of such a subcircuit takes the defaults of
-  the definition that is ignored. Another matter than this one.
+  call; with this cure it happened for an inner call in either order
+  of the deck. Without any `m`, a call of such a subcircuit took the
+  defaults of the definition that is ignored. Another matter than
+  this one, issue 0143: with its cure `find_subckt()` finds the first
+  definition, which gets the parameter and gives the defaults, and
+  the deck is read.
 - The reader takes at most 4000 names of subcircuits with parameters
   (`N_SUBCKT_W_PARAMS`; a subcircuit whose `.subckt` line has
   parameters counts twice, one that is only given `m` once). A deck

@@ -1,0 +1,16 @@
+* a name that begins with an underscore, defined twice: the last one, 0.25 mA
+* The reader renames a later definition with an underscore in the place
+* of the first letter, which leaves this name as it is: the two cards
+* keep one name, and of two such definitions the expansion builds the
+* last. Its default has to come from that definition as well: 2k in a
+* body of 2*r, 4 kOhm. The default of the first one in that body gives
+* 0.5 mA, and the first definition alone 1 mA.
+.subckt _u a b r=1k
+R1 a b {r}
+.ends
+.subckt _u a b r=2k
+R1 a b {2*r}
+.ends
+V1 n 0 1
+X9 n 0 _u
+.end

@@ -1152,11 +1152,33 @@ Ngspice-47, June ??, 2026
       the m of a device line, and the deck was refused (".ic syntax
       error."). Not changed: without hs the m of the call takes the
       place of an m that a line inside already has, where hs
-      multiplies the two. A subcircuit that is defined twice is
-      refused where an m comes to it, as it was; the m now comes to
-      it in either order of the deck, so such a deck that was read
-      with one copy is refused.
+      multiplies the two. A subcircuit that is defined twice was
+      refused where an m came to it, as it had been, and in either
+      order of the deck, so such a deck that was read with one copy
+      was refused; the next entry has its cure.
       doc/codex/issues/0142-m-on-a-subcircuit-call-is-lost-one-level-down.md
+    + A subcircuit that is defined twice is the first definition,
+      with its defaults. A deck that has two .subckt cards with one
+      name in one scope, as a deck has that includes a file of a
+      process design kit twice, got the warning "redefinition of
+      .subckt unit, ignored" and the body of the first definition,
+      but a call took the defaults of its parameters from the last
+      one: a wrong result where the two differ in a default, and
+      nothing more was said. Where an m came to such a subcircuit,
+      from its own call or from a call of a block above it, the deck
+      was refused ("Mismatch: 1 formal but 2 actual params.",
+      "Undefined parameter [m]"), also where the two definitions are
+      the same. The defaults and the m are those of the first
+      definition now, with and without a compatibility mode, and so
+      are the pins by which .probe names the currents into such a
+      subcircuit. The warning stays, once for each later definition.
+      Two definitions of one name in the two branches of an .if are
+      such a redefinition, whatever the condition says: the first is
+      built, as it was, and a call has its defaults now.
+      Not changed: a subcircuit whose name begins with an underscore
+      and that is defined twice is the last definition, whatever the
+      warning says, and is refused where an m comes to it.
+      doc/codex/issues/0143-a-subcircuit-defined-twice-takes-defaults-from-the-ignored-one.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

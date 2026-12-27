@@ -1,0 +1,31 @@
+* a subcircuit defined twice in two spellings and called with M=, under
+* casemode=preserve
+* .SUBCKT Unit and .subckt UNIT are one subcircuit that is defined twice,
+* as in subckt-twice-case.cir. The M=2 of the call X9 and the M=2 of the
+* call X8 of a block above the subcircuit go to the first definition, the
+* one that is built: 1 kOhm twice, V1 and V2 deliver 2 mA each. A reader
+* that looks the name up among the definitions and finds the latest gives
+* the parameter to the definition that is ignored, and the deck is not
+* read ("Mismatch: 1 formal but 2 actual params.").
+* doc/codex/issues/0143. The values in both compatibility modes and the
+* other shapes of the deck are in tests/regression/pipe/subckt-twice.cmd.
+.OPTIONS noacct
+.SUBCKT Unit A B R=1K
+R1 A B {R}
+.ENDS
+.subckt UNIT A B R=1K
+R1 A B {R}
+.ends
+.SUBCKT Cell A B
+X1 A B unit
+.ENDS
+V1 N1 0 DC 1
+X9 N1 0 UNIT M=2
+V2 N2 0 DC 1
+X8 N2 0 CELL M=2
+.control
+set num_threads=1
+op
+print i(V1) i(V2)
+.endc
+.end

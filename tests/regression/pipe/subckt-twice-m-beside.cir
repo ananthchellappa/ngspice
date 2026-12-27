@@ -1,0 +1,13 @@
+* the same definition twice, called with m=2, and a cell that nothing calls: 2 mA
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt cell a b
+X1 a b unit
+.ends
+V1 n 0 1
+X9 n 0 unit m=2
+.end

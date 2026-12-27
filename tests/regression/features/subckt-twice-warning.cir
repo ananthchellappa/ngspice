@@ -1,0 +1,33 @@
+* features: a deck with three definitions of unit and two of cell
+*
+* The deck of subckt-twice-warning.cli and subckt-twice-warning-hsa.cli.
+* The first cell holds one call of unit, with m=3, and is called with
+* m=2: the 1 kOhm of the first unit, twice without a compatibility mode
+* and six times under hs, which multiplies the two. The second cell
+* would add a call of unit, the second unit has 2 kOhm and the third
+* 4 kOhm. doc/codex/issues/0143
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt unit a b r=2k
+R1 a b {r}
+.ends
+.subckt cell a b
+X1 a b unit m=3
+.ends
+.subckt unit a b r=4k
+R1 a b {r}
+.ends
+.subckt cell a b
+X1 a b unit m=3
+X2 a b unit
+.ends
+V1 n 0 1
+X9 n 0 cell m=2
+.control
+set num_threads=1
+op
+print i(v1)
+quit 0
+.endc
+.end

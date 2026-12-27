@@ -1,0 +1,21 @@
+# What a deck that defines a subcircuit more than once says, and what is
+# built: one warning for each later definition, and the first one.
+#
+# subckt-twice-warning.cir defines unit three times and cell twice, and
+# calls cell with m=2. The reader warns twice for unit and once for cell,
+# three lines in all, and says nothing else of it: the m of the call goes
+# to the first cell and from there to the first unit, 1 kOhm twice at
+# 1 V. A reader that looks unit up among the definitions and finds the
+# latest gives the m to that one, which is not built, and the deck is not
+# read ("Mismatch: 1 formal but 2 actual params.", status 1).
+# The values of more such decks are in tests/regression/pipe,
+# subckt-twice.cmd. doc/codex/issues/0143
+args -b
+deck subckt-twice-warning.cir
+
+err count 2 2 ^Warning: redefinition of \.subckt unit, ignored$
+err once ^Warning: redefinition of \.subckt cell, ignored$
+err count 3 3 redefinition
+err lacks Mismatch|Undefined parameter
+out once ^i\(v1\) = -2\.00000e-03$
+out lacks redefinition

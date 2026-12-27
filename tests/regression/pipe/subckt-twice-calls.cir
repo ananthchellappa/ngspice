@@ -1,0 +1,14 @@
+* each definition of unit calls leaf, the second one twice; m=2: 2 mA
+.subckt leaf a b r=1k
+R1 a b {r}
+.ends
+.subckt unit a b
+X1 a b leaf
+.ends
+.subckt unit a b
+X1 a b leaf r=2k
+X2 a b leaf
+.ends
+V1 n 0 1
+X9 n 0 unit m=2
+.end

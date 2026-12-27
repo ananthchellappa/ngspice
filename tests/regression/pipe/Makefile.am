@@ -80,7 +80,8 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	tran-temp-ltra.cmd \
 	tran-temp-longline.cmd \
 	tran-temp-2000.cmd \
-	mult-levels.cmd
+	mult-levels.cmd \
+	subckt-twice.cmd
 
 # A value of a device that is a complex number: only the numerical devices
 # of CIDER have one with a defined content, their admittances. And the ac
@@ -255,7 +256,33 @@ EXTRA_DIST = \
     mult-levels-ic-cell.cir \
     mult-levels-nom.cir \
     mult-levels-upper.cir \
-    mult-levels-notfound.cir
+    mult-levels-notfound.cir \
+    subckt-twice-defaults.cir \
+    subckt-twice-three.cir \
+    subckt-twice-nested.cir \
+    subckt-twice-nested-three.cir \
+    subckt-twice-scopes-inner.cir \
+    subckt-twice-lib-sections.cir \
+    subckt-twice-nodes.cir \
+    subckt-twice-upper.cir \
+    subckt-twice-bodies.cir \
+    subckt-twice-call-param.cir \
+    subckt-twice-block.cir \
+    subckt-twice-scopes.cir \
+    subckt-twice-param-more.cir \
+    subckt-twice-m.cir \
+    subckt-twice-m-beside.cir \
+    subckt-twice-block-m.cir \
+    subckt-twice-m3.cir \
+    subckt-twice-nested-m.cir \
+    subckt-twice-calls.cir \
+    subckt-twice-include.cir \
+    subckt-twice-include-block.cir \
+    subckt-twice-lib.cir \
+    subckt-twice-if.cir \
+    subckt-twice-underscore.cir \
+    subckt-twice-unit.inc \
+    subckt-twice-unit.lib
 
 # The keyword-case tests assert on values they read back off disk, so they
 # write rawfiles, plot output and scratch markers into the build directory.

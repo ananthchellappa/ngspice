@@ -1,0 +1,9 @@
+* a file that is included twice, its unit below cell, called with m=2: 2 mA
+.include subckt-twice-unit.inc
+.subckt cell a b
+X1 a b unit
+.ends
+.include subckt-twice-unit.inc
+V1 n 0 1
+X9 n 0 cell m=2
+.end

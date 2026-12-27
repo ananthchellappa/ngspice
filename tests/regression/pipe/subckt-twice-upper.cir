@@ -1,0 +1,11 @@
+* the first definition in upper case, the second in lower case, the call
+* in both: one name where the deck is made lower case, 1 mA
+.SUBCKT UNIT A B R=1K
+R1 A B {R}
+.ENDS
+.subckt unit a b r=2k
+R1 a b {r}
+.ends
+V1 n 0 1
+X9 n 0 Unit
+.end

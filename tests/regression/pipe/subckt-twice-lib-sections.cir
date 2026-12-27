@@ -1,0 +1,6 @@
+* two sections of a library define unit, tt with 1 kOhm is read first: 1 mA
+.lib subckt-twice-unit.lib tt
+.lib subckt-twice-unit.lib ff
+V1 n 0 1
+X9 n 0 unit
+.end

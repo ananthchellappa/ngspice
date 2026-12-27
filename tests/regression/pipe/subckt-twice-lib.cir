@@ -1,0 +1,6 @@
+* a section of a library that is read twice, the call has m=2: 2 mA
+.lib subckt-twice-unit.lib tt
+.lib subckt-twice-unit.lib tt
+V1 n 0 1
+X9 n 0 unit m=2
+.end

@@ -1,0 +1,13 @@
+* a third definition with r=4k behind the two: 1 mA
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt unit a b r=2k
+R1 a b {r}
+.ends
+.subckt unit a b r=4k
+R1 a b {r}
+.ends
+V1 n 0 1
+X9 n 0 unit
+.end

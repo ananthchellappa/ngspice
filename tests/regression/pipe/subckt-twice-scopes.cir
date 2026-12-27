@@ -1,0 +1,15 @@
+* unit at the top level and another unit inside cell, each defined once:
+* two scopes and no redefinition, 1 mA of the top and 0.5 mA of the inner one
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt cell a b
+.subckt unit a b r=2k
+R1 a b {r}
+.ends
+X1 a b unit
+.ends
+V1 n 0 1
+X9 n 0 cell
+X8 n 0 unit
+.end

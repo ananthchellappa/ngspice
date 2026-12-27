@@ -1,0 +1,28 @@
+* a subcircuit defined twice in two spellings, under casemode=preserve
+* Under preserve the cards arrive as the deck spells them, and two
+* spellings of a name are one name: .SUBCKT Unit and .subckt UNIT are one
+* subcircuit that is defined twice. The later one is ignored, with a
+* warning, and a call takes the body and the default of the first, 1 kOhm,
+* however the call spells the name: V1 and V2 deliver 1 mA each. A reader
+* that looks the name up among the definitions and finds the latest gives
+* the calls the 2 kOhm of the definition that is ignored, 0.5 mA, and
+* nothing says so.
+* doc/codex/issues/0143. The values in both compatibility modes and the
+* other shapes of the deck are in tests/regression/pipe/subckt-twice.cmd.
+.OPTIONS noacct
+.SUBCKT Unit A B R=1K
+R1 A B {R}
+.ENDS
+.subckt UNIT A B R=2K
+R1 A B {R}
+.ends
+V1 N1 0 DC 1
+X9 N1 0 UNIT
+V2 N2 0 DC 1
+X8 N2 0 unit
+.control
+set num_threads=1
+op
+print i(V1) i(V2)
+.endc
+.end

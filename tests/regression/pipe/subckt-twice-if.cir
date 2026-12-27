@@ -1,0 +1,16 @@
+* the same definition twice in a deck with .if, which keeps a subcircuit
+* that nothing calls; the call has m=2: 2 mA
+.param sel=1
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+.subckt unit a b r=1k
+R1 a b {r}
+.ends
+V1 n 0 1
+.if (sel == 1)
+X9 n 0 unit m=2
+.else
+X9 n 0 unit
+.endif
+.end

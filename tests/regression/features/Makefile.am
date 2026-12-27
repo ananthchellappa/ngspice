@@ -70,6 +70,17 @@
 ## which stands on the corners of its sources (doc/codex/issues/0126).
 ## That the runs are the same row by row is in tests/regression/misc,
 ## tran-cards.cir.
+##
+## The three subckt-twice-*.cli are here for the driver as well: a deck
+## that defines a subcircuit more than once gets a warning on the
+## standard error for each later definition, and no other driver counts
+## the lines of that stream (doc/codex/issues/0143).
+## subckt-twice-warning.cli holds the three warnings of a deck with five
+## definitions of two names and the current of the first definitions,
+## subckt-twice-warning-hsa.cli the same under the compatibility mode
+## hsa, and subckt-twice-probe.cli that .probe names the currents into
+## such a subcircuit by the pins of the first definition. The values of
+## more such decks are in tests/regression/pipe, subckt-twice.cmd.
 
 TESTS = format.cli twelve.cli other-options.cli \
 	agree-option.cli agree-build.cli \
@@ -86,7 +97,9 @@ TESTS = format.cli twelve.cli other-options.cli \
 	tran-infodevices-case-distinguish.cli \
 	tran-infodevices-case-typed.cli \
 	tran-infotimes-guard.cli tran-infotimes-guard-raw.cli \
-	limit-words.cli tran-cards-raw.cli
+	limit-words.cli tran-cards-raw.cli \
+	subckt-twice-warning.cli subckt-twice-warning-hsa.cli \
+	subckt-twice-probe.cli
 
 # A circuit with a code model: the model is loaded from the build tree.
 if XSPICE_WANTED
@@ -110,7 +123,8 @@ EXTRA_DIST = \
 	tran-infodevices-codemodel.cli tran-infodevices-codemodel.cir \
 	tran-infotimes-guard.cir tran-infotimes-guard-raw.cir \
 	tran-infotimes-guard.inc \
-	limit-words.cmd tran-cards-raw.cir
+	limit-words.cmd tran-cards-raw.cir \
+	subckt-twice-warning.cir subckt-twice-probe.cir
 
 # what a failing run leaves behind, and the log of the MOS model of
 # level 10 in tran-infotimes-quiet.cir
