@@ -1179,6 +1179,29 @@ Ngspice-47, June ??, 2026
       and that is defined twice is the last definition, whatever the
       warning says, and is refused where an m comes to it.
       doc/codex/issues/0143-a-subcircuit-defined-twice-takes-defaults-from-the-ignored-one.md
+    + option klu: a transient no longer stalls with "Timestep too
+      small", and a DC operating point is no longer reached through
+      solutions that do not satisfy the equations, where pivots kept
+      from an earlier factorization have gone stale. The pivots that
+      KLU chooses at the first time point of a transient serve the
+      whole run, and only one that came out as exactly zero was
+      noticed. Where such a pivot is a coupling between two nodes
+      that fades when a transistor switches, the voltages were off by
+      1e-8 V and more, the transient multiplied that by C/dt into
+      its currents, and each cut of the time step made them worse. A
+      divider of 61 MOSFETs stopped at 16.5 ns with KLU and ran with
+      Sparse, on a build whose compiler targets x86-64-v3 and fuses
+      a multiplication and an addition; on another build of the same
+      source it ran, with an operating point in another state after
+      183 iterations where Sparse takes 30. KLU now holds each
+      solution of the Newton loop against the equations and factors
+      anew, with fresh pivots, when it does not fit: the divider has
+      the points and the iterations of Sparse on both builds. The
+      check took 0.7 % of a run of 1500 inverters and 1.8 % of a run
+      of a grid of 6402 unknowns. Not changed: the complex matrix of
+      an analysis over the frequencies and the matrices of CIDER
+      keep their pivots as before.
+      doc/codex/issues/0144-klu-keeps-stale-pivots-and-a-transient-stalls.md
     + Update periodic state sim (PSS) and examples
     + Update to measure available memory for all OSs
     + Implement small signal noise simulation for code models

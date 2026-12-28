@@ -256,6 +256,14 @@ NIiter(CKTcircuit *ckt, int maxIter)
                        (size_t) ckt->CKTnumStates * sizeof(double));
 
             startTime = SPfrontEnd->IFseconds();
+#ifdef KLU
+            /* The values that are loaded are the ones that were factored above, so
+             * the solution can be held against them: klu_refactor() keeps old pivots
+             * and does not look whether they still fit. */
+            if (ckt->CKTkluMODE) {
+                ckt->CKTmatrix->SMPkluMatrix->KLUcheckSolve = 1 ;
+            }
+#endif
             SMPsolve(ckt->CKTmatrix, ckt->CKTrhs, ckt->CKTrhsSpare);
             ckt->CKTstat->STATsolveTime +=
                 SPfrontEnd->IFseconds() - startTime;

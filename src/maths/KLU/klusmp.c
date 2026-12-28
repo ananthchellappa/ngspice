@@ -291,6 +291,11 @@ void SMPconvertCOOtoCSC (SMPmatrix *Matrix)
     Matrix->SMPkluMatrix->KLUmatrixAx = (double *) malloc (Matrix->SMPkluMatrix->KLUmatrixNZ * sizeof (double)) ;
     Matrix->SMPkluMatrix->KLUmatrixAxComplex = (double *) malloc (2 * Matrix->SMPkluMatrix->KLUmatrixNZ * sizeof (double)) ;
     Matrix->SMPkluMatrix->KLUmatrixIntermediate = (double *) malloc (Matrix->SMPkluMatrix->KLUmatrixN * sizeof (double)) ;
+    /* the work space of the check of a solution is made anew, for this number of equations, when it is needed */
+    free (Matrix->SMPkluMatrix->KLUmatrixCheckWork) ;
+    free (Matrix->SMPkluMatrix->KLUmatrixCheckBlock) ;
+    Matrix->SMPkluMatrix->KLUmatrixCheckWork = NULL ;
+    Matrix->SMPkluMatrix->KLUmatrixCheckBlock = NULL ;
     Matrix->SMPkluMatrix->KLUmatrixIntermediateComplex = (double *) malloc (2 * Matrix->SMPkluMatrix->KLUmatrixN * sizeof (double)) ;
 
     /* Copy back the Matrix in partial CSC */
@@ -596,6 +601,7 @@ SMPluFac (SMPmatrix *Matrix, double PivTol, double Gmin)
         }
         LoadEmptyRows (Matrix->SMPkluMatrix) ;
 
+        Matrix->SMPkluMatrix->KLUfactorsFresh = 0 ;
         ret = klu_refactor (Matrix->SMPkluMatrix->KLUmatrixAp, Matrix->SMPkluMatrix->KLUmatrixAi, Matrix->SMPkluMatrix->KLUmatrixAx,
                             Matrix->SMPkluMatrix->KLUmatrixSymbolic, Matrix->SMPkluMatrix->KLUmatrixNumeric, Matrix->SMPkluMatrix->KLUmatrixCommon) ;
 
@@ -785,6 +791,7 @@ SMPreorder (SMPmatrix *Matrix, double PivTol, double PivRel, double Gmin)
         Matrix->SMPkluMatrix->KLUmatrixNumeric = klu_factor (Matrix->SMPkluMatrix->KLUmatrixAp, Matrix->SMPkluMatrix->KLUmatrixAi,
                                                              Matrix->SMPkluMatrix->KLUmatrixAx, Matrix->SMPkluMatrix->KLUmatrixSymbolic,
                                                              Matrix->SMPkluMatrix->KLUmatrixCommon) ;
+        Matrix->SMPkluMatrix->KLUfactorsFresh = (Matrix->SMPkluMatrix->KLUmatrixNumeric != NULL) ;
 
         if (Matrix->SMPkluMatrix->KLUmatrixNumeric == NULL)
         {
@@ -970,6 +977,217 @@ SMPcSolve (SMPmatrix *Matrix, double RHS[], double iRHS[], double Spare[], doubl
  * SMPsolve()
  */
 
+/*
+ * The check of a solution of the Newton loop.
+ *
+ * klu_refactor() keeps the pivots that the last klu_factor() chose and looks at none of them again, but for one that
+ * is exactly zero. A transient asks for klu_factor() at its first time point only, so the pivots of that moment serve
+ * the whole run. Where such a pivot is a coupling between two nodes that fades when a transistor switches, the
+ * factors lose most of their digits although the matrix is as well conditioned as before. The voltages are then off
+ * by 1e-8 V and more, a transient multiplies that by C/dt into its currents, and every cut of the time step makes
+ * the currents worse, until the step is too small. Fresh pivots can do the same: klu_factor() takes the diagonal
+ * of its own ordering where it is no less than the pivot tolerance (pivrel, 1e-3) times the largest entry of the
+ * column. The reciprocal pivot growth of klu_rgrowth() is no reliable witness of either: it leaves out the blocks
+ * of one equation and the growth in L.
+ *
+ * So the solution is held against the equations themselves. KLUsolveResidual() gives the largest residual of an
+ * equation, as a part of what the equation is made of: (the largest entry of its row within its block) * (the
+ * largest unknown of that block) + the magnitudes of its terms from other blocks and of its right-hand side. A
+ * sound factorization leaves 1e-13 and less. Factors that stalled a transient left 2e-9 and more. Above
+ * KLU_RESIDUAL_MAX the values that are loaded are factored anew and solved again: with the pivot tolerance in
+ * force if the factors came from klu_refactor(), then with 0.1 and with 1, which is plain partial pivoting.
+ * If that does not help either, the next KLU_CHECK_PAUSE solutions go unchecked, so that a matrix that cannot be
+ * solved better does not cost three factorizations in every iteration.
+ */
+#define KLU_RESIDUAL_MAX 1e-12
+#define KLU_CHECK_PAUSE 16
+
+/*
+ * KLUsolveResidual()
+ *    RHS holds the right-hand side from its element 1 on, KLUmatrixIntermediate the solution. Row gets the number of
+ *    the equation of the largest residual, as SMPgetError() numbers one. A residual that is not a number counts as
+ *    the largest there can be. Returns 0, which asks for nothing, if there is no memory for the work space
+ */
+static double
+KLUsolveResidual (SMPmatrix *Matrix, const double RHS [], int *Row)
+{
+    KLUmatrix *K = Matrix->SMPkluMatrix ;
+    const int *Ap = K->KLUmatrixAp ;
+    const int *Ai = K->KLUmatrixAi ;
+    const double *Ax = K->KLUmatrixAx ;
+    const double *X = K->KLUmatrixIntermediate ;
+    const int *Q = K->KLUmatrixSymbolic->Q ;        /* Q [k] is the unknown in the place k of the ordering */
+    const int *R = K->KLUmatrixSymbolic->R ;        /* the block b holds the places R [b] to R [b + 1] - 1 */
+    const int *P = K->KLUmatrixNumeric->Pnum ;      /* P [k] is the equation in the place k */
+    double *Res, *Norm, *Ext, *Xb, xj, a, t, e, den, worst ;
+    int *Block ;
+    int n = (int) K->KLUmatrixN ;
+    int nblocks = K->KLUmatrixSymbolic->nblocks ;
+    int b, i, j, k, p ;
+
+    *Row = 0 ;
+    if (K->KLUmatrixCheckWork == NULL) {
+        K->KLUmatrixCheckWork = (double *) malloc (4 * (size_t) n * sizeof (double)) ;
+    }
+    if (K->KLUmatrixCheckBlock == NULL) {
+        K->KLUmatrixCheckBlock = (int *) malloc ((size_t) n * sizeof (int)) ;
+    }
+    if (K->KLUmatrixCheckWork == NULL || K->KLUmatrixCheckBlock == NULL) {
+        return 0 ;
+    }
+    Res = K->KLUmatrixCheckWork ;
+    Norm = Res + n ;
+    Ext = Norm + n ;
+    Xb = Ext + n ;
+    Block = K->KLUmatrixCheckBlock ;
+
+    /* the block of every equation and the largest unknown of every block */
+    for (b = 0 ; b < nblocks ; b++) {
+        a = 0 ;
+        for (k = R [b] ; k < R [b + 1] ; k++) {
+            Block [P [k]] = b ;
+            t = fabs (X [Q [k]]) ;
+            if (t > a) {
+                a = t ;
+            }
+        }
+        Xb [b] = a ;
+    }
+    for (i = 0 ; i < n ; i++) {
+        Res [i] = -RHS [i + 1] ;
+        Norm [i] = 0 ;
+        Ext [i] = 0 ;
+    }
+
+    for (b = 0 ; b < nblocks ; b++) {
+        for (k = R [b] ; k < R [b + 1] ; k++) {
+            j = Q [k] ;
+            xj = X [j] ;
+            for (p = Ap [j] ; p < Ap [j + 1] ; p++) {
+                i = Ai [p] ;
+                t = Ax [p] * xj ;
+                Res [i] += t ;
+                if (Block [i] == b) {
+                    a = fabs (Ax [p]) ;
+                    if (a > Norm [i]) {
+                        Norm [i] = a ;
+                    }
+                } else {
+                    Ext [i] += fabs (t) ;
+                }
+            }
+        }
+    }
+
+    worst = 0 ;
+    for (i = 0 ; i < n ; i++) {
+        den = Norm [i] * Xb [Block [i]] + Ext [i] + fabs (RHS [i + 1]) ;
+        if (!isfinite (den) || !isfinite (Res [i])) {
+            *Row = i + 1 ;
+            return HUGE_VAL ;
+        }
+        if (den > 0) {
+            e = fabs (Res [i]) / den ;
+            if (e > worst) {
+                worst = e ;
+                *Row = i + 1 ;
+            }
+        }
+    }
+    return worst ;
+}
+
+/*
+ * KLUsolveChecked()
+ *    To be called behind klu_solve() where the values that are loaded are the ones that were factored: SMPluFac()
+ *    and SMPreorder() have put Gmin into them already. Where klu_factor() finds the matrix singular, the factors in
+ *    hand and their solution stay. Values that are not finite are left alone: no factorization mends them
+ */
+static void
+KLUsolveChecked (SMPmatrix *Matrix, const double RHS [])
+{
+    static const double Stricter [] = { 0.1, 1.0 } ;
+    KLUmatrix *K = Matrix->SMPkluMatrix ;
+    klu_common *Common = K->KLUmatrixCommon ;
+    klu_numeric *Fresh ;
+    double tol, residual ;
+    int row, next, p ;
+    unsigned int i ;
+
+    if (K->KLUcheckPause > 0) {
+        K->KLUcheckPause-- ;
+        return ;
+    }
+    residual = KLUsolveResidual (Matrix, RHS, &row) ;
+    if (residual <= KLU_RESIDUAL_MAX) {
+        return ;
+    }
+    if (residual == HUGE_VAL) {
+        for (i = 1 ; i <= K->KLUmatrixN ; i++) {
+            if (!isfinite (RHS [i])) {
+                return ;
+            }
+        }
+        for (p = 0 ; p < K->KLUmatrixAp [K->KLUmatrixN] ; p++) {
+            if (!isfinite (K->KLUmatrixAx [p])) {
+                return ;
+            }
+        }
+    }
+
+    tol = Common->tol ;
+    next = 0 ;
+    if (K->KLUfactorsFresh) {
+        /* the factors are of this iteration and of this tolerance already */
+        while (next < 2 && Stricter [next] <= Common->tol) {
+            next++ ;
+        }
+        if (next == 2) {
+            K->KLUcheckPause = KLU_CHECK_PAUSE ;
+            return ;
+        }
+        Common->tol = Stricter [next] ;
+    }
+    for ( ; ; ) {
+        if (ft_ngdebug) {
+            fprintf (stderr, "Warning (Solve): KLU solution leaves a residual of %g in equation %d. Factoring again with pivot tolerance %g...\n",
+                     residual, row, Common->tol) ;
+        }
+        Fresh = klu_factor (K->KLUmatrixAp, K->KLUmatrixAi, K->KLUmatrixAx, K->KLUmatrixSymbolic, Common) ;
+        if (Fresh == NULL) {
+            if (ft_ngdebug) {
+                fprintf (stderr, "Warning (Solve): KLU could not factor again. The solution stays as it is\n") ;
+            }
+            break ;
+        }
+        klu_free_numeric (&(K->KLUmatrixNumeric), Common) ;
+        K->KLUmatrixNumeric = Fresh ;
+        K->KLUfactorsFresh = 1 ;
+
+        for (i = 0 ; i < K->KLUmatrixN ; i++) {
+            K->KLUmatrixIntermediate [i] = RHS [i + 1] ;
+        }
+        if (!klu_solve (K->KLUmatrixSymbolic, K->KLUmatrixNumeric, (int) K->KLUmatrixN, 1, K->KLUmatrixIntermediate, Common)) {
+            break ;
+        }
+        residual = KLUsolveResidual (Matrix, RHS, &row) ;
+        if (residual <= KLU_RESIDUAL_MAX) {
+            break ;
+        }
+
+        while (next < 2 && Stricter [next] <= Common->tol) {
+            next++ ;
+        }
+        if (next == 2) {
+            /* plain partial pivoting has been tried */
+            K->KLUcheckPause = KLU_CHECK_PAUSE ;
+            break ;
+        }
+        Common->tol = Stricter [next] ;
+    }
+    Common->tol = tol ;
+}
+
 void
 SMPsolve (SMPmatrix *Matrix, double RHS[], double Spare[])
 {
@@ -1014,6 +1232,14 @@ SMPsolve (SMPmatrix *Matrix, double RHS[], double Spare[])
             }
             if (Matrix->SMPkluMatrix->KLUmatrixSymbolic == NULL) {
                 fprintf (stderr, "Error (Solve): KLUsymbolic object is NULL. A problem occurred\n") ;
+            }
+        }
+
+        /* NIiter() asks for the check, one solution at a time */
+        if (Matrix->SMPkluMatrix->KLUcheckSolve) {
+            Matrix->SMPkluMatrix->KLUcheckSolve = 0 ;
+            if (ret) {
+                KLUsolveChecked (Matrix, RHS) ;
             }
         }
 
@@ -1122,6 +1348,11 @@ SMPnewMatrix (SMPmatrix *Matrix, int size)
 //        Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingOldToNew = NULL ;
         Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingNewToOld = NULL ;
         Matrix->SMPkluMatrix->KLUmatrixDiag = NULL ;
+        Matrix->SMPkluMatrix->KLUcheckSolve = 0 ;
+        Matrix->SMPkluMatrix->KLUfactorsFresh = 0 ;
+        Matrix->SMPkluMatrix->KLUcheckPause = 0 ;
+        Matrix->SMPkluMatrix->KLUmatrixCheckWork = NULL ;
+        Matrix->SMPkluMatrix->KLUmatrixCheckBlock = NULL ;
 
         /* Initialize the KLU Common Data Structure */
         klu_defaults (Matrix->SMPkluMatrix->KLUmatrixCommon) ;
@@ -1167,6 +1398,11 @@ SMPnewMatrixKLUforCIDER (SMPmatrix *Matrix, int size, unsigned int KLUmatrixIsCo
         Matrix->SMPkluMatrix->KLUmatrixValueComplexCOOforCIDER = NULL ;
 
         Matrix->SMPkluMatrix->KLUmatrixDiag = NULL ;
+        Matrix->SMPkluMatrix->KLUcheckSolve = 0 ;
+        Matrix->SMPkluMatrix->KLUfactorsFresh = 0 ;
+        Matrix->SMPkluMatrix->KLUcheckPause = 0 ;
+        Matrix->SMPkluMatrix->KLUmatrixCheckWork = NULL ;
+        Matrix->SMPkluMatrix->KLUmatrixCheckBlock = NULL ;
 
         /* Initialize the KLU Common Data Structure */
         klu_defaults (Matrix->SMPkluMatrix->KLUmatrixCommon) ;
@@ -1223,6 +1459,8 @@ SMPdestroy (SMPmatrix *Matrix)
 //        Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingOldToNew = NULL ;
         Matrix->SMPkluMatrix->KLUmatrixNodeCollapsingNewToOld = NULL ;
         Matrix->SMPkluMatrix->KLUmatrixTrashCOO = NULL ;
+        free (Matrix->SMPkluMatrix->KLUmatrixCheckWork) ;
+        free (Matrix->SMPkluMatrix->KLUmatrixCheckBlock) ;
         free (Matrix->SMPkluMatrix->KLUmatrixDiag) ;
         free (Matrix->SMPkluMatrix->KLUmatrixCommon) ;
         free (Matrix->SMPkluMatrix) ;

@@ -76,6 +76,7 @@ TESTS = alter-1.cmd flow-keyword-case.cmd \
 	optran-smallsignal.cmd \
 	optran-smallsignal-itself.cmd \
 	klu-near-singular.cmd \
+	klu-stale-pivots.cmd \
 	tran-temp-resume.cmd \
 	tran-temp-ltra.cmd \
 	tran-temp-longline.cmd \
@@ -217,6 +218,7 @@ EXTRA_DIST = \
     optran-smallsignal-compare.sp \
     optran-smallsignal-sp.cmd \
     klu-near-singular-count.sp \
+    klu-stale-pivots.sp \
     sp-too-few-ports.cmd \
     sp-too-few-ports-none.cir \
     sp-too-few-ports-one.cir \

@@ -986,6 +986,11 @@ typedef struct sKLUmatrix {
     double *KLUmatrixTrashCOO ;                     /* KLU COO Trash Pointer for Ground Node not Stored in the Matrix */
     double **KLUmatrixDiag ;                        /* KLU pointer to diagonal element to perform Gmin */
     unsigned int KLUloadDiagGmin:1 ;                /* KLU flag to load Diag Gmin */
+    unsigned int KLUcheckSolve:1 ;                  /* KLU flag: the next SMPsolve() holds its solution against the values that are loaded */
+    unsigned int KLUfactorsFresh:1 ;                /* KLU flag: the real factors are of klu_factor(), not of klu_refactor() */
+    unsigned int KLUcheckPause ;                    /* KLU number of solutions that go unchecked after a check that could not be met */
+    double *KLUmatrixCheckWork ;                    /* KLU work space of that check, four numbers for every equation */
+    int *KLUmatrixCheckBlock ;                      /* KLU work space of that check, the block of every equation */
 
 #ifdef CIDER
     int *KLUmatrixColCOOforCIDER ;             /* KLU Col Index for COO storage (for CIDER) */
