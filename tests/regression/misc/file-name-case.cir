@@ -1,0 +1,73 @@
+* the name of a file on a control line keeps its capitals
+* doc/codex/issues/0145
+V1 In 0 dc 1 pulse(0 1 1n 1n 1n 5n 20n)
+R1 In Out 1k
+C1 Out 0 1p
+M1 Out In 0 0 Nch W=10u L=1u
+.model Nch nmos level=1 vto=5
+.tran 0.1n 10n
+.control
+set noaskquit
+shell rm -rf Fnc_* fnc_*
+shell mkdir Fnc_Dir fnc_low
+tran 0.1n 10n
+let Vb = V(Out)
+
+* a redirect: of meas, in its forms, and of other commands
+MEAS TRAN Pk MAX Vb > Fnc_Dir/Meas.txt
+meas tran Pk2 MAX Vb >> Fnc_Dir/Meas.txt
+meas tran pk3 max Vb>>Fnc_Dir/Tight.txt
+meas tran pk4 max Vb >& Fnc_Dir/Both.txt
+meas tran pk5 max Vb > "Fnc_Dir/Quoted.txt"
+meas tran pk8 max Vb
++ > Fnc_Dir/Cont.txt
+meas tran pk9 > Fnc_Dir/Middle.txt MAX Vb
+rusage time > Fnc_Dir/Rusage.txt
+display > Fnc_Dir/Display.txt
+listing > Fnc_Dir/Listing.txt
+shell LC_ALL=C ls Fnc_Dir
+shell grep -c pk Fnc_Dir/Meas.txt
+
+* a '>' that compares is no redirect, and the names beside it fold
+let Big = Vb[0] > Vb[1]
+let Vmax = 2
+let Vlim = 1
+if Vmax > Vlim
+  echo compare if ok
+end
+while Vmax > Vlim
+  let Vmax = Vmax - 1
+end
+echo compare while $&Vmax $&vmax
+
+* a variable in the name: one that set made, one that setcs made
+set Dirset=fnc_low
+setcs Dircs=Fnc_Dir
+meas tran pka max Vb > $Dirset/Set.txt
+meas tran pkb max Vb > $Dircs/Setcs.txt
+print Pk > $Dirset/Print.txt
+shell LC_ALL=C ls fnc_low
+shell LC_ALL=C ls Fnc_Dir/Setcs.txt
+
+* a file that is an argument
+fopen Hnd Fnc_Dir/Fopen.txt w
+fclose $hnd
+mdump Fnc_Dir/Mdump.txt
+mrdump Fnc_Dir/Mrdump.txt
+wrnodev Fnc_Dir/Wrnodev.txt
+savedeck Fnc_Dir/Savedeck.txt
+set hcopydevtype=svg
+hardcopy Fnc_Dir/Hard.svg V(Out) title 'A Title'
+shell LC_ALL=C ls Fnc_Dir
+echo title > Fnc_Dir/Mod.lib
+echo .model nch nmos level=1 vto=3 >> Fnc_Dir/Mod.lib
+altermod Nch FILE = Fnc_Dir/Mod.lib
+altermod Nch file=Fnc_Dir/Mod.lib
+echo altermod $&@nch[vto]
+loaddeck Fnc_Dir/Savedeck.txt
+run Fnc_Dir/Run.raw
+shell LC_ALL=C ls Fnc_Dir/Run.raw
+shell rm -rf Fnc_* fnc_*
+quit
+.endc
+.end

@@ -1,0 +1,82 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: * the name of a file on a control line keeps its capitals
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+in                                           0
+out                               -2.36358e-28
+v1#branch                         -2.36358e-31
+
+
+No. of Data Rows : 120
+Both.txt
+Cont.txt
+Display.txt
+Listing.txt
+Meas.txt
+Middle.txt
+Quoted.txt
+Rusage.txt
+Tight.txt
+2
+Print.txt
+Set.txt
+Fnc_Dir/Setcs.txt
+Both.txt
+Cont.txt
+Display.txt
+Fopen.txt
+Hard.svg
+Listing.txt
+Mdump.txt
+Meas.txt
+Middle.txt
+Mrdump.txt
+Quoted.txt
+Rusage.txt
+Savedeck.txt
+Setcs.txt
+Tight.txt
+Wrnodev.txt
+compare if ok
+compare while 1 1
+
+Node data saved to file Fnc_Dir/Wrnodev.txt
+
+The file "Fnc_Dir/Hard.svg" has the Scalable Vector Graphics format.
+
+Note: No compatibility mode selected!
+
+
+Note: No compatibility mode selected!
+
+altermod 3
+binary raw file "Fnc_Dir/Run.raw"
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+No. of Data Columns : 4  
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+in                                           0
+out                               -2.36358e-28
+v1#branch                         -2.36358e-31
+
+
+No. of Data Rows : 120
+Fnc_Dir/Run.raw
+ngspice-55 done

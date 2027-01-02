@@ -990,6 +990,53 @@ wordlist *cp_variablesubst(wordlist *wlist)
 
 
 
+/* Is there something that $name can be replaced by? */
+static bool var_is_known(const char *name)
+{
+    struct variable *v;
+    int tbfreed = 0;
+
+    for (v = variables; v; v = v->va_next)
+        /* case-lint: helper - the exact arm, as vareval() looks it up */
+        if (eq(v->va_name, name))
+            return TRUE;
+    v = cp_enqvar(name, &tbfreed);
+    if (v) {
+        if (tbfreed)
+            free_struct_variable(v);
+        return TRUE;
+    }
+    return getenv(name) != NULL;
+}
+
+
+/* The reader lower cases a line in which a variable is made with 'set', and
+ * leaves the name of a file and the text of an echo as they were written.
+ * So that 'set Dir=x' is found by 'meas ... > $Dir/out', a name that
+ * nothing answers to is looked up in lower case, in the mode that lower
+ * cases. The names in 'string' and 'copied' are changed in place.
+ * doc/codex/issues/0145 */
+static void var_fold_unknown(char *string, char *copied)
+{
+    const size_t skip = (*string == '?' || *string == '#') ? 1 : 0;
+    char *low, *s;
+
+    if (!inp_case_folding())
+        return;
+    for (s = string + skip; *s && !isupper_c(*s); s++)
+        ;
+    if (!*s || var_is_known(string + skip))
+        return;
+    low = copy(string + skip);
+    strtolower(low);
+    if (var_is_known(low)) {
+        memcpy(string + skip, low, strlen(low));
+        memcpy(copied + skip, low, strlen(low));
+    }
+    tfree(low);
+}
+
+
 /* Evaluate a variable. */
 wordlist *vareval(/* NOT const */ char *string)
 {
@@ -1006,6 +1053,8 @@ wordlist *vareval(/* NOT const */ char *string)
         *s = '\0';
         range = s + 1;
     }
+
+    var_fold_unknown(string, oldstring);
 
     switch (*string) {
 

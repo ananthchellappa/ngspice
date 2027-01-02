@@ -2045,6 +2045,139 @@ static bool circbyline_names_file(const char *s)
 }
 
 
+/* The end of the word that begins at s on a control line, as cp_lexer()
+   splits it: a blank, a comma, a redirection sign or a ';' ends it, text in
+   quotes belongs to it. */
+static const char *control_word_end(const char *s)
+{
+    while (*s && *s != '\n' && !isspace_c(*s) && !strchr(",;<>", *s)) {
+        if (*s == '"' || *s == '\'' || *s == '`') {
+            const char *q = strpbrk(s + 1, *s == '"' ? "\"\n" :
+                                    *s == '`' ? "`\n" : "'\n");
+            if (q && *q != '\n')
+                s = q;
+        }
+        s++;
+    }
+    return s;
+}
+
+
+/* Is the word of n characters at s one of the list, without regard to case? */
+static bool control_word_in(const char *s, size_t n, const char * const *list)
+{
+    for (; *list; list++)
+        /* case-lint: keyword - both are names of commands */
+        if (strlen(*list) == n && cieqn(s, *list, n))
+            return TRUE;
+    return FALSE;
+}
+
+
+/* The reader has lower cased 'line', a line of a .control section or of a
+   command file; 'typed' is the same line as it was written. Give the names
+   of files on it their capitals back: the word behind a redirection sign,
+   whatever the command, and the argument of a command that takes a file.
+   The lines of 'write', 'echo', 'source' and the like do not come here, they
+   are not lower cased at all. '*redirects' says whether the command of the
+   line before takes a redirection, for a continuation line, and is set for
+   the line behind this one. doc/codex/issues/0145 */
+static void keep_file_names(char *line, const char *typed, bool *redirects)
+{
+    /* '>' and '<' compare: noredirect[] in control.c and the words of the
+       control structures, which never get as far as a redirection */
+    static const char * const compares[] = {
+        "if", "else", "elseif", "while", "dowhile", "repeat", "foreach",
+        "let", "stop", "define", "circbyline", NULL };
+    /* the first argument is a file */
+    static const char * const first[] = {
+        "run", "edit", "hardcopy", "gnuplot", "pyplot", "savedeck",
+        "snsave", "wrs2p", "wrnodev", "mdump", "mrdump", "sndparam",
+        "rspice", NULL };
+    /* the second one is */
+    static const char * const second[] = { "fopen", NULL };
+    /* all of them are */
+    static const char * const all[] = { "snload", "aspice", "use", NULL };
+    static const char * const altermod[] = { "altermod", NULL };
+
+    const char *s = typed;
+    const char *cmd = NULL;     /* the command, NULL before it */
+    size_t ncmd = 0;
+    int arg = 0;                /* number of the argument */
+    bool target = FALSE;        /* the next word is that of a redirection */
+
+    if (*s == '*' && s[1] == '#')
+        s += 2;
+    s = skip_ws((char *) s);
+    if (*s == '+') {
+        cmd = s++;              /* no name of a command */
+        ncmd = 1;
+    }
+    else {
+        *redirects = TRUE;
+        if (ciprefix("pre_", s))
+            s += 4;
+    }
+
+    while (*s && *s != '\n') {
+        const char *end;
+        bool keep = FALSE;
+
+        if (isspace_c(*s) || *s == ',') {
+            s++;
+            continue;
+        }
+        if (*s == ';')          /* a comment, which the reader takes off */
+            break;
+        if (*s == '<' || *s == '>') {
+            /* '>=' is a word of its own; '>>' and '>&' redirect */
+            target = *redirects && s[1] != '=';
+            s++;
+            if (target && *s == '&')
+                s++;
+            continue;
+        }
+
+        end = control_word_end(s);
+
+        if (!cmd) {
+            cmd = s;
+            ncmd = (size_t) (end - s);
+            *redirects = !control_word_in(cmd, ncmd, compares);
+        }
+        else if (target) {
+            keep = TRUE;
+            target = FALSE;
+        }
+        else {
+            arg++;
+            if (control_word_in(cmd, ncmd, altermod) && ciprefix("file", s)) {
+                /* 'file = name', 'file=name' or 'file name', to the end
+                   of the command */
+                const char *stop = s + strcspn(s, ";\n");
+                const char *eq = memchr(s, '=', (size_t) (stop - s));
+                s = eq ? eq + 1 : s + 4;
+                end = stop;
+                keep = TRUE;
+            }
+            else {
+                keep = (arg == 1 && control_word_in(cmd, ncmd, first)) ||
+                    (arg == 2 && control_word_in(cmd, ncmd, second)) ||
+                    control_word_in(cmd, ncmd, all);
+                /* 'pyplot v(Out)' has no file */
+                if (keep && cieqn(cmd, "pyplot", 6) &&
+                        memchr(s, '(', (size_t) (end - s)))
+                    keep = FALSE;
+            }
+        }
+
+        if (keep)
+            memcpy(line + (s - typed), s, (size_t) (end - s));
+        s = end;
+    }
+}
+
+
 static char *skip_token(char *s)
 {
     s = skip_ws(s);      /* Advance past space chars. */
@@ -2079,6 +2212,7 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
     int line_number_orig = 1;
     int cirlinecount = 0; /* length of circarray */
     static int is_control = 0; /* We are reading from a .control section */
+    bool redirects = TRUE;     /* see keep_file_names() */
 
     bool found_end = FALSE, shell_eol_continuation = FALSE;
     static bool biaswarn = FALSE;
@@ -2494,6 +2628,9 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
                against the prefix. */
             bool starhash = (buffer[0] == '*' && buffer[1] == '#');
             char* cbuf = starhash ? skip_ws(buffer + 2) : buffer;
+            /* 'pre_' in front of a command says when it is run */
+            if (ciprefix("pre_", cbuf))
+                cbuf += 4;
             if (inp_case_folding()) {
 #ifdef CIDER
                 if (ciprefix(".model", buffer)) {
@@ -2612,7 +2749,6 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
                         ciprefix("wrdata", cbuf) ||
                         ciprefix("codemodel", cbuf) ||
                         ciprefix("osdi", cbuf) ||
-                        ciprefix("pre_osdi", cbuf) ||
                         ciprefix("echo", cbuf) || ciprefix("shell", cbuf) ||
                         ciprefix("endreply", cbuf) ||
                         ciprefix("source", cbuf) || ciprefix("cd", cbuf) ||
@@ -2630,6 +2766,8 @@ static struct inp_read_t inp_read(FILE* fp, int call_depth, const char* dir_name
                     for (s = buffer; *s && (*s != '\n'); s++)
                         ;
                 }
+                if (comfile || is_control || starhash)
+                    keep_file_names(buffer, precase, &redirects);
             }
             else {
                 /* Not folding.  An option card is lower cased all the

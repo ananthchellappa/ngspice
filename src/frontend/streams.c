@@ -145,8 +145,8 @@ wordlist *cp_redirect(wordlist *wl)
             fp = fopen(fname, append ? "a" : "w+");
 
             if (!fp) {
-                tfree(fname);
                 perror(fname);
+                tfree(fname);
                 goto error;
             }
             tfree(fname);

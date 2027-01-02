@@ -20,7 +20,7 @@ TESTS = bugs-1.cir bugs-2.cir dollar-1.cir empty-1.cir resume-1.cir log-function
 	tran-cards-optran.cir tran-cards-txl.cir tran-cards-cpl.cir \
 	tran-cards-lines-optran.cir tran-lines-tra.cir reset-cpl.cir \
 	reset-cpl-loop.cir meas-resume.cir meas-resume-cards.cir \
-	meas-param-again.cir
+	meas-param-again.cir file-name-case.cir
 
 # meas-sp-window.cir runs the .sp analysis, which --disable-sp leaves out.
 if SP_WANTED
@@ -58,8 +58,13 @@ EXTRA_DIST = \
 # a silence that is a stated gap rather than an accident.
 # wildcard-rename.cir writes the two rawfiles it reads back, because
 # doc/codex/issues/0064 is about the name a wildcard puts in a written file.
+# file-name-case.cir makes the directories Fnc_Dir and fnc_low and removes
+# them itself; clean-local is for a run that stopped half way.
 CLEANFILES = PrintTail.txt dpc_*.raw dpc_*.txt bun_*.cir bun_*.txt \
 	dun_*.cir dun_*.txt sur_*.cir sur_*.txt smr_*.cir smr_*.txt \
 	scr_*.cir scr_*.txt wls_*.raw ncc_*.cir ncc_*.txt wcr_*.raw
+
+clean-local:
+	rm -rf Fnc_Dir fnc_low
 
 MAINTAINERCLEANFILES = Makefile.in

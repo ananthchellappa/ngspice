@@ -59,6 +59,18 @@ com_pyplot(wordlist *wl)
            just below, which is why that path now says so instead of returning
            in silence. */
         bool is_expr = (strchr(w, '(') != NULL) || (vec_get_quiet(w) != NULL);
+        /* The reader has left this word as it was written, for it may be a
+           file. If it is a vector in the lower case that the rest of the
+           line has, it is that vector. doc/codex/issues/0145 */
+        if (!is_expr && inp_case_folding()) {
+            char *low = copy(w);
+            strtolower(low);
+            if (vec_get_quiet(low) != NULL) {
+                is_expr = TRUE;
+                strcpy(wl->wl_word, low);
+            }
+            tfree(low);
+        }
         if (!is_expr) {
             fname = wl->wl_word;
             wl = wl->wl_next;
