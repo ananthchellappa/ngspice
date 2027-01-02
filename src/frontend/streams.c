@@ -42,13 +42,34 @@ static bool fileexists(const char *name)
 
 
 
+/* A redirection of the command cmd has failed. The one line that says so:
+ * the command, what could not be done, and that the command is not run,
+ * which is what cp_redirect() returning NULL means to docommand(). It goes
+ * to the error stream of the session, not to one that an earlier
+ * redirection of the same line has opened.  doc/codex/issues/0146 */
+static void redirect_error(const char *cmd, const char *fmt, ...)
+{
+    FILE *fp = cp_curerr ? cp_curerr : stderr;
+    va_list ap;
+
+    fprintf(fp, "Error: %s: ", cmd);
+    va_start(ap, fmt);
+    vfprintf(fp, fmt, ap);
+    va_end(ap);
+    fprintf(fp, "; the command is not run.\n");
+}
+
+
 /* This routine sets the cp_{in,out,err} pointers and takes the io
- * directions out of the command line.  */
+ * directions out of the command line.  Where it cannot, it says why
+ * (redirect_error()) and returns NULL: the command is not run. */
 wordlist *cp_redirect(wordlist *wl)
 {
     int gotinput = 0, gotoutput = 0, goterror = 0, append = 0;
     wordlist *w;
     FILE *fp;
+    /* the name of the command: the first word, which stays in the list */
+    const char * const cmd = wl->wl_word;
 
     w = wl->wl_next;    /* Don't consider empty commands. */
 
@@ -59,18 +80,18 @@ wordlist *cp_redirect(wordlist *wl)
             wordlist *beg = w;
 
             if (gotinput++) {
-                fprintf(cp_err, "Error: ambiguous input redirect.\n");
+                redirect_error(cmd, "ambiguous input redirect");
                 goto error;
             }
             w = w->wl_next;
 
             if (w && *w->wl_word == cp_lt && w->wl_word[1] == '\0') {
-                fprintf(cp_err, "Error: `<<' redirection is not implemented.\n");
+                redirect_error(cmd, "`<<' redirection is not implemented");
                 goto error;
             }
 
             if (!w) {
-                fprintf(cp_err, "Error: missing name for input.\n");
+                redirect_error(cmd, "no file is named behind '<'");
                 return (wordlist *) NULL;
             }
 
@@ -85,7 +106,8 @@ wordlist *cp_redirect(wordlist *wl)
 
             fp = fopen(fname, "r");
             if (!fp) {
-                perror(fname);
+                redirect_error(cmd, "cannot read %s: %s", fname,
+                        strerror(errno));
                 tfree(fname);
                 goto error;
             }
@@ -105,7 +127,7 @@ wordlist *cp_redirect(wordlist *wl)
             wordlist *beg = w;
 
             if (gotoutput++) {
-                fprintf(cp_err, "Error: ambiguous output redirect.\n");
+                redirect_error(cmd, "ambiguous output redirect");
                 goto error;
             }
             w = w->wl_next;
@@ -117,14 +139,14 @@ wordlist *cp_redirect(wordlist *wl)
 
             if (w && *w->wl_word == cp_amp) {
                 if (goterror++) {
-                    fprintf(cp_err, "Error: ambiguous error redirect.\n");
+                    redirect_error(cmd, "ambiguous error redirect");
                     return (wordlist *) NULL;
                 }
                 w = w->wl_next;
             }
 
             if (!w) {
-                fprintf(cp_err, "Error: missing name for output.\n");
+                redirect_error(cmd, "no file is named behind '>'");
                 return (wordlist *) NULL;
             }
 
@@ -138,14 +160,17 @@ wordlist *cp_redirect(wordlist *wl)
 #endif
 
             if (cp_noclobber && fileexists(fname)) {
-                fprintf(stderr, "Error: %s: file exists\n", fname);
+                redirect_error(cmd, "cannot write %s: the file exists and "
+                        "noclobber is set", fname);
+                tfree(fname);
                 goto error;
             }
 
             fp = fopen(fname, append ? "a" : "w+");
 
             if (!fp) {
-                perror(fname);
+                redirect_error(cmd, "cannot write %s: %s", fname,
+                        strerror(errno));
                 tfree(fname);
                 goto error;
             }

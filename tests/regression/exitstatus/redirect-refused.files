@@ -1,0 +1,4 @@
+grep redirect-refused.kept ^first$
+grep redirect-refused.stderr ^Error: print: no file is named behind '>'; the command is not run\.$
+grep redirect-refused.stderr ^Error: echo: cannot write redirect-refused.kept: the file exists and noclobber is set; the command is not run\.$
+grep redirect-refused.stderr ^Error: 2 commands were not run because their redirection failed: the batch run ends with status 1\.$

@@ -75,6 +75,7 @@ extern char * get_alt_prompt(void);
 extern int cp_evloop(char *string);
 extern void cp_cmd_failed(void);     /* the running command did not do its work */
 extern void cp_cmd_abandoned(void);  /* a jump has left the running command */
+extern int cp_end_status(int status); /* the status a run ends with */
 extern void cp_resetcontrol(bool warn);
 extern void cp_toplevel(void);
 extern void cp_popcontrol(void);

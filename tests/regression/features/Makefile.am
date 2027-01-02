@@ -99,7 +99,7 @@ TESTS = format.cli twelve.cli other-options.cli \
 	tran-infotimes-guard.cli tran-infotimes-guard-raw.cli \
 	limit-words.cli tran-cards-raw.cli \
 	subckt-twice-warning.cli subckt-twice-warning-hsa.cli \
-	subckt-twice-probe.cli
+	subckt-twice-probe.cli redirect-lost-pipe.cli
 
 # A circuit with a code model: the model is loaded from the build tree.
 if XSPICE_WANTED
@@ -124,7 +124,8 @@ EXTRA_DIST = \
 	tran-infotimes-guard.cir tran-infotimes-guard-raw.cir \
 	tran-infotimes-guard.inc \
 	limit-words.cmd tran-cards-raw.cir \
-	subckt-twice-warning.cir subckt-twice-probe.cir
+	subckt-twice-warning.cir subckt-twice-probe.cir \
+	redirect-lost.cmd
 
 # what a failing run leaves behind, and the log of the MOS model of
 # level 10 in tran-infotimes-quiet.cir

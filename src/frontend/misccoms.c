@@ -126,7 +126,8 @@ com_quit(wordlist *wl)
     /* add 1000 to notify that we exit from 'quit' */
     controlled_exit(1000 + exitcode);
 #else
-    exit(exitcode);
+    /* a batch run that lost a command to a failed redirection */
+    exit(cp_end_status(exitcode));
 #endif
 }
 

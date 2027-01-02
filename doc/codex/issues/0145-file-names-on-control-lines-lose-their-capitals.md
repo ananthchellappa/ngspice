@@ -62,7 +62,6 @@ line. It leaves alone the lines of some commands (`write`, `echo`,
 
 ## Left as it was
 
-- A redirection that cannot be opened does not change the exit status of a
-  batch run. It is counted as an error of a command, which `endreply`
-  reports.
+- A redirection that cannot be opened did not change the exit status of a
+  batch run. That is issue 0146, resolved on 2027-01-02.
 - `set name = Value` lower cases the value; `setcs` keeps it.

@@ -1,0 +1,15 @@
+* a redirection that is opened leaves the status of a batch run alone
+* doc/codex/issues/0146
+*
+* Also a command that fails and has no redirection: it is an error of
+* that command and no more (control-refused-command.cir).
+v1 in 0 dc 1
+r1 in out 1k
+r2 out 0 1k
+.control
+set num_threads=1
+op
+echo written > redirect-kept.txt
+strcmp same one
+.endc
+.end

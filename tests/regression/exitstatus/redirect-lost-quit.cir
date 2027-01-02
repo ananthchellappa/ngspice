@@ -1,0 +1,13 @@
+* a failed redirection and a quit: the batch run ends with status 1
+* doc/codex/issues/0146
+v1 in 0 dc 1
+r1 in out 1k
+r2 out 0 1k
+.control
+set num_threads=1
+op
+print v(out) > Rdl_None/Out.txt
+echo "BEHIND=$sim_status"
+quit
+.endc
+.end

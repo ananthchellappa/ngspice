@@ -1,0 +1,3 @@
+grep redirect-lost-dotcard.stdout ^0[ 	]*0.000000e+00[ 	]*5.000000e-01
+grep redirect-lost-dotcard.stderr ^Error: echo: cannot write Rdl_None/Out.txt: No such file or directory; the command is not run\.$
+grep redirect-lost-dotcard.stderr ^Error: 1 command was not run because its redirection failed: the batch run ends with status 1\.$

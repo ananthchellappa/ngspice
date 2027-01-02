@@ -1,0 +1,12 @@
+# A redirection that cannot be opened, in a run that is no batch run: the
+# command is not run and says so, and the status of the run is that of
+# its quit. Only a batch run ends with status 1 for it
+# (tests/regression/exitstatus/redirect-lost.cir).
+# doc/codex/issues/0146
+args -p
+stdin redirect-lost.cmd
+
+err once ^Error: echo: cannot write Rdl_None/Out\.txt: No such file or directory; the command is not run\.$
+out has ^BEHIND$
+err lacks batch run
+out lacks batch run

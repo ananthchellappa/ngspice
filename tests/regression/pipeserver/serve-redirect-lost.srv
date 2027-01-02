@@ -1,0 +1,9 @@
+* a redirection that cannot be opened is one error of the answer
+* The command is not run, the server goes on, and its status is that of
+* its quit: only a batch run ends with status 1 for it.
+* doc/codex/issues/0146
+echo hello > Rdl_None/Out.txt
+endreply A
+echo srvchk still serving
+endreply B
+quit

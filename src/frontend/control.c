@@ -15,6 +15,8 @@ Author: 1985 Wayne A. Christopher, U. C. Berkeley CAD Group
 #include "runcoms.h"
 #include "ngspice/fteext.h"
 
+extern bool ft_batchmode;    /* main.c, sharedspice.c */
+
 
 /* Return values from doblock().  I am assuming that nobody will use
  * these characters in a string.  */
@@ -149,10 +151,44 @@ static int cmd_errors = 0;      /* failed commands since the last endreply */
 static bool cmd_failed = FALSE; /* the running command has failed */
 static int cmd_depth = 0;       /* commands that are running */
 
+/* The commands of this process that were not run because their redirection
+ * failed (cp_redirect()), for the end of a batch run, cp_end_status(). */
+static int redirects_failed = 0;
+
 void
 cp_cmd_failed(void)
 {
     cmd_failed = TRUE;
+}
+
+
+/* The status that a run ends with, where it would end with 'status'.
+ *
+ * A batch run in which a redirection failed does not end with 0: the
+ * command of that line was not run, so something the deck was to write
+ * is missing, and the program that started the run learns it from the
+ * status alone. The run goes on to its end as before; here it says how
+ * many commands there were and ends with 1. That holds for the end of
+ * the deck and for a 'quit' or 'quit 0' in it. A status that is not 0
+ * stays: the run fails already, or the deck has named its own status.
+ *
+ * A run that is no batch run ends as before: who types at the prompt
+ * reads the line of the command, and a program that keeps a server
+ * reads the count of 'endreply'.
+ * doc/codex/issues/0146 */
+int
+cp_end_status(int status)
+{
+    if (status != 0 || !ft_batchmode || redirects_failed == 0)
+        return status;
+
+    fprintf(stderr, redirects_failed == 1 ?
+            "Error: %d command was not run because its redirection failed: "
+            "the batch run ends with status 1.\n" :
+            "Error: %d commands were not run because their redirection "
+            "failed: the batch run ends with status 1.\n",
+            redirects_failed);
+    return 1;
 }
 
 
@@ -269,6 +305,7 @@ docommand(wordlist *wlist)
             if ((wlist = cp_redirect(wlist)) == NULL) {
                 cp_ioreset();
                 cmd_errors++;
+                redirects_failed++;
                 return;
             }
 

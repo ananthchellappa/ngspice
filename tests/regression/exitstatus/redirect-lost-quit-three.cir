@@ -1,0 +1,12 @@
+* a failed redirection and 'quit 3': the status that the deck names stays
+* doc/codex/issues/0146
+v1 in 0 dc 1
+r1 in out 1k
+r2 out 0 1k
+.control
+set num_threads=1
+op
+print v(out) > Rdl_None/Out.txt
+quit 3
+.endc
+.end

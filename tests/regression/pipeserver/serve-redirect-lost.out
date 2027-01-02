@@ -1,0 +1,4 @@
+A status=fail errors=1
+srvchk still serving
+B status=ok errors=0
+ngspice done

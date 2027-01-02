@@ -388,6 +388,22 @@
 ## begins so are in tests/xspice/digital, resume-cards-event-two.cir, and
 ## in tests/osdi, resume-cards-setup.cmd.
 ##
+## The redirect-* decks are doc/codex/issues/0146: a redirection that
+## fails in a batch run, so that its command is not run, ends the run
+## with status 1. redirect-lost.cir has an output and an input into a
+## directory that does not exist, and asserts the line of each command,
+## that the deck goes on behind them, and the line at the end of the run
+## with the count. redirect-lost-quit.cir and redirect-lost-quit-zero.cir
+## end with 'quit' and 'quit 0', which are 1 as well;
+## redirect-lost-quit-three.cir ends with 'quit 3', which stays 3 and has
+## no line at the end. redirect-lost-dotcard.cir runs its analysis from
+## the cards. redirect-refused.cir has a redirection without a file and
+## one onto a file that noclobber keeps. redirect-kept.cir is the
+## negative control: a redirection that is opened, and a command that
+## fails without one, leave the status 0. A run that is no batch run is
+## tests/regression/features/redirect-lost-pipe.cli, and a server
+## tests/regression/pipeserver/serve-redirect-lost.srv.
+##
 ## The two temper-brace-open decks have the word temper behind a brace
 ## that is opened and never closed (doc/codex/issues/0141). The reader
 ## prepares the expressions in braces that have the word, and looked for
@@ -440,7 +456,10 @@ TESTS = tran-empty-netlist.cir selftest-status.cir selftest-invoke.cir \
 	reset-fails-rawfile.cir remcirc-rawfile.cir \
 	resume-cards-dc.cir resume-cards-ac.cir \
 	resume-cards-op.cir resume-cards-two.cir \
-	temper-brace-open.cir
+	temper-brace-open.cir \
+	redirect-lost.cir redirect-lost-quit.cir \
+	redirect-lost-quit-zero.cir redirect-lost-quit-three.cir \
+	redirect-lost-dotcard.cir redirect-refused.cir redirect-kept.cir
 
 # A numerical device, which a build has with --enable-cider.
 if CIDER_WANTED
@@ -681,7 +700,14 @@ EXTRA_DIST = \
 	temper-brace-open.err \
 	temper-brace-open-text.cir \
 	temper-brace-open-text.status \
-	temper-brace-open-text.err
+	temper-brace-open-text.err \
+	redirect-lost.status redirect-lost.files \
+	redirect-lost-quit.status redirect-lost-quit.files \
+	redirect-lost-quit-zero.status redirect-lost-quit-zero.files \
+	redirect-lost-quit-three.status redirect-lost-quit-three.err \
+	redirect-lost-dotcard.status redirect-lost-dotcard.files \
+	redirect-refused.status redirect-refused.files \
+	redirect-kept.status redirect-kept.files redirect-kept.err
 
 # The driver captures each run's stdout and stderr into the build directory
 # and filters the latter in place; tran-empty-netlist.files asserts that the
@@ -903,6 +929,21 @@ CLEANFILES = \
 	temper-brace-open-text.stdout temper-brace-open-text.stderr \
 	temper-brace-open-text.stderr.filtered \
 	temper-brace-open-text.stderr.expected \
+	redirect-lost.stdout redirect-lost.stderr \
+	redirect-lost.stderr.filtered redirect-lost.stderr.expected \
+	redirect-lost-quit.stdout redirect-lost-quit.stderr \
+	redirect-lost-quit.stderr.filtered redirect-lost-quit.stderr.expected \
+	redirect-lost-quit-zero.stdout redirect-lost-quit-zero.stderr \
+	redirect-lost-quit-zero.stderr.filtered redirect-lost-quit-zero.stderr.expected \
+	redirect-lost-quit-three.stdout redirect-lost-quit-three.stderr \
+	redirect-lost-quit-three.stderr.filtered redirect-lost-quit-three.stderr.expected \
+	redirect-lost-dotcard.stdout redirect-lost-dotcard.stderr \
+	redirect-lost-dotcard.stderr.filtered redirect-lost-dotcard.stderr.expected \
+	redirect-refused.stdout redirect-refused.stderr \
+	redirect-refused.stderr.filtered redirect-refused.stderr.expected \
+	redirect-kept.stdout redirect-kept.stderr \
+	redirect-kept.stderr.filtered redirect-kept.stderr.expected \
+	redirect-refused.kept redirect-kept.txt \
 	reset-rawfile.raw reset-rawfile-plain.raw \
 	reset-fails-rawfile.raw remcirc-rawfile.raw \
 	resume-destroyed-rawfile.raw resume-destroyed.raw \

@@ -548,6 +548,8 @@ SIMinit(IFfrontEnd *frontEnd, IFsimulator **simulator)
 static ATTRIBUTE_NORETURN void
 sp_shutdown(int exitval)
 {
+    /* a batch run that lost a command to a failed redirection */
+    exitval = cp_end_status(exitval);
 #ifdef CIDER
     {
 

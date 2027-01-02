@@ -1,0 +1,6 @@
+# the captures of the driver
+grep redirect-lost.stdout ^BEHIND=0$
+grep redirect-lost.stdout ^Note: Simulation executed from .control section
+grep redirect-lost.stderr ^Error: print: cannot write Rdl_None/Out.txt: No such file or directory; the command is not run\.$
+grep redirect-lost.stderr ^Error: echo: cannot read Rdl_None/In.txt: No such file or directory; the command is not run\.$
+grep redirect-lost.stderr ^Error: 2 commands were not run because their redirection failed: the batch run ends with status 1\.$

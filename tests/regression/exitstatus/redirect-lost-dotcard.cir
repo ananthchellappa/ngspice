@@ -1,0 +1,11 @@
+* a failed redirection in a deck whose analysis is run from its cards
+* doc/codex/issues/0146
+v1 in 0 dc 1
+r1 in out 1k
+r2 out 0 1k
+.tran 1n 10n
+.print tran v(out)
+.control
+echo hello > Rdl_None/Out.txt
+.endc
+.end

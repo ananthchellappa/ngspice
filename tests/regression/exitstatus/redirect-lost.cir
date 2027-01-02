@@ -1,0 +1,17 @@
+* a redirection that cannot be opened fails a batch run
+* doc/codex/issues/0146
+*
+* The directory Rdl_None does not exist. The command of each of the two
+* lines is not run, the deck goes on behind them, and the run ends with
+* status 1 and says why.
+v1 in 0 dc 1
+r1 in out 1k
+r2 out 0 1k
+.control
+set num_threads=1
+op
+print v(out) > Rdl_None/Out.txt
+echo nothing < Rdl_None/In.txt
+echo "BEHIND=$sim_status"
+.endc
+.end

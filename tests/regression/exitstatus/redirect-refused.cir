@@ -1,0 +1,17 @@
+* a redirection without a file, or onto a file that noclobber keeps, fails a batch run
+* doc/codex/issues/0146
+*
+* The second echo finds the file of the first, which noclobber keeps: the
+* file has the line of the first behind the run.
+v1 in 0 dc 1
+r1 in out 1k
+r2 out 0 1k
+.control
+set num_threads=1
+op
+print v(out) >
+set noclobber
+echo first > redirect-refused.kept
+echo second > redirect-refused.kept
+.endc
+.end

@@ -196,7 +196,7 @@ TESTS = serve-basic.srv serve-eof.srv serve-errors.srv serve-circuit.srv \
 	serve-reset-cpl-loop.srv serve-reset-cpl-fails.srv \
 	serve-remcirc-cpl-unrun.srv serve-cpl-setup-fails.srv \
 	serve-reset-cpl-fails-stopped.srv serve-deck-cpl-fails.srv \
-	serve-resume-cards.srv
+	serve-resume-cards.srv serve-redirect-lost.srv
 
 # A circuit with code models: they are loaded from the build tree.
 if XSPICE_WANTED
@@ -208,6 +208,7 @@ TESTS_ENVIRONMENT = ngspice_vpath=$(srcdir) $(SHELL) $(top_srcdir)/tests/bin/che
 EXTRA_DIST = \
 	$(TESTS) \
 	serve-basic.out serve-eof.out serve-errors.out serve-circuit.out \
+	serve-redirect-lost.out \
 	serve-fatal.out serve-watch.out serve-watch.watch \
 	serve-savedeck.out serve-fatal-binmodel.out serve-longline.out \
 	serve-infotimes.out serve-resume.out serve-stop-ended.out \
